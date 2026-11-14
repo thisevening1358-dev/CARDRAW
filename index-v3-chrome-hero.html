@@ -1,0 +1,1209 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>카드로우</title>
+<meta name="theme-color" content="#e4e5e8">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2.0.5/fonts/variable/woff2/SUIT-Variable.css">
+<style>
+  /*
+    Chrome concept. Silver studio, twelve mirror-chrome cards at real TCG
+    proportion (63 x 88). Three carry a thin-film iridescence, a nod to foils.
+    The deck rises, fans out, gathers, splits and riffle-shuffles, then fans again.
+  */
+  :root {
+    --studio-hi: #f3f5f9;
+    --studio-mid: #e1e5ec;
+    --studio-lo: #c5cbd7;
+    --ink: #121418;
+    --ink-soft: #5d626c;
+    color-scheme: light;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: var(--studio-mid);
+    color: var(--ink);
+    font-family: "SUIT Variable", SUIT, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection { background: var(--ink); color: var(--studio-hi); }
+
+  .hero {
+    position: relative;
+    min-height: 100dvh;
+    overflow: hidden;
+    background:
+      radial-gradient(70% 60% at 50% 38%, var(--studio-hi) 0%, transparent 70%),
+      linear-gradient(180deg, var(--studio-mid) 0%, var(--studio-hi) 52%, var(--studio-lo) 100%);
+  }
+
+  #stage {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: manipulation;
+  }
+
+  /* Whole-screen grade: contrast and saturation over everything, text included */
+  body { filter: contrast(1.06) saturate(1.1); min-height: 100dvh; overflow: hidden; }
+
+  /* Soft vignette over the whole screen */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 9;
+    pointer-events: none;
+    background: radial-gradient(115% 88% at 50% 45%, transparent 50%, rgb(20 16 28 / .26) 100%);
+  }
+
+  /* Film grain over the whole screen; fixed and non-interactive */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+    /* Grey noise with both light and dark specks, normal blend:
+       overlay vanished on the light studio, this reads on light and dark alike */
+    opacity: .1;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='1.6 0 0 0 -0.3  1.6 0 0 0 -0.3  1.6 0 0 0 -0.3  0 0 0 0 1'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    body::after { animation: grain 1s steps(5) infinite; }
+  }
+  /* Move the noise tile, not the layer, so nothing spills past the viewport */
+  @keyframes grain {
+    0% { background-position: 0 0; }
+    25% { background-position: -37px 23px; }
+    50% { background-position: 29px -41px; }
+    75% { background-position: -19px -17px; }
+    100% { background-position: 0 0; }
+  }
+  #stage.is-pointer { cursor: pointer; }
+
+  .site-header {
+    position: absolute;
+    inset: 0 0 auto 0;
+    z-index: 2;
+    height: 72px;
+    display: flex;
+    align-items: center;
+    padding: 0 clamp(16px, 3.2vw, 48px);
+    pointer-events: none;
+  }
+  .wordmark {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 10px;
+    color: var(--ink);
+    text-decoration: none;
+    border-radius: 4px;
+  }
+  /* Logo: concept F, liquid blue chrome italic, exported from Figma with transparency */
+  .wordmark-logo {
+    display: block;
+    height: 46px; /* the PNG carries shadow padding; glyphs land near 31px */
+    width: auto;
+    margin-left: -6px;
+    /* Lift the chrome off the light studio: a crisp light edge and a soft cool shadow */
+    filter: drop-shadow(0 1px 0 rgb(255 255 255 / .7)) drop-shadow(0 6px 10px rgb(14 12 24 / .32));
+  }
+  .wordmark:focus-visible { outline: 2px solid var(--ink); outline-offset: 6px; }
+
+  /* Detail caption: one quiet line under the open card, nothing else */
+  .caption {
+    position: absolute;
+    z-index: 3;
+    left: 0;
+    top: 0;
+    display: flex;
+    gap: 14px;
+    align-items: baseline;
+    white-space: nowrap;
+    font-size: 12.5px;
+    font-weight: 100;
+    line-height: 1;
+    color: #7b818b;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .35s cubic-bezier(.16, 1, .3, 1);
+    will-change: transform;
+  }
+  .caption[data-open] { opacity: 1; transition-delay: .35s; }
+  .caption-name { color: #5d626c; }
+  .caption-code { font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+  .caption span:empty { display: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .caption[data-open] { transition-delay: 0s; }
+  }
+
+  .fallback {
+    position: absolute;
+    inset: 0;
+    display: none;
+    place-items: center;
+    color: var(--ink-soft);
+    font-size: 15px;
+  }
+  .no-webgl .fallback { display: grid; }
+
+  @media (max-width: 768px) {
+    .site-header { height: 60px; }
+    .wordmark-logo { height: 40px; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .site-header { animation: settle .9s cubic-bezier(.16, 1, .3, 1) 1.2s both; }
+  }
+  @keyframes settle { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="wordmark" href="./" aria-label="카드로우 홈">
+      <img class="wordmark-logo" src="assets/logo-cardraw.png" alt="카드로우" width="650" height="237" decoding="async">
+    </a>
+  </header>
+
+  <main>
+    <section class="hero" aria-label="카드로우 TCG 도감">
+      <canvas id="stage" aria-label="크롬 카드 덱. 카드를 클릭하면 자세히 볼 수 있습니다." role="img"></canvas>
+      <p class="fallback">이 브라우저에서는 3D 화면을 표시할 수 없어요.</p>
+      <p class="caption" id="caption" aria-live="polite">
+        <span class="caption-name" id="cap-name"></span>
+        <span class="caption-code" id="cap-code"></span>
+        <span id="cap-rarity"></span>
+        <span id="cap-game"></span>
+      </p>
+    </section>
+  </main>
+
+<script type="module">
+import * as THREE from 'three';
+import { HorizontalBlurShader } from 'three/addons/shaders/HorizontalBlurShader.js';
+import { VerticalBlurShader } from 'three/addons/shaders/VerticalBlurShader.js';
+
+const canvas = document.getElementById('stage');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+} catch (e) {
+  document.documentElement.classList.add('no-webgl');
+  throw e;
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+
+const scene = new THREE.Scene();
+
+/*
+  Chrome only reads as chrome when it has contrast to reflect.
+  Studio env: bright sky falling to a hard horizon, dark ground,
+  plus softbox strips in front of the deck (cards face the camera,
+  so they mirror what sits behind the viewer).
+*/
+function chromeEnvironment() {
+  const env = new THREE.Scene();
+  const sky = new THREE.SphereGeometry(10, 64, 32);
+  const col = [];
+  const pos = sky.attributes.position;
+  const c = new THREE.Color();
+  // Liquid-chrome palette: oxblood blacks, a cobalt band, icy white highlights
+  const stops = [
+    [-1.0, '#0b0608'], [-0.25, '#1a0c10'], [-0.03, '#2c151b'],
+    [0.0, '#eef5ff'], [0.05, '#9fb1df'], [0.22, '#2a2433'], [0.55, '#1c1219'], [1.0, '#8d9fd4']
+  ].map(([y, h]) => [y, new THREE.Color(h)]);
+  const oxblood = new THREE.Color('#1c0b10');
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i) / 10;
+    let j = 0;
+    while (j < stops.length - 2 && y > stops[j + 1][0]) j++;
+    const [y0, c0] = stops[j], [y1, c1] = stops[j + 1];
+    c.copy(c0).lerp(c1, THREE.MathUtils.clamp((y - y0) / (y1 - y0), 0, 1));
+    // Darken the half behind the viewer: that is what face-on cards mirror
+    const z = pos.getZ(i) / 10;
+    const front = THREE.MathUtils.smoothstep(z, -0.1, 0.6);
+    c.lerp(oxblood, front * 0.82);
+    col.push(c.r, c.g, c.b);
+  }
+  sky.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  env.add(new THREE.Mesh(sky, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+
+  const strip = (w, h, x, y, z, ry, intensity, tint = '#e2edff') => {
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, h),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(tint).multiplyScalar(intensity), side: THREE.DoubleSide })
+    );
+    m.position.set(x, y, z);
+    m.lookAt(0, 0, 0);
+    m.rotateZ(ry);
+    env.add(m);
+  };
+  strip(1.4, 8, -3.0, 1.0, 5.6, 0.18, 4.0); // tall strip, front left, leaning
+  strip(0.45, 8, 2.4, 0.6, 6.4, -0.1, 3.0); // thin strip, front right
+  strip(10, 0.9, 0, 4.4, 4.6, 0, 3.2);      // overhead bar
+  strip(3.2, 2.2, 4.8, 2.6, -3, 0, 1.8);    // back right box
+  strip(0.25, 7, 0.9, 0.4, 7.6, 0.05, 2.2); // narrow centre strip
+  strip(1.2, 9, 4.6, 0.2, 4.2, -0.35, 0.9, '#4a6cf0'); // thin cobalt sweep, right
+  return env;
+}
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(chromeEnvironment(), 0.02).texture;
+
+const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 50);
+camera.position.set(0, 0.35, 6.4);
+camera.lookAt(0, 0.05, 0);
+
+/*
+  Contact shadow: render the scene's depth from below with an ortho camera,
+  blur it twice, and lay it on the floor. Parts close to the floor print dark
+  and tight, parts further up fade and spread, like a soft studio shadow.
+*/
+const SHADOW_W = 7, SHADOW_H = 4.6, SHADOW_REACH = 1.7;
+const shadowGroup = new THREE.Group();
+shadowGroup.position.y = -0.92;
+scene.add(shadowGroup);
+
+const rtOpts = { type: THREE.HalfFloatType };
+const shadowRT = new THREE.WebGLRenderTarget(1024, 672, rtOpts);
+const shadowBlurRT = new THREE.WebGLRenderTarget(1024, 672, rtOpts);
+shadowRT.texture.generateMipmaps = shadowBlurRT.texture.generateMipmaps = false;
+
+const shadowPlaneGeo = new THREE.PlaneGeometry(SHADOW_W, SHADOW_H).rotateX(Math.PI / 2);
+const shadowPlane = new THREE.Mesh(shadowPlaneGeo, new THREE.MeshBasicMaterial({
+  map: shadowRT.texture, transparent: true, opacity: 0.85, depthWrite: false
+}));
+shadowPlane.renderOrder = 1;
+shadowPlane.scale.y = -1;
+shadowGroup.add(shadowPlane);
+
+const blurPlane = new THREE.Mesh(shadowPlaneGeo);
+blurPlane.visible = false;
+shadowGroup.add(blurPlane);
+
+const shadowCam = new THREE.OrthographicCamera(-SHADOW_W / 2, SHADOW_W / 2, SHADOW_H / 2, -SHADOW_H / 2, 0, SHADOW_REACH);
+shadowCam.rotation.x = Math.PI / 2;
+shadowGroup.add(shadowCam);
+
+const depthMat = new THREE.MeshDepthMaterial();
+depthMat.userData.darkness = { value: 2.1 };
+depthMat.onBeforeCompile = shader => {
+  shader.uniforms.darkness = depthMat.userData.darkness;
+  shader.fragmentShader = 'uniform float darkness;\n' + shader.fragmentShader.replace(
+    'gl_FragColor = vec4( vec3( 1.0 - fragCoordZ ), opacity );',
+    'gl_FragColor = vec4( vec3( 0.07, 0.08, 0.1 ), ( 1.0 - fragCoordZ ) * darkness );'
+  );
+};
+depthMat.depthTest = false;
+depthMat.depthWrite = false;
+
+const hBlur = new THREE.ShaderMaterial(HorizontalBlurShader);
+const vBlur = new THREE.ShaderMaterial(VerticalBlurShader);
+hBlur.depthTest = vBlur.depthTest = false;
+
+function blurShadow(amount) {
+  blurPlane.visible = true;
+  blurPlane.material = hBlur;
+  hBlur.uniforms.tDiffuse.value = shadowRT.texture;
+  hBlur.uniforms.h.value = amount / 256;
+  renderer.setRenderTarget(shadowBlurRT);
+  renderer.render(blurPlane, shadowCam);
+
+  blurPlane.material = vBlur;
+  vBlur.uniforms.tDiffuse.value = shadowBlurRT.texture;
+  vBlur.uniforms.v.value = amount / 256;
+  renderer.setRenderTarget(shadowRT);
+  renderer.render(blurPlane, shadowCam);
+  blurPlane.visible = false;
+}
+
+const _gp = new THREE.Vector3(), _n = new THREE.Vector3(), _v = new THREE.Vector3(), _r = new THREE.Vector3();
+
+function renderContactShadow() {
+  shadowPlane.visible = false;
+  const glintVis = glints.map(g => g.visible);
+  glints.forEach(g => { g.visible = false; });
+  scene.overrideMaterial = depthMat;
+  renderer.setRenderTarget(shadowRT);
+  renderer.clear();
+  renderer.render(scene, shadowCam);
+  scene.overrideMaterial = null;
+  blurShadow(6.5);
+  blurShadow(2.6);
+  renderer.setRenderTarget(null);
+  shadowPlane.visible = true;
+  glints.forEach((g, i) => { g.visible = glintVis[i]; });
+}
+
+/* ---------- Card geometry: real TCG ratio 63 x 88 ---------- */
+const CW = 0.63, CH = 0.88, CR = 0.032, DEPTH = 0.004, THICK = 0.011;
+
+function roundedRect(w, h, r) {
+  const s = new THREE.Shape();
+  const x = -w / 2, y = -h / 2;
+  s.moveTo(x + r, y);
+  s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r);
+  s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r);
+  s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
+  return s;
+}
+const cardGeo = new THREE.ExtrudeGeometry(roundedRect(CW, CH, CR), {
+  depth: DEPTH, bevelEnabled: true, bevelThickness: 0.0016, bevelSize: 0.0016,
+  bevelSegments: 2, curveSegments: 8
+});
+cardGeo.translate(0, 0, -DEPTH / 2);
+
+/* ---------- Engraving: height map drawn on canvas, converted to a normal map ---------- */
+async function makeNormalMap() {
+  // Canvas text does not trigger webfont loading, so ask for SUIT explicitly
+  try { await document.fonts.load('700 30px "SUIT Variable"', 'CARDRAW'); await document.fonts.ready; } catch (_) {}
+  const w = 512, h = Math.round(512 * CH / CW);
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const g = c.getContext('2d');
+
+  g.fillStyle = 'rgb(128,128,128)';
+  g.fillRect(0, 0, w, h);
+  g.filter = 'blur(1.6px)';
+
+  const rr = (inset, rad) => {
+    g.beginPath();
+    g.roundRect(inset, inset, w - inset * 2, h - inset * 2, rad);
+  };
+
+  // Raised outer frame, engraved inner line
+  g.lineWidth = 7; g.strokeStyle = '#fff'; rr(20, 26); g.stroke();
+  g.lineWidth = 2.5; g.strokeStyle = '#000'; rr(38, 16); g.stroke();
+
+  // Emblem: raised ring with a four-point star
+  const cx = w / 2, cy = h * 0.44;
+  g.lineWidth = 6; g.strokeStyle = '#fff';
+  g.beginPath(); g.arc(cx, cy, 92, 0, Math.PI * 2); g.stroke();
+  g.lineWidth = 2; g.strokeStyle = '#000';
+  g.beginPath(); g.arc(cx, cy, 76, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = '#e8e8e8';
+  g.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 4;
+    const r = i % 2 === 0 ? 62 : 14;
+    g[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+  }
+  g.closePath(); g.fill();
+
+  // Engraved wordmark
+  g.fillStyle = '#1a1a1a';
+  g.font = '700 30px "SUIT Variable", SUIT, sans-serif';
+  g.textAlign = 'center';
+  if ('letterSpacing' in g) g.letterSpacing = '8px';
+  g.fillText('CARDRAW', cx + 4, h - 92);
+  g.lineWidth = 2; g.strokeStyle = '#000';
+  g.beginPath(); g.moveTo(cx - 70, h - 136); g.lineTo(cx + 70, h - 136); g.stroke();
+
+  // Sobel to normals
+  const src = g.getImageData(0, 0, w, h).data;
+  const out = g.createImageData(w, h);
+  const H = (x, y) => src[((Math.min(h - 1, Math.max(0, y)) * w) + Math.min(w - 1, Math.max(0, x))) * 4] / 255;
+  const strength = 3.2;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const dx = (H(x + 1, y) - H(x - 1, y)) * strength;
+      const dy = (H(x, y + 1) - H(x, y - 1)) * strength;
+      const l = Math.hypot(dx, dy, 1);
+      const i = (y * w + x) * 4;
+      out.data[i] = (-dx / l * 0.5 + 0.5) * 255;
+      out.data[i + 1] = (dy / l * 0.5 + 0.5) * 255;
+      out.data[i + 2] = (1 / l * 0.5 + 0.5) * 255;
+      out.data[i + 3] = 255;
+    }
+  }
+  g.filter = 'none';
+  g.putImageData(out, 0, 0);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  // Extrude caps use shape coordinates as UVs: map them into 0..1
+  tex.repeat.set(1 / CW, 1 / CH);
+  tex.offset.set(0.5, 0.5);
+  return tex;
+}
+
+const normalMap = await makeNormalMap();
+
+const chrome = new THREE.MeshPhysicalMaterial({
+  color: 0xe6ecff, metalness: 1, roughness: 0.05,
+  clearcoat: 1, clearcoatRoughness: 0.06,
+  normalMap, normalScale: new THREE.Vector2(0.9, 0.9)
+});
+const foil = chrome.clone();
+foil.iridescence = 1;
+foil.iridescenceIOR = 1.8;
+foil.iridescenceThicknessRange = [120, 900];
+foil.roughness = 0.12;
+const edge = new THREE.MeshPhysicalMaterial({ color: 0xbac8ec, metalness: 1, roughness: 0.16 });
+
+/* ---------- Glints: four-point star sparkles that fire when a card catches the light ---------- */
+function makeGlintTexture() {
+  const s = 256, c = document.createElement('canvas');
+  c.width = c.height = s;
+  const g = c.getContext('2d');
+  const cx = s / 2;
+  const core = g.createRadialGradient(cx, cx, 0, cx, cx, s * 0.07);
+  core.addColorStop(0, 'rgba(255,255,255,1)');
+  core.addColorStop(0.3, 'rgba(214,228,255,.55)');
+  core.addColorStop(1, 'rgba(160,190,255,0)');
+  g.fillStyle = core;
+  g.fillRect(0, 0, s, s);
+  // Long thin rays, vertical longer than horizontal like a lens star
+  const ray = (len, w, horizontal) => {
+    const gr = horizontal
+      ? g.createLinearGradient(cx - len, 0, cx + len, 0)
+      : g.createLinearGradient(0, cx - len, 0, cx + len);
+    gr.addColorStop(0, 'rgba(200,220,255,0)');
+    gr.addColorStop(0.5, 'rgba(255,255,255,.95)');
+    gr.addColorStop(1, 'rgba(200,220,255,0)');
+    g.fillStyle = gr;
+    if (horizontal) g.fillRect(cx - len, cx - w / 2, len * 2, w);
+    else g.fillRect(cx - w / 2, cx - len, w, len * 2);
+  };
+  ray(s * 0.5, 3.2, false);
+  ray(s * 0.3, 2.8, true);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const glintTex = makeGlintTexture();
+const GLINT_LIGHT = new THREE.Vector3(-0.45, 0.35, 1).normalize(); // toward the big front-left strip
+const glints = [];
+
+/* ---------- Deck ---------- */
+const N = 12;
+const FOIL = new Set([2, 6, 9]);
+const deck = new THREE.Group();
+scene.add(deck);
+
+/* ---------- Wishlist ----------
+   Source, in order: window.cardrawWishlist, localStorage "cardraw.wishlist".
+   Entry shape: { name, game, code?, rarity?, image? }  (image: URL with CORS allowed)
+   ?demo=wishlist shows sample entries for preview.
+*/
+const params = new URLSearchParams(location.search);
+const DEMO_WISHLIST = [
+  // Sample data for preview only; codes are placeholders
+  { game: '포켓몬 카드 게임', name: '리자몽 ex', code: 'SV3-125', rarity: 'SAR' },
+  { game: '원피스 카드 게임', name: '몽키 D. 루피', code: 'OP01-120', rarity: 'SEC' },
+  { game: '디지몬 카드 게임', name: '오메가몬', code: 'BT1-084', rarity: 'SEC' },
+  { game: '바이스 슈발츠', name: '하츠네 미쿠', code: 'PD/S22-001', rarity: 'SP' },
+  { game: '니벨 아레나', name: '레드 드래곤', code: 'NA1-007', rarity: 'UR' }
+];
+function readWishlist() {
+  if (params.get('demo') === 'wishlist') return DEMO_WISHLIST;
+  if (Array.isArray(window.cardrawWishlist)) return window.cardrawWishlist;
+  try {
+    const list = JSON.parse(localStorage.getItem('cardraw.wishlist') || '[]');
+    return Array.isArray(list) ? list.filter(e => e && (e.name || e.image)) : [];
+  } catch (_) { return []; }
+}
+const wishlist = readWishlist().slice(0, N);
+
+/* ---------- Printed textures (card back + faces) ---------- */
+const FACE_W = 512, FACE_H = Math.round(512 * CH / CW);
+const FONT = '"SUIT Variable", SUIT, sans-serif';
+const PAPER = '#f5f6f8', INK = '#121418', INK_SOFT = '#5d626c', LINE = '#d6d9df';
+
+try {
+  await Promise.all([
+    document.fonts.load(`700 40px ${FONT}`, '위시리스트가 비어 있어요 빈 자리' + wishlist.map(e => (e.name || '') + (e.game || '')).join('')),
+    document.fonts.load(`500 26px ${FONT}`, '도감에서 갖고 싶은 카드를 담아 보세요 더 담을 수 있어요 CARDRAW')
+  ]);
+} catch (_) {}
+
+function printTexture(canvas) {
+  const t = new THREE.CanvasTexture(canvas);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  t.repeat.set(1 / CW, 1 / CH);
+  t.offset.set(0.5, 0.5);
+  return t;
+}
+function blankCanvas(fill) {
+  const c = document.createElement('canvas');
+  c.width = FACE_W; c.height = FACE_H;
+  const g = c.getContext('2d');
+  g.fillStyle = fill; g.fillRect(0, 0, FACE_W, FACE_H);
+  return [c, g];
+}
+function fitText(g, text, maxW, size, weight) {
+  let s = size;
+  do { g.font = `${weight} ${s}px ${FONT}`; s -= 2; } while (g.measureText(text).width > maxW && s > 18);
+}
+
+// The "real" card back: same layout as the chrome engraving, printed in ink
+function drawBack() {
+  const [c, g] = blankCanvas('#1c1f25');
+  const w = FACE_W, h = FACE_H, cx = w / 2, cy = h * 0.44;
+  g.lineWidth = 6; g.strokeStyle = '#3a3f49';
+  g.beginPath(); g.roundRect(20, 20, w - 40, h - 40, 26); g.stroke();
+  g.lineWidth = 2; g.strokeStyle = '#2d3139';
+  g.beginPath(); g.roundRect(38, 38, w - 76, h - 76, 16); g.stroke();
+  g.lineWidth = 6; g.strokeStyle = '#aeb4be';
+  g.beginPath(); g.arc(cx, cy, 92, 0, Math.PI * 2); g.stroke();
+  g.lineWidth = 2; g.strokeStyle = '#6c727d';
+  g.beginPath(); g.arc(cx, cy, 76, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = '#e3e6eb';
+  g.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 4, r = i % 2 === 0 ? 62 : 14;
+    g[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+  }
+  g.closePath(); g.fill();
+  g.fillStyle = '#8d939d';
+  g.font = `700 30px ${FONT}`;
+  g.textAlign = 'center';
+  if ('letterSpacing' in g) g.letterSpacing = '8px';
+  g.fillText('CARDRAW', cx + 4, h - 92);
+  return printTexture(c);
+}
+
+// Wishlist entry without an image: a typographic face
+function drawEntry(entry) {
+  const [c, g] = blankCanvas(PAPER);
+  const w = FACE_W, h = FACE_H, pad = 44;
+  g.lineWidth = 2; g.strokeStyle = LINE;
+  g.beginPath(); g.roundRect(22, 22, w - 44, h - 44, 22); g.stroke();
+
+  g.fillStyle = INK_SOFT; g.font = `600 21px ${FONT}`; g.textAlign = 'left';
+  g.fillText(entry.game || '', pad, 76);
+  if (entry.rarity) {
+    g.font = `700 19px ${FONT}`;
+    const tw = g.measureText(entry.rarity).width + 24;
+    g.lineWidth = 1.5; g.strokeStyle = INK;
+    g.beginPath(); g.roundRect(w - pad - tw, 52, tw, 34, 17); g.stroke();
+    g.fillStyle = INK; g.textAlign = 'center';
+    g.fillText(entry.rarity, w - pad - tw / 2, 76);
+  }
+
+  // Art window: empty plate with the name's first letter, quiet
+  g.fillStyle = '#e9ebef';
+  g.beginPath(); g.roundRect(pad, 106, w - pad * 2, 380, 14); g.fill();
+  g.fillStyle = '#d7dbe1'; g.textAlign = 'center';
+  g.font = `800 230px ${FONT}`;
+  g.fillText((entry.name || '?').trim().charAt(0), w / 2, 380);
+
+  g.fillStyle = INK; g.textAlign = 'left';
+  fitText(g, entry.name || '', w - pad * 2, 48, 760);
+  g.fillText(entry.name || '', pad, 566);
+  g.fillStyle = INK_SOFT; g.font = `500 20px ${FONT}`;
+  g.fillText('위시리스트', pad, h - 64);
+  g.textAlign = 'right'; g.font = `700 16px ${FONT}`;
+  if ('letterSpacing' in g) g.letterSpacing = '4px';
+  g.fillText('CARDRAW', w - pad, h - 64);
+  return printTexture(c);
+}
+
+// Empty state: a dashed slot and two lines of copy
+function drawEmpty(title, sub) {
+  const [c, g] = blankCanvas(PAPER);
+  const w = FACE_W, h = FACE_H;
+  g.setLineDash([12, 10]); g.lineWidth = 2.5; g.strokeStyle = '#b4bac4';
+  g.beginPath(); g.roundRect(44, 44, w - 88, h - 88, 18); g.stroke();
+  g.setLineDash([]);
+  g.textAlign = 'center';
+  g.fillStyle = INK; g.font = `700 42px ${FONT}`;
+  if ('letterSpacing' in g) g.letterSpacing = '-1px';
+  title.split('\n').forEach((line, i, arr) => g.fillText(line, w / 2, h / 2 - (arr.length - 1) * 28 + i * 56 - 30));
+  g.fillStyle = INK_SOFT; g.font = `500 26px ${FONT}`;
+  if ('letterSpacing' in g) g.letterSpacing = '0px';
+  sub.split('\n').forEach((line, i) => g.fillText(line, w / 2, h / 2 + 64 + i * 38));
+  return printTexture(c);
+}
+
+// Entry with an image: draw text face first, swap in the image once loaded
+function faceTexture(entry) {
+  const tex = drawEntry(entry);
+  if (entry.image) {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const c = tex.image, g = c.getContext('2d');
+      const r = Math.max(c.width / img.width, c.height / img.height);
+      const iw = img.width * r, ih = img.height * r;
+      g.drawImage(img, (c.width - iw) / 2, (c.height - ih) / 2, iw, ih);
+      tex.needsUpdate = true;
+    };
+    img.src = entry.image;
+  }
+  return tex;
+}
+
+const backTex = drawBack();
+const emptyTex = wishlist.length === 0
+  ? drawEmpty('위시리스트가\n비어 있어요', '도감에서 갖고 싶은\n카드를 담아 보세요')
+  : drawEmpty('빈 자리', '카드를 더\n담을 수 있어요');
+
+const faceGeo = new THREE.ShapeGeometry(roundedRect(CW, CH, CR), 8);
+const PRINT_Z = DEPTH / 2 + 0.0024;
+function printMaterial(map) {
+  return new THREE.MeshPhysicalMaterial({
+    map, metalness: 0, roughness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.3,
+    envMapIntensity: 0.72,
+    // A little self-light keeps the print legible whatever the chrome env does
+    emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.36,
+    transparent: true, opacity: 0, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+  });
+}
+
+const cards = [];
+const proxies = [];
+const proxyGeo = new THREE.PlaneGeometry(CW * 1.04, CH * 1.04);
+for (let i = 0; i < N; i++) {
+  const group = new THREE.Group();
+  const metal = new THREE.Mesh(cardGeo, [FOIL.has(i) ? foil : chrome, edge]);
+  group.add(metal);
+
+  // Side facing the viewer: chrome that turns into a printed back
+  const back = new THREE.Mesh(faceGeo, printMaterial(backTex));
+  back.position.z = PRINT_Z;
+  group.add(back);
+
+  // Side facing away: the wishlist face, revealed by the flip
+  const face = new THREE.Mesh(faceGeo, printMaterial(i < wishlist.length ? faceTexture(wishlist[i]) : emptyTex));
+  face.position.z = -PRINT_Z;
+  face.rotation.y = Math.PI;
+  group.add(face);
+
+  // One sparkle per card, on alternating top corners
+  const glint = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: glintTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0
+  }));
+  glint.position.set((i % 2 ? -1 : 1) * (CW / 2 - 0.045), CH / 2 - 0.05, PRINT_Z + 0.004);
+  glint.userData.seed = Math.random() * 10;
+  group.add(glint);
+  glints.push(glint);
+
+  deck.add(group);
+
+  // Hover target stays at the resting pose so the lift and flip never steal the pointer
+  const proxy = new THREE.Mesh(proxyGeo, new THREE.MeshBasicMaterial());
+  proxy.visible = false;
+  proxy.userData.index = i;
+  deck.add(proxy);
+  proxies.push(proxy);
+
+  cards.push({ mesh: group, metal, back, face, proxy, glint, index: i, s: { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0 }, hover: 0 });
+}
+
+let order = cards.map((_, i) => i); // order[k] = card at stack position k (0 = bottom)
+
+/* ---------- Layouts ---------- */
+let layout = { spread: 104, radius: 2.1, scale: 1 };
+function fitLayout() {
+  const a = innerWidth / innerHeight;
+  if (a < 0.8) layout = { spread: 48, radius: 1.6, scale: 0.5 };
+  else if (a < 1.2) layout = { spread: 80, radius: 1.9, scale: 0.82 };
+  else layout = { spread: 96, radius: 2.0, scale: 0.92 };
+  deck.scale.setScalar(layout.scale);
+}
+
+function stackPose(k) {
+  return { x: 0, y: -0.05, z: k * THICK, rx: 0, ry: 0, rz: 0 };
+}
+
+function fanPose(k) {
+  const t = N === 1 ? 0.5 : k / (N - 1);
+  const a = THREE.MathUtils.degToRad((t - 0.5) * layout.spread);
+  const pivotY = 0.32 - layout.radius;
+  return {
+    x: Math.sin(a) * layout.radius,
+    y: pivotY + Math.cos(a) * layout.radius,
+    z: k * 0.02 - Math.abs(t - 0.5) * 0.18,
+    rx: 0,
+    ry: -a * 0.35,
+    rz: -a
+  };
+}
+
+function poseTo(card, p, vars = {}) {
+  return gsap.to(card.s, { ...p, ...vars });
+}
+
+/* ---------- Sequences ---------- */
+let busy = false;
+let settled = false; // true only while the deck rests fanned out after a shuffle
+let autoTimer = null;
+
+function intro() {
+  order.forEach((ci, k) => Object.assign(cards[ci].s, stackPose(k), { y: -1.6, rx: -0.9 }));
+  deck.visible = true;
+  const tl = gsap.timeline({ onComplete: () => fan(true) });
+  order.forEach((ci, k) => {
+    tl.to(cards[ci].s, { ...stackPose(k), duration: 1.1, ease: 'expo.out' }, k * 0.025);
+  });
+  return tl;
+}
+
+function fan(scheduleNext) {
+  busy = true;
+  settled = false;
+  const tl = gsap.timeline({
+    onComplete: () => { busy = false; settled = true; if (scheduleNext) schedule(); }
+  });
+  // 촤라락: top card leaves first, each following a few frames later
+  order.forEach((ci, k) => {
+    tl.to(cards[ci].s, { ...fanPose(k), duration: 0.95, ease: 'expo.out' }, (N - 1 - k) * 0.045);
+  });
+  return tl;
+}
+
+/* Three shuffles, picked at random, never the same one twice in a row */
+const SHUFFLES = [riffle, overhand, carousel];
+let lastShuffle = -1;
+
+function shuffle() {
+  if (busy) return;
+  busy = true;
+  settled = false;
+  hovered = -1;
+  cards.forEach(c => { c.flipped = false; }); // turn everything back to chrome as it gathers
+  clearTimeout(autoTimer);
+
+  const tl = gsap.timeline({ onComplete: () => { busy = false; fan(true); } });
+
+  // Common opening: gather into a squared stack
+  order.forEach((ci, k) => {
+    tl.to(cards[ci].s, { ...stackPose(k), duration: 0.55, ease: 'power3.inOut' }, k * 0.018);
+  });
+
+  // Preview a single style with ?shuffle=riffle | overhand | carousel
+  const forced = SHUFFLES.findIndex(f => f.name === new URLSearchParams(location.search).get('shuffle'));
+  let pick = forced;
+  if (forced === -1) {
+    do { pick = Math.floor(Math.random() * SHUFFLES.length); } while (pick === lastShuffle);
+  }
+  lastShuffle = pick;
+  SHUFFLES[pick](tl);
+  return tl;
+}
+
+/* 1. Riffle: split in two, bend, interleave */
+function riffle(tl) {
+  const half = Math.ceil(N / 2);
+  const left = order.slice(0, half), right = order.slice(half);
+  const splitAt = '>-0.05';
+  tl.addLabel('split', splitAt);
+  left.forEach((ci, k) => {
+    tl.to(cards[ci].s, { x: -0.52, y: -0.02, z: k * THICK, rz: 0.1, ry: 0.32, rx: -0.12, duration: 0.5, ease: 'power3.out' }, 'split');
+  });
+  right.forEach((ci, k) => {
+    tl.to(cards[ci].s, { x: 0.52, y: -0.02, z: k * THICK, rz: -0.1, ry: -0.32, rx: -0.12, duration: 0.5, ease: 'power3.out' }, 'split');
+  });
+
+  // 3. Riffle: interleave from the bottom of each half, with a little randomness
+  const next = [];
+  let a = 0, b = 0;
+  while (a < left.length || b < right.length) {
+    const takeLeft = b >= right.length || (a < left.length && Math.random() < 0.5 + (left.length - a - (right.length - b)) * 0.08);
+    next.push(takeLeft ? left[a++] : right[b++]);
+  }
+  tl.addLabel('riffle', '>+0.08');
+  next.forEach((ci, k) => {
+    const s = cards[ci].s;
+    const at = `riffle+=${k * 0.055}`;
+    tl.to(s, { x: 0, z: k * THICK, rz: 0, ry: 0, rx: 0, duration: 0.32, ease: 'power2.in' }, at);
+    tl.to(s, { y: 0.12, duration: 0.14, ease: 'power2.out' }, at);
+    tl.to(s, { y: -0.05, duration: 0.18, ease: 'power2.in' }, `${at}+0.14`);
+  });
+
+  // 4. Square up: a small tap
+  tl.addLabel('square', '>');
+  next.forEach((ci, k) => {
+    tl.to(cards[ci].s, { y: -0.08, duration: 0.09, ease: 'power2.out', yoyo: true, repeat: 1 }, 'square');
+  });
+  tl.add(() => { order = next; });
+}
+
+/* 2. Overhand: deck held at an angle, small packets peeled off the top onto a new pile */
+function overhand(tl) {
+  // Hold the deck tipped toward the left hand
+  tl.addLabel('hold', '>-0.05');
+  order.forEach((ci, k) => {
+    tl.to(cards[ci].s, { x: -0.38, y: 0.02, z: k * THICK, rx: -0.18, ry: 0.22, rz: 0.12, duration: 0.42, ease: 'power3.out' }, 'hold');
+  });
+
+  // Peel packets of 1 to 3 from the top
+  const remaining = order.slice();
+  const packets = [];
+  while (remaining.length) {
+    const n = Math.min(remaining.length, 1 + Math.floor(Math.random() * 3));
+    packets.push(remaining.splice(remaining.length - n, n));
+  }
+
+  const next = [];
+  tl.addLabel('peel', '>+0.04');
+  packets.forEach((packet, p) => {
+    const at = `peel+=${p * 0.2}`;
+    packet.forEach((ci, j) => {
+      const z = (next.length + j) * THICK;
+      const s = cards[ci].s;
+      tl.to(s, { x: 0.38, z, rx: -0.1, ry: -0.18, rz: -0.08, duration: 0.3, ease: 'power2.inOut' }, at);
+      tl.to(s, { y: 0.22, duration: 0.14, ease: 'power2.out' }, at);
+      tl.to(s, { y: -0.03, duration: 0.16, ease: 'power2.in' }, `${at}+0.14`);
+    });
+    next.push(...packet);
+  });
+
+  // Bring the new pile back to centre and square it
+  tl.addLabel('centre', '>+0.06');
+  next.forEach((ci, k) => {
+    tl.to(cards[ci].s, { ...stackPose(k), duration: 0.42, ease: 'power3.inOut' }, 'centre');
+  });
+  tl.add(() => { order = next; });
+}
+
+/* 3. Carousel: the deck bursts into an orbit, spins, and falls back in a new order */
+function carousel(tl) {
+  const ringR = 1.25, depth = 0.55;
+  const ring = { spin: 0 };
+  const base = order.map((_, k) => (k / N) * Math.PI * 2);
+  const ringPose = (k, spin) => {
+    const a = base[k] + spin;
+    return {
+      x: Math.sin(a) * ringR,
+      y: 0.05 + Math.sin(a * 2 + spin) * 0.06,
+      z: Math.cos(a) * ringR * depth,
+      rx: -0.08,
+      ry: a,
+      rz: Math.sin(a) * 0.12
+    };
+  };
+
+  // Burst out
+  tl.addLabel('burst', '>-0.05');
+  order.forEach((ci, k) => {
+    tl.to(cards[ci].s, { ...ringPose(k, 0), duration: 0.7, ease: 'expo.out' }, `burst+=${k * 0.03}`);
+  });
+
+  // Spin the orbit
+  tl.to(ring, {
+    spin: Math.PI * 1.25,
+    duration: 1.5,
+    ease: 'power2.inOut',
+    onUpdate: () => order.forEach((ci, k) => Object.assign(cards[ci].s, ringPose(k, ring.spin)))
+  }, '>');
+
+  // Fall back one by one in a random order
+  const next = order.slice();
+  for (let i = next.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [next[i], next[j]] = [next[j], next[i]];
+  }
+  tl.addLabel('collapse', '>-0.05');
+  next.forEach((ci, k) => {
+    tl.to(cards[ci].s, { ...stackPose(k), duration: 0.45, ease: 'power3.in' }, `collapse+=${k * 0.06}`);
+  });
+  tl.add(() => { order = next; });
+}
+
+function schedule() {
+  clearTimeout(autoTimer);
+  autoTimer = setTimeout(() => {
+    if (hovered !== -1 || detail.open) return schedule();
+    shuffle();
+  }, 7000);
+}
+
+/* ---------- Pointer ---------- */
+const pointer = new THREE.Vector2(0, 0);
+const tilt = { x: 0, y: 0 };
+const raycaster = new THREE.Raycaster();
+let hovered = -1;
+let lastHovered = -1;     // to detect the moment the pointer enters a card
+let rebaseHover = false;  // after closing a detail, don't count the card under the pointer as a fresh entry
+let pointerInside = false;
+
+addEventListener('pointermove', e => {
+  pointer.x = (e.clientX / innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / innerHeight) * 2 + 1;
+  pointerInside = true;
+});
+document.addEventListener('pointerleave', () => { pointerInside = false; hovered = -1; });
+/* ---------- Detail view ----------
+   Card turns face-up, straightens and comes forward; the rest of the deck
+   fades back. No dark backdrop. The card tilts toward the pointer while open.
+*/
+const detail = { open: false, index: -1, dim: 0, sel: null, tilt: { x: 0, y: 0 } };
+const caption = document.getElementById('caption');
+const capName = document.getElementById('cap-name');
+const capCode = document.getElementById('cap-code');
+const capRarity = document.getElementById('cap-rarity');
+const capGame = document.getElementById('cap-game');
+
+function isNarrow() { return innerWidth < 768 || innerWidth / innerHeight < 0.8; }
+
+// Target pose in deck space: on the camera axis, sized to a share of the viewport
+function detailPose() {
+  const s = layout.scale, aspect = camera.aspect, narrow = isNarrow();
+  const k = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const F = narrow ? 0.5 : 0.62;
+  const d = Math.max((CH * s) / (k * F), (CW * s) / (k * aspect * (narrow ? 0.74 : 0.5)));
+  const visH = k * d;
+  const dir = new THREE.Vector3();
+  camera.getWorldDirection(dir);
+  const p = camera.position.clone().addScaledVector(dir, d);
+  p.y += visH * 0.03; // a touch above centre leaves room for the caption
+  const inv = new THREE.Matrix4().compose(
+    new THREE.Vector3(0, deck.position.y, 0),
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.12, 0, 0)),
+    new THREE.Vector3(s, s, s)
+  ).invert();
+  p.applyMatrix4(inv);
+  return { x: p.x, y: p.y, z: p.z, rx: 0.12, ry: 0, rz: 0 };
+}
+
+function fillCaption(i) {
+  const e = wishlist[i];
+  capName.textContent = e ? (e.name || '') : (wishlist.length ? '빈 자리' : '위시리스트 비어 있음');
+  capCode.textContent = e ? (e.code || '') : '';
+  capRarity.textContent = e ? (e.rarity || '') : '';
+  capGame.textContent = e ? (e.game || '') : '';
+}
+
+// Keep the caption pinned under the card's bottom edge as it moves and tilts
+const capPoint = new THREE.Vector3();
+function placeCaption(c) {
+  capPoint.set(0, -CH / 2, 0);
+  c.mesh.localToWorld(capPoint);
+  capPoint.project(camera);
+  const x = (capPoint.x * 0.5 + 0.5) * canvas.clientWidth;
+  const y = (-capPoint.y * 0.5 + 0.5) * canvas.clientHeight;
+  caption.style.transform = `translate(${x}px, ${y + 22}px) translateX(-50%)`;
+}
+
+function setSharedFade(on) {
+  for (const m of [chrome, foil, edge]) {
+    m.transparent = on;
+    m.needsUpdate = true;
+  }
+}
+
+function openDetail(i) {
+  if (detail.open || busy) return;
+  const c = cards[i];
+  detail.open = true;
+  detail.index = i;
+  clearTimeout(autoTimer);
+  c.flipped = true;
+
+  // The chosen card keeps its own opaque materials while the rest fade
+  detail.sel = [(FOIL.has(i) ? foil : chrome).clone(), edge.clone()];
+  c.metal.material = detail.sel;
+  setSharedFade(true);
+
+  const dur = reduce ? 0 : 1;
+  gsap.to(c.s, { ...detailPose(), duration: 0.9 * dur, ease: 'expo.out', overwrite: true });
+  gsap.to(detail, { dim: 1, duration: 0.6 * dur, ease: 'power2.out', overwrite: true });
+
+  fillCaption(i);
+  caption.setAttribute('data-open', '');
+  canvas.classList.remove('is-pointer');
+}
+
+function closeDetail() {
+  if (!detail.open) return;
+  const i = detail.index, c = cards[i];
+  caption.removeAttribute('data-open');
+  const k = order.indexOf(i);
+  const dur = reduce ? 0 : 1;
+  gsap.to(detail, { dim: 0, duration: 0.5 * dur, ease: 'power2.inOut', overwrite: true });
+  gsap.to(c.s, {
+    ...fanPose(k), duration: 0.7 * dur, ease: 'power3.inOut', overwrite: true,
+    onComplete: () => {
+      c.metal.material = [FOIL.has(i) ? foil : chrome, edge];
+      detail.sel.forEach(m => m.dispose());
+      detail.sel = null;
+      setSharedFade(false);
+      detail.open = false;
+      detail.index = -1;
+      rebaseHover = true;
+      if (!reduce) schedule();
+    }
+  });
+}
+
+addEventListener('keydown', e => { if (e.key === 'Escape') closeDetail(); });
+
+// Click: open a card or close an open detail. Shuffling is automatic only.
+canvas.addEventListener('click', () => {
+  if (detail.open) return closeDetail();
+  if (hovered !== -1) openDetail(hovered);
+});
+
+/* ---------- Resize ---------- */
+function resize() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  fitLayout();
+}
+let firstFit = true;
+new ResizeObserver(() => {
+  resize();
+  if (!firstFit && !busy) order.forEach((ci, k) => {
+    Object.assign(cards[ci].s, detail.open && ci === detail.index ? detailPose() : fanPose(k));
+  });
+  firstFit = false;
+}).observe(canvas);
+resize();
+
+/* ---------- Loop ---------- */
+const clock = new THREE.Clock();
+function render() {
+  const t = clock.getElapsedTime();
+
+  // Whole-deck tilt follows the pointer; idle drift otherwise
+  // Deck holds still while a card is open so the detail pose stays put
+  const free = !detail.open;
+  const tx = !free ? 0 : pointerInside ? pointer.y * 0.16 : Math.sin(t * 0.4) * 0.04;
+  const ty = !free ? 0 : pointerInside ? pointer.x * 0.28 : Math.sin(t * 0.3) * 0.08;
+  tilt.x += (tx - tilt.x) * 0.06;
+  tilt.y += (ty - tilt.y) * 0.06;
+  deck.rotation.set(-0.12 + tilt.x * -1, tilt.y, 0);
+  deck.position.y = 0.06 + Math.sin(t * 0.9) * 0.015;
+
+  const dt = Math.min(0.05, t - (render.last ?? t));
+  render.last = t;
+
+  // Proxies follow the resting pose; hover only once the shuffle has settled
+  for (const c of cards) {
+    c.proxy.position.set(c.s.x, c.s.y, c.s.z);
+    c.proxy.rotation.set(c.s.rx, c.s.ry, c.s.rz);
+  }
+  deck.updateMatrixWorld();
+  if (pointerInside && settled && !detail.open) {
+    raycaster.setFromCamera(pointer, camera);
+    const hit = raycaster.intersectObjects(proxies, false)[0];
+    hovered = hit ? hit.object.userData.index : -1;
+  } else {
+    hovered = -1;
+  }
+  canvas.classList.toggle('is-pointer', hovered !== -1);
+  if (rebaseHover) { lastHovered = hovered; rebaseHover = false; }
+  const entered = hovered !== lastHovered ? hovered : -1;
+  lastHovered = hovered;
+
+  for (const c of cards) {
+    // Hover latches the flip; it stays face-up until the next shuffle clears it
+    // Each fresh entry toggles the card: chrome -> face, and face -> chrome on the next visit
+    if (c.index === entered) {
+      c.flipped = !c.flipped;
+      if (!reduce && !detail.open) schedule(); // a fresh 7s before the next shuffle
+    }
+    const step = (v, target, speed) => reduce ? target : THREE.MathUtils.clamp(v + Math.sign(target - v) * dt * speed, 0, 1);
+    c.hover = step(c.hover, c.index === hovered ? 1 : 0, 4);
+    c.flip = step(c.flip || 0, c.flipped ? 1 : 0, 3.3); // about 0.3s
+
+    // Lift follows the pointer only; the flip starts at once
+    const lift = 1 - Math.pow(1 - c.hover, 3);
+    const f = c.flip;
+    const flip = f < 0.5 ? 4 * f * f * f : 1 - Math.pow(-2 * f + 2, 3) / 2;
+    // Chrome becomes printed stock in the first third of the turn
+    const print = THREE.MathUtils.smoothstep(f, 0, 0.3);
+
+    // Detail: the rest of the deck fades and sinks back a little
+    const selected = detail.open && c.index === detail.index;
+    const fade = selected ? 1 : 1 - 0.9 * detail.dim;
+    c._print = print; c._fade = fade;
+    c.back.material.opacity = print * fade;
+    c.face.material.opacity = print * fade;
+    c.back.visible = c.face.visible = print > 0.001;
+
+    const s = c.s;
+    c.mesh.position.set(s.x, s.y, s.z);
+    if (!selected && detail.dim > 0) {
+      c.mesh.position.y -= detail.dim * 0.38;
+      c.mesh.position.z -= detail.dim * 1.1;
+    }
+    c.mesh.rotation.set(s.rx, s.ry, s.rz);
+    if (lift > 0.001 || f > 0.001) {
+      // A flipping card needs a little clearance from its neighbours even without hover
+      const clear = Math.max(lift, Math.sin(f * Math.PI) * 0.6);
+      c.mesh.translateY(lift * 0.2);
+      c.mesh.translateZ(clear * 0.34);
+      c.mesh.rotateX(-lift * 0.08);
+      c.mesh.rotateY(flip * Math.PI);
+    }
+    // Open card leans toward the pointer so light runs across the print
+    if (selected) {
+      const k = reduce ? 0 : detail.dim;
+      detail.tilt.x += ((pointerInside ? pointer.y : 0) - detail.tilt.x) * 0.08;
+      detail.tilt.y += ((pointerInside ? pointer.x : 0) - detail.tilt.y) * 0.08;
+      c.mesh.rotateX(detail.tilt.x * 0.32 * k);
+      c.mesh.rotateY(detail.tilt.y * 0.38 * k);
+      deck.updateMatrixWorld();
+      placeCaption(c);
+    }
+  }
+
+  // Sparkles: fire only when the chrome face mirrors the key strip toward the camera
+  deck.updateMatrixWorld();
+  for (const c of cards) {
+    const gl = c.glint;
+    gl.getWorldPosition(_gp);
+    _n.set(0, 0, 1).transformDirection(c.mesh.matrixWorld);
+    _v.copy(camera.position).sub(_gp).normalize();
+    let I = 0;
+    if (_n.dot(_v) > 0) {
+      _r.copy(_v).negate().reflect(_n);
+      I = Math.pow(Math.max(0, _r.dot(GLINT_LIGHT)), 7);
+    }
+    const twinkle = reduce ? 1 : 0.7 + 0.3 * Math.sin(t * 6 + gl.userData.seed);
+    I *= twinkle * (1 - (c._print || 0)) * (c._fade ?? 1);
+    gl.material.opacity = Math.min(0.75, I * 1.1);
+    gl.visible = gl.material.opacity > 0.01;
+    gl.scale.setScalar(0.32 + 0.5 * I);
+  }
+
+  const sharedFade = 1 - 0.9 * detail.dim;
+  chrome.opacity = foil.opacity = edge.opacity = sharedFade;
+  shadowPlane.material.opacity = 0.85 - 0.35 * detail.dim;
+
+  renderContactShadow();
+  renderer.render(scene, camera);
+  requestAnimationFrame(render);
+}
+
+if (reduce) {
+  order.forEach((ci, k) => Object.assign(cards[ci].s, fanPose(k)));
+  settled = true;
+} else {
+  intro();
+}
+render();
+</script>
+</body>
+</html>

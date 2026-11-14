@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>카드로우</title>
+<meta name="theme-color" content="#fafbfc">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  /*
+    Bitmap concept. References: dithered cloud (white dots on black),
+    3-colour dithered pixel landscape, cobalt cross-stitch marks on white.
+    The ball is shaded per cell in real time, ordered-dithered (Bayer 4x4)
+    into four ink levels and drawn as cross-stitch marks on a fixed grid.
+  */
+  :root {
+    --paper: #fafbfc;
+    --ink: #0f1a3c;
+    --ink-soft: #5a6684;
+    --cobalt: #1240e6;
+    color-scheme: light;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Pretendard Variable", Pretendard, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection { background: var(--cobalt); color: var(--paper); }
+
+  .hero {
+    position: relative;
+    min-height: 100dvh;
+    overflow: hidden;
+  }
+
+  #stage {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .site-header {
+    position: absolute;
+    inset: 0 0 auto 0;
+    z-index: 2;
+    height: 72px;
+    display: flex;
+    align-items: center;
+    padding: 0 clamp(16px, 3.2vw, 48px);
+  }
+
+  .wordmark {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 10px;
+    color: var(--ink);
+    text-decoration: none;
+    border-radius: 4px;
+  }
+  .wordmark-ko { font-size: 21px; font-weight: 760; letter-spacing: -0.04em; line-height: 1; }
+  .wordmark-en { font-size: 11px; letter-spacing: 0.08em; line-height: 1; color: var(--ink-soft); }
+  .wordmark-en b { font-weight: 700; color: var(--cobalt); }
+  .wordmark:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 6px; }
+
+  @media (max-width: 768px) {
+    .site-header { height: 60px; }
+    .wordmark-ko { font-size: 19px; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .site-header { animation: settle .9s cubic-bezier(.16, 1, .3, 1) 3.6s both; }
+  }
+  @keyframes settle { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+  <header class="site-header">
+    <a class="wordmark" href="./" aria-label="카드로우 홈">
+      <span class="wordmark-ko">카드로우</span>
+      <span class="wordmark-en" aria-hidden="true"><b>CARD</b>RAW</span>
+    </a>
+  </header>
+
+  <main>
+    <section class="hero" aria-label="카드로우 TCG 도감">
+      <canvas id="stage" aria-hidden="true"></canvas>
+    </section>
+  </main>
+
+<script>
+(() => {
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Ink levels: 0 = paper, 1 = pale, 2 = mid, 3 = cobalt
+  const TONES = ['', '#bcd0ef', '#6f91ee', '#1240e6'];
+  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16);
+
+  // Light from upper left, slightly toward the viewer
+  const L = norm([-0.55, -0.7, 0.5]);
+  const H = norm([L[0], L[1], L[2] + 1]);
+
+  let W = 0, Hh = 0, dpr = 1, cell = 10, R = 140, sprites = [];
+  let floorY = 0, startX = 0, restX = 0, floatY = 0;
+
+  // Timeline (seconds)
+  const T_IN = 0.35, T_ROLL = 2.1, T_SETTLE = 0.32, T_LIFT = 1.5;
+  const T_ROLL_END = T_IN + T_ROLL;
+  const T_LIFT_START = T_ROLL_END + T_SETTLE;
+  const T_LIFT_END = T_LIFT_START + T_LIFT;
+
+  const trail = [];
+  let lastSpawn = 0;
+  let t0 = performance.now();
+
+  function norm(v) { const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; }
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const easeOutCubic = x => 1 - Math.pow(1 - x, 3);
+  const easeInOutCubic = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  const easeOutExpo = x => x === 1 ? 1 : 1 - Math.pow(2, -10 * x);
+
+  function buildSprites() {
+    sprites = TONES.map((color, i) => {
+      if (!i) return null;
+      const s = document.createElement('canvas');
+      const px = Math.round(cell * dpr);
+      s.width = s.height = px;
+      const g = s.getContext('2d');
+      const pad = px * 0.17;
+      g.strokeStyle = color;
+      g.lineWidth = Math.max(1.2, px * (i === 3 ? 0.25 : 0.21));
+      g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(pad, pad); g.lineTo(px - pad, px - pad);
+      g.moveTo(px - pad, pad); g.lineTo(pad, px - pad);
+      g.stroke();
+      return s;
+    });
+  }
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = canvas.clientWidth;
+    Hh = canvas.clientHeight;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(Hh * dpr);
+    const m = Math.min(W, Hh);
+    cell = clamp(Math.round(m / 86), 7, 12);
+    R = Math.round(clamp(m * 0.19, 92, 210));
+    floorY = Hh * (W < 768 ? 0.74 : 0.8);
+    startX = -R * 1.6;
+    restX = W * 0.5;
+    floatY = Hh * 0.47;
+    trail.length = 0;
+    buildSprites();
+  }
+
+  function stamp(gx, gy, tone) {
+    if (tone <= 0) return;
+    ctx.drawImage(sprites[Math.min(tone, 3)], gx * cell, gy * cell, cell, cell);
+  }
+
+  function bayer(gx, gy) { return BAYER[((gy & 3) << 2) | (gx & 3)]; }
+
+  // Rotation: roll (theta, about the view axis) then a slow spin (phi, about Y)
+  function shadeBall(cx, cy, theta, phi, sx, sy) {
+    const ct = Math.cos(theta), st = Math.sin(theta);
+    const cp = Math.cos(phi), sp = Math.sin(phi);
+    const rx = R * sx, ry = R * sy;
+    const gx0 = Math.floor((cx - rx) / cell), gx1 = Math.ceil((cx + rx) / cell);
+    const gy0 = Math.floor((cy - ry) / cell), gy1 = Math.ceil((cy + ry) / cell);
+
+    for (let gy = gy0; gy <= gy1; gy++) {
+      const y = ((gy + .5) * cell - cy) / ry;
+      for (let gx = gx0; gx <= gx1; gx++) {
+        const x = ((gx + .5) * cell - cx) / rx;
+        const rr = x * x + y * y;
+        if (rr > 1) continue;
+        const z = Math.sqrt(1 - rr);
+
+        // Lighting
+        const diff = Math.max(0, x * L[0] + y * L[1] + z * L[2]);
+        const spec = Math.pow(Math.max(0, x * H[0] + y * H[1] + z * H[2]), 44);
+        let ink = 0.86 - 0.86 * diff;
+        ink -= spec * 0.75;
+        ink += Math.pow(rr, 3) * 0.18; // rim
+
+        // Surface texture, fixed to the ball so the roll reads
+        let px = x * ct - y * st, py = x * st + y * ct, pz = z;
+        const qx = px * cp + pz * sp, qz = -px * sp + pz * cp;
+        px = qx; pz = qz;
+        const band = Math.abs(py) < 0.16 ? 0.42 : 0;
+        const mottle = Math.sin(5.2 * px + 0.7) * Math.sin(5.2 * py + 1.9) * Math.sin(5.2 * pz + 2.6);
+        ink += band + mottle * 0.16;
+
+        const q = Math.floor(clamp(ink, 0, 1) * 3 + bayer(gx, gy));
+        stamp(gx, gy, clamp(q, 0, 3));
+      }
+    }
+  }
+
+  function shadeShadow(cx, strength, spread) {
+    if (strength <= 0.01) return;
+    const a = R * 1.05 * spread, b = R * 0.2 * spread;
+    const fy = floorY + b * 0.15;
+    const gx0 = Math.floor((cx - a) / cell), gx1 = Math.ceil((cx + a) / cell);
+    const gy0 = Math.floor((fy - b) / cell), gy1 = Math.ceil((fy + b) / cell);
+    for (let gy = gy0; gy <= gy1; gy++) {
+      const dy = ((gy + .5) * cell - fy) / b;
+      for (let gx = gx0; gx <= gx1; gx++) {
+        const dx = ((gx + .5) * cell - cx) / a;
+        const d = dx * dx + dy * dy;
+        if (d > 1) continue;
+        const ink = (1 - d) * strength;
+        stamp(gx, gy, clamp(Math.floor(ink * 2.6 + bayer(gx, gy) - 0.12), 0, 2));
+      }
+    }
+  }
+
+  function drawTrail(now) {
+    for (let i = trail.length - 1; i >= 0; i--) {
+      const p = trail[i];
+      const age = (now - p.born) / p.life;
+      if (age >= 1) { trail.splice(i, 1); continue; }
+      stamp(p.gx, p.gy, age < 0.45 ? p.tone : 1);
+    }
+  }
+
+  function frame(now) {
+    const t = reduce ? 99 : (now - t0) / 1000;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, Hh);
+
+    let cx, cy, theta, phi = 0, sx = 1, sy = 1, shadow = 1, spread = 1;
+    const groundY = floorY - R;
+
+    if (t < T_ROLL_END) {
+      const k = easeOutCubic(clamp((t - T_IN) / T_ROLL, 0, 1));
+      cx = startX + (restX - startX) * k;
+      cy = groundY;
+      theta = (cx - startX) / R;
+
+      // Dust: sparse marks left at the contact point while moving fast
+      const speed = 1 - k;
+      if (t > T_IN && speed > 0.08 && now - lastSpawn > 34) {
+        lastSpawn = now;
+        const n = speed > 0.5 ? 2 : 1;
+        for (let i = 0; i < n; i++) {
+          trail.push({
+            gx: Math.floor((cx - R * (0.2 + Math.random() * 0.6)) / cell),
+            gy: Math.floor((floorY - cell * (0.5 + Math.random() * 1.6)) / cell),
+            tone: Math.random() < speed * 0.6 ? 2 : 1,
+            born: now,
+            life: 700 + Math.random() * 500
+          });
+        }
+      }
+    } else if (t < T_LIFT_START) {
+      // Settle: a short squash as the roll stops
+      const k = (t - T_ROLL_END) / T_SETTLE;
+      const s = Math.sin(k * Math.PI) * 0.05;
+      cx = restX; sx = 1 + s; sy = 1 - s;
+      cy = floorY - R * sy;
+      theta = (restX - startX) / R;
+    } else {
+      const k = clamp((t - T_LIFT_START) / T_LIFT, 0, 1);
+      const lift = easeInOutCubic(k);
+      const idle = Math.max(0, t - T_LIFT_END);
+      const bob = Math.sin(idle * 1.4) * Math.min(1, idle) * cell * 0.9;
+      cx = restX;
+      cy = groundY + (floatY - groundY) * lift + bob;
+      theta = (restX - startX) / R + easeOutExpo(k) * 0.35;
+      phi = Math.max(0, t - T_LIFT_START) * 0.35 * lift;
+      const h = clamp((groundY - cy) / (groundY - floatY), 0, 1.2);
+      shadow = 1 - h * 0.5;
+      spread = 1 - h * 0.32;
+    }
+
+    if (reduce) {
+      cx = restX; cy = floatY; theta = 0.6; phi = 0.4; shadow = 0.5; spread = 0.68;
+    }
+
+    // Grid-snap the ball centre so the bitmap steps honestly
+    cx = Math.round(cx / cell) * cell;
+    cy = Math.round(cy / cell) * cell;
+
+    shadeShadow(cx, shadow * 0.85, spread);
+    drawTrail(now);
+    shadeBall(cx, cy, theta, phi, sx, sy);
+
+    if (!reduce) requestAnimationFrame(frame);
+  }
+
+  resize();
+  addEventListener('resize', () => { resize(); if (reduce) frame(performance.now()); });
+  if (reduce) frame(performance.now());
+  else requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

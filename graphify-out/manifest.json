@@ -1,0 +1,32 @@
+{
+  "index-v1-studio.html": {
+    "mtime": 1794039808.4641612,
+    "seen": 1794392584.347626,
+    "ast_hash": "da37e2b46d7d68ace4de8d8dca452b66",
+    "semantic_hash": "da37e2b46d7d68ace4de8d8dca452b66"
+  },
+  "index-v2-bitmap.html": {
+    "mtime": 1794040244.4908235,
+    "seen": 1794392584.3476305,
+    "ast_hash": "f2b5c0fa81670e279342b5e1690f9edc",
+    "semantic_hash": "f2b5c0fa81670e279342b5e1690f9edc"
+  },
+  "index-v3-chrome-hero.html": {
+    "mtime": 1794053464.549413,
+    "seen": 1794392584.3476326,
+    "ast_hash": "4062783b78ca1bc9398295705d6bfae3",
+    "semantic_hash": "4062783b78ca1bc9398295705d6bfae3"
+  },
+  "index.html": {
+    "mtime": 1794319520.1477647,
+    "seen": 1794392584.3476336,
+    "ast_hash": "0e13391487e4baaaaeb8af70ca0dfd38",
+    "semantic_hash": "0e13391487e4baaaaeb8af70ca0dfd38"
+  },
+  "\uc2a4\ud06c\ub9b0\uc0f7 2026-11-08 023635.png": {
+    "mtime": 1794073033.763193,
+    "seen": 1794392584.3476353,
+    "ast_hash": "27a1ed603e6d9608ebddcfc3187d6a71",
+    "semantic_hash": "27a1ed603e6d9608ebddcfc3187d6a71"
+  }
+}
