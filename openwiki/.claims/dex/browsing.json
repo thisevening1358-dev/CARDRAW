@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:a301c95d88d35b83e79ad1bc4fed3e1753350bd9fc3d459a6b1d51fcc2989ffe",
+  "claims": [
+    {
+      "id": "claim_4ee03b7355b04b31a28a806c18f24004",
+      "statement": "choose는 고른 TCG를 cardraw.game에 저장하고, 게임이 바뀌었을 때만 검색어와 currentSet을 비우고 seriesFilter를 all로 되돌린 뒤 탭과 팩 레일을 다시 그린다.",
+      "evidence": [
+        {
+          "resource": "repo://index.html#L2667-L2680",
+          "version": "repo-lines-v1:sha256:e05b837c895bbcb60e20ff3a71b0157b922c88437758585052ac3f90a2616047:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3ZWVkOWRiY2IzNjdmMDAwYmQwMmY5N2JhMDdmMTdhMjZmMGNjOWJhOTc0NjU1MzUyZjViYjU1ZDI5ZGMwMWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdhYzlkMjNhYWNlNjU5YjE4MzBlMGJlODhmYmM0YTI1OTg5ZjZkNmY1MmNkZjg5NDJhZTZkMDM0MWEyZWNjMjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlkOGFmMzg1NDE3OTNkNjVkMjRhMGY1Nzc4NGQ2OWM2OTdjYTBjZDcxOWQxNmJmYTRlZmExMzcyY2VjYmRiZGIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4dda3bd13d3d435d97108960387bf9e2",
+      "statement": "시리즈 탭은 그 게임에 있는 시리즈가 두 종류 미만이면 숨겨지고, series 값이 없는 세트는 mega로 취급된다.",
+      "evidence": [
+        {
+          "resource": "repo://index.html#L2700-L2712",
+          "version": "repo-lines-v1:sha256:232cbdd285eb0c0ef98f4d5357dded8f41ff1340444458e2e1cf962247f5789b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjMTYyNWQ2MzU3ODMxN2QyYWE1N2YwMmI1NDU1OTU2OWNkMjVkMzE3YjZmMzRlYmE0ZTIxZGUxOTVjYTZkZWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmN2EyMzUwNjE5NTdhOWY2MjQ2NWYyNTk2N2FhZDViNzE4MGFjMDJkZGQxNTAzYTg3N2Y5NWY2NTk3ZjkzMjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU3Y2Q0ZTMzM2IxYTE0MTAzNGM0OWY1OTY2YjNhZjMzODVkNGZlNjExYmY1YTZiMjk2ZWE2N2JkNzk1ZTQwOTgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2488c2d376e14f2c914e2e6c290e7c63",
+      "statement": "팩 레일에서 세로 마우스 휠은 가로 이동으로 바뀌고, 레일이 스크롤 가능한 동안에는 항상 preventDefault되어 페이지로 넘어가지 않는다. 스크롤할 폭이 없거나 Ctrl 휠·가로 스와이프일 때는 가로채지 않는다.",
+      "evidence": [
+        {
+          "resource": "repo://index.html#L2768-L2789",
+          "version": "repo-lines-v1:sha256:409bc6752b4bca56a1df6a27eb6f14873cac0447c9b3a911653993c9b231e9e5:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMzYzEyNmE3MDhlMWRkYzBhY2M1NGVkNmY2Njc4ZjI4N2IyYzlmZDY3ZmQ3YTU5YWNjNTQyYzlhMTQ3ZjdhNTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmZWNiZDBjNDFhMmE4MzdkZGQ4OWIwOTM0YTAwZjZkYmU5OWM3YmQ3MTIzNzJhYWU2Mjk5Mjk5OGM0M2RiOWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU5NDA5ZGNmZTQ1OTlmOGQzNjUyMzcwNjg0ZWJmMGE0ZDRhNDBkZjdjZjZhMzhkZGExMDFjZGVhYTZhMjUwZDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBlODIxMDFiMjZhZTNiMzE5Zjc4MzJiOGVlMWIwNTczMDJiMWNmZmYxZjA2YTJmMGRhMjFiYTBkMTdhODc5ZGQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1d7c098d867e42b88d83611c2346eaf9",
+      "statement": "팩 레일을 6px 넘게 끌면 드래그로 처리되고, 드래그 직후의 클릭은 삼켜져 팩 선택으로 이어지지 않는다.",
+      "evidence": [
+        {
+          "resource": "repo://index.html#L2747-L2767",
+          "version": "repo-lines-v1:sha256:ab6b19a4614fcdec2adea0e6d9c394a6ade57e4086f11e32e33adf20862cc940:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMzZDhkMTZmZGJmOTg0NzkyNTcyNGRhNGMyY2IyMDNlMjA2MjQ4ZGEwNTQxM2M1NjRmMzA1N2IzNjEwMTc0YmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5ZmY0MmExY2YyNmRjMDVjZmU5M2JiZGE3MDNmZDExZTBlMTQ5OTUxYmUxZDZmNDA4NGQ1NGY0YjgyYTUzNTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2ZmFmZDhiYzVhZmI4NzMyZGE0N2NhNmM2NWE4NTg2YTlkOTEyMWJhMWNhM2EzMGQyNDIyZWZiNjUzZTUxMGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE5OTZmYjIyZjFkYmNjM2JhNTI0NTc4OTliN2ZhZWY5NzBiMGU4YTAyY2IwM2I2OThjNTA4NTc3ZmY4YTEzNDAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1d961fb1a1544c3ab7d53aac99fdd913",
+      "statement": "pickSet은 팩 열기가 진행 중이면 무시되고, 클릭(travel)이며 모션 줄이기가 꺼져 있을 때만 openPack 연출을 거친다.",
+      "evidence": [
+        {
+          "resource": "repo://index.html#L2798-L2812",
+          "version": "repo-lines-v1:sha256:61cdb7d5058f8d20e1a1238204bb3c5a74ecdaaa66e20917e43a640a5539ab34:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2YjRmMmQyNzM5NWQyZWZiYjBkNDhiYzNmZTIwZDc1NGExMjI5ZTkwNzU1ODY0Yzg3NzYzMjI1MjAzNmM3YjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRhOGRlYTIyNWZmZjc5OGQ1NGM0ZjkzNGMzMzUzYWRhNDhlNTM0MDRmNGZjNDMyOWQ0YzJiNjM4Mjg3ZWFkNjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRjZjVhM2FmOWUwMjQ2YTc1YTRiNzg2YmVkNWJlZGY1MzYyYTk1ZmNjNjAxYjVhZTViYWRlMGI4NmZkYjVhM2UifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b5745ac9fbc445dfb51ec7731059c80d",
+      "statement": "openPack은 앞쪽 18장의 복제본만 팩에서 날려 각자의 자리로 보내고, 나머지 타일은 바로 나타낸다.",
+      "evidence": [
+        {
+          "resource": "repo://index.html#L2822-L2897",
+          "version": "repo-lines-v1:sha256:2f8610bdb772be9cc1e0d4f15cfbc9602fda31557dc353fff563dca0214de691:eyJzZWxlY3RlZExpbmVDb3VudCI6NzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJhNWI5NzE5YjkzZjhhY2MyZjhiMzdmMDRiNzg2ODU4YWI3MTkyMGQ2OTk3YjhhNTU4ZjBmMmI1ZWZkOTJmOGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI0YTRiNGI1MTU0YmQ3YTJjZjk3ZDI1OWUyYjc0NTVlMjEzODgwZWI3MDUzYWU4ZDU4MGE3Mzk4MGEyNDEzNjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQyYjg5NDk5MzM5MTZkZjAxYTk4N2YyOTc3YzE0ZWIxMWUyM2I2OTU5MWIzYmI2OWZkMTg4YWFkYzRhMDhlZDgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a37e620fa1bd4681b48aad4937381852",
+      "statement": "renderDex는 목록의 모든 카드에 grade가 있을 때 GRADES 순서와 카드 번호순으로 정렬하고 등급마다 제목 줄을 넣으며, 검색은 카드 이름과 번호에서 대소문자 구분 없이 찾는다.",
+      "evidence": [
+        {
+          "resource": "repo://index.html#L3317-L3342",
+          "version": "repo-lines-v1:sha256:95a4694f8ac1127f631558c9d74a49e06352306e399521339bf3fc7e88069e6d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmNGFjMzU4ZTg5ZGZjMmMwYzUzZDk0NTEyNWE3ZjJiZGQzYjM1M2UxMzMyNDRlMGE1YjI0YjE3NTU5NGM2MTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkOWUxMjU0NjQyNTU3NmQzZGVhZThjOWI5ZGJmMTI4ZDVkNmRkYWY1ZDdmZTg1NzkzNDkyN2RlZmZhM2I5ZGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA0YzRhZmNiNWI2ZDVlODIyYzdhYTNiOTkyNTFkNDQ5NDIzMzE0ZTkxNWYyZTYxNDlmZmY4OTNjY2Y2ZmYyOWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgxOTUwNDYxMTEwODA4M2E1ZDkxMTVjYWU1ZDU1MTUzNDkzZWQ2MDg5NzA1ZDBhNzBjOTUwM2ZhYzNlNjgxY2EifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_62a81317982d4cb29a430f158272c93d",
+      "statement": "자세히 보기에서 이웃 카드로 넘기는 대상은 화면에 보이는 타일만이며, 닫힌 RGB 금고 안의 카드는 제외된다.",
+      "evidence": [
+        {
+          "resource": "repo://index.html#L3556-L3557",
+          "version": "repo-lines-v1:sha256:57db1026da8f64a835bc41d6ebe9fa23a07656192360bacf0f31d05fe0138f7b:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTZkNTRhODdhOTQ5NzM0NTczNDJmMGQ0NmU5ZjVhZDg5MjliMDc0Y2EwM2FhOGVhMTdjNzFkMTE2ZTUyMzYwNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWQzMTg1MmQ2NzI4NTRjM2FhYTFmMThjYmI5MTg0ZmI1N2NiYTQ2OWViMDM1MzM3MzI5ODA0YjY3YTE5YzRkMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjljMDA5NWQ4MzkzZmFkZGJiYzQ4ZmRhZjc0YzYyNDk2ZjdhMjVjMTRmY2ViNzAwMTFiYzE2NjQ5YjEwYTY2ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzdjODQ4ZmIzNDc5NmFkNWRjOGU3ZTkwOWFlYjM0ZDVkMWE0ZjNkMmE1NWNjOWIyOGZmMTZjZmQ5YjllYmM2NCJ9"
+        },
+        {
+          "resource": "repo://index.html#L3622-L3633",
+          "version": "repo-lines-v1:sha256:19c6ed7853bdaf45e3e31af87f5a2e3c2f3808c4b7ae5e76c85db5983c59f8bc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM2ZTgyNWMyOWJkMGJiZWZmNDY3YmI0NGIzMjgyMDBmY2IzYTBhMGI3NmQxNGRhMGExNDU0OWQzNjMwYWEwZmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE4ZmM2YzEzMmUxMTE5ZjNmZWI3OTAyMGQ2ZjM5OGFhZWQ5YzhhMzY5YjE0MTg1Y2M2MDU0Y2ZkZmM3ZWFmZjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc4NzViMThlMTVmMmU4MDY4MmI4NGU1MzY4ZWZkM2RlNzE0Zjg5NDE0ODJjNjkxZjYwNGFmOWRkYmU1MDMxZTAifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-14T09:57:01.534Z"
+  }
+}

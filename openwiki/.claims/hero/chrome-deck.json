@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:43664b756ab61a2ad7ccbadb15487b8822a4a5f12a4245bfeb2b817eccf92130",
+  "claims": [
+    {
+      "id": "claim_4b33e34f391e4de69db23c0a4937a6c0",
+      "statement": "덱은 12장이고 2, 6, 9번 카드만 무지갯빛 박막이 있는 foil 재질을 쓴다.",
+      "evidence": [
+        {
+          "resource": "repo://index.html#L1451-L1455",
+          "version": "repo-lines-v1:sha256:e75ca1b4ac68c4813597bbb4069ab325e53d5606b49285c55c14d601d81f5c9c:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzk3MzdlZDE1NWMxNGM0YmZlZjU2ZmM1NTdlMGFkN2JkYzgzODMyNzJlNTc3NzA4OTBmMWM0OWM1YzM0OWZiZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGUyNjkyOGVmOTQ2NzBlYjBiMWJjMWY3YjM2ZGY0NDRmZDA4NzA4NzI0ZjE1NzEzZmYxMjE2NWUzZGE3YTExZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2Q5MGIwZTRiNTcxYzU5ODQ0MzNjOTc4ODU1ODczNTY2NGYxNTIwMTM1MjFjZDIwYjM5ZTRkNjI1MmRiOGMzOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjQyYjZmNTllNTA3YjdjYTMzODM5M2U1NjhmOTBlYjBiNDhkMWZlMjJiZGU0YjEzYjlmMzAxZGY1ZDZiMTU4NyJ9"
+        },
+        {
+          "resource": "repo://index.html#L1493-L1494",
+          "version": "repo-lines-v1:sha256:45115224a395be103ce08388efda0367715dcd1cebaf9f612715a840cce92ad0:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjVhMDk4NGNmNzEyYzVjN2JhZGEwNzhjYzQ5ODExOWU4NDdmMzAzZmM4OWY5MjhhZTMwNjU4ZTVhNTNkNWRiNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWRmNTYxZDNjNmFhMjNhNDk3MjdkZjcxZmUwZjE1MGNmY2I3MDljNWVlMmIwNDMwODFiNzA1MmY4Y2U1ZWNjNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDhjZTc3OWUzYjk5MmEyZmRjMTg5MGVkYzQ0NjFiMWM2MzA0OGRjZTgxMDhmNzYxMmMzZThjMGJiZDVlMmNkZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmI5ZjJkODEyZDgxMWJkZDA1NTJhNTBmMTFmOGRhYWUxYTUyOTJlYzdiOTUwNWY2YTk2NGU5OGE4M2NhMjBlNSJ9"
+        },
+        {
+          "resource": "repo://index.html#L1773-L1773",
+          "version": "repo-lines-v1:sha256:eedfadf52248af0e2e8d3214dce5663f1d58210b167bf27f7fc2ef3d84a4a02c:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWVkZmFkZjUyMjQ4YWYwZTJlOGQzMjE0ZGNlNTY2M2YxZDU4MjEwYjE2N2JmMjdmN2ZjMmVmM2Q4NGE0YTAyYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWVkZmFkZjUyMjQ4YWYwZTJlOGQzMjE0ZGNlNTY2M2YxZDU4MjEwYjE2N2JmMjdmN2ZjMmVmM2Q4NGE0YTAyYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDFjYWY4NmE2MzhjZDU1MzU0ZGU5OWRjODBhOTFhMDVkNWU4N2EwM2I3NDE0NmE5MDczMWRiNDE3NDQ4ZGM2NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTg2YWU5MjJmOTM2NzljMjFlNGJkYzkzYTQyYjJkNTIyZGFkZGY0YzJhYmRhNWM1ZjJjYWIxMzQzNjk5YTVmMCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_5161d10e744a4502b16daa418c306284",
+      "statement": "카드마다 보이지 않는 proxy 메시가 쉬는 자리에 고정되어 포인터 판정을 받으므로, 떠오름과 뒤집기가 포인터를 빼앗지 않는다.",
+      "evidence": [
+        {
+          "resource": "repo://index.html#L1799-L1804",
+          "version": "repo-lines-v1:sha256:18da058bac4c2f6aae5e77a9f6e7a8c46952503d50a26d67f373fc0b3f52f02b:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODZjNDA0ZjU1OTVkY2IwNjlkNDYxMjc5OWU5OWVlNDBjM2YwNTI2ODZhYmFhYjQ4ZDJmMDc3YjkyMTA0NTQ3NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTgxZDliOWUyYThkOGM2NmVhNjZhNjZiM2M2YmU2YWE4YmQ3ODcwY2E5MmVkYTVkNzBlNDc5YTI0NDBlNzdmYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTFhNDdmYjA5ODkxMjIzZjFhODllOWYyYjE5ZmEzM2ZjOGY2ZGUyMjliNjYxYTZkNjRiZDIxYjgzYTRkZWVlMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmNmYzhkMzUwNzIzNTAyYjYxZWMwNDBkMzExYmJmM2M0NzNiYWJjOTIwMTJmZDc2NDU4ZTdiMjYzYjNjMDVkNiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_2eb1f30c4f0b43a9a0ee9caec2cd7ba3",
+      "statement": "셔플은 모든 카드의 뒤집힘을 풀고 덱을 모은 뒤, 네 가지 방식 중 직전과 다른 하나를 무작위로 고르며, 시작 0.7초 시점에 dealWishlist를 불러 위시 카드를 다시 뽑는다.",
+      "evidence": [
+        {
+          "resource": "repo://index.html#L1871-L1901",
+          "version": "repo-lines-v1:sha256:84b520d090ea3d243db029e3e35769ee50481e3053c55256ad2b99d36272905e:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiNWM2OWE2OGNhYzlhZWRjMDE1MjgxYzZjOWFjMDZmNGE3MWU0ODJmYWU3NTQ0M2VlYjFlOGQyYzA5OWM4ZWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg5NmJiNTVhODc4YjE2OWQxNjk5MjhmMjJhN2UxMmEwMmI3MTBlMGNmMGIyMjU2ODdiYTMxZWYyNTVjMGFhMWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA2Mzg4YTFlMjA4YjVhYTAyYjFhMjFmN2QzMmMzMDIzODBjM2JiMTY4MDc5ZTlhZDA4M2VlMWI5Mjc3NjgxMzAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e3dcef9715524b6eafa5c0cd2a34103c",
+      "statement": "자동 셔플은 7초 타이머로 예약되고, 그 시점에 카드가 호버 중이거나 자세히 보기가 열려 있으면 다시 7초를 센다.",
+      "evidence": [
+        {
+          "resource": "repo://index.html#L2073-L2079",
+          "version": "repo-lines-v1:sha256:54a0786b9eafb3882a26e97f1b8709b01d6aec2589652b817db7dd6cc8d4c89d:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWNmZmZlNmE2ZTQ5YjI0MmFmOTMwZDNiMWRiOWYxYjkyNDQ0Y2UwMjQ2YmI0OTUwNTU4ZDZlMGY1M2JkMTJmMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzZkN2U4NjM2YWJjZTJiMjBlMjc1N2IwOGY5Mzk5ODJlYTk5ZjNiMThlMWE5NWMxMGFhYTZiN2NmNzJhZjU5NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmFjZjNjNzE2NmJkYzU5Yzg0ODI4MmQ0ZjQ2MGM3M2Q4ZjkwMDU2OTFlY2JhZGZlYTQ0N2E4ZTYxY2EzNmYzNCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_4fc359300bc64d0a829c5232208a56ca",
+      "statement": "카드 클릭은 자세히 보기를 열거나 닫을 뿐 셔플을 일으키지 않으며, Esc로도 닫힌다.",
+      "evidence": [
+        {
+          "resource": "repo://index.html#L2206-L2212",
+          "version": "repo-lines-v1:sha256:0ba1a164ae4ed76fa3a7c6612e454e63d0aa96436cd384f078244830ed0f61f8:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWQ1NTdiMzU4YTY5YmFmNjBjMTcyYTc1MGZhZTdjMGNhN2UyOGJjNDNjZDI0ZDg5YzcxMDZjNDU2OTQ0ZmU2YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjZmNWI0MGIxNTg0NTdkMTc4NjRmMjE3OTA3ODZkZDVhMmVjZGI2NGI2NmE2NTFmNzg4ZDRlMjVjZDMzMDNkMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmQwZjJkM2EzYWFkYTI3NTg2NDU3OGQwYTQzOTE1NjM4ZDU0M2ZlY2EyYzk0ODU4ZGI5NDEyMTFlODZjZWYyYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWY3NzZlNzhkNjFlOTdjNGI2NjkyMTI1MmRiMzMyNTQ0NjNhY2RjNzliMTliYzQ1NjY3OTE2MGFmNGM1MTg4OCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_747a850eafb94db8a2cf1176fe0077cc",
+      "statement": "자세히 보기는 고른 카드의 크롬 재질을 복제해 쓰고, 닫을 때 공유 재질로 되돌리고 복제본을 해제하며 셔플 타이머를 다시 건다.",
+      "evidence": [
+        {
+          "resource": "repo://index.html#L2162-L2204",
+          "version": "repo-lines-v1:sha256:520b6488467221c2a860b91b4b7fce2e090a7e4c8233856d1208913b86889928:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5NDlkZmNmZDk1NTIzNTYwZjliZmRhM2UzMTRjODg3ODhiOTU3Y2Y1ZmI3ZWQ1ZTgzOTRjOTQzMDMxZjUwN2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiNTgwZTk2NGY4M2E0NzNmNDNkNDQzODQ2Mjk0OWQ2OGI1NjAwZmRhNzg3ZjE2Mzc0NWQwMGRlODljYmYzNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAzMzQxZTAyYmM3MDA0NTdhYzhkMDE0ZTUyNzZmNDZmM2JkM2RkOTQ1ZTlmYmY2ZTM5YmZkZGVjMWZjNTVmMjAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_471f185b7188434790cf60ec8aca2a79",
+      "statement": "위시 카드 앞면은 톤 매핑을 받지 않는 MeshBasicMaterial이고, onBeforeCompile로 무지갯빛 띠·점 격자·글레어 포일을 더하며 uFoil이 0이면 포일이 꺼진다.",
+      "evidence": [
+        {
+          "resource": "repo://index.html#L1701-L1766",
+          "version": "repo-lines-v1:sha256:a79ad30eac1dece16184c9ecaaf56faf23511840377045e073b209dbfee2430c:eyJzZWxlY3RlZExpbmVDb3VudCI6NjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmZjk1ODM1NDljNTQ5NmQ0MTI0MzlhYzUzOTNjZmMxZDJhZjhiY2JlNjM4Y2MwOGQ1YjBiODE1OThjMGNmNGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkMGYyZDNhM2FhZGEyNzU4NjQ1NzhkMGE0MzkxNTYzOGQ1NDNmZWNhMmM5NDg1OGRiOTQxMjExZTg2Y2VmMmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU2YWQ1N2M4NGYyYjFjZDVkMjQ3NDMwNGNjOWFhNTNjYmJkOWNmNzZjMzIxMGFmYTJjOGMxYmE2NzU5OTdkOTQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b7cc318d068f40a79651704486537eac",
+      "statement": "렌더 루프는 히어로가 화면에 보일 때만 바닥 그림자와 장면을 그린다.",
+      "evidence": [
+        {
+          "resource": "repo://index.html#L2348-L2353",
+          "version": "repo-lines-v1:sha256:b2c3abfadcbb0ee76c2846ed2d591cae13c6a83d9cba3e6a9930ba5c06dddee8:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDA4OGZmNTQxOGZkMTI4YmJmZDlhN2QxYjJlNDZmZGE5NTNjZTQxYTAyNjY0YWU3YTY0MjdiYTU4NWNhMzFiYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjMyZDg3NzExM2YzYTYyNjk0Yzg5YjY4YzQ5ZmU1ZDQ1ZjM3ZmE4ZTk1NTk2MjZlYzdiYzMzMmQxMGVmZmEzMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmVlNDVjYTdlYmMwMTE0ZTRjNDIwZGJjZWExZTc3MTI0MjEwYjg5YTIxZTYzNWM4ZmMyNDBmN2EzODBjYjE5ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjM3OGM0Nzg2ZDhjNGNhYzI3ODQyYmZiNDljMjZlODEyMGM4OThhY2ZmZTE1N2U4MTlhNGMwY2Y4MjkzOGNjZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_20c2ab6dc0a7439b9f3776504435e6d9",
+      "statement": "모션 줄이기가 켜져 있으면 등장 연출 없이 카드가 처음부터 부채꼴 자리에 놓이고 settled 상태가 된다.",
+      "evidence": [
+        {
+          "resource": "repo://index.html#L2356-L2362",
+          "version": "repo-lines-v1:sha256:2e7dfbbd147b2375979475b6532a826031ea4768e41e2a4c0b88e47b4bcfe835:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmQ5ODZlYzZjMTI1YzZiYWNmNWFjMjkxZmQ5ZDU1NTIzZDU1NGUxNTg4MWZiNzlkMTEzOWI0YjA4YTg4OGQ3MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTBkMGMzZTgwOWFmYjU2NDM1NDZmOTY2NDQ0YjQ3NzFiYWY0ZmViZTcxZDIyNDA5ZDA5MGVmYjQwYjhmNzg0ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODQ2NjgzOGY2YWY3MTIxZTI0YWMwMGQxZDFhZmUzZTRkODY3NjM1YTUzNWIwNDlkMDY2MWZkMGY4NjZiMzQ1OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjU5NDYwZmFjNTM4MWE0OTRmYjMxOTNhMDg1YWYxNzQyYzM3ODI1YTg0NTQ4YTg0ODRmNDIxN2U2Y2JkYjkzNCJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-14T09:57:01.534Z"
+  }
+}

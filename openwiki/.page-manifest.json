@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "pages": {
+    "/openwiki/architecture/page-structure.md": {
+      "gitHead": "89c65295a2e9b12cf5b16f10f52d7eea7d40d502",
+      "sourceFingerprint": "sha256:5e1a0d7154e4043b06929e45989cb0d9027a3fef1c2ac35738e718caf1612d35",
+      "pageVersion": "sha256:c082ef19f2064749f8f13fce9425f501736f97aca6bf7f317efc9f57d41bcb4f",
+      "completedBy": "claude-code",
+      "completedRunId": "e3ecd580-e915-4356-b2e2-d179a97f34a9"
+    },
+    "/openwiki/concepts/wishlist.md": {
+      "gitHead": "89c65295a2e9b12cf5b16f10f52d7eea7d40d502",
+      "sourceFingerprint": "sha256:5e1a0d7154e4043b06929e45989cb0d9027a3fef1c2ac35738e718caf1612d35",
+      "pageVersion": "sha256:367e8dd4b19a37b332fdde4d2c622e0f1305bdfa8462246a56190cd8594d92b6",
+      "completedBy": "claude-code",
+      "completedRunId": "e3ecd580-e915-4356-b2e2-d179a97f34a9"
+    },
+    "/openwiki/dex/browsing.md": {
+      "gitHead": "89c65295a2e9b12cf5b16f10f52d7eea7d40d502",
+      "sourceFingerprint": "sha256:5e1a0d7154e4043b06929e45989cb0d9027a3fef1c2ac35738e718caf1612d35",
+      "pageVersion": "sha256:a301c95d88d35b83e79ad1bc4fed3e1753350bd9fc3d459a6b1d51fcc2989ffe",
+      "completedBy": "claude-code",
+      "completedRunId": "e3ecd580-e915-4356-b2e2-d179a97f34a9"
+    },
+    "/openwiki/dex/card-data.md": {
+      "pageVersion": "sha256:31cad1c897796fdfc5bb4a5816e56d16d4019ac6335f1b315ba432dbc51cf41e",
+      "completedBy": "claude-code",
+      "completedRunId": "930c46d2-1677-45b1-826e-2fced48eb9d1",
+      "gitHead": "a71c3bdd58fcdeeb4fa62c47ce91fc2b00b2a334",
+      "sourceFingerprint": "sha256:da102c289f74fddedd8daf46d6f7a96705dc617cbe01a9e57841d5dff48ad385"
+    },
+    "/openwiki/dex/card-effects.md": {
+      "gitHead": "89c65295a2e9b12cf5b16f10f52d7eea7d40d502",
+      "sourceFingerprint": "sha256:5e1a0d7154e4043b06929e45989cb0d9027a3fef1c2ac35738e718caf1612d35",
+      "pageVersion": "sha256:de718ade98879f27b2b00ba812b53228d38fdf63585ed5bcfaf4d052bc71a54c",
+      "completedBy": "claude-code",
+      "completedRunId": "e3ecd580-e915-4356-b2e2-d179a97f34a9"
+    },
+    "/openwiki/hero/chrome-deck.md": {
+      "gitHead": "89c65295a2e9b12cf5b16f10f52d7eea7d40d502",
+      "sourceFingerprint": "sha256:5e1a0d7154e4043b06929e45989cb0d9027a3fef1c2ac35738e718caf1612d35",
+      "pageVersion": "sha256:43664b756ab61a2ad7ccbadb15487b8822a4a5f12a4245bfeb2b817eccf92130",
+      "completedBy": "claude-code",
+      "completedRunId": "e3ecd580-e915-4356-b2e2-d179a97f34a9"
+    },
+    "/openwiki/operations/running-and-assets.md": {
+      "gitHead": "89c65295a2e9b12cf5b16f10f52d7eea7d40d502",
+      "sourceFingerprint": "sha256:5e1a0d7154e4043b06929e45989cb0d9027a3fef1c2ac35738e718caf1612d35",
+      "pageVersion": "sha256:d86395cb2d37f66c9e872278252c3a714750e3b33ed09de158497a2c8d916da8",
+      "completedBy": "claude-code",
+      "completedRunId": "e3ecd580-e915-4356-b2e2-d179a97f34a9"
+    },
+    "/openwiki/quickstart.md": {
+      "gitHead": "89c65295a2e9b12cf5b16f10f52d7eea7d40d502",
+      "sourceFingerprint": "sha256:5e1a0d7154e4043b06929e45989cb0d9027a3fef1c2ac35738e718caf1612d35",
+      "pageVersion": "sha256:82dbc18a4cde3be50150efd7f06ae3d64439919fdd0ec55a19933b6b206e4802",
+      "completedBy": "claude-code",
+      "completedRunId": "e3ecd580-e915-4356-b2e2-d179a97f34a9"
+    }
+  }
+}

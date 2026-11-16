@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:de718ade98879f27b2b00ba812b53228d38fdf63585ed5bcfaf4d052bc71a54c",
+  "claims": [
+    {
+      "id": "claim_71ab366168fb4af9afd52721e2099526",
+      "statement": "auraHTML은 MUR 등급 전체에 금색 후광을, 세트 797의 BWR에 안개와 번개를, 세트 796의 BWR에 flare 모드를, 세트 506의 UR에만 ur 모드를 붙이고 그 밖의 카드에는 아무것도 붙이지 않는다.",
+      "evidence": [
+        {
+          "resource": "repo://index.html#L2923-L2928",
+          "version": "repo-lines-v1:sha256:8460b81ab8c2d6c565edf74ca4512a794d2dc3987cca21133c7f3c4f036382a9:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTJjY2RmYzRmMGUzMDI1MTc3YzI0Yjc5YjA3MTUwNzgwNGMwMGUxZjBjNThlOWMzNzlmNzEwYjFiY2MzOWUwYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmNiYWE2MDFmOTMwYTY0MjBkYmEwNDdlMDBlOWZlNzEyOTk4OTNhMmE0MjRkYzQ1ODNlZmY4NGFkMTAzZGI2OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTI4ZTMwYjQ5MWZiOGQ3NDZmYWRiNjA3OWY5OWQ4M2NhZmYzMWY4NGIzZTQ4MDk0NzQzMTk0OGIzM2ExYmQyNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzI0NDNjYmVhMDM2YjYxZTNkNmY1NTY4OTJmOWYwZDhjYmMzZjUyZWFjMTU5OWVmNzFmMTg0MmRlMjA2NDc0NCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_9373481cf9c84c0f97a7111abbf7bf9f",
+      "statement": "startSparks 루프는 초당 24프레임으로 제한되고, 캔버스가 문서에서 빠지면 스스로 멈추며, 화면에 보일 때만 돌고 모션 줄이기에서는 정지 화면 한 장만 그린다.",
+      "evidence": [
+        {
+          "resource": "repo://index.html#L3288-L3311",
+          "version": "repo-lines-v1:sha256:359faaaf9f84ede46fa65afd3e04ddbbe629f6d23605600b367429166cbb3b48:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhZjZhMWQ2MmQyYjU3MWIyNjk1ZGU5ZDgwZTU4OWNjZjRiOTUzNWI1ZDI4NjkyYmVkMjQ2ZTY1MzUwNDhmNTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM2MGQzN2ZmMmYzZmYxZTI1NmYwZGYzMjM5OTQ3OTZhYmQ0MmE0ZDUxZjRhOGNmOWY5MTdjYmMzODU5MDNiMGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEwZDFmYjNhMTA2NjlkYzJmNTQxOWYwM2E4ZTQxM2E4NWVhNzhjODNhODZlODQ4MjJkYzJiOTE5MjdhMzI4NjUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d527e44740df4e42a5227b4ea107cd43",
+      "statement": "VSTAR 유니버스 UR 이펙트는 절반 해상도 캔버스에 블러로 그린 검은 바탕, 금빛 입자, 금가루 띠를 순서대로 그린다.",
+      "evidence": [
+        {
+          "resource": "repo://index.html#L3181-L3227",
+          "version": "repo-lines-v1:sha256:578ad679f7839a9747087df273175ab80561cb074b881f0ff77a7b9186ab5b93:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2OGEwZGVhZDlkNTY2YjJmYjAwNzRjOGMzYzlhNDA4M2E3OWY0YmI1MTQ4ZmY3NjZhMzdmYzkwNDFmN2FjNGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5ZGRiYTY4Mjk2MGQ2ODc3ZTY0NDQ0ODNmYzY1N2I2NmYxMzgyNzM3YjU4ZjhkYWMyZjFlYWExYjBkZjIyNGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhiMTQ5ZWE2YjZmN2E3M2FmMjE2ODgyN2E4YmQ4MDRiNmY5MmNlNTBiZjNiODkxM2JkZTczNDIwMWY0MDM1N2MifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_8f609f1aceb9413ea498ed7cd8ad4a58",
+      "statement": "금가루 띠는 4개이고 띠마다 입자 340개를 가지며, 카드의 둥근 사각 외곽선을 따라 돈다.",
+      "evidence": [
+        {
+          "resource": "repo://index.html#L3097-L3129",
+          "version": "repo-lines-v1:sha256:08fda8f00e710c5bb48272fc8f36d0ace9b5b08dc8673814543f1ed34e2245cb:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZkN2VhNTkyYjY3Y2ZhMGRmMzhiYmYwZDE5MDBmMjg3MDViZDk1YWUzN2ExYWEwMzlmM2E4MDY5YWQ3ZGE5NmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0YjVkMjIzYmE3OGIzNjdhMjk2ZmM4ZTlmMjkzYjYzYzFkNDg1ZGQ3OGI3ZGFjY2ViNzY1MzNhOTRkNDg0NGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNkNDIyNDdjYWQ0MWMwMjJjNTY2NjliMDlmODc5NzYxNTEzY2JhMTRmNTE5MWNlMjQzNjYzMmNjMWMyODc2NDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFlM2UwOTg4MzlkZjM1MjNmZmRkZDUzNDlmYThjNmY4N2Y3YTczMDRkMDEwYjMyYmFjM2UzZjcyYWM2ZDkzMjMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_08791cd532e640f58d10b326fc0114c2",
+      "statement": "자세히 보기의 포일은 setFoil이 포인터 위치로부터 --lx, --ly, --tilt, --rx, --ry CSS 변수를 갱신해 움직이고, 모서리 별은 빛이 오른쪽 위에 가까워질 때와 5.2초마다 한 번 켜진다.",
+      "evidence": [
+        {
+          "resource": "repo://index.html#L3661-L3685",
+          "version": "repo-lines-v1:sha256:c089bf0770eea72f637162ef3054e6ef3a60436bb61f695e93a5d281175ee1ca:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxMzhlNDI4N2EwYWYzOGE5MjE3MzY5YmFlZDUwMmNkMTk5NDVhYWZkNTU2NTVlOWFlNzU2NzMzNzIxMjg4YTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjMjk2OWY2NTNjNWU5N2QxYTFjYjI4Y2YyOThjOTE4ODY0YzAxY2QyMmVhNGI2NGU5NmY3MzAxMDA5OTYyNzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcyMGZjOWU2N2RiMDdlZDIzOWJiM2FkMjMxMmVhYWI5YTcwZTFmNmZiYTAxMjg4YjBiYTZlNjFkN2Y4ZWU3ODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ0NmFhY2ZiYjg4Mjc2YjA0NzFmMDA0Yjc1YTVkYzU0NzM2MTI2MDExNjRkYTJkODNkNzViMWY5MDczMjE3OTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f3bd462eb9e543d99532316a940f024a",
+      "statement": "포일 플렉 레이어는 7px 격자의 흰 점과 11x9px 격자의 푸른 점을 컨러 닷지로 얹고, 빛 위치 주변만 보이도록 마스크한다.",
+      "evidence": [
+        {
+          "resource": "repo://index.html#L815-L825",
+          "version": "repo-lines-v1:sha256:69448bd9a2d5f1faf2022ccffe89dbe270cc99e98f01f8ba296c6fc3618a8bd3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY3ZTBhMjBkYTIyZmNlYzgxNjkyNzczM2E4OWJlZmVkNGE0MjNjZjQyNzVjYjUwNTZjNDA1MjY4ZWVhM2M0MDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQzMThkMDMzZDI2MDg5Y2Q1NTUxZmEzMjMwY2I3ZDg2ZDAyNWVmYTJjNjQ1Y2YwZTg0ZDViNWU2N2Q1NTE5ODQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFkNzgyMGYzZTZjY2E3YTFhNzhiZmFlOTZmOTA3MDc4NjAzMWJlMjU2MTBmNmNhOWNiYzg5NjkzMmI0MTg2NDAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_576c2d30fec44efe9594f8fae985aa57",
+      "statement": "RGB 금고는 미리 구운 빨강·초록·파랑 픽셀 노이즈 타일을 캔버스에 그리며, 막대를 누르면 열림과 닫힘이 전환된다.",
+      "evidence": [
+        {
+          "resource": "repo://index.html#L3387-L3407",
+          "version": "repo-lines-v1:sha256:09c3bd1df1fb0e5a7212bfc611c15afb3b492a7b3a96898a1f4075cdde0e94dc:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4N2E3NWY2NmEzNjRhNjU2ZTRjZGFhYmJjZDQwYjRlNzM4OGNhYTdhN2Q1YTJmYjQ4ZTlkYjI1MjU4YThhMzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc5ODAxZDUwZTdiZjhiYjE5OTZhNjlmZTE0NDU5NDRmMmNjMTQ5ZmZkNzM1ZDhjNzBlNmZjYWEwZWE5ODI1M2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ1M2I3MGIxMjFmOTAwN2M3MzBkOGIxYzAxNDQ1MDNiNzRiMTIyNGI3NjdjY2Q1ZmZiYjYxM2I2MDg1MmZiZWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE0Y2ViODE3ZTM3NmQ1NDg5NTViNGM2YTQwZTQ1Y2MzZTBkZjAyOTk5NzZiYzdmYzU3NmJhZjZiNjZmNTc1NWQifQ"
+        },
+        {
+          "resource": "repo://index.html#L3514-L3514",
+          "version": "repo-lines-v1:sha256:55fc45abc93cc91356a517e991b16148a440746f2712e42a49ba69793ceec2a8:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTVmYzQ1YWJjOTNjYzkxMzU2YTUxN2U5OTFiMTYxNDhhNDQwNzQ2ZjI3MTJlNDJhNDliYTY5NzkzY2VlYzJhOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTVmYzQ1YWJjOTNjYzkxMzU2YTUxN2U5OTFiMTYxNDhhNDQwNzQ2ZjI3MTJlNDJhNDliYTY5NzkzY2VlYzJhOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODkyZDZlYTFhMTIwNTFkOGU3NTZiYWVjNjYzNTQwYTdkZjQ0YzlmOGVjZmY3M2VkYjZhZmJiNjliN2VlYTgyNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTI2NWFlNzRiNjkzZTQwZTlmYzk0YzYwMTIxODYzNmEwZWU2ZGYyM2QyMWU2NGY2Yjk3Y2Y1NzQ3MTI5ZDBiYiJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-14T09:57:01.534Z"
+  }
+}

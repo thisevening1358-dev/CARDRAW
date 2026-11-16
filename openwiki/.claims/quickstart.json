@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:82dbc18a4cde3be50150efd7f06ae3d64439919fdd0ec55a19933b6b206e4802",
+  "claims": [
+    {
+      "id": "claim_0ea677b79d514563adb8a33695d89559",
+      "statement": "GAMES에는 포켓몬, 원피스, 디지몬, 바이스 슈발츠, 니벨 아레나 다섯 게임이 있고, 확장팩 목록은 포켓몬(GAMES[0])에만 정의되어 있다.",
+      "evidence": [
+        {
+          "resource": "repo://index.html#L2371-L2390",
+          "version": "repo-lines-v1:sha256:08149525d5cd0efc7bae8ca261d7d024908cf5f709967c03b57f2dec30d3bac6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzZmU3MzRiZDY5YjIwZDUzZDQ0MGI0YjY0MWFlMjgwNjdiZDY4MDMxMmIxYWM2YTY3MGJkYTU2OTViZGFhYWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjY2M2OWRhNjI2OGI3MDg4Y2NlYWM1OTI2MTRlMjg5OTVlNGIzOTkxZGEzZDM1ODJiOTZhNzFiNjNhNjg2ZWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFmM2I5NGJlMGE1YjA4NThkNjc5NjRlM2Y4Yzk1ZGQ4Njc0YzcwZTlkYWQ0MDYxYzFhODkxOTA5NzU4OThkZWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdmMjk0ZmM2NWMzYjA4NTEzMDQyYjkxNTFlMjc4MTM2ZDZlYzM2OWMyMzA2MGE4MTRiZjlmOGZiMDk5MmEwNGIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_77da7767cc0c479db4eeb55271072572",
+      "statement": "사이트는 사이트-열기.bat이 띄우는 localhost:5178 로컬 서버로 연다.",
+      "evidence": [
+        {
+          "resource": "repo://%EC%82%AC%EC%9D%B4%ED%8A%B8-%EC%97%B4%EA%B8%B0.bat#L13-L16",
+          "version": "repo-lines-v1:sha256:7442f1b944c8fb8d0f5e8a644bc8aa9182bfc0d5059f60cada9747e13e4396f7:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWNmMWQyNzk5MDk4NjY2OWYzYjdkZjE2ODBhOWVlMDdlM2E3ZDQwNDlmYThiNTc5YTc0MGQ5ODk2MWM2MmE0MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODQ5N2NhYTMwMWYxZTljMGU5ZjIwYmE2ZTNmMGQ4MDU2YzljZjFiYWRhZGNhZjdiYjUyMjIyMGUzNDEwNjhiMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjVlYTBkOWM5ZWI3NjNmYTRkMWRkMzk1NzJhNjZkMDUxZTY2MTc2NjYzYzVlMjZkYjZjYTFhMzMxNjVlYThhNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWI1MWY4MDBhNjFlNjNiMmQ2YmI5YzJkYTNjZDYzN2RmZDBlOGVkMmYyZWNmNDYxZTdmNmVjZGEzY2Q1YzE4ZSJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-14T09:57:01.534Z"
+  }
+}

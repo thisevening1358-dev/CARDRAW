@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:367e8dd4b19a37b332fdde4d2c622e0f1305bdfa8462246a56190cd8594d92b6",
+  "claims": [
+    {
+      "id": "claim_4c037eff704b444799d09d18eaff1de5",
+      "statement": "toggleWish는 같은 카드가 목록에 있으면 빼고 없으면 개수 제한 없이 끝에 붙인 뒤, 저장하고 cardraw:wishlist 이벤트를 보낸다.",
+      "evidence": [
+        {
+          "resource": "repo://index.html#L2642-L2649",
+          "version": "repo-lines-v1:sha256:ca8399c4ee08f978b9e31f53db3baaf29c51f39da70e4feda82eae4fc4349d64:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjY4MDM4MGU2NjRjZDFhMDRhYWI3M2ZlYmY2NTEzZmQzMGRhNTRiZDk5Zjg2YzBiOTRjOGJkMTM5Y2VlZmI2ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdlNTc4OGQ1ZDlkNzNkMjRhODFkYmMwYTVhNzRiZmE4MmM5YzNiM2FmOTllNTJhZjc5NmU5MGI0NjhhOGEzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWU1NmEzYTNhMDY2ZjY4YWU4ZDQyOWQzZDY2ZjVjMTUyZDU3YzJlZGFlZDhiZjNiZjY5ODI0OWM3YjNjOThlZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2M4YjEzNzcyNWVjNjRjYmY5ZDMwOWJjYTM0Njk2MmIzMGM0NzI2YmNjZWYwNmYzNzgwMDE3NjBmZDU5NjlhOSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_1e525ffcc6d4481c8da27a6b756044fb",
+      "statement": "같은 카드 판정은 code와 game이 같고, 위시 항목에 set이 있을 때는 set까지 같아야 한다.",
+      "evidence": [
+        {
+          "resource": "repo://index.html#L2640-L2640",
+          "version": "repo-lines-v1:sha256:bead945529b5dc5a14f08ff076bb8607db2222b14a76c324789fb6eb23ae8e35:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmVhZDk0NTUyOWI1ZGM1YTE0ZjA4ZmYwNzZiYjg2MDdkYjIyMjJiMTRhNzZjMzI0Nzg5ZmI2ZWIyM2FlOGUzNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmVhZDk0NTUyOWI1ZGM1YTE0ZjA4ZmYwNzZiYjg2MDdkYjIyMjJiMTRhNzZjMzI0Nzg5ZmI2ZWIyM2FlOGUzNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2U4Y2I0YWZlNTJkYjk1MjdhYWViMDE5ZjFiOTZhYTViNTdhZWZiYTdlNGZkNDY5MDI0Y2MzYmQxODg3YjJhZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGU3MDRiZmU3NDFkZTFjN2ZjM2Q1ZDdkMWQ4YTU3Y2FhYTA0OGRkOThlYzc5ZGQxMmJmZDdkYzQ5NmM4YWE3YyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_59fe9de7db1d4d1b9b5f3b157308765b",
+      "statement": "히어로의 readWishlist는 ?demo=wishlist 예시, window.cardrawWishlist, localStorage 순으로 목록을 찾고 이름도 이미지도 없는 항목은 버린다.",
+      "evidence": [
+        {
+          "resource": "repo://index.html#L1512-L1519",
+          "version": "repo-lines-v1:sha256:464d15a588388fdf5963b2c77a282ef0db0fc4c85eb51ef813d88d07a3d1bec4:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmU1NzJiODQ4NDUzOTVlYTEzYmE3ZTIyYzc5NDk5Y2Q1NDc2YjkwNTQ2MDJkOWQ0MjA1NTEzNDVkMGE4NDY3ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTZmODg1NzVmMmY3ODVjNTk4N2M2YjlmYmRhMjliODgwMzYxMDlhYTlhNmE2YzM4NDE2YWQ5ZGJmYTEzNDRmOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjBlMGIzMDE0ZWE4NWU1ODBkODM2MjI4YTg3OGUwMTU4NzhiNWM4MzE4MzUxYzQzNjBiMmRjZGE1YTA2OWE5YyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_e2c229b93078491289b497f6033188cc",
+      "statement": "drawWishlist는 위시리스트 전체를 무작위로 섞어 앞에서 N(12)장을 덱에 쓸 카드로 고른다.",
+      "evidence": [
+        {
+          "resource": "repo://index.html#L1493-L1493",
+          "version": "repo-lines-v1:sha256:f5a0984cf712c5c7bada078cc498119e847f303fc89f928ae30658e5a53d5db5:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjVhMDk4NGNmNzEyYzVjN2JhZGEwNzhjYzQ5ODExOWU4NDdmMzAzZmM4OWY5MjhhZTMwNjU4ZTVhNTNkNWRiNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjVhMDk4NGNmNzEyYzVjN2JhZGEwNzhjYzQ5ODExOWU4NDdmMzAzZmM4OWY5MjhhZTMwNjU4ZTVhNTNkNWRiNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDhjZTc3OWUzYjk5MmEyZmRjMTg5MGVkYzQ0NjFiMWM2MzA0OGRjZTgxMDhmNzYxMmMzZThjMGJiZDVlMmNkZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjdiZDAzOWZkZTViMjA0MGMxMjNjZGU3MzEyN2JkMGU4NTI3YjZkYWQ3M2RjZmU3N2M4MmMzYjBhZjYzYWNjMiJ9"
+        },
+        {
+          "resource": "repo://index.html#L1520-L1526",
+          "version": "repo-lines-v1:sha256:0385cba4ffbe5b081a182b97ba6030fa22921fe9e363aacb1333c5c51a225d63:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGMxYTY1ZGI3ZWY1OWFiNWM0MmQ2MjMzZTU0MjdjMWNiYTQxYzNkZWNjZjZhN2M4MGJhOTUwODc4MGJkODUyMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDA2ZTI3Yjc4NmUxOGEwOWFkOTA2NTk2OGNhYzNiYzM3NGM5NzAyNDE3YWQ5OGFhNzEwNTUwMzU2YTgyMmFhZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2Q0NWM3OTA2MmIzMzBkMTI0ZTI4ZjA5Y2JlNTE2YmJkZDgyYmU0NDlkZjYwMDkzMTRlNmE2MzU0MDRmYzE4NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODM1MDI1MzhjNGU1MTRhMDc1MDgwNzQ5YTA4MmM4ZTllYWI0YTM2MWI2MWMwN2Y3ZGM4MWNmZjYzMjBmNWI2NCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_1a816e4de2fb43848a231ddbe71ff6b6",
+      "statement": "dealWishlist는 폰트를 기다리는 동안 더 새로운 뽑기가 시작되면 자기 결과를 버리고, 면을 교체할 때 이전 텍스처를 해제하며 빈 자리 면에는 포일을 끈다.",
+      "evidence": [
+        {
+          "resource": "repo://index.html#L1665-L1686",
+          "version": "repo-lines-v1:sha256:c6dda990386b17615fabd007dcc9c2c8276b0e5adab8bc51a1d3acec405cb9da:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmOWJhODNjNDAxZDVjM2ZhNTczOGVmZDg3NmZkYjRkZmI3ZjkxOTRlODdlMGVkMDQ3YTc2ZDIyM2UwMWFmYzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxZGNhZWZmZmM2MWY3ZjNmZGU5NDYzZGM3ODg0ZDAyNzdlZGU2NzU5MDA5MDBjYTVjNWNmZjhiZDZkMWM5ZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY5YjBkNjdhMDBjMmRjYWIzZTc4MzYwZTMyNDU0NmJjZTJhN2I4YjU1NmMxZjkxZTg0NTg2NTZhYWQzM2U2ZTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRiMjA2YzQwZjFlMGI4OTcxZDkyODIyZjUzYmQ0MTFiZjQ1NTRhNzc4NDVmZmViODI1NDk4ODBjNDE5OWUxZmQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5265d7da69704cb3be60b875035c0681",
+      "statement": "faceTexture는 글자로 된 면을 먼저 그리고, 항목에 image가 있으면 로딩이 끝난 뒤 그 위에 이미지를 덮는다.",
+      "evidence": [
+        {
+          "resource": "repo://index.html#L1641-L1656",
+          "version": "repo-lines-v1:sha256:d7f443340e07012893c1fffe95ca8a9d1d1d6fccdcc9068b1d101ecf87cd1edf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYzNzE4MDkxMDFhYzA4MGNhOTYyNzQxMWZiNTJhNzNkYThiZjYzZGQ3MTRhM2EzNjk3MGJkNDc3MWUyNThjOTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQyMGYzODFjYmZmNWUyYzlkYTg1ZjU0MDY3MTU2NTcyNWZjNmI4Zjc3OGE3YThhNDQ2MTYzNzZkNGU5ZGM1ZTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI3ZWNjOTk4NWZmOTkzNmI1YTc1YjliODUyOWRkODI1NmJkMzViOGI2MWYzMmI3MTcyYTc3NzAwNTY5ZDM5OTEifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-14T09:57:01.534Z"
+  }
+}

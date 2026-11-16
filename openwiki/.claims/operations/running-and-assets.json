@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:d86395cb2d37f66c9e872278252c3a714750e3b33ed09de158497a2c8d916da8",
+  "claims": [
+    {
+      "id": "claim_9d254432a10645a790690b1827d0ed3c",
+      "statement": "사이트-열기.bat은 자기 폴더에서 python -m http.server 5178을 띄우고 2초 뒤 http://localhost:5178/index.html을 브라우저로 연다. Python이 없으면 안내 후 종료한다.",
+      "evidence": [
+        {
+          "resource": "repo://%EC%82%AC%EC%9D%B4%ED%8A%B8-%EC%97%B4%EA%B8%B0.bat",
+          "version": "repo-file-v1:sha256:ab6accee7c8faf3898cdadc1e32bb6f88b61bdba245d176e2bdf3d7e6b4f939d"
+        }
+      ]
+    },
+    {
+      "id": "claim_36f14dafac9f4ec9a5687940ff867eed",
+      "statement": "로컬 서버가 필요한 이유는 브라우저가 file://로 연 페이지에서 카드 이미지를 WebGL로 올리는 것을 막기 때문이다.",
+      "evidence": [
+        {
+          "resource": "repo://%EC%82%AC%EC%9D%B4%ED%8A%B8-%EC%97%B4%EA%B8%B0.bat#L4-L5",
+          "version": "repo-lines-v1:sha256:29114d95ad1b5873797c543299ea4b23b7076e40a589a19bd75d62bbd2b6b76f:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODZmZmFmMDI2MmMyODdmMDRlZDk3Njk4OWJmYzQ3N2ZmODk4ZjM1YThlZjBiZWQ0MDlhNjhmYTliMzczODhhMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTAzMjljMjVmZjQ2Y2VlODFkNDgxY2ZlZWI4MmMzZmZiNDUzYzM5MWJiZGUwMjNkZjRkMmFiOTZjZTFjYjNlMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjJjNTE4ZWRiZjFlNjcyM2UyY2E2NjM1ZGRjYTkyYWNlZmJkMjcxOGY2ZTBkNmM0NTljMWFkOTZmOWVlYWZkZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjQwMTU0ZDBhMTE0YmFiYzk3NTIyMjY4YTIwY2RmZjE0N2U4YTA4ZTQ5NTI4NWE5NWUyYWJlMjJjYTU5MDQ4MyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_16052ae685cc4312bcc4efe5c0a652a0",
+      "statement": "assets/와 ref/ 폴더는 .gitignore로 저장소에서 제외된다.",
+      "evidence": [
+        {
+          "resource": "repo://.gitignore",
+          "version": "repo-file-v1:sha256:f0e95c766b4aa405a0a2a2ae5c3ccc5286d0d4897bdf26a72382e8d44221daff"
+        }
+      ]
+    },
+    {
+      "id": "claim_2b4976fc9dfc49e4aa5a89aeaf74a58c",
+      "statement": "이어서-작업.bat은 C:\\WINDOWS\\system32로 이동한 뒤 claude --resume으로 저장된 세션을 다시 연다.",
+      "evidence": [
+        {
+          "resource": "repo://%EC%9D%B4%EC%96%B4%EC%84%9C-%EC%9E%91%EC%97%85.bat",
+          "version": "repo-file-v1:sha256:1285f4e882cb453f01750ecf22581ef881aa64a80bd77609f395897a25f3cb2c"
+        }
+      ]
+    },
+    {
+      "id": "claim_ec295caf4ce74167a4fd049ad407598d",
+      "statement": "TCG 선택 버튼은 assets/tcg/<게임 id>.png 로고가 로드될 때만 이미지로 바뀌고, 없으면 글자 모노그램이 남는다.",
+      "evidence": [
+        {
+          "resource": "repo://index.html#L2654-L2666",
+          "version": "repo-lines-v1:sha256:3d2e8d657b643d3c6f4db73807245937987054793a77ebac8e81af1f3115f9e7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkNDRmYmVlYmE2MmUxOWNlYTMzODg1OWNjYTM1MjRmZThmYmE2YzQ3ZGYwMGQ2ZDc1YzBhYzcyZTIyODhiODIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhM2U0NmY5NDI3NmI2ZjZmNGVkMWYwMmFmNzhiZWY2YTJlZTFjNDM5ZGQ1NTg0Yjk3Mzk0ODMxMzIxNGQyYjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ0MjdhZjhiZThjZjA4NDE1YTg1M2MyYzZjOGIyM2Q2OTI3NGU5ZGQxYzFmOWY4OWIxYzY1YjkxZDJjYTk3MjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUxODk5NmU1ZWY0ZTk5MTk5ZjVkYjg2ZTM5MjVlZjFjYmRmMTQxYmQ2NjA2MTMwN2FjMzNhZWEwYmQ2Y2E4MDYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1ada5649b1d74f949efbbb0eb2a4ab82",
+      "statement": "히어로는 주소의 ?shuffle= 값이 셔플 함수 이름과 같으면 그 방식만 쓴다.",
+      "evidence": [
+        {
+          "resource": "repo://index.html#L1892-L1899",
+          "version": "repo-lines-v1:sha256:8f5b9068c021629f43924ddbce9b9ea2c0717409419d11002d4e13364907c32b:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmNlMjQzNzYzMWNkZTQ4NTQ4MjFkMjc3NDU0NTc4YjJhMWUwNjJhNjhjYzAzYjRlMzdhMWY3YTk5NjFhZmVmZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODgwMGQzNjgyODE1YjljMmVkY2RkNTQ2ZDgxZGRjMTg2ZGUxYzdhNjllYjZmNzUyNTBmYzUxNWY4NDE5NjNhNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWMwNWNlOGMxZGIxN2Y0MzVmZmRkYjU5YTYwZGQwNGI1ZDUwNjhkNTZlNTMzNDdiZjc5M2I1YTg3OTQ4YjMxNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODk2YmI1NWE4NzhiMTY5ZDE2OTkyOGYyMmE3ZTEyYTAyYjcxMGUwY2YwYjIyNTY4N2JhMzFlZjI1NWMwYWExYSJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-14T09:57:01.534Z"
+  }
+}
