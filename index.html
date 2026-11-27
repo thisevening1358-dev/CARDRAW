@@ -362,6 +362,13 @@
   @media (prefers-reduced-motion: reduce) {
     .set-art img { transition: none; }
   }
+  /* The whole-dex pack (ui/pack-all.webp): a liquid-chrome foil pack rendered in the hero's chrome palette
+     (render-pack-all.py), so it sits in the rail like any real pack image. */
+  /* whole dex: off-screen tiles skip layout and paint (tiles with an aura overflow their box, so they keep it) */
+  .dex.is-all .tile:not(:has(.bwr-glow)) { content-visibility: auto; contain-intrinsic-size: auto 340px; }
+  .dex-more { grid-column: 1 / -1; height: 1px; }
+  .tile-set { font-weight: 700; color: var(--ink); margin-right: 5px; letter-spacing: .02em; }
+
   /* Pack opening: a short press and lift, nothing louder */
   .set-art { position: relative; }
   .set-btn.is-opening .set-art img { animation: packPress .42s cubic-bezier(.16, 1, .3, 1) both; }
@@ -2722,6 +2729,7 @@ render();
   addPrintedSet(S7D, '380', 's7d');
   addPrintedSet(S6A, '376', 's6a');
   let currentSet = null;
+  const ALL = '__all';        // currentSet value for the whole dex
   let gradeFilter = null;   // one grade picked from the counts beside a pack's total; null shows every grade
 
   const KEY = 'cardraw.wishlist', GAME_KEY = 'cardraw.game';
@@ -2810,6 +2818,7 @@ render();
     seriesFilter = b.dataset.series;
     setTabs.querySelectorAll('.set-tab').forEach(t => t.setAttribute('aria-pressed', t === b));
     swapSets();
+    if (currentSet === ALL) { gradeFilter = null; renderDex(); }
   });
   function renderSets() {
     const all = current.sets || [];
@@ -2817,8 +2826,12 @@ render();
     if (!sets.length) {
       setList.innerHTML = `<li style="grid-column: 1 / -1"><p class="sets-empty">${current.name} 확장팩 정보를 준비하고 있어요.</p></li>`;
     } else {
-      setList.innerHTML = sets.map((s, i) => `
-        <li class="${i && seriesOf(s) !== seriesOf(sets[i - 1]) ? 'series-start' : ''}" style="--d:${Math.min(i, 11) * 55}ms"><button class="set-btn" type="button" role="radio" data-set="${s.id}" aria-checked="${currentSet === s.id}" aria-label="${s.name}, ${fmtDate(s.date)} 발매" title="${s.name}">
+      const allPack = sets.length > 1 ? `
+        <li style="--d:0ms"><button class="set-btn set-btn-all" type="button" role="radio" data-set="${ALL}" aria-checked="${currentSet === ALL}" aria-label="전체 카드 보기" title="전체">
+          <span class="set-art"><img src="ui/pack-all.webp" alt="" width="227" height="446" decoding="async" draggable="false"></span>
+        </button></li>` : '';
+      setList.innerHTML = allPack + sets.map((s, i) => `
+        <li class="${(i ? seriesOf(s) !== seriesOf(sets[i - 1]) : allPack) ? 'series-start' : ''}" style="--d:${Math.min(i + 1, 11) * 55}ms"><button class="set-btn" type="button" role="radio" data-set="${s.id}" aria-checked="${currentSet === s.id}" aria-label="${s.name}, ${fmtDate(s.date)} 발매" title="${s.name}">
           <span class="set-art"><img src="assets/sets/${current.id}/${s.id}.png" alt="" width="220" height="446" decoding="async" draggable="false" loading="${i < 12 ? 'eager' : 'lazy'}"></span>
         </button></li>`).join('');
       const btns = [...setList.querySelectorAll('.set-btn')];
@@ -2901,7 +2914,7 @@ render();
     });
     const btn = setList.querySelector(`.set-btn[data-set="${id}"]`);
     // A click opens the pack: cards rise above it, then deal into the dex. No page scrolling.
-    if (travel && !reduce && btn) return openPack(btn);
+    if (travel && !reduce && btn && id !== ALL) return openPack(btn);
     showDex(true);
     renderDex();
   }
@@ -3070,6 +3083,8 @@ render();
       return c;
     });
   }
+  // the crimson fade mask, grain and texture depend only on size, so every card of one size shares them
+  const CRIMSON_LAYERS = new Map();
   function startSparks(box) {
     const cvs = box.querySelector('canvas'), ctx = cvs.getContext('2d');
     // Reshiram: white smoke, with a faint grey-blue underside so white reads on this pale page
@@ -3374,7 +3389,10 @@ render();
     const buildCrimsonLayers = () => {
       const W = Math.ceil(w), H = Math.ceil(h), cw = w * 2 / 3;
       const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
-      cBuf = mk(); cMask = mk(); cGrain = mk();
+      cBuf = mk();
+      const shared = CRIMSON_LAYERS.get(W + 'x' + H);
+      if (shared) { ({ cMask, cGrain, cTex } = shared); cSize = W + 'x' + H; return; }
+      cMask = mk(); cGrain = mk();
       const mctx = cMask.getContext('2d'), gctx = cGrain.getContext('2d');
       const m = mctx.createImageData(W, H), gd = gctx.createImageData(W, H);
       const x0 = w / 6, x1 = w * 5 / 6, y0 = h / 6, y1 = h * 5 / 6, d0 = 0, D = 0.1 * cw;
@@ -3409,6 +3427,7 @@ render();
       }
       tctx.putImageData(td, 0, 0);
       cSize = W + 'x' + H;
+      CRIMSON_LAYERS.set(cSize, { cMask, cGrain, cTex });
     };
     // One flat crimson silhouette first, then every lobe's shade and light painted only inside it (source-atop), so
     // the lobes melt into one body with soft creases instead of each one reading as its own glossy ball.
@@ -3546,17 +3565,22 @@ render();
     const hold = !!(opts && opts.hold);
     const term = q.value.trim().toLowerCase();
     const set = currentSet && (current.sets || []).find(s => s.id === currentSet);
+    const whole = currentSet === ALL;
+    dexEl.classList.toggle('is-all', whole);
+    // the whole dex follows the series tab: every pack the rail is showing
+    const inScope = whole ? new Set((current.sets || []).filter(s => seriesFilter === 'all' || seriesOf(s) === seriesFilter).map(s => s.id)) : null;
     let list = current.items.filter(c =>
-      (!set || c.set === set.id) &&
+      (!set || c.set === set.id) && (!inScope || inScope.has(c.set)) &&
       (!term || c.name.toLowerCase().includes(term) || c.code.toLowerCase().includes(term)));
-    title.textContent = set ? set.name : `${current.name} 도감`;
+    const seriesName = (SERIES.find(([k]) => k === seriesFilter) || [])[1];
+    title.textContent = set ? set.name : whole ? (seriesName ? `${seriesName} 전체 도감` : `${current.name} 전체 도감`) : `${current.name} 도감`;
     const count = term ? `‘${q.value.trim()}’ 검색 결과 ${list.length}장` : `${list.length}장`;
     const unlisted = !!set && !term && !list.length;
     meta.textContent = set ? (unlisted ? `${fmtDate(set.date)} 발매` : `${fmtDate(set.date)} 발매 · ${count}`) : count;
     // beside a pack's total: its set code, then how many cards of each grade, in the list's order (not while searching).
     // Each count is a button that narrows the list to that grade; pressing it again shows every grade.
     if (set && !unlisted && setCode(set.id)) meta.insertAdjacentHTML('beforeend', `<span class="meta-code">${setCode(set.id)}</span>`);
-    if (set && !term && list.length && list.every(c => c.grade)) {
+    if ((set || whole) && !term && list.length && list.every(c => c.grade)) {
       const per = GRADES.map(g => [g, list.filter(c => c.grade === g.id).length]).filter(([, n]) => n);
       if (gradeFilter && !per.some(([g]) => g.id === gradeFilter)) gradeFilter = null;
       meta.insertAdjacentHTML('beforeend', `<span class="meta-grades${gradeFilter ? ' is-filtered' : ''}" role="group" aria-label="등급별로 보기">${per.map(([g, n]) =>
@@ -3570,7 +3594,11 @@ render();
     const graded = list.length && list.every(c => c.grade);
     if (graded) {
       const rank = id => GRADES.findIndex(g => g.id === id);
-      list.sort((a, b) => rank(a.grade) - rank(b.grade) || a.n - b.n);
+      // whole dex: within a grade, newest pack first
+      const age = new Map((current.sets || []).map((s, k) => [s.id, k]));
+      const dated = new Map((current.sets || []).map(s => [s.id, s.date || '']));
+      list.sort((a, b) => rank(a.grade) - rank(b.grade) ||
+        (whole ? (dated.get(b.set) || '').localeCompare(dated.get(a.set) || '') || (age.get(a.set) ?? 0) - (age.get(b.set) ?? 0) : 0) || a.n - b.n);
     }
     const head = (c, prev) => {
       if (!graded || (prev && prev.grade === c.grade)) return '';
@@ -3579,7 +3607,7 @@ render();
       return `<li class="grade-head"><h3><b>${g.label}</b><span>${g.note}</span></h3><em>${n}장</em></li>`;
     };
     const tileHTML = (c, i) => `
-      <li class="tile" style="--i:${i}" data-code="${esc(c.code)}">${auraHTML(c)}
+      <li class="tile" style="--i:${Math.min(i, 40)}" data-code="${esc(c.code)}" data-set="${c.set || ''}">${auraHTML(c)}
         ${c.img ? `
         <article class="dcard has-img" tabindex="0" role="button" aria-haspopup="dialog" aria-label="${esc(c.name)} ${c.code} 자세히 보기">
           <img src="${c.img}" alt="${esc(c.name)} 카드" width="400" height="559" loading="${i < 18 ? 'eager' : 'lazy'}" decoding="async">
@@ -3592,15 +3620,15 @@ render();
           <div class="dcard-brand" aria-hidden="true">CARDRAW</div>
         </article>`}
         <div class="tile-row">
-          <span class="tile-code">${c.img ? `<span class="tile-name">${esc(c.name)}</span>` : ''}${c.code}${pikaBadge(c)}${c.img && c.rarity ? `<span class="tile-rar">${c.rarity}</span>` : ''}</span>
-          <button class="wish" type="button" data-code="${c.code}" aria-pressed="${isWished(c)}" aria-label="${esc(c.name)} 위시리스트에 ${isWished(c) ? '담김' : '담기'}" title="위시리스트"><i class="ph ph-heart h-off" aria-hidden="true"></i><i class="ph-fill ph-heart h-on" aria-hidden="true"></i></button>
+          <span class="tile-code">${c.img ? `<span class="tile-name">${esc(c.name)}</span>` : ''}${whole && setCode(c.set) ? `<span class="tile-set">${setCode(c.set)}</span>` : ''}${c.code}${pikaBadge(c)}${c.img && c.rarity ? `<span class="tile-rar">${c.rarity}</span>` : ''}</span>
+          <button class="wish" type="button" data-code="${c.code}" data-set="${c.set || ''}" aria-pressed="${isWished(c)}" aria-label="${esc(c.name)} 위시리스트에 ${isWished(c) ? '담김' : '담기'}" title="위시리스트"><i class="ph ph-heart h-off" aria-hidden="true"></i><i class="ph-fill ph-heart h-on" aria-hidden="true"></i></button>
         </div>
       </li>`;
     // RGB rares live in a sealed vault: closed, static-noise panel; opening it tears in the cards
     if (currentSet !== vaultSet) { vaultSet = currentSet; vaultOpen = false; }
     const vaultCards = graded ? list.filter(c => c.grade === 'RGB') : [];
     const rest = graded ? list.filter(c => c.grade !== 'RGB') : list;
-    const startOpen = vaultOpen || !!term;
+    const startOpen = vaultOpen || !!term || whole;   // the whole dex shows its RGB rares already out
     const vaultHTML = vaultCards.length ? `
       <li class="vault${startOpen ? ' is-open' : ''}">
         <canvas class="vault-noise" aria-hidden="true"></canvas>
@@ -3611,8 +3639,31 @@ render();
           <ul class="vault-grid">${vaultCards.map((c, j) => tileHTML(c, j).replace('class="tile"', `class="tile${startOpen ? ' is-in' : ''}"`).replace('style="--i:', `style="--j:${j};--i:`)).join('')}</ul>
         </div></div>
       </li>` : '';
-    grid.innerHTML = vaultHTML + rest.map((c, i) => head(c, rest[i - 1]) + tileHTML(c, i)).join('');
+    // a long list (the whole dex) renders its first rows, then the next batch whenever the reader nears the end
+    const FIRST = 240, CHUNK = 240, turn = ++dexTurn;
+    const chunk = (a, b) => rest.slice(a, b).map((c, k) => head(c, rest[a + k - 1]) + tileHTML(c, a + k)).join('');
+    grid.innerHTML = vaultHTML + chunk(0, Math.min(rest.length, FIRST));
     grid.querySelectorAll('.bwr-glow').forEach(startSparks);
+    if (moreObs) { moreObs.disconnect(); moreObs = null; }
+    if (rest.length > FIRST) {
+      let at = FIRST;
+      const more = document.createElement('li');
+      more.className = 'dex-more'; more.setAttribute('aria-hidden', 'true');
+      grid.appendChild(more);
+      moreObs = new IntersectionObserver(es => {
+        if (!es.some(e => e.isIntersecting) || turn !== dexTurn) return;
+        const tmp = document.createElement('template');
+        tmp.innerHTML = chunk(at, Math.min(rest.length, at + CHUNK));
+        tmp.content.querySelectorAll('.tile').forEach(t => t.classList.add('is-in'));
+        const glows = [...tmp.content.querySelectorAll('.bwr-glow')];
+        more.before(tmp.content);
+        glows.forEach(startSparks);
+        at += CHUNK;
+        if (at >= rest.length) { moreObs.disconnect(); moreObs = null; more.remove(); }
+        measureMarks();
+      }, { rootMargin: '0px 0px 1600px 0px' });
+      moreObs.observe(more);
+    }
     if (vaultEngine) vaultEngine.destroy();
     vaultEngine = vaultCards.length ? makeVault(grid.querySelector('.vault')) : null;
     const tiles = [...grid.children].filter(t => t.classList.contains('tile'));
@@ -3626,7 +3677,7 @@ render();
      A canvas of sparse red/green/blue pixels drifts over the panel like faint signal static.
      Opening: the static surges and tears into horizontal bands, the panel unfolds,
      and each card glitches in through RGB-split slices; afterwards a quieter static stays behind them. */
-  let vaultEngine = null, vaultOpen = false, vaultSet = null;
+  let vaultEngine = null, vaultOpen = false, vaultSet = null, dexTurn = 0, moreObs = null;
   const NOISE_TILES = (() => {
     const out = [], S = 180;
     const cols = [[255, 36, 72], [0, 196, 98], [36, 86, 255]];
@@ -3765,11 +3816,12 @@ render();
     if (!on) setTimeout(() => b.classList.remove('unpop'), 700);
   }
   // the dex shows one set at a time, and numbers repeat between sets
-  const findCard = code => current.items.find(x => x.code === code && (!currentSet || x.set === currentSet));
+  const findCard = (code, set) => current.items.find(x => x.code === code &&
+    (set ? x.set === set : (!currentSet || currentSet === ALL || x.set === currentSet)));
   grid.addEventListener('click', e => {
     const b = e.target.closest('.wish');
     if (b) {
-      const c = findCard(b.dataset.code);
+      const c = findCard(b.dataset.code, b.dataset.set);
       paintWish(b, c, toggleWish(c), true);
       return;
     }
@@ -3795,7 +3847,7 @@ render();
   const peekable = () => [...grid.querySelectorAll('.tile')].filter(t => !t.closest('.vault:not(.is-open)'));
 
   function fillPeek(tile) {
-    const c = findCard(tile.dataset.code);
+    const c = findCard(tile.dataset.code, tile.dataset.set);
     if (!c) return false;
     const set = c.set && (current.sets || []).find(s => s.id === c.set);
     const g = c.grade && GRADES.find(x => x.id === c.grade);
@@ -3827,6 +3879,7 @@ render();
     ].filter(r => r[1]);
     peek.querySelector('.peek-specs').innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(String(v))}${k === '카드 번호' ? pikaBadge(c) : ''}</dd></div>`).join('');
     peekWish.dataset.code = c.code;
+    peekWish.dataset.set = c.set || '';
     paintWish(peekWish, c, isWished(c), false);
     const list = peekable(), at = list.indexOf(tile);
     peek.querySelector('.peek-pos').textContent = `${at + 1} / ${list.length}`;
@@ -3875,7 +3928,7 @@ render();
     else if (e.target.closest('.peek-prev')) stepPeek(-1);
     else if (e.target.closest('.peek-next')) stepPeek(1);
     else if (e.target.closest('.peek-wish')) {
-      const c = findCard(peekWish.dataset.code);
+      const c = findCard(peekWish.dataset.code, peekWish.dataset.set);
       const on = toggleWish(c);
       paintWish(peekWish, c, on, true);
       const gridBtn = grid.querySelector(`.wish[data-code="${CSS.escape(c.code)}"]`);
