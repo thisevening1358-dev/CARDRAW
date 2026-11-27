@@ -385,8 +385,8 @@
   .tile.landed { transition: none !important; }
 
   .dex[hidden] { display: none; }
-  .dex.is-shown .wrap { animation: dexIn .8s cubic-bezier(.16, 1, .3, 1) both; }
-  .dex.is-shown-quiet .dex-head, .dex.is-shown-quiet .dex-meta { animation: dexFade .6s ease both; }
+  .dex.is-shown .wrap { animation: dexIn .4s cubic-bezier(.16, 1, .3, 1) both; }
+  .dex.is-shown-quiet .dex-head, .dex.is-shown-quiet .dex-meta { animation: dexFade .3s ease both; }
   @keyframes dexFade { from { opacity: 0; } to { opacity: 1; } }
   @keyframes dexIn { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { .dex.is-shown .wrap { animation: none; } }
@@ -447,6 +447,25 @@
     .search[data-open="true"] input { width: min(62vw, 260px); }
   }
   .dex-meta { margin-top: 40px; font-size: 13px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+  /* per-grade counts, set as a quiet run of label + number after the total, rarest first like the list */
+  .meta-grades { display: inline-flex; flex-wrap: wrap; gap: 4px 14px; margin-left: 14px; padding-left: 14px; border-left: 1px solid rgb(18 20 24 / .16); vertical-align: baseline; }
+  .meta-code { margin-left: 10px; color: var(--ink-soft); letter-spacing: .03em; }
+  .meta-grade {
+    all: unset; box-sizing: border-box; position: relative; cursor: pointer; white-space: nowrap;
+    padding: 5px 0; color: var(--ink-soft); transition: opacity .2s ease;
+  }
+  .meta-grade b { font-weight: 720; color: var(--ink); margin-right: 4px; letter-spacing: -0.01em; }
+  /* one grade picked: the others step back, the picked one gets the same black marker as the tabs */
+  .meta-grades.is-filtered .meta-grade:not([aria-pressed="true"]) { opacity: .42; }
+  .meta-grade:hover { opacity: 1 !important; }
+  .meta-grade::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1.5px; border-radius: 1px;
+    background: var(--ink); transform: scaleX(0); transform-origin: left; transition: transform .35s cubic-bezier(.16, 1, .3, 1);
+  }
+  .meta-grade[aria-pressed="true"]::after { transform: scaleX(1); }
+  .meta-grade:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 3px; }
+  @media (prefers-reduced-motion: reduce) { .meta-grade, .meta-grade::after { transition: none; } }
+  @media (max-width: 640px) { .meta-grades { display: flex; margin: 8px 0 0; padding: 0; border: 0; } }
 
   .dex-grid {
     list-style: none;
@@ -459,7 +478,7 @@
 
   /* The tile is the size container, so the card's own radius and type scale with its width */
   .tile { display: grid; gap: 12px; opacity: 0; transform: translateY(14px); container-type: inline-size; }
-  .tile.is-in { opacity: 1; transform: none; transition: opacity .6s cubic-bezier(.16, 1, .3, 1), transform .7s cubic-bezier(.16, 1, .3, 1); transition-delay: calc(var(--i, 0) * 40ms); }
+  .tile.is-in { opacity: 1; transform: none; transition: opacity .3s cubic-bezier(.16, 1, .3, 1), transform .35s cubic-bezier(.16, 1, .3, 1); transition-delay: calc(var(--i, 0) * 20ms); }
 
   /* Card face in DOM: the same print as the deck's faces */
   .dcard {
@@ -2464,8 +2483,8 @@ render();
     { id: 'FUR', label: 'FUR', note: '퓨처리스틱 레어' },
     { id: 'MUR', label: 'MUR', note: '메가 울트라 레어' },
     { id: 'BWR', label: 'BWR', note: '블랙 화이트 레어' },
-    { id: 'UR', label: 'UR', note: '울트라 레어' },
     { id: 'HR', label: 'HR', note: '하이퍼 레어' },
+    { id: 'UR', label: 'UR', note: '울트라 레어' },
     { id: 'SAR', label: 'SAR', note: '스페셜 아트 레어' },
     { id: 'MA', label: 'MA', note: '메가 어택 레어' },
     { id: 'CSR', label: 'CSR', note: '캐릭터 슈퍼 레어' },
@@ -2517,11 +2536,22 @@ render();
   const M6 = [[1,"001/076","헤라크로스","C","Satoshi Ito"],[2,"002/076","비구술","C","Gemi"],[3,"003/076","비나방","C","Kazumasa Yasukuni"],[4,"004/076","선인왕","C","Minato"],[5,"005/076","밤선인","R","okayamatakatoshi"],[6,"006/076","세꿀버리","C","nisimono"],[7,"007/076","비퀸","C","Masako Tomii"],[8,"008/076","꼬시레","C","Jerky"],[9,"009/076","메가갑주무사 ex","RR","5ban Graphics"],[10,"010/076","가디","C","Teeziro"],[11,"011/076","윈디","R","Felicia Chen"],[12,"012/076","마그마","C","GOSSAN"],[13,"013/076","마그마번","U","Ryuta Fuse"],[14,"014/076","코터스","C","Tonji Matsuno"],[15,"015/076","히트로토무 ex","RR","5ban Graphics"],[16,"016/076","앤티골","C","Takeshi Nakamura"],[17,"017/076","만타인","C","kodama"],[18,"018/076","가이오가","R","Anderson"],[19,"019/076","탱그릴","C","Mousho"],[20,"020/076","탱탱겔","U","Nurikabe"],[21,"021/076","약어리 ex","RR","5ban Graphics"],[22,"022/076","에레브","C","kurumitsu"],[23,"023/076","에레키블","U","hncl"],[24,"024/076","라이코 ex","RR","aky CG Works"],[25,"025/076","볼트로스","U","Takumi Wada"],[26,"026/076","찌르성게","C","OKUBO"],[27,"027/076","찌리비","C","Yukihiro Tada"],[28,"028/076","찌리비크","U","OKACHEKE"],[29,"029/076","슬리프","C","Hachinana"],[30,"030/076","슬리퍼","C","Yuta Kawazu"],[31,"031/076","기라티나","R","toriyufu"],[32,"032/076","골비람","C","Hideki Ishikawa"],[33,"033/076","메가골루그 ex","RR","5ban Graphics"],[34,"034/076","러브로스","U","Anesaki Dynamic"],[35,"035/076","모래두지","C","Izucch"],[36,"036/076","고지","C","aoki"],[37,"037/076","롱스톤","C","Kedamahadaitai Yawarakai"],[38,"038/076","강철톤","U","Shin Nagasawa"],[39,"039/076","그란돈","R","Nisota Niso"],[40,"040/076","랜드로스","U","Oku"],[41,"041/076","니드런♀","C","tayu"],[42,"042/076","니드리나","C","Jiro Sasumo"],[43,"043/076","니드퀸","R","Aliya Chen"],[44,"044/076","페이검","C","Apios"],[45,"045/076","아리아도스","C","UKUMO uiti"],[46,"046/076","깜까미","C","Shinji Kanda"],[47,"047/076","오케이징","C","kawayoo"],[48,"048/076","메가칼라마네로 ex","RR","5ban Graphics"],[49,"049/076","크리만","U","AKIRA EGAWA"],[50,"050/076","짜랑꼬","C","June"],[51,"051/076","짜랑고우","C","Scav"],[52,"052/076","짜랑고우거","R","Mitsuhiro Arita"],[53,"053/076","모토마","C","Saboteri"],[54,"054/076","루리리","C","TOMATO MARKET"],[55,"055/076","파비코","C","Shiburingaru"],[56,"056/076","파비코리","R","Atsushi Furusawa"],[57,"057/076","켈리몬","C","Akira Komayama"],[58,"058/076","메가레쿠쟈 ex","RR","takuyoa"],[59,"059/076","토네로스","U","Uta"],[60,"060/076","화살꼬빈","C","takashi shiraishi"],[61,"061/076","불화살빈","C","Souichirou Gunjima"],[62,"062/076","파이어로 ex","RR","5ban Graphics"],[63,"063/076","맛있는 주먹밥","C","AYUMI ODASHIMA"],[64,"064/076","모험 랜턴","U","inose yukie"],[65,"065/076","메가레쿠쟈캡","U","AYUMI ODASHIMA"],[66,"066/076","특별주문조끼","U","Toyste Beach"],[67,"067/076","MC의 호응유도","C","DOM"],[68,"068/076","성한","U","Sanosuke Sakuma"],[69,"069/076","풍&란의 수행","U","Yuu Nishida"],[70,"070/076","피아나의 신뢰","U","GIDORA"],[71,"071/076","전설의 산정","U","nagimiso"],[72,"072/076","전설의 산정","U","nagimiso"],[73,"073/076","전설의 용암동굴","U","akagi"],[74,"074/076","전설의 용암동굴","U","akagi"],[75,"075/076","전설의 해구","U","danciao"],[76,"076/076","전설의 해구","U","danciao"],[77,"077/076","비나방","AR","REND"],[78,"078/076","가디","AR","Yoshimoto Yoshimon"],[79,"079/076","마그마번","AR","Taiga Kasai"],[80,"080/076","가이오가","AR","Nurikabe"],[81,"081/076","에레키블","AR","Rianti Hidayat"],[82,"082/076","찌르성게","AR","Tetsu Kayama"],[83,"083/076","러브로스","AR","Taira Akitsu"],[84,"084/076","그란돈","AR","Ryota Murayama"],[85,"085/076","오케이징","AR","Rond"],[86,"086/076","루리리","AR","Narumi Sato"],[87,"087/076","파비코리","AR","kodama"],[88,"088/076","켈리몬","AR","Tomokazu Komiya"],[89,"089/076","메가갑주무사 ex","SR","5ban Graphics"],[90,"090/076","히트로토무 ex","SR","5ban Graphics"],[91,"091/076","약어리 ex","SR","5ban Graphics"],[92,"092/076","라이코 ex","SR","aky CG Works"],[93,"093/076","메가골루그 ex","SR","5ban Graphics"],[94,"094/076","메가칼라마네로 ex","SR","5ban Graphics"],[95,"095/076","메가레쿠쟈 ex","SR","5ban Graphics"],[96,"096/076","파이어로 ex","SR","5ban Graphics"],[97,"097/076","모험 랜턴","SR","inose yukie"],[98,"098/076","포켓몬 캐처","SR","Studio Bora Inc."],[99,"099/076","특별주문조끼","SR","Toyste Beach"],[100,"100/076","MC의 호응유도","SR","DOM"],[101,"101/076","성한","SR","Sanosuke Sakuma"],[102,"102/076","풍&란의 수행","SR","Yuu Nishida"],[103,"103/076","피아나의 신뢰","SR","GIDORA"],[104,"104/076","그로우 풀 에너지","SR",""],[105,"105/076","니트로 불꽃 에너지","SR",""],[106,"106/076","버블 물 에너지","SR",""],[107,"107/076","메가갑주무사 ex","SAR","nagimiso"],[108,"108/076","라이코 ex","SAR","Oku"],[109,"109/076","메가골루그 ex","SAR","Takeshi Nakamura"],[110,"110/076","메가레쿠쟈 ex","SAR","Kazuki Minami"],[111,"111/076","성한","SAR","Shimaris Yukichi"],[112,"112/076","피아나의 신뢰","SAR","Teeziro"],[113,"113/076","메가레쿠쟈 ex","MUR","takuyoa"]];
   /* Abyss Eye (M5, set 907): same row shape and sources as M6. 080-081 print no illustrator. */
   const M5 = [[1,"001/081","트로피우스","C","Akino Fukuji"],[2,"002/081","턱지충이","C","Mina Nakai"],[3,"003/081","짜랑랑","C","nisimono"],[4,"004/081","라란티스 ex","RR","5ban Graphics"],[5,"005/081","차데스","C","Mousho"],[6,"006/081","그우린차","U","mingo"],[7,"007/081","히드런","U","Takeshi Nakamura"],[8,"008/081","태우지네","C","Yuya Oka"],[9,"009/081","다태우지네","C","Kouki Saitou"],[10,"010/081","카르본","C","Ryuta Fuse"],[11,"011/081","카디나르마","R","Jiro Sasumo"],[12,"012/081","콘치","C","Shibuzoh."],[13,"013/081","왕콘치","U","OKUBO"],[14,"014/081","고래왕자","C","Asako Ito"],[15,"015/081","고래왕 ex","RR","5ban Graphics"],[16,"016/081","시라칸","U","Naoyo Kimura"],[17,"017/081","누리공","C","Oswaldo KATO"],[18,"018/081","키요공","C","MINAMINAMI Take"],[19,"019/081","누리레느","R","Taira Akitsu"],[20,"020/081","맨돌핀","C","Yukiko Baba"],[21,"021/081","돌핀맨","U","satoma"],[22,"022/081","썬더라이","C","Dsuke"],[23,"023/081","썬더볼트","U","Uninori"],[24,"024/081","전지충이","C","Kazuhisa Uragami"],[25,"025/081","투구뿌논","U","KEIICHIRO ITO"],[26,"026/081","메가제라오라 ex","RR","5ban Graphics"],[27,"027/081","미라이돈","U","mashu"],[28,"028/081","야돈","C","Nelnal"],[29,"029/081","야도란","U","CHORISO"],[30,"030/081","루주라","C","Yoshimoto Yoshimon"],[31,"031/081","어둠대신","C","Bun Toujo"],[32,"032/081","다크펫","U","Mugi Hamada"],[33,"033/081","화강돌","R","danciao"],[34,"034/081","불켜미","C","HYOGONOSUKE"],[35,"035/081","램프라","C","sowsow"],[36,"036/081","메가샹델라 ex","RR","5ban Graphics"],[37,"037/081","타타륜","U","Oku"],[38,"038/081","마샤도","U","Nakamura Ippan"],[39,"039/081","저승갓숭","U","Haru Akasaka"],[40,"040/081","망키","C","Yuka Morii"],[41,"041/081","성원숭","C","GOSSAN"],[42,"042/081","두개도스","C","Hideki Ishikawa"],[43,"043/081","램펄드 ex","RR","hncl"],[44,"044/081","두더류","C","Atsushi Furusawa"],[45,"045/081","코라이돈","U","kodama"],[46,"046/081","메가다크라이 ex","RR","5ban Graphics"],[47,"047/081","벌차이","C","Shiburingaru"],[48,"048/081","버랜지나","C","Nisota Niso"],[49,"049/081","오케이징","C","Yuriko Akase"],[50,"050/081","칼라마네로","U","Naoki Saito"],[51,"051/081","훔처우","C","Krgc"],[52,"052/081","폭슬라이","U","GOTO minori"],[53,"053/081","모르페코 ex","RR","aky CG Works"],[54,"054/081","자루도","U","matazo"],[55,"055/081","오라티프","C","ryoma uratsuka"],[56,"056/081","마피티프","C","kawayoo"],[57,"057/081","위유이","R","IKEDA Saki"],[58,"058/081","무장조","C","Anesaki Dynamic"],[59,"059/081","방패톱스","C","Kurata So"],[60,"060/081","바리톱스","R","Kinu Nishimura"],[61,"061/081","동미러","C","Saboteri"],[62,"062/081","동탁군","U","Uta"],[63,"063/081","메가몰드류 ex","RR","Keisuke Azuma"],[64,"064/081","콕코구리","C","Koji Nakata"],[65,"065/081","크라파","C","miki kudo"],[66,"066/081","왕큰부리","U","Masako Tomii"],[67,"067/081","타입:널","C","Ligton"],[68,"068/081","실버디","R","Takumi Wada"],[69,"069/081","떨구새","C","Wintr Wandr"],[70,"070/081","다크벨","U","Toyste Beach"],[71,"071/081","오래된 두개의화석","C","AYUMI ODASHIMA"],[72,"072/081","오래된 방패의화석","C","AYUMI ODASHIMA"],[73,"073/081","리트라이 배지","U","Toyste Beach"],[74,"074/081","호쾌봄","U","inose yukie"],[75,"075/081","글라디오의 결전","U","akagi"],[76,"076/081","녹청파의 조무래기","U","Teeziro"],[77,"077/081","무쿠","U","nagimiso"],[78,"078/081","이슬의 기력","U","En Morikura"],[79,"079/081","화석 채굴장","U","Oswaldo KATO"],[80,"080/081","볼트 번개 에너지","R",""],[81,"081/081","섀도 악 에너지","R",""],[82,"082/081","짜랑랑","AR","Jiro Sasumo"],[83,"083/081","카디나르마","AR","Iwamoto05"],[84,"084/081","콘치","AR","Gemi"],[85,"085/081","누리레느","AR","satoma"],[86,"086/081","썬더볼트","AR","HICO KIM"],[87,"087/081","야도란","AR","Mékayu"],[88,"088/081","타타륜","AR","Nakamura Ippan"],[89,"089/081","폭슬라이","AR","Jerky"],[90,"090/081","자루도","AR","IKEDA Saki"],[91,"091/081","바리톱스","AR","Yoriyuki Ikegami"],[92,"092/081","왕큰부리","AR","miki kudo"],[93,"093/081","실버디","AR","DOM"],[94,"094/081","라란티스 ex","SR","5ban Graphics"],[95,"095/081","고래왕 ex","SR","5ban Graphics"],[96,"096/081","메가제라오라 ex","SR","5ban Graphics"],[97,"097/081","메가샹델라 ex","SR","5ban Graphics"],[98,"098/081","램펄드 ex","SR","5ban Graphics"],[99,"099/081","메가다크라이 ex","SR","5ban Graphics"],[100,"100/081","모르페코 ex","SR","5ban Graphics"],[101,"101/081","메가몰드류 ex","SR","Keisuke Azuma"],[102,"102/081","다크벨","SR","Toyste Beach"],[103,"103/081","아이언 디펜드업","SR","Studio Bora Inc."],[104,"104/081","에너지 갈아 달기","SR","Studio Bora Inc."],[105,"105/081","크래시 해머","SR","Ayaka Yoshida"],[106,"106/081","브레이브뱅글","SR","Toyste Beach"],[107,"107/081","호쾌봄","SR","inose yukie"],[108,"108/081","글라디오의 결전","SR","akagi"],[109,"109/081","녹청파의 조무래기","SR","Teeziro"],[110,"110/081","무쿠","SR","nagimiso"],[111,"111/081","이슬의 기력","SR","En Morikura"],[112,"112/081","메가제라오라 ex","SAR","GIDORA"],[113,"113/081","메가샹델라 ex","SAR","REND"],[114,"114/081","메가다크라이 ex","SAR","AKIRA EGAWA"],[115,"115/081","모르페코 ex","SAR","NC Empire"],[116,"116/081","글라디오의 결전","SAR","DOM"],[117,"117/081","무쿠","SAR","Naoki Saito"],[118,"118/081","메가다크라이 ex","MUR","5ban Graphics"]];
-  const addPrintedSet = (rows, set, folder, noArt = []) => GAMES[0].items.push(...rows.map(([n, code, name, grade, illus]) => ({
+  // set id -> the folder its cards live in, which is the set code in lower case (30th CELEBRATION is loaded by hand)
+  const SET_FOLDER = { '960': 'm6a' };
+  // Printed form: letters and number in capitals; a trailing a/b (sub-set) stays small, other suffix letters are capitals.
+  // Black Bolt and White Flare are the exceptions: their B and W are names, so SV11B and SV11W.
+  const setCode = id => {
+    const f = SET_FOLDER[id];
+    if (!f) return '';
+    if (f === 'sv11b' || f === 'sv11w') return f.toUpperCase();
+    const m = f.match(/^([a-z]+\d+)([a-z]?)$/);
+    return m ? m[1].toUpperCase() + (/^[ab]$/.test(m[2]) ? m[2] : m[2].toUpperCase()) : f.toUpperCase();
+  };
+  const addPrintedSet = (rows, set, folder, noArt = []) => (SET_FOLDER[set] = folder, GAMES[0].items.push(...rows.map(([n, code, name, grade, illus]) => ({
     name, game: GAMES[0].name, short: GAMES[0].short,
     code, set, n, grade, illus, rarity: grade === 'REG' ? '' : grade,
     ...(noArt.includes(n) ? {} : { img: `assets/cards/pokemon/${folder}/${String(n).padStart(3, '0')}.jpg` })
-  })));
+  }))));
   /* Ninja Spinner (M4, set 887): same row shape and sources. 081-083 print no illustrator. */
   const M4 = [[1,"001/083","뿔충이","C","sowsow"],[2,"002/083","딱충이","C","Mugi Hamada"],[3,"003/083","독침붕 ex","RR","toriyufu"],[4,"004/083","무스틈니","C","Heisuke Kitazawa"],[5,"005/083","도치마론","C","HACCAN"],[6,"006/083","도치보구","C","Hideki Ishikawa"],[7,"007/083","브리가론","R","Uta"],[8,"008/083","식스테일","C","Yoshimoto Yoshimon"],[9,"009/083","나인테일","U","Ryuta Fuse"],[10,"010/083","칠색조","U","Takumi Wada"],[11,"011/083","푸호꼬","C","saino misaki"],[12,"012/083","테르나","C","Taiga Kasai"],[13,"013/083","마폭시","R","Gemi"],[14,"014/083","레오꼬","C","Mina Nakai"],[15,"015/083","메가화염레오 ex","RR","Keisuke Azuma"],[16,"016/083","총어","C","Mori Yuu"],[17,"017/083","대포무노","C","matazo"],[18,"018/083","딜리버드","U","Saboteri"],[19,"019/083","케르디오","U","Mitsuhiro Arita"],[20,"020/083","개구마르","C","Kariya"],[21,"021/083","개굴반장","C","Nelnal"],[22,"022/083","메가개굴닌자 ex","RR","takuyoa"],[23,"023/083","꽁어름","C","Anesaki Dynamic"],[24,"024/083","크레베이스","U","Tomoki Sone"],[25,"025/083","꼬시레","C","0313"],[26,"026/083","갑주무사","U","Takeshi Nakamura"],[27,"027/083","메리프","C","UKUMO uiti"],[28,"028/083","보송송","C","miki kudo"],[29,"029/083","전룡","R","CHORISO"],[30,"030/083","에몽가","C","Kazumasa Yasukuni"],[31,"031/083","테오키스","U","Shiburingaru"],[32,"032/083","테오키스","U","nagimiso"],[33,"033/083","테오키스","U","GOSSAN"],[34,"034/083","테오키스","U","hncl"],[35,"035/083","메가플라엣테 ex","RR","aky CG Works"],[36,"036/083","냐스퍼","C","sowsow"],[37,"037/083","냐오닉스","U","mingo"],[38,"038/083","나목령","C","Taiga Kasai"],[39,"039/083","대로트","R","Uninori"],[40,"040/083","호바귀","C","Jerky"],[41,"041/083","펌킨인 ex","RR","5ban Graphics"],[42,"042/083","제르네아스","R","KEIICHIRO ITO"],[43,"043/083","꼬지모","U","GOTO minori"],[44,"044/083","코코리","C","Akino Fukuji"],[45,"045/083","코리갑","C","Julie Hang"],[46,"046/083","오뚝군","C","Tomomi Ozaki"],[47,"047/083","점토도리","U","Oswaldo KATO"],[48,"048/083","주뱃","C","Mékayu"],[49,"049/083","골뱃","C","Mousho"],[50,"050/083","크로뱃","U","IKEDA Saki"],[51,"051/083","침바루","C","nisimono"],[52,"052/083","스컹뿡","C","Nobuhiro Imagawa"],[53,"053/083","스컹탱크","U","Yuriko Akase"],[54,"054/083","깨봉이","C","Souichirou Gunjima"],[55,"055/083","더스트나","U","HYOGONOSUKE"],[56,"056/083","수레기","C","Shimaris Yukichi"],[57,"057/083","메탕","C","toi8"],[58,"058/083","메탕구","C","Kazumasa Yasukuni"],[59,"059/083","메타그로스","U","Bun Toujo"],[60,"060/083","철시드","C","OKUBO"],[61,"061/083","너트령","U","Haru Akasaka"],[62,"062/083","코바르온 ex","RR","5ban Graphics"],[63,"063/083","메가드래캄 ex","RR","5ban Graphics"],[64,"064/083","미끄메라","C","Anesaki Dynamic"],[65,"065/083","미끄네일","C","Yoriyuki Ikegami"],[66,"066/083","미끄래곤","U","Tonji Matsuno"],[67,"067/083","켄타로스","U","Satoshi Ito"],[68,"068/083","보르쥐","C","Souichirou Gunjima"],[69,"069/083","보르그","C","Kouki Saitou"],[70,"070/083","치라미","C","ryoma uratsuka"],[71,"071/083","치라치노 ex","RR","5ban Graphics"],[72,"072/083","변화의 서","U","Toyste Beach"],[73,"073/083","스페셜 레드카드","U","Studio Bora Inc."],[74,"074/083","월척네트","U","Toyste Beach"],[75,"075/083","AZ의 평온","U","GIDORA"],[76,"076/083","마티에르","U","Akira Komayama"],[77,"077/083","보미카의 연주","U","Nobusawa/Mochipuyo"],[78,"078/083","지프","U","Souichirou Gunjima"],[79,"079/083","앙쥬 플라엣테","U","MARINA Chikazawa"],[80,"080/083","프리즘타워","U","MARINA Chikazawa"],[81,"081/083","니트로 불꽃 에너지","R",""],[82,"082/083","버블 물 에너지","R",""],[83,"083/083","마그넷 강철 에너지","R",""],[84,"084/083","도치마론","AR","Atsushi Furusawa"],[85,"085/083","푸호꼬","AR","satoma"],[86,"086/083","개구마르","AR","Susumu Maeya"],[87,"087/083","개굴반장","AR","Susumu Maeya"],[88,"088/083","전룡","AR","saino misaki"],[89,"089/083","제르네아스","AR","YASHIRO Nanaco"],[90,"090/083","점토도리","AR","matazo"],[91,"091/083","크로뱃","AR","Kazuhisa Uragami"],[92,"092/083","메탕구","AR","Kurata So"],[93,"093/083","미끄네일","AR","aspara"],[94,"094/083","켄타로스","AR","Tsuyoshi Nagano"],[95,"095/083","보르그","AR","MARINA Chikazawa"],[96,"096/083","독침붕 ex","SR","5ban Graphics"],[97,"097/083","메가화염레오 ex","SR","Keisuke Azuma"],[98,"098/083","메가개굴닌자 ex","SR","takuyoa"],[99,"099/083","메가플라엣테 ex","SR","aky CG Works"],[100,"100/083","펌킨인 ex","SR","5ban Graphics"],[101,"101/083","코바르온 ex","SR","5ban Graphics"],[102,"102/083","메가드래캄 ex","SR","5ban Graphics"],[103,"103/083","치라치노 ex","SR","5ban Graphics"],[104,"104/083","스페셜 레드카드","SR","Studio Bora Inc."],[105,"105/083","에너지 회수","SR","Studio Bora Inc."],[106,"106/083","점보 아이스","SR","AYUMI ODASHIMA"],[107,"107/083","툴스크래퍼","SR","Studio Bora Inc."],[108,"108/083","AZ의 평온","SR","GIDORA"],[109,"109/083","마티에르","SR","Akira Komayama"],[110,"110/083","보미카의 연주","SR","Nobusawa/Mochipuyo"],[111,"111/083","지프","SR","Souichirou Gunjima"],[112,"112/083","파도타기 비치","SR","AYUMI ODASHIMA"],[113,"113/083","프리즘타워","SR","MARINA Chikazawa"],[114,"114/083","메가개굴닌자 ex","SAR","Susumu Maeya"],[115,"115/083","메가플라엣테 ex","SAR","Teeziro"],[116,"116/083","메가드래캄 ex","SAR","Kazumasa Yasukuni"],[117,"117/083","치라치노 ex","SAR","Keisin"],[118,"118/083","AZ의 평온","SAR","OKACHEKE"],[119,"119/083","보미카의 연주","SAR","Tomowaka"],[120,"120/083","메가개굴닌자 ex","MUR","takuyoa"]];
   /* Nihil Zero (M3, set 869): same row shape and sources. 078-080 print no illustrator. */
@@ -2621,14 +2651,16 @@ render();
   /* VMAX Climax (S8b, set 401): a high-class pack. RR, RRR, CHR, CSR and SR are the official field, checked against the print.
      The other 140 numbered cards carry no rarity on the card or in the official data; they are all C, following the
      card table of the namu.wiki article (supplied by the site owner), which also lists 057-059 and 226-229 as absent.
-     056 is the top-left piece of Morpeko V-UNION; its other pieces (057-059) and the CSR print's four pieces (226-229)
-     are not in the official database (no page, no image) and are left out. 171-184 print no illustrator.
+     056 is the top-left piece of Morpeko V-UNION; its other pieces (057-059) are not in the official database and are left out.
+     The CSR print's four pieces (226-229) are not in the official database either; they are listed as one card, coded
+     226~229/184, showing the assembled Japanese print from limitlesstcg.com (illustrator from the same page). 171-184 print no illustrator.
      278-285 here are the eight basic energies, which print no number.
-     The eight gold VMAX cards (UR, 278-285/184 in the namu.wiki table) are left out: they are in no official Korean or
-     Japanese database we could read and no image source was found. */
-  const S8B = [[1,"001/184","뿔충이","C","Sanosuke Sakuma"],[2,"002/184","딱충이","C","nagimiso"],[3,"003/184","독침붕","C","Misa Tsutsui"],[4,"004/184","귀뚤톡크 V","RR","Satoshi Shirai"],[5,"005/184","체리버","C","Naoyo Kimura"],[6,"006/184","체리꼬","C","Tika Matsuno"],[7,"007/184","눈쓰개","C","Naoki Saito"],[8,"008/184","눈설왕","C","Akira Komayama"],[9,"009/184","두루지벌레","C","Masakazu Fukuda"],[10,"010/184","이올브 V","RR","5ban Graphics"],[11,"011/184","이올브 VMAX","RRR","5ban Graphics"],[12,"012/184","과사삭벌레","C","Kagemaru Himeno"],[13,"013/184","애프룡","C","Shin Nagasawa"],[14,"014/184","자루도","C","Shin Nagasawa"],[15,"015/184","파이리","C","MAHOU"],[16,"016/184","리자드","C","SATOSHI NAKAI"],[17,"017/184","리자몽","C","NC Empire"],[18,"018/184","부스터","C","Eri Yamaki"],[19,"019/184","번치코 V","RR","Ayaka Yoshida"],[20,"020/184","번치코 VMAX","RRR","AKIRA EGAWA"],[21,"021/184","캐스퐁 태양의 모습","C","Yuka Morii"],[22,"022/184","다태우지네 V","RR","5ban Graphics"],[23,"023/184","다태우지네 VMAX","RRR","5ban Graphics"],[24,"024/184","쏘드라","C","Anesaki Dynamic"],[25,"025/184","시드라","C","0313"],[26,"026/184","킹드라","C","kawayoo"],[27,"027/184","가라르 마임맨","C","kodama"],[28,"028/184","가라르 마임꽁꽁","C","HYOGONOSUKE"],[29,"029/184","샤미드","C","kodama"],[30,"030/184","총어","C","HYOGONOSUKE"],[31,"031/184","대포무노","C","Souichirou Gunjima"],[32,"032/184","캐스퐁 빗방울의 모습","C","sowsow"],[33,"033/184","캐스퐁 설운의 모습","C","miki kudo"],[34,"034/184","눈꼬마","C","HYOGONOSUKE"],[35,"035/184","눈여아","C","Souichirou Gunjima"],[36,"036/184","울머기","C","Yuu Nishida"],[37,"037/184","누겔레온","C","Mitsuhiro Arita"],[38,"038/184","인텔리레온","C","AKIRA EGAWA"],[39,"039/184","누니머기","C","Mina Nakai"],[40,"040/184","모스노우","C","Kagemaru Himeno"],[41,"041/184","빙큐보","C","nagimiso"],[42,"042/184","연격 우라오스","C","Naoki Saito"],[43,"043/184","백마 버드렉스 V","RR","D.A.G Inc."],[44,"044/184","백마 버드렉스 VMAX","RRR","5ban Graphics"],[45,"045/184","피카츄 V","RR","Saki Hayashiro"],[46,"046/184","피카츄 VMAX","RRR","aky CG Works"],[47,"047/184","찌리리공","C","Sekio"],[48,"048/184","붐볼","C","sui"],[49,"049/184","쥬피썬더","C","Mizue"],[50,"050/184","썬더","C","AKIRA EGAWA"],[51,"051/184","메리프","C","Miki Tanaka"],[52,"052/184","보송송","C","Pani Kobayashi"],[53,"053/184","제크로무","C","hatachu"],[54,"054/184","제라오라 V","RR","chibi"],[55,"055/184","펄스멍 V","RR","aky CG Works"],[56,"056/184","모르페코 V-UNION","RRR","Mitsuhiro Arita"],[60,"060/184","가라르 프리져 V","RR","5ban Graphics"],[61,"061/184","랄토스","C","Narumi Sato"],[62,"062/184","킬리아","C","0313"],[63,"063/184","가디안","C","kodama"],[64,"064/184","어둠대신","C","OKACHEKE"],[65,"065/184","다크펫","C","Megumi Higuchi"],[66,"066/184","해골몽","C","nagimiso"],[67,"067/184","미라몽","C","Kazuma Koda"],[68,"068/184","야느와르몽","C","Shigenori Negishi"],[69,"069/184","크레세리아","C","Kagemaru Himeno"],[70,"070/184","심보러","C","Naoyo Kimura"],[71,"071/184","오케이징","C","Sanosuke Sakuma"],[72,"072/184","칼라마네로","C","Kagemaru Himeno"],[73,"073/184","님피아 V","RR","aky CG Works"],[74,"074/184","님피아 VMAX","RRR","Ryota Murayama"],[75,"075/184","데덴네","C","Nagomi Nijo"],[76,"076/184","따라큐 V","RR","Eske Yoshinob"],[77,"077/184","따라큐 VMAX","RRR","Studio Bora Inc."],[78,"078/184","레돔벌레","C","Midori Harada"],[79,"079/184","이올브","C","Mizue"],[80,"080/184","마빌크","C","Misa Tsutsui"],[81,"081/184","마휘핑","C","sowsow"],[82,"082/184","흑마 버드렉스 V","RR","D.A.G Inc."],[83,"083/184","흑마 버드렉스 VMAX","RRR","5ban Graphics"],[84,"084/184","가라르 썬더 V","RR","5ban Graphics"],[85,"085/184","엘레이드","C","NC Empire"],[86,"086/184","암멍이","C","Yuu Nishida"],[87,"087/184","루가루암","C","Teeziro"],[88,"088/184","내던숭이","C","Teeziro"],[89,"089/184","대여르","C","Hasuno"],[90,"090/184","돌헨진","C","Masakazu Fukuda"],[91,"091/184","치고마","C","Kouki Saitou"],[92,"092/184","일격 우라오스 V","RR","PLANETA Mochizuki"],[93,"093/184","일격 우라오스 VMAX","RRR","PLANETA Tsuji"],[94,"094/184","연격 우라오스 V","RR","PLANETA Mochizuki"],[95,"095/184","연격 우라오스 VMAX","RRR","PLANETA Tsuji"],[96,"096/184","가라르 파이어 V","RR","aky CG Works"],[97,"097/184","페이검","C","Kyoko Umemoto"],[98,"098/184","아리아도스","C","Shin Nagasawa"],[99,"099/184","크로뱃 V","RR","PLANETA Mochizuki"],[100,"100/184","블래키 V","RR","5ban Graphics"],[101,"101/184","블래키 VMAX","RRR","AKIRA EGAWA"],[102,"102/184","델빌","C","Sanosuke Sakuma"],[103,"103/184","헬가","C","Ryota Murayama"],[104,"104/184","가라르 지그제구리","C","kirisAki"],[105,"105/184","가라르 직구리","C","nagimiso"],[106,"106/184","가라르 가로막구리","C","Kouki Saitou"],[107,"107/184","화강돌","C","Shibuzoh."],[108,"108/184","후파","C","Souichirou Gunjima"],[109,"109/184","무한다이노 V","RR","5ban Graphics"],[110,"110/184","무한다이노 VMAX","RRR","5ban Graphics"],[111,"111/184","일격 우라오스","C","Mitsuhiro Arita"],[112,"112/184","동미러","C","Mizue"],[113,"113/184","동탁군","C","Atsushi Furusawa"],[114,"114/184","코바르온","C","Kazuma Koda"],[115,"115/184","아머까오 V","RR","PLANETA Mochizuki"],[116,"116/184","아머까오 VMAX","RRR","PLANETA Mochizuki"],[117,"117/184","자시안 V","RR","5ban Graphics"],[118,"118/184","자마젠타 V","RR","aky CG Works"],[119,"119/184","레쿠쟈 V","RR","PLANETA Mochizuki"],[120,"120/184","레쿠쟈 VMAX","RRR","PLANETA Mochizuki"],[121,"121/184","크리만","C","Ryo Ueda"],[122,"122/184","두랄루돈 V","RR","PLANETA Mochizuki"],[123,"123/184","두랄루돈 VMAX","RRR","PLANETA Mochizuki"],[124,"124/184","켄타로스","C","nagimiso"],[125,"125/184","이브이","C","Atsushi Furusawa"],[126,"126/184","잠만보","C","Narumi Sato"],[127,"127/184","해피너스 V","RR","Saki Hayashiro"],[128,"128/184","캐스퐁","C","Asako Ito"],[129,"129/184","하랑우탄","C","Shigenori Negishi"],[130,"130/184","가득찬 양동이","C","sadaji"],[131,"131/184","너울의 부채","C","sadaji"],[132,"132/184","동굴탈출로프","C","sadaji"],[133,"133/184","레벨볼","C","Ryo Ueda"],[134,"134/184","마중초롱","C","Studio Bora Inc."],[135,"135/184","메아리호른","C","Studio Bora Inc."],[136,"136/184","보통낚싯대","C","5ban Graphics"],[137,"137/184","안개의 수정","C","sadaji"],[138,"138/184","터보패치","C","Toyste Beach"],[139,"139/184","툴스크래퍼","C","Studio Bora Inc."],[140,"140/184","활력의 항아리","C","Toyste Beach"],[141,"141/184","회수네트","C","Ryo Ueda"],[142,"142/184","내치기글러브","C","Toyste Beach"],[143,"143/184","망원스코프","C","Toyste Beach"],[144,"144/184","메모리캡슐","C","sadaji"],[145,"145/184","터프니스 망토","C","inose yukie"],[146,"146/184","풍선","C","Yoshinobu Saito"],[147,"147/184","헌터글러브","C","Toyste Beach"],[148,"148/184","가라르의 동료들","C","Yuu Nishida"],[149,"149/184","금랑","C","take"],[150,"150/184","단델","C","Ken Sugimori"],[151,"151/184","도정","C","Ken Sugimori"],[152,"152/184","로즈","C","Yusuke Ohmura"],[153,"153/184","마리","C","kirisAki"],[154,"154/184","마스터","C","Hasegawa Saki"],[155,"155/184","멜론","C","take"],[156,"156/184","모미","C","Ken Sugimori"],[157,"157/184","모험가의 발견","C","Taira Akitsu"],[158,"158/184","보스의 지령(플라드리)","C","Ryuta Fuse"],[159,"159/184","새 조련사","C","Hideki Ishikawa"],[160,"160/184","시바","C","Ken Sugimori"],[161,"161/184","아세로라의 예감","C","Shiburingaru"],[162,"162/184","야청","C","take"],[163,"163/184","우리","C","Ken Sugimori"],[164,"164/184","코르니의 기합","C","kirisAki"],[165,"165/184","피오니","C","Ken Sugimori"],[166,"166/184","물의 탑","C","5ban Graphics"],[167,"167/184","악의 탑","C","5ban Graphics"],[168,"168/184","옛 무덤","C","Oswaldo KATO"],[169,"169/184","정상으로 가는 눈길","C","Oswaldo KATO"],[170,"170/184","터프스타디움","C","aky CG Works"],[171,"171/184","아로마 풀 에너지","C",""],[172,"172/184","히트 불꽃 에너지","C",""],[173,"173/184","워시 물 에너지","C",""],[174,"174/184","스피드 번개 에너지","C",""],[175,"175/184","호러 초 에너지","C",""],[176,"176/184","스톤 격투 에너지","C",""],[177,"177/184","하이드 악 에너지","C",""],[178,"178/184","코팅 강철 에너지","C",""],[179,"179/184","파워풀 무색 에너지","C",""],[180,"180/184","연격 에너지","C",""],[181,"181/184","오로라 에너지","C",""],[182,"182/184","일격 에너지","C",""],[183,"183/184","캡쳐 에너지","C",""],[184,"184/184","트윈 에너지","C",""],[185,"185/184","눈설왕","CHR","Mitsuhiro Arita"],[186,"186/184","애프룡","CHR","Misaki Hashimoto"],[187,"187/184","리자몽","CHR","GIDORA"],[188,"188/184","부스터","CHR","You Iribi"],[189,"189/184","샤미드","CHR","Jiro Sasumo"],[190,"190/184","킹드라","CHR","Taira Akitsu"],[191,"191/184","대포무노","CHR","Shinya Komatsu"],[192,"192/184","모스노우","CHR","aoki"],[193,"193/184","쥬피썬더","CHR","DOM"],[194,"194/184","보송송","CHR","saino misaki"],[195,"195/184","제크로무","CHR","AKIRA EGAWA"],[196,"196/184","가디안","CHR","Sanosuke Sakuma"],[197,"197/184","다크펫","CHR","Tomomi Kaneko"],[198,"198/184","야느와르몽","CHR","Megumi Higuchi"],[199,"199/184","칼라마네로","CHR","Fumie Kittaka"],[200,"200/184","데덴네","CHR","kurumitsu"],[201,"201/184","마휘핑","CHR","OKACHEKE"],[202,"202/184","암멍이","CHR","Hideki Ishikawa"],[203,"203/184","내던숭이","CHR","nagimiso"],[204,"204/184","대여르","CHR","Kinu Nishimura"],[205,"205/184","아리아도스","CHR","Shiburingaru"],[206,"206/184","헬가","CHR","NC Empire"],[207,"207/184","가라르 가로막구리","CHR","GOSSAN"],[208,"208/184","동탁군","CHR","Hataya"],[209,"209/184","크리만","CHR","Teeziro"],[210,"210/184","이브이","CHR","Souichirou Gunjima"],[211,"211/184","캐스퐁","CHR","Atsushi Furusawa"],[212,"212/184","하랑우탄","CHR","Akira Komayama"],[213,"213/184","귀뚤톡크 V","CSR","HYOGONOSUKE"],[214,"214/184","이올브 V","CSR","Nisota Niso"],[215,"215/184","이올브 VMAX","CSR","Teeziro"],[216,"216/184","번치코 V","CSR","nagimiso"],[217,"217/184","번치코 VMAX","CSR","KIYOTAKA OSHIYAMA"],[218,"218/184","다태우지네 V","CSR","Yuya Oka"],[219,"219/184","다태우지네 VMAX","CSR","Oswaldo KATO"],[220,"220/184","백마 버드렉스 V","CSR","Mitsuhiro Arita"],[221,"221/184","백마 버드렉스 VMAX","CSR","Hitoshi Ariga"],[222,"222/184","피카츄 V","CSR","Ryota Murayama"],[223,"223/184","피카츄 VMAX","CSR","Souichirou Gunjima"],[224,"224/184","제라오라 V","CSR","yuu"],[225,"225/184","펄스멍 V","CSR","GIDORA"],[230,"230/184","가라르 프리져 V","CSR","Kouki Saitou"],[231,"231/184","님피아 V","CSR","Megumi Mizutani"],[232,"232/184","님피아 VMAX","CSR","sui"],[233,"233/184","따라큐 V","CSR","saino misaki"],[234,"234/184","따라큐 VMAX","CSR","Naoki Saito"],[235,"235/184","흑마 버드렉스 V","CSR","Oswaldo KATO"],[236,"236/184","흑마 버드렉스 VMAX","CSR","chibi"],[237,"237/184","가라르 썬더 V","CSR","kirisAki"],[238,"238/184","일격 우라오스 V","CSR","Yuu Nishida"],[239,"239/184","일격 우라오스 VMAX","CSR","kodama"],[240,"240/184","연격 우라오스 V","CSR","takuyoa"],[241,"241/184","연격 우라오스 VMAX","CSR","Scav"],[242,"242/184","가라르 파이어 V","CSR","Jiro Sasumo"],[243,"243/184","크로뱃 V","CSR","GOSSAN"],[244,"244/184","블래키 V","CSR","Ligton"],[245,"245/184","블래키 VMAX","CSR","kawayoo"],[246,"246/184","무한다이노 V","CSR","kodama"],[247,"247/184","무한다이노 VMAX","CSR","Mitsuhiro Arita"],[248,"248/184","아머까오 V","CSR","KIYOTAKA OSHIYAMA"],[249,"249/184","아머까오 VMAX","CSR","Shigenori Negishi"],[250,"250/184","자시안 V","CSR","aoki"],[251,"251/184","자마젠타 V","CSR","Ryuta Fuse"],[252,"252/184","레쿠쟈 VMAX","CSR","Hideki Ishikawa"],[253,"253/184","두랄루돈 VMAX","CSR","AKIRA EGAWA"],[254,"254/184","해피너스 V","CSR","You Iribi"],[255,"255/184","가라르의 동료들","SR","Sanosuke Sakuma"],[256,"256/184","금랑","SR","take"],[257,"257/184","두송","SR","GOSSAN"],[258,"258/184","마스터","SR","Sanosuke Sakuma"],[259,"259/184","마스터드 연격의 태세","SR","KIYOTAKA OSHIYAMA"],[260,"260/184","마스터드 일격의 태세","SR","Souichirou Gunjima"],[261,"261/184","마쿠와","SR","Ryuta Fuse"],[262,"262/184","멜론","SR","nagimiso"],[263,"263/184","모험가의 발견","SR","Taira Akitsu"],[264,"264/184","박사의 연구(주박사)","SR","Yuu Nishida"],[265,"265/184","버넷박사","SR","kirisAki"],[266,"266/184","보스의 지령(플라드리)","SR","NC Empire"],[267,"267/184","소도와 실디","SR","nagimiso"],[268,"268/184","순무","SR","Hideki Ishikawa"],[269,"269/184","아세로라의 예감","SR","yuu"],[270,"270/184","아킬","SR","Sanosuke Sakuma"],[271,"271/184","야청","SR","saino misaki"],[272,"272/184","어니언","SR","Jiro Sasumo"],[273,"273/184","우리","SR","Naoki Saito"],[274,"274/184","저지맨","SR","Ryuta Fuse"],[275,"275/184","채두","SR","Souichirou Gunjima"],[276,"276/184","쿡","SR","Sanosuke Sakuma"],[277,"277/184","포플러","SR","Taira Akitsu"],[278,"에너지 1","기본 풀 에너지","NRG",""],[279,"에너지 2","기본 불꽃 에너지","NRG",""],[280,"에너지 3","기본 물 에너지","NRG",""],[281,"에너지 4","기본 번개 에너지","NRG",""],[282,"에너지 5","기본 초 에너지","NRG",""],[283,"에너지 6","기본 격투 에너지","NRG",""],[284,"에너지 7","기본 악 에너지","NRG",""],[285,"에너지 8","기본 강철 에너지","NRG",""]];
-  /* Fusion Arts (S8, set 392): rarity from the official page field, checked against every card's print. The official database ends at 109 (SR); any cards numbered above that are not in it and are left out. Same /100 numbering as Lost Abyss and Star Birth, so identity relies on the set. 100 prints no illustrator. */
-  const S8 = [[1,"001/100","캐터피","C","Mitsuhiro Arita"],[2,"002/100","단데기","C","Saya Tsuruta"],[3,"003/100","버터플","R","ryoma uratsuka"],[4,"004/100","버섯꼬","C","Naoyo Kimura"],[5,"005/100","버섯모","C","Yukiko Baba"],[6,"006/100","마라카치","U","0313"],[7,"007/100","쪼마리","C","Shibuzoh."],[8,"008/100","어지리더","U","nagimiso"],[9,"009/100","비리디온","U","Kagemaru Himeno"],[10,"010/100","턱지충이","C","Asako Ito"],[11,"011/100","달코퀸 V","RR","PLANETA Mochizuki"],[12,"012/100","가디","C","Narumi Sato"],[13,"013/100","윈디","U","Yuu Nishida"],[14,"014/100","샹델라 V","RR","Saki Hayashiro"],[15,"015/100","샹델라 VMAX","RRR","AKIRA EGAWA"],[16,"016/100","앤티골","C","Oswaldo KATO"],[17,"017/100","춤추새","U","Oswaldo KATO"],[18,"018/100","별가사리","C","tetsuya koizumi"],[19,"019/100","아쿠스타","R","Uta"],[20,"020/100","리아코","C","Mizue"],[21,"021/100","엘리게이","U","Tomokazu Komiya"],[22,"022/100","장크로다일","R","Anesaki Dynamic"],[23,"023/100","진주몽","C","Anesaki Dynamic"],[24,"024/100","헌테일","U","otumami"],[25,"025/100","분홍장이","U","Misa Tsutsui"],[26,"026/100","모단단게 V","RR","MUGENUP"],[27,"027/100","해무기","C","Tomokazu Komiya"],[28,"028/100","누니머기","C","Yuka Morii"],[29,"029/100","모스노우","U","chibi"],[30,"030/100","목도리키텔","C","Mina Nakai"],[31,"031/100","일레도리자드","C","Kagemaru Himeno"],[32,"032/100","전지충이","C","sowsow"],[33,"033/100","투구뿌논","U","nagimiso"],[34,"034/100","펄스멍 V","RR","Shin Nagasawa"],[35,"035/100","펄스멍 VMAX","RRR","PLANETA Tsuji"],[36,"036/100","일레즌","C","kodama"],[37,"037/100","스트린더","R","nagimiso"],[38,"038/100","루주라","C","Shigenori Negishi"],[39,"039/100","뮤 V","RR","Mitsuhiro Arita"],[40,"040/100","뮤 VMAX","RRR","5ban Graphics"],[41,"041/100","블루","C","Kyoko Umemoto"],[42,"042/100","그랑블루","U","Akira Komayama"],[43,"043/100","가라르 코산호","C","Kouki Saitou"],[44,"044/100","가라르 산호르곤","U","sui"],[45,"045/100","테오키스","R","Kouki Saitou"],[46,"046/100","몽나","C","miki kudo"],[47,"047/100","몽얌나","C","Tika Matsuno"],[48,"048/100","메로엣타","U","kirisAki"],[49,"049/100","드라꼰","C","Teeziro"],[50,"050/100","드래런치","U","HYOGONOSUKE"],[51,"051/100","드래펄트","R","Souichirou Gunjima"],[52,"052/100","꼬마돌","C","OKACHEKE"],[53,"053/100","데구리","C","Masakazu Fukuda"],[54,"054/100","딱구리","U","KEIICHIRO ITO"],[55,"055/100","롱스톤","C","KEIICHIRO ITO"],[56,"056/100","강철톤","R","Ryuta Fuse"],[57,"057/100","두더류","C","tetsuya koizumi"],[58,"058/100","대여르","U","Akira Komayama"],[59,"059/100","가라르 지그제구리","C","Eri Yamaki"],[60,"060/100","가라르 직구리","U","sowsow"],[61,"061/100","가라르 가로막구리","R","kodama"],[62,"062/100","깨봉이","C","Shibuzoh."],[63,"063/100","더스트나","U","sui"],[64,"064/100","벌차이","C","Shigenori Negishi"],[65,"065/100","버랜지나","C","Narumi Sato"],[66,"066/100","후파 V","RR","takuyoa"],[67,"067/100","몰드류","C","Lee HyunJung"],[68,"068/100","아이앤트","C","Shin Nagasawa"],[69,"069/100","게노세크트 V","RR","PLANETA Tsuji"],[70,"070/100","토게데마루","C","Oswaldo KATO"],[71,"071/100","멜탄","C","Teeziro"],[72,"072/100","멜메탈","R","Hasuno"],[73,"073/100","아머까오","U","Ryuta Fuse"],[74,"074/100","라티아스","U","Yuu Nishida"],[75,"075/100","라티오스","R","hatachu"],[76,"076/100","미끄메라","C","Miki Tanaka"],[77,"077/100","미끄네일","C","Saya Tsuruta"],[78,"078/100","미끄래곤","U","Nagomi Nijo"],[79,"079/100","노고치","U","ryoma uratsuka"],[80,"080/100","루브도","C","Mitsuhiro Arita"],[81,"081/100","에나비","C","Yukiko Baba"],[82,"082/100","델케티","C","kirisAki"],[83,"083/100","파르빗","C","sui"],[84,"084/100","파르토","C","MAHOU"],[85,"085/100","요씽리스 V","RR","PLANETA Yamashita"],[86,"086/100","요씽리스 VMAX","RRR","PLANETA Mochizuki"],[87,"087/100","파라꼬","C","OKACHEKE"],[88,"088/100","파크로우","C","Naoyo Kimura"],[89,"089/100","배틀VIP패스","U","Ryo Ueda"],[90,"090/100","크로스 스위처","U","inose yukie"],[91,"091/100","크로스 시버","U","Studio Bora Inc."],[92,"092/100","파워태블릿","U","Toyste Beach"],[93,"093/100","스펀지글러브","U","Toyste Beach"],[94,"094/100","흔적의 큰방울","U","AYUMI ODASHIMA"],[95,"095/100","댄서","U","Sanosuke Sakuma"],[96,"096/100","카밀레의 반짝임","U","Yusuke Ohmura"],[97,"097/100","팟과 덴트와 콘","U","Yusuke Ohmura"],[98,"098/100","혁진","U","Hideki Ishikawa"],[99,"099/100","스케이터스 파크","U","Oswaldo KATO"],[100,"100/100","퓨전 에너지","U",""],[101,"101/100","달코퀸 V","SR","PLANETA Mochizuki"],[102,"102/100","샹델라 V","SR","Saki Hayashiro"],[103,"103/100","모단단게 V","SR","MUGENUP"],[104,"104/100","펄스멍 V","SR","Eske Yoshinob"],[105,"105/100","뮤 V","SR","aky CG Works"],[106,"106/100","뮤 V","SR","Naoki Saito"],[107,"107/100","후파 V","SR","takuyoa"],[108,"108/100","게노세크트 V","SR","PLANETA Tsuji"],[109,"109/100","게노세크트 V","SR","Akira Komayama"]];
+     286-293 here are the eight gold VMAX cards (UR, 278-285/184). They are in neither official database; the images are the
+     Japanese print the site owner saved from collectory.cc (170px wide, enlarged to 400px), illustrators from serebii.net. */
+  const S8B = [[1,"001/184","뿔충이","C","Sanosuke Sakuma"],[2,"002/184","딱충이","C","nagimiso"],[3,"003/184","독침붕","C","Misa Tsutsui"],[4,"004/184","귀뚤톡크 V","RR","Satoshi Shirai"],[5,"005/184","체리버","C","Naoyo Kimura"],[6,"006/184","체리꼬","C","Tika Matsuno"],[7,"007/184","눈쓰개","C","Naoki Saito"],[8,"008/184","눈설왕","C","Akira Komayama"],[9,"009/184","두루지벌레","C","Masakazu Fukuda"],[10,"010/184","이올브 V","RR","5ban Graphics"],[11,"011/184","이올브 VMAX","RRR","5ban Graphics"],[12,"012/184","과사삭벌레","C","Kagemaru Himeno"],[13,"013/184","애프룡","C","Shin Nagasawa"],[14,"014/184","자루도","C","Shin Nagasawa"],[15,"015/184","파이리","C","MAHOU"],[16,"016/184","리자드","C","SATOSHI NAKAI"],[17,"017/184","리자몽","C","NC Empire"],[18,"018/184","부스터","C","Eri Yamaki"],[19,"019/184","번치코 V","RR","Ayaka Yoshida"],[20,"020/184","번치코 VMAX","RRR","AKIRA EGAWA"],[21,"021/184","캐스퐁 태양의 모습","C","Yuka Morii"],[22,"022/184","다태우지네 V","RR","5ban Graphics"],[23,"023/184","다태우지네 VMAX","RRR","5ban Graphics"],[24,"024/184","쏘드라","C","Anesaki Dynamic"],[25,"025/184","시드라","C","0313"],[26,"026/184","킹드라","C","kawayoo"],[27,"027/184","가라르 마임맨","C","kodama"],[28,"028/184","가라르 마임꽁꽁","C","HYOGONOSUKE"],[29,"029/184","샤미드","C","kodama"],[30,"030/184","총어","C","HYOGONOSUKE"],[31,"031/184","대포무노","C","Souichirou Gunjima"],[32,"032/184","캐스퐁 빗방울의 모습","C","sowsow"],[33,"033/184","캐스퐁 설운의 모습","C","miki kudo"],[34,"034/184","눈꼬마","C","HYOGONOSUKE"],[35,"035/184","눈여아","C","Souichirou Gunjima"],[36,"036/184","울머기","C","Yuu Nishida"],[37,"037/184","누겔레온","C","Mitsuhiro Arita"],[38,"038/184","인텔리레온","C","AKIRA EGAWA"],[39,"039/184","누니머기","C","Mina Nakai"],[40,"040/184","모스노우","C","Kagemaru Himeno"],[41,"041/184","빙큐보","C","nagimiso"],[42,"042/184","연격 우라오스","C","Naoki Saito"],[43,"043/184","백마 버드렉스 V","RR","D.A.G Inc."],[44,"044/184","백마 버드렉스 VMAX","RRR","5ban Graphics"],[45,"045/184","피카츄 V","RR","Saki Hayashiro"],[46,"046/184","피카츄 VMAX","RRR","aky CG Works"],[47,"047/184","찌리리공","C","Sekio"],[48,"048/184","붐볼","C","sui"],[49,"049/184","쥬피썬더","C","Mizue"],[50,"050/184","썬더","C","AKIRA EGAWA"],[51,"051/184","메리프","C","Miki Tanaka"],[52,"052/184","보송송","C","Pani Kobayashi"],[53,"053/184","제크로무","C","hatachu"],[54,"054/184","제라오라 V","RR","chibi"],[55,"055/184","펄스멍 V","RR","aky CG Works"],[56,"056/184","모르페코 V-UNION","RRR","Mitsuhiro Arita"],[60,"060/184","가라르 프리져 V","RR","5ban Graphics"],[61,"061/184","랄토스","C","Narumi Sato"],[62,"062/184","킬리아","C","0313"],[63,"063/184","가디안","C","kodama"],[64,"064/184","어둠대신","C","OKACHEKE"],[65,"065/184","다크펫","C","Megumi Higuchi"],[66,"066/184","해골몽","C","nagimiso"],[67,"067/184","미라몽","C","Kazuma Koda"],[68,"068/184","야느와르몽","C","Shigenori Negishi"],[69,"069/184","크레세리아","C","Kagemaru Himeno"],[70,"070/184","심보러","C","Naoyo Kimura"],[71,"071/184","오케이징","C","Sanosuke Sakuma"],[72,"072/184","칼라마네로","C","Kagemaru Himeno"],[73,"073/184","님피아 V","RR","aky CG Works"],[74,"074/184","님피아 VMAX","RRR","Ryota Murayama"],[75,"075/184","데덴네","C","Nagomi Nijo"],[76,"076/184","따라큐 V","RR","Eske Yoshinob"],[77,"077/184","따라큐 VMAX","RRR","Studio Bora Inc."],[78,"078/184","레돔벌레","C","Midori Harada"],[79,"079/184","이올브","C","Mizue"],[80,"080/184","마빌크","C","Misa Tsutsui"],[81,"081/184","마휘핑","C","sowsow"],[82,"082/184","흑마 버드렉스 V","RR","D.A.G Inc."],[83,"083/184","흑마 버드렉스 VMAX","RRR","5ban Graphics"],[84,"084/184","가라르 썬더 V","RR","5ban Graphics"],[85,"085/184","엘레이드","C","NC Empire"],[86,"086/184","암멍이","C","Yuu Nishida"],[87,"087/184","루가루암","C","Teeziro"],[88,"088/184","내던숭이","C","Teeziro"],[89,"089/184","대여르","C","Hasuno"],[90,"090/184","돌헨진","C","Masakazu Fukuda"],[91,"091/184","치고마","C","Kouki Saitou"],[92,"092/184","일격 우라오스 V","RR","PLANETA Mochizuki"],[93,"093/184","일격 우라오스 VMAX","RRR","PLANETA Tsuji"],[94,"094/184","연격 우라오스 V","RR","PLANETA Mochizuki"],[95,"095/184","연격 우라오스 VMAX","RRR","PLANETA Tsuji"],[96,"096/184","가라르 파이어 V","RR","aky CG Works"],[97,"097/184","페이검","C","Kyoko Umemoto"],[98,"098/184","아리아도스","C","Shin Nagasawa"],[99,"099/184","크로뱃 V","RR","PLANETA Mochizuki"],[100,"100/184","블래키 V","RR","5ban Graphics"],[101,"101/184","블래키 VMAX","RRR","AKIRA EGAWA"],[102,"102/184","델빌","C","Sanosuke Sakuma"],[103,"103/184","헬가","C","Ryota Murayama"],[104,"104/184","가라르 지그제구리","C","kirisAki"],[105,"105/184","가라르 직구리","C","nagimiso"],[106,"106/184","가라르 가로막구리","C","Kouki Saitou"],[107,"107/184","화강돌","C","Shibuzoh."],[108,"108/184","후파","C","Souichirou Gunjima"],[109,"109/184","무한다이노 V","RR","5ban Graphics"],[110,"110/184","무한다이노 VMAX","RRR","5ban Graphics"],[111,"111/184","일격 우라오스","C","Mitsuhiro Arita"],[112,"112/184","동미러","C","Mizue"],[113,"113/184","동탁군","C","Atsushi Furusawa"],[114,"114/184","코바르온","C","Kazuma Koda"],[115,"115/184","아머까오 V","RR","PLANETA Mochizuki"],[116,"116/184","아머까오 VMAX","RRR","PLANETA Mochizuki"],[117,"117/184","자시안 V","RR","5ban Graphics"],[118,"118/184","자마젠타 V","RR","aky CG Works"],[119,"119/184","레쿠쟈 V","RR","PLANETA Mochizuki"],[120,"120/184","레쿠쟈 VMAX","RRR","PLANETA Mochizuki"],[121,"121/184","크리만","C","Ryo Ueda"],[122,"122/184","두랄루돈 V","RR","PLANETA Mochizuki"],[123,"123/184","두랄루돈 VMAX","RRR","PLANETA Mochizuki"],[124,"124/184","켄타로스","C","nagimiso"],[125,"125/184","이브이","C","Atsushi Furusawa"],[126,"126/184","잠만보","C","Narumi Sato"],[127,"127/184","해피너스 V","RR","Saki Hayashiro"],[128,"128/184","캐스퐁","C","Asako Ito"],[129,"129/184","하랑우탄","C","Shigenori Negishi"],[130,"130/184","가득찬 양동이","C","sadaji"],[131,"131/184","너울의 부채","C","sadaji"],[132,"132/184","동굴탈출로프","C","sadaji"],[133,"133/184","레벨볼","C","Ryo Ueda"],[134,"134/184","마중초롱","C","Studio Bora Inc."],[135,"135/184","메아리호른","C","Studio Bora Inc."],[136,"136/184","보통낚싯대","C","5ban Graphics"],[137,"137/184","안개의 수정","C","sadaji"],[138,"138/184","터보패치","C","Toyste Beach"],[139,"139/184","툴스크래퍼","C","Studio Bora Inc."],[140,"140/184","활력의 항아리","C","Toyste Beach"],[141,"141/184","회수네트","C","Ryo Ueda"],[142,"142/184","내치기글러브","C","Toyste Beach"],[143,"143/184","망원스코프","C","Toyste Beach"],[144,"144/184","메모리캡슐","C","sadaji"],[145,"145/184","터프니스 망토","C","inose yukie"],[146,"146/184","풍선","C","Yoshinobu Saito"],[147,"147/184","헌터글러브","C","Toyste Beach"],[148,"148/184","가라르의 동료들","C","Yuu Nishida"],[149,"149/184","금랑","C","take"],[150,"150/184","단델","C","Ken Sugimori"],[151,"151/184","도정","C","Ken Sugimori"],[152,"152/184","로즈","C","Yusuke Ohmura"],[153,"153/184","마리","C","kirisAki"],[154,"154/184","마스터","C","Hasegawa Saki"],[155,"155/184","멜론","C","take"],[156,"156/184","모미","C","Ken Sugimori"],[157,"157/184","모험가의 발견","C","Taira Akitsu"],[158,"158/184","보스의 지령(플라드리)","C","Ryuta Fuse"],[159,"159/184","새 조련사","C","Hideki Ishikawa"],[160,"160/184","시바","C","Ken Sugimori"],[161,"161/184","아세로라의 예감","C","Shiburingaru"],[162,"162/184","야청","C","take"],[163,"163/184","우리","C","Ken Sugimori"],[164,"164/184","코르니의 기합","C","kirisAki"],[165,"165/184","피오니","C","Ken Sugimori"],[166,"166/184","물의 탑","C","5ban Graphics"],[167,"167/184","악의 탑","C","5ban Graphics"],[168,"168/184","옛 무덤","C","Oswaldo KATO"],[169,"169/184","정상으로 가는 눈길","C","Oswaldo KATO"],[170,"170/184","터프스타디움","C","aky CG Works"],[171,"171/184","아로마 풀 에너지","C",""],[172,"172/184","히트 불꽃 에너지","C",""],[173,"173/184","워시 물 에너지","C",""],[174,"174/184","스피드 번개 에너지","C",""],[175,"175/184","호러 초 에너지","C",""],[176,"176/184","스톤 격투 에너지","C",""],[177,"177/184","하이드 악 에너지","C",""],[178,"178/184","코팅 강철 에너지","C",""],[179,"179/184","파워풀 무색 에너지","C",""],[180,"180/184","연격 에너지","C",""],[181,"181/184","오로라 에너지","C",""],[182,"182/184","일격 에너지","C",""],[183,"183/184","캡쳐 에너지","C",""],[184,"184/184","트윈 에너지","C",""],[185,"185/184","눈설왕","CHR","Mitsuhiro Arita"],[186,"186/184","애프룡","CHR","Misaki Hashimoto"],[187,"187/184","리자몽","CHR","GIDORA"],[188,"188/184","부스터","CHR","You Iribi"],[189,"189/184","샤미드","CHR","Jiro Sasumo"],[190,"190/184","킹드라","CHR","Taira Akitsu"],[191,"191/184","대포무노","CHR","Shinya Komatsu"],[192,"192/184","모스노우","CHR","aoki"],[193,"193/184","쥬피썬더","CHR","DOM"],[194,"194/184","보송송","CHR","saino misaki"],[195,"195/184","제크로무","CHR","AKIRA EGAWA"],[196,"196/184","가디안","CHR","Sanosuke Sakuma"],[197,"197/184","다크펫","CHR","Tomomi Kaneko"],[198,"198/184","야느와르몽","CHR","Megumi Higuchi"],[199,"199/184","칼라마네로","CHR","Fumie Kittaka"],[200,"200/184","데덴네","CHR","kurumitsu"],[201,"201/184","마휘핑","CHR","OKACHEKE"],[202,"202/184","암멍이","CHR","Hideki Ishikawa"],[203,"203/184","내던숭이","CHR","nagimiso"],[204,"204/184","대여르","CHR","Kinu Nishimura"],[205,"205/184","아리아도스","CHR","Shiburingaru"],[206,"206/184","헬가","CHR","NC Empire"],[207,"207/184","가라르 가로막구리","CHR","GOSSAN"],[208,"208/184","동탁군","CHR","Hataya"],[209,"209/184","크리만","CHR","Teeziro"],[210,"210/184","이브이","CHR","Souichirou Gunjima"],[211,"211/184","캐스퐁","CHR","Atsushi Furusawa"],[212,"212/184","하랑우탄","CHR","Akira Komayama"],[213,"213/184","귀뚤톡크 V","CSR","HYOGONOSUKE"],[214,"214/184","이올브 V","CSR","Nisota Niso"],[215,"215/184","이올브 VMAX","CSR","Teeziro"],[216,"216/184","번치코 V","CSR","nagimiso"],[217,"217/184","번치코 VMAX","CSR","KIYOTAKA OSHIYAMA"],[218,"218/184","다태우지네 V","CSR","Yuya Oka"],[219,"219/184","다태우지네 VMAX","CSR","Oswaldo KATO"],[220,"220/184","백마 버드렉스 V","CSR","Mitsuhiro Arita"],[221,"221/184","백마 버드렉스 VMAX","CSR","Hitoshi Ariga"],[222,"222/184","피카츄 V","CSR","Ryota Murayama"],[223,"223/184","피카츄 VMAX","CSR","Souichirou Gunjima"],[224,"224/184","제라오라 V","CSR","yuu"],[225,"225/184","펄스멍 V","CSR","GIDORA"],[226,"226~229/184","모르페코 V-UNION","CSR","Yuu Nishida"],[230,"230/184","가라르 프리져 V","CSR","Kouki Saitou"],[231,"231/184","님피아 V","CSR","Megumi Mizutani"],[232,"232/184","님피아 VMAX","CSR","sui"],[233,"233/184","따라큐 V","CSR","saino misaki"],[234,"234/184","따라큐 VMAX","CSR","Naoki Saito"],[235,"235/184","흑마 버드렉스 V","CSR","Oswaldo KATO"],[236,"236/184","흑마 버드렉스 VMAX","CSR","chibi"],[237,"237/184","가라르 썬더 V","CSR","kirisAki"],[238,"238/184","일격 우라오스 V","CSR","Yuu Nishida"],[239,"239/184","일격 우라오스 VMAX","CSR","kodama"],[240,"240/184","연격 우라오스 V","CSR","takuyoa"],[241,"241/184","연격 우라오스 VMAX","CSR","Scav"],[242,"242/184","가라르 파이어 V","CSR","Jiro Sasumo"],[243,"243/184","크로뱃 V","CSR","GOSSAN"],[244,"244/184","블래키 V","CSR","Ligton"],[245,"245/184","블래키 VMAX","CSR","kawayoo"],[246,"246/184","무한다이노 V","CSR","kodama"],[247,"247/184","무한다이노 VMAX","CSR","Mitsuhiro Arita"],[248,"248/184","아머까오 V","CSR","KIYOTAKA OSHIYAMA"],[249,"249/184","아머까오 VMAX","CSR","Shigenori Negishi"],[250,"250/184","자시안 V","CSR","aoki"],[251,"251/184","자마젠타 V","CSR","Ryuta Fuse"],[252,"252/184","레쿠쟈 VMAX","CSR","Hideki Ishikawa"],[253,"253/184","두랄루돈 VMAX","CSR","AKIRA EGAWA"],[254,"254/184","해피너스 V","CSR","You Iribi"],[255,"255/184","가라르의 동료들","SR","Sanosuke Sakuma"],[256,"256/184","금랑","SR","take"],[257,"257/184","두송","SR","GOSSAN"],[258,"258/184","마스터","SR","Sanosuke Sakuma"],[259,"259/184","마스터드 연격의 태세","SR","KIYOTAKA OSHIYAMA"],[260,"260/184","마스터드 일격의 태세","SR","Souichirou Gunjima"],[261,"261/184","마쿠와","SR","Ryuta Fuse"],[262,"262/184","멜론","SR","nagimiso"],[263,"263/184","모험가의 발견","SR","Taira Akitsu"],[264,"264/184","박사의 연구(주박사)","SR","Yuu Nishida"],[265,"265/184","버넷박사","SR","kirisAki"],[266,"266/184","보스의 지령(플라드리)","SR","NC Empire"],[267,"267/184","소도와 실디","SR","nagimiso"],[268,"268/184","순무","SR","Hideki Ishikawa"],[269,"269/184","아세로라의 예감","SR","yuu"],[270,"270/184","아킬","SR","Sanosuke Sakuma"],[271,"271/184","야청","SR","saino misaki"],[272,"272/184","어니언","SR","Jiro Sasumo"],[273,"273/184","우리","SR","Naoki Saito"],[274,"274/184","저지맨","SR","Ryuta Fuse"],[275,"275/184","채두","SR","Souichirou Gunjima"],[276,"276/184","쿡","SR","Sanosuke Sakuma"],[277,"277/184","포플러","SR","Taira Akitsu"],[278,"에너지 1","기본 풀 에너지","NRG",""],[279,"에너지 2","기본 불꽃 에너지","NRG",""],[280,"에너지 3","기본 물 에너지","NRG",""],[281,"에너지 4","기본 번개 에너지","NRG",""],[282,"에너지 5","기본 초 에너지","NRG",""],[283,"에너지 6","기본 격투 에너지","NRG",""],[284,"에너지 7","기본 악 에너지","NRG",""],[285,"에너지 8","기본 강철 에너지","NRG",""],[286,"278/184","백마 버드렉스 VMAX","UR","5ban Graphics"],[287,"279/184","피카츄 VMAX","UR","aky CG Works"],[288,"280/184","뮤 VMAX","UR","5ban Graphics"],[289,"281/184","흑마 버드렉스 VMAX","UR","5ban Graphics"],[290,"282/184","일격 우라오스 VMAX","UR","PLANETA Tsuji"],[291,"283/184","연격 우라오스 VMAX","UR","PLANETA Tsuji"],[292,"284/184","레쿠쟈 VMAX","UR","PLANETA Mochizuki"],[293,"285/184","두랄루돈 VMAX","UR","PLANETA Mochizuki"]];
+  /* Fusion Arts (S8, set 392): rarity from the official page field, checked against every card's print. The official database ends at 109 (SR). SR 110-115 are the Japanese print from limitlesstcg.com (Korean names from the same cards' base prints in this set); HR 116-124 and UR 125-129 are the Japanese print the site owner saved from collectory.cc; their names follow the base prints
+     in this set (127's Korean name is not in it, so it is the plain reading), illustrators from serebii.net. 128-129 print no illustrator. Same /100 numbering as Lost Abyss and Star Birth, so identity relies on the set. 100 prints no illustrator. */
+  const S8 = [[1,"001/100","캐터피","C","Mitsuhiro Arita"],[2,"002/100","단데기","C","Saya Tsuruta"],[3,"003/100","버터플","R","ryoma uratsuka"],[4,"004/100","버섯꼬","C","Naoyo Kimura"],[5,"005/100","버섯모","C","Yukiko Baba"],[6,"006/100","마라카치","U","0313"],[7,"007/100","쪼마리","C","Shibuzoh."],[8,"008/100","어지리더","U","nagimiso"],[9,"009/100","비리디온","U","Kagemaru Himeno"],[10,"010/100","턱지충이","C","Asako Ito"],[11,"011/100","달코퀸 V","RR","PLANETA Mochizuki"],[12,"012/100","가디","C","Narumi Sato"],[13,"013/100","윈디","U","Yuu Nishida"],[14,"014/100","샹델라 V","RR","Saki Hayashiro"],[15,"015/100","샹델라 VMAX","RRR","AKIRA EGAWA"],[16,"016/100","앤티골","C","Oswaldo KATO"],[17,"017/100","춤추새","U","Oswaldo KATO"],[18,"018/100","별가사리","C","tetsuya koizumi"],[19,"019/100","아쿠스타","R","Uta"],[20,"020/100","리아코","C","Mizue"],[21,"021/100","엘리게이","U","Tomokazu Komiya"],[22,"022/100","장크로다일","R","Anesaki Dynamic"],[23,"023/100","진주몽","C","Anesaki Dynamic"],[24,"024/100","헌테일","U","otumami"],[25,"025/100","분홍장이","U","Misa Tsutsui"],[26,"026/100","모단단게 V","RR","MUGENUP"],[27,"027/100","해무기","C","Tomokazu Komiya"],[28,"028/100","누니머기","C","Yuka Morii"],[29,"029/100","모스노우","U","chibi"],[30,"030/100","목도리키텔","C","Mina Nakai"],[31,"031/100","일레도리자드","C","Kagemaru Himeno"],[32,"032/100","전지충이","C","sowsow"],[33,"033/100","투구뿌논","U","nagimiso"],[34,"034/100","펄스멍 V","RR","Shin Nagasawa"],[35,"035/100","펄스멍 VMAX","RRR","PLANETA Tsuji"],[36,"036/100","일레즌","C","kodama"],[37,"037/100","스트린더","R","nagimiso"],[38,"038/100","루주라","C","Shigenori Negishi"],[39,"039/100","뮤 V","RR","Mitsuhiro Arita"],[40,"040/100","뮤 VMAX","RRR","5ban Graphics"],[41,"041/100","블루","C","Kyoko Umemoto"],[42,"042/100","그랑블루","U","Akira Komayama"],[43,"043/100","가라르 코산호","C","Kouki Saitou"],[44,"044/100","가라르 산호르곤","U","sui"],[45,"045/100","테오키스","R","Kouki Saitou"],[46,"046/100","몽나","C","miki kudo"],[47,"047/100","몽얌나","C","Tika Matsuno"],[48,"048/100","메로엣타","U","kirisAki"],[49,"049/100","드라꼰","C","Teeziro"],[50,"050/100","드래런치","U","HYOGONOSUKE"],[51,"051/100","드래펄트","R","Souichirou Gunjima"],[52,"052/100","꼬마돌","C","OKACHEKE"],[53,"053/100","데구리","C","Masakazu Fukuda"],[54,"054/100","딱구리","U","KEIICHIRO ITO"],[55,"055/100","롱스톤","C","KEIICHIRO ITO"],[56,"056/100","강철톤","R","Ryuta Fuse"],[57,"057/100","두더류","C","tetsuya koizumi"],[58,"058/100","대여르","U","Akira Komayama"],[59,"059/100","가라르 지그제구리","C","Eri Yamaki"],[60,"060/100","가라르 직구리","U","sowsow"],[61,"061/100","가라르 가로막구리","R","kodama"],[62,"062/100","깨봉이","C","Shibuzoh."],[63,"063/100","더스트나","U","sui"],[64,"064/100","벌차이","C","Shigenori Negishi"],[65,"065/100","버랜지나","C","Narumi Sato"],[66,"066/100","후파 V","RR","takuyoa"],[67,"067/100","몰드류","C","Lee HyunJung"],[68,"068/100","아이앤트","C","Shin Nagasawa"],[69,"069/100","게노세크트 V","RR","PLANETA Tsuji"],[70,"070/100","토게데마루","C","Oswaldo KATO"],[71,"071/100","멜탄","C","Teeziro"],[72,"072/100","멜메탈","R","Hasuno"],[73,"073/100","아머까오","U","Ryuta Fuse"],[74,"074/100","라티아스","U","Yuu Nishida"],[75,"075/100","라티오스","R","hatachu"],[76,"076/100","미끄메라","C","Miki Tanaka"],[77,"077/100","미끄네일","C","Saya Tsuruta"],[78,"078/100","미끄래곤","U","Nagomi Nijo"],[79,"079/100","노고치","U","ryoma uratsuka"],[80,"080/100","루브도","C","Mitsuhiro Arita"],[81,"081/100","에나비","C","Yukiko Baba"],[82,"082/100","델케티","C","kirisAki"],[83,"083/100","파르빗","C","sui"],[84,"084/100","파르토","C","MAHOU"],[85,"085/100","요씽리스 V","RR","PLANETA Yamashita"],[86,"086/100","요씽리스 VMAX","RRR","PLANETA Mochizuki"],[87,"087/100","파라꼬","C","OKACHEKE"],[88,"088/100","파크로우","C","Naoyo Kimura"],[89,"089/100","배틀VIP패스","U","Ryo Ueda"],[90,"090/100","크로스 스위처","U","inose yukie"],[91,"091/100","크로스 시버","U","Studio Bora Inc."],[92,"092/100","파워태블릿","U","Toyste Beach"],[93,"093/100","스펀지글러브","U","Toyste Beach"],[94,"094/100","흔적의 큰방울","U","AYUMI ODASHIMA"],[95,"095/100","댄서","U","Sanosuke Sakuma"],[96,"096/100","카밀레의 반짝임","U","Yusuke Ohmura"],[97,"097/100","팟과 덴트와 콘","U","Yusuke Ohmura"],[98,"098/100","혁진","U","Hideki Ishikawa"],[99,"099/100","스케이터스 파크","U","Oswaldo KATO"],[100,"100/100","퓨전 에너지","U",""],[101,"101/100","달코퀸 V","SR","PLANETA Mochizuki"],[102,"102/100","샹델라 V","SR","Saki Hayashiro"],[103,"103/100","모단단게 V","SR","MUGENUP"],[104,"104/100","펄스멍 V","SR","Eske Yoshinob"],[105,"105/100","뮤 V","SR","aky CG Works"],[106,"106/100","뮤 V","SR","Naoki Saito"],[107,"107/100","후파 V","SR","takuyoa"],[108,"108/100","게노세크트 V","SR","PLANETA Tsuji"],[109,"109/100","게노세크트 V","SR","Akira Komayama"],[110,"110/100","요씽리스 V","SR","PLANETA Mochizuki"],[111,"111/100","요씽리스 V","SR","Saya Tsuruta"],[112,"112/100","혁진","SR","Hideki Ishikawa"],[113,"113/100","카밀레의 반짝임","SR","Ryuta Fuse"],[114,"114/100","댄서","SR","Yuu Nishida"],[115,"115/100","팟과 덴트와 콘","SR","Sanosuke Sakuma"],[116,"116/100","샹델라 VMAX","HR","AKIRA EGAWA"],[117,"117/100","펄스멍 VMAX","HR","PLANETA Tsuji"],[118,"118/100","뮤 VMAX","HR","5ban Graphics"],[119,"119/100","뮤 VMAX","HR","AKIRA EGAWA"],[120,"120/100","요씽리스 VMAX","HR","PLANETA Mochizuki"],[121,"121/100","혁진","HR","Hideki Ishikawa"],[122,"122/100","카밀레의 반짝임","HR","Ryuta Fuse"],[123,"123/100","댄서","HR","Yuu Nishida"],[124,"124/100","팟과 덴트와 콘","HR","Sanosuke Sakuma"],[125,"125/100","보송송","UR","Studio Bora Inc."],[126,"126/100","파워태블릿","UR","Toyste Beach"],[127,"127/100","트레이닝 코트","UR","5ban Graphics"],[128,"128/100","기본 풀 에너지","UR",""],[129,"129/100","기본 불꽃 에너지","UR",""]];
   /* 25th ANNIVERSARY COLLECTION (S8a, set 387): RR and RRR are the official field, checked against the print. 001-017 carry no rarity on the card or in the official data; they are listed as C at the site owner's direction. 025 is the top-left piece of Pikachu V-UNION; its other pieces (026-028) are not in the official database and are left out. 025 prints no illustrator. */
   const S8A = [[1,"001/028","피카츄","C","Mitsuhiro Arita"],[2,"002/028","뮤","C","Yuu Nishida"],[3,"003/028","박사의 연구(오박사)","C","KIYOTAKA OSHIYAMA"],[4,"004/028","칠색조","C","Kouki Saitou"],[5,"005/028","루기아","C","Kouki Saitou"],[6,"006/028","그란돈","C","Ryuta Fuse"],[7,"007/028","가이오가","C","Ryuta Fuse"],[8,"008/028","디아루가","C","5ban Graphics"],[9,"009/028","펄기아","C","5ban Graphics"],[10,"010/028","레시라무","C","Aya Kusube"],[11,"011/028","제크로무","C","Aya Kusube"],[12,"012/028","제르네아스","C","AKIRA EGAWA"],[13,"013/028","이벨타르","C","AKIRA EGAWA"],[14,"014/028","코스모그","C","kirisAki"],[15,"015/028","코스모움","C","kirisAki"],[16,"016/028","솔가레오","C","kirisAki"],[17,"017/028","루나아라","C","kirisAki"],[18,"018/028","자시안 V","RR","Mitsuhiro Arita"],[19,"019/028","자마젠타 V","RR","Mitsuhiro Arita"],[20,"020/028","피카츄 V","RR","HYOGONOSUKE"],[21,"021/028","공중날기 피카츄 V","RR","aky CG Works"],[22,"022/028","공중날기 피카츄 VMAX","RRR","aky CG Works"],[23,"023/028","파도타기 피카츄 V","RR","aky CG Works"],[24,"024/028","파도타기 피카츄 VMAX","RRR","aky CG Works"],[25,"025/028","피카츄 V-UNION","RRR",""]];
   /* Blue Sky Stream (S7R, set 379): 001-067 rarity from the official page field, checked against every card's print. 068-079 (SR) have images but no detail page, so their names, rarity and illustrators were read off the cards. The official images end at 079; any cards above that are left out. 067 prints no illustrator. */
@@ -2688,6 +2720,7 @@ render();
   addPrintedSet(S7D, '380', 's7d');
   addPrintedSet(S6A, '376', 's6a');
   let currentSet = null;
+  let gradeFilter = null;   // one grade picked from the counts beside a pack's total; null shows every grade
 
   const KEY = 'cardraw.wishlist', GAME_KEY = 'cardraw.game';
   const store = {
@@ -2731,6 +2764,7 @@ render();
     q.value = '';
     if (typeof setSearch === 'function') setSearch(false);
     currentSet = null;
+    gradeFilter = null;
     seriesFilter = 'all';
     showDex(false);
     renderTabs();
@@ -2854,7 +2888,8 @@ render();
   }
   // The dex opens only once a pack is chosen; a click also carries the reader down to it
   function pickSet(id, focus, travel) {
-    if (opening) return; // let the current pack finish landing first
+    if (opening) cancelOpen(); // a new pick drops the pack still opening and goes straight to this one
+    if (id !== currentSet) gradeFilter = null;
     currentSet = id;
     setList.querySelectorAll('.set-btn').forEach(b => {
       const on = b.dataset.set === id;
@@ -2875,23 +2910,33 @@ render();
      3 each card deals into its own slot in the grid
      The flight layer lives in page coordinates, so it scrolls with the page
      (the stack stays over the pack) and the page itself never scrolls on its own. */
-  let opening = false;
+  let opening = false, openTurn = 0, openLayer = null, openBtn = null;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
+  // Stops an opening part-way: the flight layer goes, and every await in openPack sees the turn has moved on
+  function cancelOpen() {
+    openTurn++;
+    if (openLayer) { openLayer.getAnimations({ subtree: true }).forEach(a => a.cancel()); openLayer.remove(); openLayer = null; }
+    if (openBtn) { openBtn.classList.remove('is-opening'); openBtn = null; }
+    opening = false;
+  }
   async function openPack(btn) {
-    if (opening) return;
+    if (opening) cancelOpen();
     opening = true;
+    const turn = ++openTurn;
+    openBtn = btn;
     const art = btn.querySelector('.set-art img');
 
     // Beat 1: press the pack; lay the grid out (tiles hidden, header fades in place)
     btn.classList.remove('is-opening'); void btn.offsetWidth; btn.classList.add('is-opening');
     showDex(true, true);
     renderDex({ hold: true });
-    await sleep(300);
+    await sleep(150);
+    if (turn !== openTurn) return;
 
     const tiles = [...grid.children].filter(t => t.classList.contains('tile'));
     const flying = tiles.slice(0, 18);
     tiles.slice(18).forEach(t => t.classList.add('is-in'));
-    if (!flying.length) { btn.classList.remove('is-opening'); opening = false; return; }
+    if (!flying.length) { btn.classList.remove('is-opening'); opening = false; openBtn = null; return; }
 
     // page coordinates (viewport rect + scroll), measured fresh each beat
     const pageRect = el => { const r = el.getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height }; };
@@ -2926,20 +2971,23 @@ render();
       return box;
     });
     document.body.appendChild(layer);
+    openLayer = layer;
 
     // Beat 2: rise out of the pack into a stack that stays over it
-    await Promise.all(flyers.map((f, i) => f.animate(
+    await Promise.allSettled(flyers.map((f, i) => f.animate(
       [
         { transform: T(ox, oy, s0), opacity: 0 },
         { transform: T(stack[i].x, stack[i].y, stack[i].s), opacity: 1 }
       ],
       { duration: 520, delay: i * 26, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'forwards' }
     ).finished));
+    if (turn !== openTurn) return;
     btn.classList.remove('is-opening');
     await sleep(140);
+    if (turn !== openTurn) return;
 
     // Beat 3: deal each card into its slot in one clean decelerating move
-    await Promise.all(flyers.map((f, i) => {
+    await Promise.allSettled(flyers.map((f, i) => {
       const r = slot(flying[i]);
       const a = f.animate(
         [
@@ -2948,9 +2996,11 @@ render();
         ],
         { duration: 760, delay: i * 42, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'forwards' }
       );
-      return a.finished.then(() => { flying[i].classList.add('is-in', 'landed'); f.remove(); });
+      return a.finished.then(() => { if (turn === openTurn) { flying[i].classList.add('is-in', 'landed'); f.remove(); } });
     }));
+    if (turn !== openTurn) return;
     layer.remove();
+    openLayer = null; openBtn = null;
     opening = false;
   }
   new IntersectionObserver((entries, obs) => {
@@ -2983,7 +3033,9 @@ render();
   const auraHTML = c => c.grade === 'MUR' ? '<span class="mur-glow" aria-hidden="true"></span>'
     : c.grade === 'BWR' && c.set === '797' ? '<span class="bwr-glow" aria-hidden="true"><canvas></canvas></span>'
     : c.grade === 'BWR' && c.set === '796' ? '<span class="bwr-glow" data-fx="flare" aria-hidden="true"><canvas></canvas></span>'
-    : c.grade === 'UR' && c.set === '506' ? '<span class="bwr-glow" data-fx="ur" aria-hidden="true"><canvas></canvas></span>' : '';
+    : c.grade === 'UR' && c.set === '506' ? '<span class="bwr-glow" data-fx="ur" aria-hidden="true"><canvas></canvas></span>'
+    // Fusion Arts 119/100 Mew VMAX: a crimson mist, after the red Gigantamax clouds
+    : c.set === '392' && c.code === '119/100' ? '<span class="bwr-glow" data-fx="crimson" aria-hidden="true"><canvas></canvas></span>' : '';
 
   /* --- Mist with lightning (Zekrom) or embers (Reshiram); gold-dust ribbons (UR) ---
      One canvas, 1.5x the card, behind it. Soft lumpy smoke puffs are born along the card's edge, swell,
@@ -3022,6 +3074,8 @@ render();
     const flare = box.dataset.fx === 'flare';
     // UR: gold-dust ribbons over a faint black smoke (see drawAura)
     const ur = box.dataset.fx === 'ur';
+    // crimson: solid red Gigantamax clouds drawn live around the card (see drawCrimson), no smoke
+    const crimson = box.dataset.fx === 'crimson';
     const fog = fogSet(flare ? '255,255,255' : '6,8,15'), under = flare ? fogSet('98,106,136') : null;
     const gold = null;
     const motes = flare;
@@ -3052,7 +3106,7 @@ render();
     };
 
     /* smoke */
-    const BACK = ur ? 0 : 104, FRONT = ur ? 0 : 22;
+    const BACK = ur || crimson ? 0 : 104, FRONT = ur || crimson ? 0 : 22;
     // birth point for smoke: anywhere on the rim, but thinning down the sides and rare along the bottom
     const fogPoint = () => {
       let p = rimPoint();
@@ -3283,6 +3337,119 @@ render();
       drawAura(t, dt);
     };
 
+    /* crimson (Mew VMAX): solid Gigantamax clouds as one continuous band around the card, after the reference
+       screenshot. Each main lobe breathes on its own slow cycle and carries two smaller buds that swell faster, and the
+       whole band drifts a little along the rim, so it keeps billowing. Every lobe is lit from the same upper left and
+       each one drops a soft shadow onto the lobes drawn before it, so overlapping lobes read as one connected body.
+       Thin along the bottom edge. */
+    let lobes = null, cBuf = null, cMask = null, cGrain = null, cTex = null, cSize = '';
+    // a point on the card's edge at u (0..1 along its perimeter, evenly spaced by length) pushed out by off,
+    // and how far down the card it is (0 at the top half, 1 along the bottom edge)
+    const periAt = (u, off) => {
+      const x0 = w / 6, x1 = w * 5 / 6, y0 = h / 6, y1 = h * 5 / 6, cw = x1 - x0, ch = y1 - y0;
+      let s = (((u % 1) + 1) % 1) * 2 * (cw + ch);
+      let x, y, nx, ny;
+      if (s < cw) { x = x0 + s; y = y0; nx = 0; ny = -1; }
+      else if ((s -= cw) < ch) { x = x1; y = y0 + s; nx = 1; ny = 0; }
+      else if ((s -= ch) < cw) { x = x1 - s; y = y1; nx = 0; ny = 1; }
+      else { s -= cw; x = x0; y = y1 - s; nx = -1; ny = 0; }
+      return { x: x + nx * off, y: y + ny * off, down: ny === 1 ? 1 : Math.max(0, Math.min(1, (y - (y0 + ch * 0.55)) / (ch * 0.45))) };
+    };
+    const makeLobes = () => {
+      const cw = w * 2 / 3, list = [], N = 26;
+      for (let i = 0; i < N; i++) {
+        const u = (i + R(-0.3, 0.3)) / N, down = periAt(u, 0).down;
+        if (down > 0.9 && Math.random() < 0.6) continue;           // only a few along the bottom
+        const r = R(0.07, 0.11) * cw * (1 - down * 0.4);
+        const main = { u, off: R(-0.035, 0.006) * cw, r, ph: R(0, 6.28), f: R(0.7, 1.2), swirl: Math.random() < 0.25 };
+        list.push(main);
+        list.push({ u: u + R(-0.01, 0.01), off: main.off + r * R(0.25, 0.5), r: r * R(0.5, 0.7), ph: R(0, 6.28), f: R(1.2, 1.9), bud: true });
+      }
+      return list;
+    };
+    // The outward fade and its grain, built once per size: full strength at the card's edge and gone a short way out
+    // on every side, the fade dithered with fine noise, and the fading part dusted with fine white specks.
+    const buildCrimsonLayers = () => {
+      const W = Math.ceil(w), H = Math.ceil(h), cw = w * 2 / 3;
+      const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+      cBuf = mk(); cMask = mk(); cGrain = mk();
+      const mctx = cMask.getContext('2d'), gctx = cGrain.getContext('2d');
+      const m = mctx.createImageData(W, H), gd = gctx.createImageData(W, H);
+      const x0 = w / 6, x1 = w * 5 / 6, y0 = h / 6, y1 = h * 5 / 6, d0 = 0, D = 0.1 * cw;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const d = Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1));
+        const f = Math.min(1, Math.max(0, (d - d0) / D)), i = (y * W + x) * 4, n = Math.random();
+        m.data[i + 3] = Math.round(255 * Math.max(0, 1 - f * (0.8 + 0.4 * n)));
+        if (f > 0 && n < 0.16 + f * 0.3) {
+          gd.data[i] = gd.data[i + 1] = gd.data[i + 2] = 255;
+          gd.data[i + 3] = Math.round(255 * f * (0.3 + 0.5 * Math.random()));
+        }
+      }
+      mctx.putImageData(m, 0, 0);
+      gctx.putImageData(gd, 0, 0);
+      // value noise in four octaves; 40px of slack on each axis lets it drift
+      const TW = W + 40, TH = H + 40;
+      cTex = document.createElement('canvas'); cTex.width = TW; cTex.height = TH;
+      const tctx = cTex.getContext('2d'), td = tctx.createImageData(TW, TH), field = new Float32Array(TW * TH);
+      const sm = v => v * v * (3 - 2 * v);
+      [[46, 0.48], [22, 0.27], [11, 0.15], [5, 0.1]].forEach(([cell, wgt]) => {
+        const gw = Math.ceil(TW / cell) + 2, gh = Math.ceil(TH / cell) + 2, grid = Float32Array.from({ length: gw * gh }, () => Math.random());
+        for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) {
+          const gx = x / cell, gy = y / cell, ix = gx | 0, iy = gy | 0, fx = sm(gx - ix), fy = sm(gy - iy);
+          const a = grid[iy * gw + ix], b2 = grid[iy * gw + ix + 1], c = grid[(iy + 1) * gw + ix], d = grid[(iy + 1) * gw + ix + 1];
+          field[y * TW + x] += wgt * ((a * (1 - fx) + b2 * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy);
+        }
+      });
+      for (let i = 0; i < field.length; i++) {
+        const v = field[i], k = i * 4;
+        if (v > 0.5) { td.data[k] = 255; td.data[k + 1] = 196; td.data[k + 2] = 206; td.data[k + 3] = Math.round(255 * Math.min(0.42, (v - 0.5) * 1.3)); }
+        else { td.data[k] = 70; td.data[k + 1] = 0; td.data[k + 2] = 22; td.data[k + 3] = Math.round(255 * Math.min(0.38, (0.5 - v) * 1.1)); }
+      }
+      tctx.putImageData(td, 0, 0);
+      cSize = W + 'x' + H;
+    };
+    // One flat crimson silhouette first, then every lobe's shade and light painted only inside it (source-atop), so
+    // the lobes melt into one body with soft creases instead of each one reading as its own glossy ball.
+    const drawCrimson = t => {
+      if (!lobes) lobes = makeLobes();
+      if (cSize !== Math.ceil(w) + 'x' + Math.ceil(h)) buildCrimsonLayers();
+      const cw = w * 2 / 3, TAU = Math.PI * 2, b = cBuf.getContext('2d');
+      b.globalCompositeOperation = 'source-over';
+      b.clearRect(0, 0, cBuf.width, cBuf.height);
+      const live = lobes.map(l => {
+        const r = l.r * (1 + (l.bud ? 0.34 : 0.2) * Math.sin(t * l.f + l.ph));
+        const { x, y } = periAt(l.u + 0.012 * Math.sin(t * 0.32 + l.ph), l.off + 0.028 * cw * Math.sin(t * 0.55 + l.ph * 1.7));
+        return { x, y, r, l };
+      }).sort((a, c) => a.y - c.y);
+      b.fillStyle = '#bd173e';
+      b.filter = `blur(${Math.max(0.8, cw * 0.006).toFixed(2)}px)`;     // soft edges, as a cloud has no hard outline
+      for (const p of live) { b.beginPath(); b.arc(p.x, p.y, p.r, 0, TAU); b.fill(); }
+      b.filter = 'none';
+      b.globalCompositeOperation = 'source-atop';
+      for (const p of live) {
+        const sx = p.x + p.r * 0.18, sy = p.y + p.r * 0.5;
+        const sh = b.createRadialGradient(sx, sy, 0, sx, sy, p.r * 0.95);
+        sh.addColorStop(0, 'rgba(84,0,24,.5)'); sh.addColorStop(1, 'rgba(84,0,24,0)');
+        b.fillStyle = sh; b.fillRect(p.x - p.r * 1.2, p.y - p.r, p.r * 2.6, p.r * 2.6);
+        const hx = p.x - p.r * 0.3, hy = p.y - p.r * 0.38;
+        const hi = b.createRadialGradient(hx, hy, 0, hx, hy, p.r * 0.9);
+        hi.addColorStop(0, 'rgba(255,128,150,.6)'); hi.addColorStop(0.55, 'rgba(240,60,90,.24)'); hi.addColorStop(1, 'rgba(240,60,90,0)');
+        b.fillStyle = hi; b.fillRect(p.x - p.r * 1.3, p.y - p.r * 1.3, p.r * 2.2, p.r * 2.2);
+        if (p.l.swirl) {                                // the Gigantamax curl, turning slowly
+          b.strokeStyle = 'rgba(96,0,30,.35)'; b.lineWidth = p.r * 0.07; b.lineCap = 'round';
+          b.beginPath(); b.arc(p.x - p.r * 0.05, p.y + p.r * 0.1, p.r * 0.34, t * 0.3 + p.l.ph, t * 0.3 + p.l.ph + 4.2); b.stroke();
+        }
+      }
+      b.drawImage(cTex, -20 + 16 * Math.sin(t * 0.16), -20 + 12 * Math.cos(t * 0.13));   // drifting wisps and pockets
+      b.drawImage(cGrain, 0, 0);                         // still source-atop: the white specks land only on cloud
+      b.globalCompositeOperation = 'destination-in';
+      b.drawImage(cMask, 0, 0);
+      b.globalCompositeOperation = 'source-over';
+      ctx.clearRect(0, 0, w, h);
+      ctx.globalAlpha = 1;
+      ctx.drawImage(cBuf, 0, 0, w, h);
+    };
+
     /* lightning */
     const zigzag = (x, y, dx, dy, len, jitter) => {
       const steps = Math.round(R(6, 11)), pts = [[x, y]];
@@ -3353,6 +3520,7 @@ render();
       if (ur) { stepPuffs(dt); stepEmbers(dt); drawUR(t / 1000, dt); return; }
       stepPuffs(dt);
       if (motes) { stepEmbers(dt); draw(); return; }
+      if (crimson) { drawCrimson(t / 1000); return; }
       if (t > nextBurst) {
         for (let i = Math.round(R(1, 3)); i > 0; i--) spawn();
         nextBurst = t + R(1700, 4200);
@@ -3362,7 +3530,7 @@ render();
       bolts = bolts.filter(b => b.life > 0);
     };
     const io = new IntersectionObserver(([e]) => {
-      if (reduce) { if (e.isIntersecting && fit()) { if (ur) { stepEmbers(0); drawUR(0, 0); return; } if (motes) stepEmbers(0); else for (let i = 0; i < 2; i++) spawn(); draw(); bolts = []; } return; }
+      if (reduce) { if (e.isIntersecting && fit()) { if (ur) { stepEmbers(0); drawUR(0, 0); return; } if (crimson) { drawCrimson(0); return; } if (motes) stepEmbers(0); else for (let i = 0; i < 2; i++) spawn(); draw(); bolts = []; } return; }
       if (e.isIntersecting) { if (!raf) raf = requestAnimationFrame(loop); } else stop();
     });
     io.observe(box);
@@ -3376,13 +3544,23 @@ render();
     const hold = !!(opts && opts.hold);
     const term = q.value.trim().toLowerCase();
     const set = currentSet && (current.sets || []).find(s => s.id === currentSet);
-    const list = current.items.filter(c =>
+    let list = current.items.filter(c =>
       (!set || c.set === set.id) &&
       (!term || c.name.toLowerCase().includes(term) || c.code.toLowerCase().includes(term)));
     title.textContent = set ? set.name : `${current.name} 도감`;
     const count = term ? `‘${q.value.trim()}’ 검색 결과 ${list.length}장` : `${list.length}장`;
     const unlisted = !!set && !term && !list.length;
     meta.textContent = set ? (unlisted ? `${fmtDate(set.date)} 발매` : `${fmtDate(set.date)} 발매 · ${count}`) : count;
+    // beside a pack's total: its set code, then how many cards of each grade, in the list's order (not while searching).
+    // Each count is a button that narrows the list to that grade; pressing it again shows every grade.
+    if (set && !unlisted && setCode(set.id)) meta.insertAdjacentHTML('beforeend', `<span class="meta-code">${setCode(set.id)}</span>`);
+    if (set && !term && list.length && list.every(c => c.grade)) {
+      const per = GRADES.map(g => [g, list.filter(c => c.grade === g.id).length]).filter(([, n]) => n);
+      if (gradeFilter && !per.some(([g]) => g.id === gradeFilter)) gradeFilter = null;
+      meta.insertAdjacentHTML('beforeend', `<span class="meta-grades${gradeFilter ? ' is-filtered' : ''}" role="group" aria-label="등급별로 보기">${per.map(([g, n]) =>
+        `<button class="meta-grade" type="button" data-grade="${g.id}" aria-pressed="${gradeFilter === g.id}" title="${g.note}만 보기"><b>${g.label}</b>${n}</button>`).join('')}</span>`);
+      if (gradeFilter) list = list.filter(c => c.grade === gradeFilter);
+    }
     empty.hidden = list.length > 0;
     emptyText.textContent = term ? `‘${q.value.trim()}’에 맞는 카드가 없어요.` : '이 확장팩의 카드 목록을 준비하고 있어요.';
     document.getElementById('dex-clear').style.display = term ? '' : 'none';
@@ -3758,6 +3936,14 @@ render();
     });
   }
   q.addEventListener('input', renderDex);
+  meta.addEventListener('click', e => {
+    const b = e.target.closest('.meta-grade');
+    if (!b) return;
+    const id = b.dataset.grade;
+    gradeFilter = gradeFilter === id ? null : id;
+    renderDex();
+    meta.querySelector(`.meta-grade[data-grade="${id}"]`)?.focus({ preventScroll: true });
+  });
 
   /* Search toggle: magnifier opens the field leftward; X clears, then closes */
   const search = document.getElementById('search');
