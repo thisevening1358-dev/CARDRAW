@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>마이페이지 · 카드로우</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2.0.5/fonts/variable/woff2/SUIT-Variable.css">
+<script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
+<style>
+  /* My page: the account (nickname, ID), its wishlist, and the two things an account can change here: the nickname
+     and the password. Signed out, it sends the visitor to sign in. */
+  :root {
+    --studio-hi: #f3f5f9; --studio-mid: #e1e5ec;
+    --ink: #121418; --ink-soft: #5d626c; --line: rgb(18 20 24 / .12);
+    --danger: #b3261e; --ok: #1d6b3a;
+    --chrome: linear-gradient(165deg, #ffffff 0%, #d6e1ff 20%, #8a9ad0 34%, #1c1219 48%, #0c070a 52%, #f4f8ff 56%, #9fb3ec 70%, #2a2337 88%, #c6d4ff 100%);
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    min-height: 100%;
+    background:
+      radial-gradient(70% 60vh at 50% 20vh, var(--studio-hi) 0%, transparent 70%),
+      linear-gradient(180deg, var(--studio-mid) 0, var(--studio-hi) 40vh, #eceff4 100%);
+    background-attachment: fixed;
+    color: var(--ink); font-family: "SUIT Variable", SUIT, system-ui, sans-serif; -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1680px; margin: 0 auto; padding: 0 clamp(20px, 5vw, 88px) 120px; }
+  header { height: 72px; display: flex; align-items: center; justify-content: space-between; }
+  .wordmark { display: inline-flex; border-radius: 4px; }
+  .wordmark img { height: 46px; width: auto; margin-left: -6px; display: block;
+    filter: drop-shadow(0 1px 0 rgb(255 255 255 / .7)) drop-shadow(0 6px 10px rgb(14 12 24 / .32)); }
+  .back { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--ink-soft);
+    text-decoration: none; border-radius: 999px; padding: 8px 12px; transition: background-color .2s, color .2s; }
+  .back:hover { background: rgb(18 20 24 / .06); color: var(--ink); }
+  .wordmark:focus-visible, .back:focus-visible { outline: 2px solid var(--ink); outline-offset: 6px; }
+
+  main { max-width: 720px; }
+  main[aria-busy="true"] { visibility: hidden; }
+  /* who: the nickname set large, the ID quiet under it */
+  .who { margin-top: clamp(48px, 8vh, 96px); }
+  .who p { font-size: 14px; font-weight: 600; color: var(--ink-soft); }
+  .who h1 { margin-top: 6px; font-size: clamp(40px, 6vw, 72px); font-weight: 800; letter-spacing: -0.045em; line-height: 1.02; word-break: keep-all; }
+  .who .id { margin-top: 10px; font-size: 15px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+
+  /* the wishlist, one quiet row that leads to it */
+  .wish-row {
+    margin-top: 40px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 20px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    color: inherit; text-decoration: none;
+  }
+  .wish-row b { font-size: 17px; font-weight: 750; letter-spacing: -0.02em; display: flex; align-items: center; gap: 12px; }
+  .wish-row b i {
+    font-size: 26px; background: var(--chrome); -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
+    filter: drop-shadow(0 .6px 0 rgb(255 255 255 / .95)) drop-shadow(0 1px 0 #2a2337) drop-shadow(0 3px 3px rgb(20 16 40 / .3));
+  }
+  .wish-row span { font-size: 14px; color: var(--ink-soft); display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; transition: color .2s, gap .25s; }
+  .wish-row:hover span { color: var(--ink); gap: 10px; }
+  .wish-row:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 4px; }
+
+  /* settings: plain sections with hairlines, no boxes */
+  section.set { margin-top: 56px; }
+  section.set h2 { font-size: 13px; font-weight: 800; letter-spacing: .02em; color: var(--ink-soft); }
+  form { margin-top: 16px; display: grid; gap: 14px; max-width: 420px; }
+  .field { display: grid; gap: 8px; }
+  .field label { font-size: 13px; font-weight: 700; }
+  .field input {
+    width: 100%; height: 48px; padding: 0 16px; border-radius: 14px;
+    border: 1px solid var(--line); background: rgb(255 255 255 / .72);
+    font: inherit; font-size: 16px; color: var(--ink); transition: border-color .2s, box-shadow .2s, background-color .2s;
+  }
+  .field input:hover { border-color: rgb(18 20 24 / .24); }
+  .field input:focus { outline: none; border-color: var(--ink); background: #fff; box-shadow: 0 0 0 3px rgb(18 20 24 / .08); }
+  .row { display: flex; gap: 10px; align-items: flex-end; }
+  .row .field { flex: 1; }
+  .btn {
+    all: unset; box-sizing: border-box; cursor: pointer; height: 48px; padding: 0 22px; border-radius: 999px;
+    display: inline-grid; place-items: center; background: var(--ink); color: var(--studio-hi);
+    font-size: 14px; font-weight: 800; transition: transform .15s, opacity .2s; white-space: nowrap;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .btn[aria-busy="true"] { opacity: .55; cursor: progress; }
+  .btn.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px rgb(18 20 24 / .2); }
+  .btn.ghost:hover { box-shadow: inset 0 0 0 1px rgb(18 20 24 / .45); }
+  .msg { min-height: 20px; font-size: 13px; font-weight: 600; }
+  .msg.is-error { color: var(--danger); }
+  .msg.is-ok { color: var(--ok); }
+  .hint { font-size: 12px; color: var(--ink-soft); line-height: 1.5; }
+  .out { margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .out p { font-size: 13px; color: var(--ink-soft); }
+  @media (max-width: 560px) { .row { flex-direction: column; align-items: stretch; } }
+  @media (prefers-reduced-motion: reduce) { .btn, .field input, .wish-row span { transition: none; } }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="wordmark" href="./" aria-label="카드로우 홈"><img src="assets/logo-cardraw.png" alt="카드로우" width="650" height="237" decoding="async"></a>
+      <a class="back" href="./"><i class="ph ph-arrow-left" aria-hidden="true"></i>도감으로</a>
+    </header>
+    <main id="main" aria-busy="true">
+      <div class="who">
+        <p>마이페이지</p>
+        <h1 id="nick"></h1>
+        <p class="id" id="uid"></p>
+      </div>
+
+      <a class="wish-row" href="wishlist.html"><b><i class="ph-fill ph-heart" aria-hidden="true"></i>위시리스트</b><span><em id="wish-n" style="font-style:normal"></em><i class="ph ph-arrow-right" aria-hidden="true"></i></span></a>
+
+      <section class="set" aria-labelledby="h-nick">
+        <h2 id="h-nick">닉네임 바꾸기</h2>
+        <form id="f-nick" novalidate>
+          <div class="row">
+            <div class="field"><label for="nick-in">새 닉네임</label><input id="nick-in" name="nickname" maxlength="12" autocomplete="nickname" required></div>
+            <button class="btn" type="submit">저장</button>
+          </div>
+          <p class="msg" role="status"></p>
+        </form>
+      </section>
+
+      <section class="set" aria-labelledby="h-pw">
+        <h2 id="h-pw">비밀번호 바꾸기</h2>
+        <form id="f-pw" novalidate>
+          <input type="text" name="username" autocomplete="username" hidden>
+          <div class="field"><label for="pw-cur">현재 비밀번호</label><input id="pw-cur" name="current" type="password" autocomplete="current-password" required></div>
+          <div class="field"><label for="pw-new">새 비밀번호</label><input id="pw-new" name="next" type="password" autocomplete="new-password" required><p class="hint">영문과 숫자를 섞어 8자 이상. 잊으면 되찾을 수 없어요.</p></div>
+          <div class="field"><label for="pw-new2">새 비밀번호 확인</label><input id="pw-new2" name="next2" type="password" autocomplete="new-password" required></div>
+          <p class="msg" role="status"></p>
+          <div><button class="btn" type="submit">비밀번호 바꾸기</button></div>
+        </form>
+      </section>
+
+      <div class="out">
+        <p>로그아웃하면 이 브라우저에 남은 위시리스트도 지워져요. 계정에는 그대로 있어요.</p>
+        <button class="btn ghost" type="button" id="logout">로그아웃</button>
+      </div>
+    </main>
+  </div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="auth.js"></script>
+<script>
+(async () => {
+  const A = window.CardrawAuth, main = document.getElementById('main');
+  if (!(await A.session())) { location.replace('login.html?next=mypage.html'); return; }
+  const wishCount = () => {
+    let n = 0; try { n = (JSON.parse(localStorage.getItem('cardraw.wishlist') || '[]') || []).length; } catch (_) {}
+    document.getElementById('wish-n').textContent = `${n}장`;
+  };
+  try {
+    const p = await A.profile();
+    document.getElementById('nick').textContent = p.nickname || '';
+    document.getElementById('uid').textContent = `@${p.username || ''}`;
+    document.getElementById('nick-in').value = p.nickname || '';
+    document.querySelector('#f-pw [name=username]').value = p.username || '';
+  } catch (_) {}
+  wishCount();
+  addEventListener('cardraw:wishlist', wishCount);
+  main.removeAttribute('aria-busy');
+
+  async function run(form, job, ok) {
+    const btn = form.querySelector('.btn'), msg = form.querySelector('.msg');
+    if (btn.getAttribute('aria-busy') === 'true') return;
+    msg.textContent = ''; msg.className = 'msg'; btn.setAttribute('aria-busy', 'true');
+    try { await job(); msg.textContent = ok; msg.classList.add('is-ok'); }
+    catch (e) { msg.textContent = e.message || '문제가 생겼어요.'; msg.classList.add('is-error'); }
+    btn.removeAttribute('aria-busy');
+  }
+  document.getElementById('f-nick').addEventListener('submit', e => {
+    e.preventDefault();
+    const v = e.target.nickname.value;
+    run(e.target, async () => { await A.updateNickname(v); document.getElementById('nick').textContent = v.trim(); }, '닉네임을 바꿨어요.');
+  });
+  document.getElementById('f-pw').addEventListener('submit', e => {
+    e.preventDefault();
+    const f = e.target;
+    run(f, async () => {
+      if (f.next.value !== f.next2.value) throw new Error('새 비밀번호 확인이 맞지 않아요.');
+      await A.changePassword(f.current.value, f.next.value);
+      f.current.value = f.next.value = f.next2.value = '';
+    }, '비밀번호를 바꿨어요.');
+  });
+  document.getElementById('logout').addEventListener('click', async () => { await A.signOut(); location.replace('./'); });
+})();
+</script>
+</body>
+</html>

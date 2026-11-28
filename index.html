@@ -1120,6 +1120,8 @@
 </style>
 <link rel="stylesheet" href="card-fx.css">
 <script src="card-fx.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="auth.js"></script>
 <script type="importmap">
 {
   "imports": {
@@ -3751,7 +3753,8 @@ render();
     };
     toggle.addEventListener('click', () => setOpen(nav.dataset.open !== 'true'));
     const go = {
-      me: () => {},                                                        // my page: not built yet
+      // my page when signed in, else sign in first and land there
+      me: async () => { location.href = (await window.CardrawAuth?.session()) ? 'mypage.html' : 'login.html?next=mypage.html'; },
       wish: () => { location.href = 'wishlist.html'; },                    // its own page
       top: () => window.scrollTo({ top: 0, behavior: smooth() }),
       search: () => {

@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>로그인 · 카드로우</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2.0.5/fonts/variable/woff2/SUIT-Variable.css">
+<script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
+<style>
+  /* Sign in / sign up: ID, password, nickname. No email, no other personal data. Same studio, type and chrome
+     as the dex. */
+  :root {
+    --studio-hi: #f3f5f9; --studio-mid: #e1e5ec;
+    --ink: #121418; --ink-soft: #5d626c; --line: rgb(18 20 24 / .12);
+    --danger: #b3261e;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    min-height: 100%;
+    background:
+      radial-gradient(70% 60vh at 50% 20vh, var(--studio-hi) 0%, transparent 70%),
+      linear-gradient(180deg, var(--studio-mid) 0, var(--studio-hi) 40vh, #eceff4 100%);
+    background-attachment: fixed;
+    color: var(--ink); font-family: "SUIT Variable", SUIT, system-ui, sans-serif; -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1680px; margin: 0 auto; padding: 0 clamp(20px, 5vw, 88px) 96px; }
+  header { height: 72px; display: flex; align-items: center; justify-content: space-between; }
+  .wordmark { display: inline-flex; border-radius: 4px; }
+  .wordmark img { height: 46px; width: auto; margin-left: -6px; display: block;
+    filter: drop-shadow(0 1px 0 rgb(255 255 255 / .7)) drop-shadow(0 6px 10px rgb(14 12 24 / .32)); }
+  .back { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--ink-soft);
+    text-decoration: none; border-radius: 999px; padding: 8px 12px; transition: background-color .2s, color .2s; }
+  .back:hover { background: rgb(18 20 24 / .06); color: var(--ink); }
+  .wordmark:focus-visible, .back:focus-visible { outline: 2px solid var(--ink); outline-offset: 6px; }
+
+  main { max-width: 420px; margin: clamp(40px, 10vh, 120px) auto 0; }
+  /* sign in / sign up as text tabs, the same underline tabs as the wishlist's packs */
+  .tabs { display: flex; gap: 26px; border-bottom: 1px solid var(--line); }
+  .tab {
+    all: unset; cursor: pointer; position: relative; padding: 0 0 14px;
+    font-size: clamp(26px, 3vw, 34px); font-weight: 800; letter-spacing: -0.04em; color: var(--ink-soft); transition: color .2s;
+  }
+  .tab:hover { color: var(--ink); }
+  .tab[aria-selected="true"] { color: var(--ink); }
+  .tab::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--ink); transform: scaleX(0); transform-origin: left; transition: transform .35s cubic-bezier(.16, 1, .3, 1); }
+  .tab[aria-selected="true"]::after { transform: scaleX(1); }
+  .tab:focus-visible { outline: 2px solid var(--ink); outline-offset: 6px; border-radius: 4px; }
+
+  form { margin-top: 32px; display: grid; gap: 18px; }
+  form[hidden] { display: none; }
+  .field { display: grid; gap: 8px; }
+  .field label { font-size: 13px; font-weight: 700; color: var(--ink); }
+  .field input {
+    width: 100%; height: 50px; padding: 0 16px; border-radius: 14px;
+    border: 1px solid var(--line); background: rgb(255 255 255 / .72);
+    font: inherit; font-size: 16px; color: var(--ink);
+    transition: border-color .2s, box-shadow .2s, background-color .2s;
+  }
+  .field input:hover { border-color: rgb(18 20 24 / .24); }
+  .field input:focus { outline: none; border-color: var(--ink); background: #fff; box-shadow: 0 0 0 3px rgb(18 20 24 / .08); }
+  .field input[aria-invalid="true"] { border-color: var(--danger); }
+  .hint { font-size: 12px; color: var(--ink-soft); line-height: 1.5; }
+  .error { min-height: 20px; font-size: 13px; font-weight: 600; color: var(--danger); }
+  .submit {
+    all: unset; box-sizing: border-box; cursor: pointer; height: 52px; border-radius: 999px;
+    display: grid; place-items: center; background: var(--ink); color: var(--studio-hi);
+    font-size: 15px; font-weight: 800; letter-spacing: -0.01em; transition: transform .15s, opacity .2s;
+  }
+  .submit:active { transform: scale(.98); }
+  .submit:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .submit[aria-busy="true"] { opacity: .55; cursor: progress; }
+  /* what we keep, said plainly */
+  .note { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
+  .note p { display: flex; gap: 8px; font-size: 13px; color: var(--ink-soft); line-height: 1.55; }
+  .note i { font-size: 16px; color: var(--ink); flex: none; margin-top: 1px; }
+  @media (prefers-reduced-motion: reduce) { .tab::after, .submit, .field input { transition: none; } }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="wordmark" href="./" aria-label="카드로우 홈"><img src="assets/logo-cardraw.png" alt="카드로우" width="650" height="237" decoding="async"></a>
+      <a class="back" href="./"><i class="ph ph-arrow-left" aria-hidden="true"></i>도감으로</a>
+    </header>
+    <main>
+      <div class="tabs" role="tablist" aria-label="로그인 또는 회원가입">
+        <button class="tab" type="button" role="tab" id="tab-in" aria-controls="form-in" aria-selected="true">로그인</button>
+        <button class="tab" type="button" role="tab" id="tab-up" aria-controls="form-up" aria-selected="false" tabindex="-1">회원가입</button>
+      </div>
+
+      <form id="form-in" role="tabpanel" aria-labelledby="tab-in" novalidate>
+        <div class="field"><label for="in-id">아이디</label><input id="in-id" name="id" autocomplete="username" autocapitalize="off" spellcheck="false" required></div>
+        <div class="field"><label for="in-pw">비밀번호</label><input id="in-pw" name="password" type="password" autocomplete="current-password" required></div>
+        <p class="error" role="alert"></p>
+        <button class="submit" type="submit">로그인</button>
+      </form>
+
+      <form id="form-up" role="tabpanel" aria-labelledby="tab-up" novalidate hidden>
+        <div class="field"><label for="up-nick">닉네임</label><input id="up-nick" name="nickname" maxlength="12" autocomplete="nickname" required><p class="hint">1~12자. 다른 사람에게 보이는 이름이에요.</p></div>
+        <div class="field"><label for="up-id">아이디</label><input id="up-id" name="id" maxlength="16" autocomplete="username" autocapitalize="off" spellcheck="false" required><p class="hint">영문 소문자, 숫자, 밑줄(_)로 4~16자.</p></div>
+        <div class="field"><label for="up-pw">비밀번호</label><input id="up-pw" name="password" type="password" autocomplete="new-password" required><p class="hint">영문과 숫자를 섞어 8자 이상.</p></div>
+        <div class="field"><label for="up-pw2">비밀번호 확인</label><input id="up-pw2" name="password2" type="password" autocomplete="new-password" required></div>
+        <p class="error" role="alert"></p>
+        <button class="submit" type="submit">가입하기</button>
+      </form>
+
+      <div class="note">
+        <p><i class="ph ph-shield-check" aria-hidden="true"></i>이메일, 전화번호 같은 개인정보는 받지 않아요. 닉네임, 아이디, 비밀번호만 써요.</p>
+        <p><i class="ph ph-warning-circle" aria-hidden="true"></i>이메일이 없어서 비밀번호를 잊으면 되찾을 수 없어요. 꼭 기억해 두세요.</p>
+        <p><i class="ph ph-heart" aria-hidden="true"></i>로그인하면 이 브라우저에 담아둔 위시리스트가 계정으로 옮겨져요.</p>
+      </div>
+    </main>
+  </div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="auth.js"></script>
+<script>
+(() => {
+  const A = window.CardrawAuth;
+  // where to go after signing in: ?next=mypage.html (same-site paths only)
+  const next = (() => { const n = new URLSearchParams(location.search).get('next') || 'mypage.html'; return /^[\w.-]+\.html(#[\w-]*)?$/.test(n) ? n : 'mypage.html'; })();
+  A.session().then(s => { if (s) location.replace(next); });
+
+  const tabs = [...document.querySelectorAll('.tab')];
+  const forms = { 'tab-in': document.getElementById('form-in'), 'tab-up': document.getElementById('form-up') };
+  const pick = tab => {
+    tabs.forEach(t => { const on = t === tab; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; forms[t.id].hidden = !on; });
+    forms[tab.id].querySelector('input').focus();
+  };
+  tabs.forEach(t => t.addEventListener('click', () => pick(t)));
+  document.querySelector('.tabs').addEventListener('keydown', e => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    pick(tabs[(tabs.indexOf(document.activeElement) + 1) % tabs.length]);
+  });
+  if (location.hash === '#signup') pick(tabs[1]);
+
+  async function run(form, job) {
+    const btn = form.querySelector('.submit'), err = form.querySelector('.error');
+    if (btn.getAttribute('aria-busy') === 'true') return;
+    err.textContent = ''; form.querySelectorAll('input').forEach(i => i.removeAttribute('aria-invalid'));
+    btn.setAttribute('aria-busy', 'true');
+    try { await job(); location.replace(next); }
+    catch (e) { err.textContent = e.message || '문제가 생겼어요.'; btn.removeAttribute('aria-busy'); }
+  }
+  forms['tab-in'].addEventListener('submit', e => {
+    e.preventDefault();
+    const f = e.target;
+    run(f, () => A.signIn({ id: f.id.value, password: f.password.value }));
+  });
+  forms['tab-up'].addEventListener('submit', e => {
+    e.preventDefault();
+    const f = e.target;
+    run(f, async () => {
+      if (f.password.value !== f.password2.value) { f.password2.setAttribute('aria-invalid', 'true'); throw new Error('비밀번호 확인이 맞지 않아요.'); }
+      await A.signUp({ id: f.id.value, password: f.password.value, nickname: f.nickname.value });
+    });
+  });
+  if (!A.available) document.querySelectorAll('.error').forEach(el => el.textContent = '로그인 서비스를 불러오지 못했어요. 새로고침해 주세요.');
+})();
+</script>
+</body>
+</html>
