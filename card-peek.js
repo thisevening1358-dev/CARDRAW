@@ -5,7 +5,7 @@
 (() => {
   const WISH = 'cardraw.wishlist';
   const GRADE_IDS = ['RGB', 'FUR', 'MUR', 'BWR', 'HR', 'UR', 'SAR', 'MA', 'CSR', 'SR', 'AR', 'CHR', 'SSR', 'S', 'RRR', 'RR', 'K', 'ACE', 'R', 'U', 'C'];
-  const GAME_NAMES = { pokemon: '포켓몬 카드 게임', onepiece: '원피스 카드 게임', digimon: '디지몬 카드 게임', ws: '바이스 슈발츠', nibel: '니벨 아레나' };
+  const GAME_NAMES = { pokemon: '포켓몬 카드 게임', 'pokemon-en': '포켓몬 카드 게임 영문판', onepiece: '원피스 카드 게임', digimon: '디지몬 카드 게임', ws: '바이스 슈발츠', nibel: '니벨 아레나', unionarena: '유니온 아레나' };
   const esc = s => String(s ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
   const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const sleep = ms => new Promise(r => setTimeout(r, ms));

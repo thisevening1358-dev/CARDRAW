@@ -13,7 +13,7 @@
     { kind: 'own', key: 'cardraw.owned', base: 'cardraw.owned.synced', event: 'cardraw:owned' }
   ];
   const SHOWCASE = 'cardraw.showcase';
-  const GAME_NAMES = { pokemon: '포켓몬 카드 게임', onepiece: '원피스 카드 게임', digimon: '디지몬 카드 게임', ws: '바이스 슈발츠', nibel: '니벨 아레나' };
+  const GAME_NAMES = { pokemon: '포켓몬 카드 게임', 'pokemon-en': '포켓몬 카드 게임 영문판', onepiece: '원피스 카드 게임', digimon: '디지몬 카드 게임', ws: '바이스 슈발츠', nibel: '니벨 아레나', unionarena: '유니온 아레나' };
   const ID_RE = /^[a-z0-9_]{4,16}$/;
   const NICK_GAP = 30 * 24 * 3600 * 1000;
 

@@ -314,7 +314,7 @@
 (() => {
   const KEY = 'cardraw.wishlist';
   // older saves stored the game id ("pokemon") instead of its name; show them under the same name
-  const GAME_NAMES = { pokemon: '포켓몬 카드 게임', onepiece: '원피스 카드 게임', digimon: '디지몬 카드 게임', ws: '바이스 슈발츠', nibel: '니벨 아레나' };
+  const GAME_NAMES = { pokemon: '포켓몬 카드 게임', 'pokemon-en': '포켓몬 카드 게임 영문판', onepiece: '원피스 카드 게임', digimon: '디지몬 카드 게임', ws: '바이스 슈발츠', nibel: '니벨 아레나', unionarena: '유니온 아레나' };
   const GAME_ORDER = Object.values(GAME_NAMES);
   const gameOf = c => GAME_NAMES[c.game] || c.game;
   const readRaw = () => { try { const v = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (_) { return []; } };
