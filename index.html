@@ -484,7 +484,8 @@
   @media (max-width: 560px) { .dex-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 14px; } }
 
   /* The tile is the size container, so the card's own radius and type scale with its width */
-  .tile { display: grid; gap: 12px; opacity: 0; transform: translateY(14px); container-type: inline-size; }
+  /* one shrinkable column: a long one-line name must not stretch the card past its tile */
+  .tile { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; opacity: 0; transform: translateY(14px); container-type: inline-size; }
   .tile.is-in { opacity: 1; transform: none; transition: opacity .3s cubic-bezier(.16, 1, .3, 1), transform .35s cubic-bezier(.16, 1, .3, 1); transition-delay: calc(var(--i, 0) * 20ms); }
 
   /* Card face in DOM: the same print as the deck's faces */
@@ -929,7 +930,7 @@
   .peek-grade span { font-size: 13px; color: var(--ink-soft); }
   #peek-name {
     font-size: clamp(32px, 4vw, 56px); font-weight: 800; letter-spacing: -0.04em; line-height: 1.05;
-    color: var(--ink); text-wrap: balance;
+    color: var(--ink); text-wrap: balance; word-break: keep-all;
   }
   .peek-specs { margin-top: clamp(24px, 3vw, 40px); border-top: 1px solid rgb(18 20 24 / .12); }
   .peek-specs div {
@@ -988,6 +989,16 @@
   .grade-head span { font-size: 13px; color: var(--ink-soft); }
   .grade-head em { font-style: normal; font-size: 13px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
   .tile-rar { margin-left: 6px; font-weight: 700; color: var(--ink); }
+  /* promo dex: one quiet row per source under each kind header */
+  .promo-sub {
+    grid-column: 1 / -1;
+    display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
+    margin-top: 8px; padding-bottom: 2px;
+    font-size: 14px; font-weight: 650; letter-spacing: -0.01em; color: var(--ink);
+  }
+  .grade-head + .promo-sub { margin-top: -4px; }
+  .promo-sub em { font-style: normal; font-size: 13px; font-weight: 400; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+  .tile-src { margin-top: -6px; font-size: 12.5px; line-height: 1.4; color: var(--ink-soft); }
   /* 30-Pikachu number, drawn like the print: yellow pill, ink rim, head mark, slanted heavy numerals */
   .pika-no {
     display: inline-flex; align-items: center; gap: 2px;
@@ -1006,6 +1017,106 @@
   .peek-specs .pika-no svg { width: 13px; height: 12.2px; }
   .tile-name { display: block; font-size: 13px; font-weight: 650; color: var(--ink); letter-spacing: -0.01em; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tile-code { display: block; min-width: 0; font-size: 12px; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Quick menu, top right, lined up with the scroll ticks below it.
+     Closed: four chrome squares in a 2x2 block (the same chrome and bevel as the pressed wishlist heart).
+     Open: the squares split and slide left one after another on a slight spring; each melts into its chrome icon,
+     resolving out of a blur (no disc behind it), while the trigger turns into a close mark. Each item is a real button. */
+  .qnav {
+    --size: 44px;
+    position: fixed; z-index: 9;
+    top: 14px;
+    /* the glyph block (26px) sits centred in the 44px hit area: pull the box out by the 9px inset so the squares'
+       right edge meets the ticks' right edge */
+    right: calc(clamp(10px, 1.6vw, 26px) - 9px);
+    width: var(--size); height: var(--size);
+  }
+  .qnav-toggle {
+    all: unset; box-sizing: border-box; position: relative; z-index: 2;
+    width: var(--size); height: var(--size); border-radius: 999px;
+    display: grid; place-items: center; cursor: pointer;
+    transition: background-color .2s, transform .2s;
+  }
+  .qnav-toggle:hover { background: rgb(18 20 24 / .06); }
+  .qnav-toggle:active { transform: scale(.92); }
+  .qnav-toggle:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  /* the close mark: two chrome bars, hidden until the squares have left */
+  /* the close mark: satin chrome, softer than the icons (lighter bands, a faint bevel) */
+  .qnav-x { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none;
+    filter: drop-shadow(0 .6px 0 rgb(255 255 255 / .95))
+      drop-shadow(0 1px 0 #2a2337)
+      drop-shadow(0 1px 0 #1c1520)
+      drop-shadow(0 3px 3px rgb(20 16 40 / .35)); }
+  .qnav-x::before, .qnav-x::after {
+    content: ""; grid-area: 1 / 1; width: 20px; height: 3px; border-radius: 2px;
+    background: linear-gradient(165deg, #ffffff 0%, #d6e1ff 20%, #8a9ad0 34%, #1c1219 48%, #0c070a 52%, #f4f8ff 56%, #9fb3ec 70%, #2a2337 88%, #c6d4ff 100%);
+    transform: rotate(0) scaleX(0); transition: transform .35s cubic-bezier(.16, 1, .3, 1);
+  }
+  .qnav[data-open="true"] .qnav-x::before { transform: rotate(45deg) scaleX(1); transition-delay: .12s; }
+  .qnav[data-open="true"] .qnav-x::after { transform: rotate(-45deg) scaleX(1); transition-delay: .16s; }
+
+  /* items live at the trigger's centre; the 2x2 offsets (--cx, --cy) make them the closed squares */
+  .qnav-item {
+    all: unset; box-sizing: border-box;
+    position: absolute; left: 2px; top: 2px; width: 40px; height: 40px;
+    display: grid; place-items: center; cursor: pointer;
+    transform: translate(var(--cx), var(--cy));
+    transition: transform .55s cubic-bezier(.34, 1.45, .55, 1) calc((3 - var(--i)) * 38ms);
+    pointer-events: none;
+  }
+  .qnav-chip {
+    grid-area: 1 / 1; width: 40px; height: 40px; border-radius: 10px;
+    transform: scale(.3);                       /* 12px squares while closed */
+    transition: transform .55s cubic-bezier(.34, 1.45, .55, 1) calc((3 - var(--i)) * 38ms),
+                border-radius .45s cubic-bezier(.16, 1, .3, 1) calc((3 - var(--i)) * 38ms);
+    position: relative;
+  }
+  /* closed face: solid chrome; open face: a frosted disc with a hairline rim */
+  .qnav-chip::before, .qnav-chip::after { content: ""; position: absolute; inset: 0; border-radius: inherit; transition: opacity .3s ease calc((3 - var(--i)) * 38ms); }
+  .qnav-chip::before { background: linear-gradient(165deg, #ffffff 0%, #d6e1ff 20%, #8a9ad0 34%, #1c1219 48%, #0c070a 52%, #f4f8ff 56%, #9fb3ec 70%, #2a2337 88%, #c6d4ff 100%); box-shadow: inset 0 1px 0 rgb(255 255 255 / .9), 0 1px 0 #2a2337; }
+  .qnav-chip::after {
+    opacity: 0;
+    background: rgb(255 255 255 / .62);
+    -webkit-backdrop-filter: blur(10px) saturate(1.4); backdrop-filter: blur(10px) saturate(1.4);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / .8), 0 6px 18px -6px rgb(20 16 40 / .35);
+  }
+  .qnav-item i {
+    grid-area: 1 / 1; position: relative; z-index: 1;
+    font-size: 25px; line-height: 1;
+    background: linear-gradient(165deg, #ffffff 0%, #d6e1ff 20%, #8a9ad0 34%, #1c1219 48%, #0c070a 52%, #f4f8ff 56%, #9fb3ec 70%, #2a2337 88%, #c6d4ff 100%); -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
+    filter: drop-shadow(0 .6px 0 rgb(255 255 255 / .95))
+      drop-shadow(0 1px 0 #2a2337)
+      drop-shadow(0 1px 0 #1c1520)
+      drop-shadow(0 3px 3px rgb(20 16 40 / .35)) blur(6px);
+    opacity: 0; transform: scale(.4);
+    transition: opacity .3s ease, transform .45s cubic-bezier(.34, 1.45, .55, 1), filter .4s ease;
+  }
+  .qnav-label {
+    position: absolute; top: calc(100% + 6px); left: 50%; transform: translate(-50%, -4px);
+    font-size: 11px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; color: var(--ink-soft);
+    opacity: 0; pointer-events: none; transition: opacity .2s, transform .25s cubic-bezier(.16, 1, .3, 1);
+  }
+  .qnav[data-open="true"] .qnav-item {
+    transform: translate(var(--ox), 0); pointer-events: auto;
+    transition-delay: calc(var(--i) * 45ms);
+  }
+  .qnav[data-open="true"] .qnav-chip { transform: none; border-radius: 999px; transition-delay: calc(var(--i) * 45ms); }
+  .qnav[data-open="true"] .qnav-chip::before { opacity: 0; transition-delay: calc(var(--i) * 45ms + 90ms); }
+  .qnav[data-open="true"] .qnav-item i {
+    opacity: 1; transform: none; filter: drop-shadow(0 .6px 0 rgb(255 255 255 / .95))
+      drop-shadow(0 1px 0 #2a2337)
+      drop-shadow(0 1px 0 #1c1520)
+      drop-shadow(0 3px 3px rgb(20 16 40 / .35)) blur(0);
+    transition-delay: calc(var(--i) * 45ms + 140ms);
+  }
+  .qnav-item:hover .qnav-label, .qnav-item:focus-visible .qnav-label { opacity: 1; transform: translate(-50%, 0); }
+  .qnav-item:hover .qnav-chip { transform: scale(1.08); transition-delay: 0s; }
+  .qnav-item:active .qnav-chip { transform: scale(.94); }
+  .qnav-item:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 999px; }
+  @media (prefers-reduced-motion: reduce) {
+    .qnav *, .qnav *::before, .qnav *::after { transition-duration: 0s !important; transition-delay: 0s !important; }
+  }
+
   /* Wishlist: an outline heart; pressed, it becomes a chrome heart with real thickness */
   .wish {
     all: unset; box-sizing: border-box; flex: none;
@@ -1142,6 +1253,15 @@
       <img class="wordmark-logo" src="assets/logo-cardraw.png" alt="카드로우" width="650" height="237" decoding="async">
     </a>
   </header>
+  <div class="qnav" id="qnav" data-open="false">
+    <button class="qnav-toggle" id="qnav-toggle" type="button" aria-expanded="false" aria-controls="qnav-menu" aria-label="빠른 메뉴 열기"><span class="qnav-x" aria-hidden="true"></span></button>
+    <div id="qnav-menu" role="menu" aria-label="빠른 메뉴">
+      <button class="qnav-item" type="button" role="menuitem" data-go="me" style="--i:0; --cx:-7.5px; --cy:-7.5px; --ox:-52px" tabindex="-1"><span class="qnav-chip"></span><i class="ph-fill ph-user" aria-hidden="true"></i><span class="qnav-label">마이페이지</span></button>
+      <button class="qnav-item" type="button" role="menuitem" data-go="wish" style="--i:1; --cx:7.5px; --cy:-7.5px; --ox:-100px" tabindex="-1"><span class="qnav-chip"></span><i class="ph-fill ph-heart" aria-hidden="true"></i><span class="qnav-label">위시리스트</span></button>
+      <button class="qnav-item" type="button" role="menuitem" data-go="search" style="--i:2; --cx:-7.5px; --cy:7.5px; --ox:-148px" tabindex="-1"><span class="qnav-chip"></span><i class="ph-fill ph-magnifying-glass" aria-hidden="true"></i><span class="qnav-label">카드 검색</span></button>
+      <button class="qnav-item" type="button" role="menuitem" data-go="packs" style="--i:3; --cx:7.5px; --cy:7.5px; --ox:-196px" tabindex="-1"><span class="qnav-chip"></span><i class="ph-fill ph-cards" aria-hidden="true"></i><span class="qnav-label">카드팩</span></button>
+    </div>
+  </div>
 
   <main>
     <section class="hero" aria-label="카드로우 TCG 도감">
@@ -2414,6 +2534,8 @@ render();
   // Sub-categories: official Korean releases (pokemoncard.co.kr product pages), newest first.
   // id = the official product page number; pack art lives at assets/sets/<game>/<id>.png
   GAMES[0].sets = [
+    { id: 'promo', name: '프로모 카드', date: '', special: true },
+    { id: 'm7', name: '파동시커', date: '2026-11-27' },
     { id: '960', name: '30th CELEBRATION', date: '2026-09-16' },
     { id: '938', name: '스톰에메랄다', date: '2026-08-21' },
     { id: '907', name: '어비스아이', date: '2026-06-26' },
@@ -2510,7 +2632,12 @@ render();
     { id: 'PIKA', label: '피카츄', note: '30명의 일러스트레이터가 그린 피카츄' },
     { id: 'REG', label: '일반', note: '기본 세트' },
     { id: 'CLS', label: '클래식', note: '30주년 복각 컬렉션' },
-    { id: 'NRG', label: '에너지', note: '기본 에너지' }
+    { id: 'NRG', label: '에너지', note: '기본 에너지' },
+    { id: 'MP', label: 'M-P', note: 'MEGA 프로모' },
+    { id: 'SVP', label: 'SV-P', note: '스칼렛&바이올렛 프로모' },
+    { id: 'SP', label: 'S-P', note: '소드&실드 프로모' },
+    { id: 'SMP', label: 'SM-P', note: '썬&문 프로모' },
+    { id: 'OLDP', label: '구 P', note: '이전 시리즈 프로모 (P · ADV-P · PCG-P · DP-P · BW-P · XY-P)' }
   ];
   const m6aGrade = (n, name) =>
     n >= 169 ? 'NRG' : n >= 136 ? 'CLS' : n >= 134 ? 'FUR' : n >= 124 ? 'SAR' : n >= 104 ? 'AR'
@@ -2554,6 +2681,93 @@ render();
     const m = f.match(/^([a-z]+\d+)([a-z]?)$/);
     return m ? m[1].toUpperCase() + (/^[ab]$/.test(m[2]) ? m[2] : m[2].toUpperCase()) : f.toUpperCase();
   };
+  /* Promos (M-P, SV-P, S-P): the official site's promo search, one row per card
+     [official card id, printed number (or series + event tag when none is printed), name, era grade, illustrator, sort n,
+     source product or event from the card's detail page]. Cards whose page names no source are left out.
+     JPMP017-022: McDonald's Japan Happy Set 2025 (never released in Korea), Japanese prints from limitlesstcg.com,
+     confirmed by the McDonald's mark on each card; illustrators not listed there.
+     JPPIK: Ash's, Red's and Easter Pikachu (SM-P), Japanese official card DB.
+     JPREG / JPNGB / JPS8AP: regional Pokemon Center Pikachu, Yu Nagaba and the 25th Anniversary promo pack (S8a-P),
+     numbers, illustrators and images from the Japanese official card DB (pokemon-card.com); JPMUNSMP286-290: the Munch
+     "The Scream" collaboration (SM-P), images from limitlesstcg.com.
+     JPLILSMP: Lillie promos (SM-P 080-081 Special BOX, 381 Dream League BOX campaign, 397 Extra Battle Day), Japanese
+     official DB; distribution from pokeboon.com SM-P list.
+     JPBOSSMP: Pretend Boss Pikachu (SM-P 191-197) and Team Skull pretend Pikachu (SM-P 013-014), Japanese official DB.
+     JPSTMSP226-227: Pokemon stamp box collaboration (Mitsuhiro Arita), limitlesstcg.com.
+     JPMARXYP293-296: Mario / Luigi Pikachu (XY-P, Kouki Saitou), from limitlesstcg.com.
+     JPPON<series><no>: the poncho series (Japanese Pokemon Center promos, Kouki Saitou), from limitlesstcg.com.
+     JP<series><no>: McDonald's Japan 2002-2014 (P, ADV-P, PCG-P, DP-P, BW-P, XY-P), list and images from
+     mcd-wikipedia.com/pokemoncard-history (small 215x300 scans, upscaled to 400px).
+     Images: the site's own thumbnails, saved as assets/cards/pokemon/promo/<card id>.jpg. */
+  const PROMO = [["MP000000082","089/M-P","메가엘레이드 ex","MP","AKIRA EGAWA",89,"「스톰에메랄다」 실드전 입상 프로모"],["MP000000070","099/M-P","메가제라오라 ex","MP","5ban Graphics",99,"2027 코리안리그 시즌1 프로모"],["MP000000050","050/M-P","로켓단의 뮤츠 ex","MP","aky CG Works",50,"2026 코리안리그 파이널 프로모"],["MP000000026","026/M-P","뚜꾸리","MP","Uninori",26,"2026 코리안리그 시즌3 프로모"],["MP000000027","027/M-P","리아코","MP","REND",27,"2026 코리안리그 시즌4 프로모"],["MP000000015","015/M-P","이브이","MP","Kariya",15,"포켓몬스쿨 프로모"],["MP000000017","017/M-P","쉐이미","MP","tono",17,"2026 코리안리그 시즌1 프로모"],["MP000000025","025/M-P","치코리타","MP","Makura Tami",25,"2026 코리안리그 시즌2 프로모"],["MP000000071","100/M-P","메가시그널","MP","inose yukie",100,"2027 코리안리그 3승상 프로모"],["MP000000009","009/M-P","메가시그널","MP","inose yukie",9,"2026 포켓몬 카드샵 대항전 대표 선발전 프로모"],["SVP000000186","186/SV-P","상처약","SVP","Ayaka Yoshida",186,"비크티니 BWR 쟁탈전 프로모 카드 팩"],["SVP000000187","187/SV-P","에너지 전송","SVP","Toyste Beach",187,"비크티니 BWR 쟁탈전 프로모 카드 팩"],["SVP000000188","188/SV-P","크래시 해머","SVP","Ayaka Yoshida",188,"비크티니 BWR 쟁탈전 프로모 카드 팩"],["SVP000000189","189/SV-P","포켓몬 교체","SVP","Studio Bora Inc.",189,"비크티니 BWR 쟁탈전 프로모 카드 팩"],["SVP000000190","190/SV-P","포켓몬 캐처","SVP","Studio Bora Inc.",190,"비크티니 BWR 쟁탈전 프로모 카드 팩"],["SVP000000191","191/SV-P","하이퍼볼","SVP","Ayaka Yoshida",191,"비크티니 BWR 쟁탈전 프로모 카드 팩"],["SVP000000192","192/SV-P","보스의 지령","SVP","NC Empire",192,"비크티니 BWR 쟁탈전 프로모 카드 팩"],["SVP000000193","193/SV-P","체렌","SVP","REND",193,"비크티니 BWR 쟁탈전 프로모 카드 팩"],["SVP000000104","104/SV-P","축하 팡파레","SVP","Yuu Nishida",104,"2025 코리안리그 전 시즌 참가 프로모"],["SVP002025001","SV-P 2025 S1 001","승리의 징표","SVP","5ban Graphics",1000,"2025 코리안리그 시즌1 우승 프로모"],["SVP002025002","SV-P 2025 S1 002","승리의 징표","SVP","5ban Graphics",1001,"2025 코리안리그 시즌1 준우승 프로모"],["SVP002025003","SV-P 2025 S1 003","승리의 징표","SVP","5ban Graphics",1002,"2025 코리안리그 시즌1 4강 프로모"],["SVP002025004","SV-P 2025 S2 001","승리의 징표","SVP","5ban Graphics",1003,"2025 코리안리그 시즌2 우승 프로모"],["MP000000072","101/M-P","기본 풀 에너지","MP","",101,"2027 코리안리그 TOP32 프로모"],["MP000000073","102/M-P","기본 불꽃 에너지","MP","",102,"2027 코리안리그 TOP32 프로모"],["MP000000074","103/M-P","기본 물 에너지","MP","",103,"2027 코리안리그 TOP32 프로모"],["MP000000075","104/M-P","기본 번개 에너지","MP","",104,"2027 코리안리그 TOP32 프로모"],["MP000000076","105/M-P","기본 초 에너지","MP","",105,"2027 코리안리그 TOP32 프로모"],["MP000000077","106/M-P","기본 격투 에너지","MP","",106,"2027 코리안리그 TOP32 프로모"],["MP000000078","107/M-P","기본 악 에너지","MP","",107,"2027 코리안리그 TOP32 프로모"],["MP000000079","108/M-P","기본 강철 에너지","MP","",108,"2027 코리안리그 TOP32 프로모"],["SVP000000194","194/SV-P","기본 풀 에너지","SVP","",194,"비크티니 BWR 쟁탈전 프로모 카드 팩"],["SVP000000195","195/SV-P","기본 불꽃 에너지","SVP","",195,"비크티니 BWR 쟁탈전 프로모 카드 팩"],["SVP000000196","196/SV-P","기본 물 에너지","SVP","",196,"비크티니 BWR 쟁탈전 프로모 카드 팩"],["SVP000000197","197/SV-P","기본 번개 에너지","SVP","",197,"비크티니 BWR 쟁탈전 프로모 카드 팩"],["SVP000000198","198/SV-P","기본 초 에너지","SVP","",198,"비크티니 BWR 쟁탈전 프로모 카드 팩"],["SVP000000199","199/SV-P","기본 격투 에너지","SVP","",199,"비크티니 BWR 쟁탈전 프로모 카드 팩"],["SVP000000200","200/SV-P","기본 악 에너지","SVP","",200,"비크티니 BWR 쟁탈전 프로모 카드 팩"],["SVP000000201","201/SV-P","기본 강철 에너지","SVP","",201,"비크티니 BWR 쟁탈전 프로모 카드 팩"],["SVP000000109","109/SV-P","기본 풀 에너지","SVP","",109,"미니리그 참가 프로모"],["SVP000000110","110/SV-P","기본 불꽃 에너지","SVP","",110,"미니리그 참가 프로모"],["SVP000000111","111/SV-P","기본 물 에너지","SVP","",111,"미니리그 참가 프로모"],["SVP000000112","112/SV-P","기본 번개 에너지","SVP","",112,"미니리그 참가 프로모"],["SVP000000113","113/SV-P","기본 초 에너지","SVP","",113,"미니리그 참가 프로모"],["SVP000000114","114/SV-P","기본 격투 에너지","SVP","",114,"미니리그 참가 프로모"],["SVP000000115","115/SV-P","기본 악 에너지","SVP","",115,"미니리그 참가 프로모"],["SVP000000116","116/SV-P","기본 강철 에너지","SVP","",116,"미니리그 참가 프로모"],["SVP002023013","SV-P S5 004","기본 풀 에너지","SVP","",1004,"2023 코리안리그 파이널 시즌 입상 프로모"],["SVP002023014","SV-P S5 005","기본 불꽃 에너지","SVP","",1005,"2023 코리안리그 파이널 시즌 입상 프로모"],["SVP002023015","SV-P S5 006","기본 물 에너지","SVP","",1006,"2023 코리안리그 파이널 시즌 입상 프로모"],["SVP002023016","SV-P S5 007","기본 번개 에너지","SVP","",1007,"2023 코리안리그 파이널 시즌 입상 프로모"],["SVP002023017","SV-P S5 008","기본 초 에너지","SVP","",1008,"2023 코리안리그 파이널 시즌 입상 프로모"],["SVP000000132","132/SV-P","이브이","SVP","Makura Tami",132,"테라스탈 페스타 ex 프로모 카드 팩"],["SVP000000133","133/SV-P","샤미드","SVP","Taira Akitsu",133,"테라스탈 페스타 ex 프로모 카드 팩"],["SVP000000135","135/SV-P","부스터","SVP","SIE NANAHARA",135,"테라스탈 페스타 ex 프로모 카드 팩"],["SVP000000136","136/SV-P","에브이","SVP","Kariya",136,"테라스탈 페스타 ex 프로모 카드 팩"],["SVP000000137","137/SV-P","블래키","SVP","matazo",137,"테라스탈 페스타 ex 프로모 카드 팩"],["SVP000000138","138/SV-P","리피아","SVP","Iori Suzuki",138,"테라스탈 페스타 ex 프로모 카드 팩"],["SVP000000139","139/SV-P","글레이시아","SVP","Keisin",139,"테라스탈 페스타 ex 프로모 카드 팩"],["SVP000000140","140/SV-P","님피아","SVP","Susumu Maeya",140,"테라스탈 페스타 ex 프로모 카드 팩"],["SVP000000020","020/SV-P","로토무","SVP","Kouki Saitou",20,"스칼렛&바이올렛 스타터 세트 ex"],["SVP000000001","001/SV-P","트래피더","SVP","Anesaki Dynamic",1,"스칼렛&바이올렛 스타터 세트 ex 「나오하&루카리오 ex」"],["SVP000000002","002/SV-P","윈디","SVP","Ryuta Fuse",2,"스칼렛&바이올렛 스타터 세트 ex 「뜨아거&전룡 ex」"],["SVP000000003","003/SV-P","어써러셔","SVP","Shin Nagasawa",3,"스칼렛&바이올렛 스타터 세트 ex 「꾸왁스&따라큐 ex」"],["SVP000000004","004/SV-P","미라이돈","SVP","Kouki Saitou",4,"스칼렛&바이올렛 스타터 세트 ex 「뜨아거&전룡 ex」"],["SVP000000006","006/SV-P","코라이돈","SVP","Kouki Saitou",6,"스칼렛&바이올렛 스타터 세트 ex 「나오하&루카리오 ex」"],["SVP000000007","007/SV-P","퍼퓨돈","SVP","kirisAki",7,"스칼렛&바이올렛 스타터 세트 ex 「나오하&루카리오 ex」 · 「뜨아거&전룡 ex」 · 「꾸왁스&따라큐 ex」"],["SVP000000008","008/SV-P","모토마 ex","SVP","5ban Graphics",8,"스칼렛&바이올렛 스타터 세트 ex 「나오하&루카리오 ex」 · 「뜨아거&전룡 ex」 · 「꾸왁스&따라큐 ex」"],["SVP002023018","SV-P S5 009","기본 격투 에너지","SVP","",1009,"2023 코리안리그 파이널 시즌 입상 프로모"],["SVP002023019","SV-P S5 010","기본 악 에너지","SVP","",1010,"2023 코리안리그 파이널 시즌 입상 프로모"],["SVP002023020","SV-P S5 011","기본 강철 에너지","SVP","",1011,"2023 코리안리그 파이널 시즌 입상 프로모"],["SP000000167","167/S-P","망나뇽 VSTAR","SP","PLANETA Mochizuki",167,"포켓몬 GO 프로모 카드 기프트 캠페인"],["SP000000166","166/S-P","망나뇽 V","SP","kawayoo",166,"포켓몬 GO 프로모 카드 기프트 캠페인"],["SP000000165","165/S-P","멜메탈 V","SP","sadaji",165,"포켓몬 GO 프로모 카드 기프트 캠페인"],["SP000000164","164/S-P","꼬부기","SP","kurumitsu",164,"포켓몬 GO 프로모 카드 기프트 캠페인"],["SP000000163","163/S-P","파이리","SP","Saya Tsuruta",163,"포켓몬 GO 프로모 카드 기프트 캠페인"],["SP000000162","162/S-P","알로라 나시 V","SP","MUGENUP",162,"포켓몬 GO 프로모 카드 기프트 캠페인"],["SP000000161","161/S-P","이상해씨","SP","Shibuzoh.",161,"포켓몬 GO 프로모 카드 기프트 캠페인"],["SVP000000087","087/SV-P","고릴타","SVP","toriyufu",87,"확장팩 「변환의 가면」 프로모션 박스"],["SVP000000088","088/SV-P","그우린차","SVP","Kouki Saitou",88,"확장팩 「변환의 가면」 프로모션 박스"],["SVP000000089","089/SV-P","오거폰 벽록의 가면","SVP","Sanosuke Sakuma",89,"확장팩 「변환의 가면」 프로모션 박스"],["SVP000000090","090/SV-P","오거폰 벽록의 가면 ex","SVP","5ban Graphics",90,"확장팩 「변환의 가면」 프로모션 박스"],["SVP000000091","091/SV-P","곤충채집세트","SVP","AYUMI ODASHIMA",91,"확장팩 「변환의 가면」 프로모션 박스"],["SP000000190","190/S-P","아케오스","SP","Nisota Niso",190,"전설의 포켓몬을 찾자! 루기아GET챌린지 프로모 카드 팩"],["SP000000189","189/S-P","쉐이미","SP","Yukiko Baba",189,"전설의 포켓몬을 찾자! 루기아GET챌린지 프로모 카드 팩"],["SP000000188","188/S-P","루기아 VSTAR","SP","PLANETA Igarashi",188,"전설의 포켓몬을 찾자! 루기아GET챌린지 프로모 카드 팩"],["SP000000187","187/S-P","루기아 V","SP","Mitsuhiro Arita",187,"전설의 포켓몬을 찾자! 루기아GET챌린지 프로모 카드 팩"],["SP000000191","191/S-P","더블 터보 에너지","SP","",191,"전설의 포켓몬을 찾자! 루기아GET챌린지 프로모 카드 팩"],["SP000000134","134/S-P","두랄루돈 V","SP","PLANETA Mochizuki",134,"드래곤 포켓몬 V GET 챌린지 프로모 카드 팩"],["SP000000133","133/S-P","할비롱","SP","Tomokazu Komiya",133,"드래곤 포켓몬 V GET 챌린지 프로모 카드 팩"],["SP000000132","132/S-P","폭거북스","SP","Ryuta Fuse",132,"드래곤 포켓몬 V GET 챌린지 프로모 카드 팩"],["SP000000131","131/S-P","레쿠쟈 V","SP","PLANETA Mochizuki",131,"드래곤 포켓몬 V GET 챌린지 프로모 카드 팩"],["SP000000130","130/S-P","파비코리","SP","sui",130,"드래곤 포켓몬 V GET 챌린지 프로모 카드 팩"],["SVP000000151","151/SV-P","N의 불비달마","SVP","nagimiso",151,"배틀파트너즈 프로모 카드 팩"],["SVP000000152","152/SV-P","모야모의 찌리비","SVP","mingo",152,"배틀파트너즈 프로모 카드 팩"],["SVP000000154","154/SV-P","호브의 윽우지","SVP","Saboteri",154,"배틀파트너즈 프로모 카드 팩"],["SVP000000155","155/SV-P","대체 티켓","SVP","Studio Bora Inc.",155,"배틀파트너즈 프로모 카드 팩"],["SP000000054","054/S-P","가라르 가로막구리","SP","Shin Nagasawa",54,"무한존 프로모션팩"],["SP000000053","053/S-P","후파","SP","so-taro",53,"무한존 프로모션팩"],["SP000000052","052/S-P","무한다이노 VMAX","SP","5ban Graphics",52,"무한존 프로모션팩"],["SP000000051","051/S-P","무한다이노 V","SP","5ban Graphics",51,"무한존 프로모션팩"],["SP000000055","055/S-P","기본 악 에너지","SP","",55,"무한존 프로모션팩"],["SVP000000164","164/SV-P","장크로다일","SVP","Acorviart",164,"열풍의 아레나 구입 특전 프로모 카드 팩"],["SVP000000165","165/SV-P","피카츄","SVP","Kazuki Minami",165,"열풍의 아레나 구입 특전 프로모 카드 팩"],["SVP000000166","166/SV-P","스트린더 ex","SVP","Anderson",166,"열풍의 아레나 구입 특전 프로모 카드 팩"],["SVP000000169","169/SV-P","심향의 칠색조 ex","SVP","aky CG Works",169,"「열풍의 아레나」 실드전 입상 프로모"],["SVP000000171","171/SV-P","페퍼의 마피티프 ex","SVP","akagi",171,"「열풍의 아레나」 실드전 입상 프로모"],["SVP000000039","039/SV-P","이상해씨","SVP","OKACHEKE",39,"강화 확장팩 「포켓몬 카드 151」 프로모 카드 팩"],["SVP000000040","040/SV-P","파이리","SVP","NC Empire",40,"강화 확장팩 「포켓몬 카드 151」 프로모 카드 팩"],["SVP000000041","041/SV-P","꼬부기","SVP","Gemi",41,"강화 확장팩 「포켓몬 카드 151」 프로모 카드 팩"],["SP000000075","075/S-P","피카츄","SP","sowsow",75,"피카피카! 피카츄! 프로모팩"],["SP000000074","074/S-P","피카츄 VMAX","SP","PLANETA Mochizuki",74,"피카피카! 피카츄! 프로모팩"],["SP000000073","073/S-P","피카츄 V","SP","PLANETA Tsuji",73,"피카피카! 피카츄! 프로모팩"],["SVP000000026","026/SV-P","미라이돈","SVP","Akira Komayama",26,"실드전 「트리플렛비트」 프로모 카드 팩"],["SVP000000027","027/SV-P","코라이돈","SVP","Mina Nakai",27,"실드전 「트리플렛비트」 프로모 카드 팩"],["SVP000000092","092/SV-P","나오하","SVP","Yamazaki Rei",92,"포켓몬스터 애니메이션 국내 방영 25주년 기념 프로모"],["SVP000000093","093/SV-P","뜨아거","SVP","Ito Kyoko",93,"포켓몬스터 애니메이션 국내 방영 25주년 기념 프로모"],["SVP000000037","037/SV-P","카르본","SVP","nagimiso",37,"2023 코리안리그 파이널 시즌 프로모"],["SVP000000038","038/SV-P","빠모","SVP","Ryuta Fuse",38,"2023 코리안리그 파이널 시즌 프로모"],["SVP002023006","SV-P S3 003","승리의 징표","SVP","5ban Graphics",1012,"2023 코리안리그 시즌3 4강 프로모"],["SP000000204","204/S-P","히스이 블레이범 V","SP","5ban Graphics",204,"2023 코리안리그 시즌1 프로모"],["SVP002025006","SV-P 2025 S2 003","승리의 징표","SVP","5ban Graphics",1013,"2025 코리안리그 시즌2 4강 프로모"],["SVP000000022","022/SV-P","이브이","SVP","saino misaki",22,"처음 배우는 교실 프로모"],["SVP000000141","141/SV-P","자루도","SVP","Uninori",141,"2025 코리안리그 시즌3 프로모"],["SP000000205","S-P 205","승리의 증표","SP","5ban Graphics",1014,"2023 코리안리그 시즌1 우승 프로모"],["SVP002025007","SV-P 2025 S3 001","승리의 징표","SVP","5ban Graphics",1015,"2025 코리안리그 시즌3 우승 프로모"],["SVP002024010","SV-P 2024 S4 001","승리의 징표","SVP","5ban Graphics",1016,"2024 코리안리그 파이널 우승 프로모"],["SP000000206","S-P 206","승리의 증표","SP","5ban Graphics",1017,"2023 코리안리그 시즌1 준우승 프로모"],["SVP002023000","SV-P WCS2023","파라다이스 리조트","SVP","Naoki Saito",1018,"포켓몬 월드챔피언십2023 개최 기념 참가 프로모 카드"],["SVP002025008","SV-P 2025 S3 002","승리의 징표","SVP","5ban Graphics",1019,"2025 코리안리그 시즌3 준우승 프로모"],["SVP002024011","SV-P 2024 S4 002","승리의 징표","SVP","5ban Graphics",1020,"2024 코리안리그 파이널 준우승 프로모"],["SVP000000102","102/SV-P","피카츄","SVP","Atsushi Furusawa",102,"포켓몬 카드샵 스탬프 랠리 이벤트"],["SP000000207","S-P 207","승리의 증표","SP","5ban Graphics",1021,"2023 코리안리그 시즌1 4강 프로모"],["SVP002025009","SV-P 2025 S3 003","승리의 징표","SVP","5ban Graphics",1022,"2025 코리안리그 시즌3 4강 프로모"],["SVP000000028","028/SV-P","꾸왁스","SVP","Mizue",28,"2023 코리안리그 시즌4 프로모"],["SVP002024012","SV-P 2024 S4 003","승리의 징표","SVP","5ban Graphics",1023,"2024 코리안리그 파이널 4강 프로모"],["SVP000000073","073/SV-P","모토마","SVP","Hasuno",73,"2024 코리안리그 시즌3 프로모"],["SVP002025010","SV-P 2025 S4 001","승리의 징표","SVP","5ban Graphics",1024,"2025 코리안리그 시즌4 우승 프로모"],["SVP002023007","SV-P S4 001","승리의 징표","SVP","5ban Graphics",1025,"2023 코리안리그 시즌4 우승 프로모"],["SVP000000172","172/SV-P","핫삼 ex","SVP","PLANETA Tsuji",172,"2025 코리안리그 파이널 프로모"],["SVP000000105","105/SV-P","싸리용","SVP","Jerky",105,"2025 코리안리그 시즌1 프로모"],["SVP000000063","063/SV-P","모으령","SVP","Mizue",63,"2024 코리안리그 시즌1 프로모"],["SVP002024007","SV-P 2024 S3 001","승리의 징표","SVP","5ban Graphics",1026,"2024 코리안리그 시즌3 우승 프로모"],["SVP002025011","SV-P 2025 S4 002","승리의 징표","SVP","5ban Graphics",1027,"2025 코리안리그 시즌4 준우승 프로모"],["SVP002023008","SV-P S4 002","승리의 징표","SVP","5ban Graphics",1028,"2023 코리안리그 시즌4 준우승 프로모"],["SVP000000173","173/SV-P","메타몽","SVP","Lee Mina",173,"Pokémon Town 2025 프로모"],["SVP000000049","049/SV-P","마나피","SVP","NC Empire",49,"포켓몬 카드샵 대표 선발전 프로모"],["SVP002024001","SV-P 2024 S1 001","승리의 징표","SVP","5ban Graphics",1029,"2024 코리안리그 시즌1 우승 프로모"],["SVP000000019","019/SV-P","나오하","SVP","Saya Tsuruta",19,"2023 코리안리그 시즌2 프로모"],["SVP002024008","SV-P 2024 S3 002","승리의 징표","SVP","5ban Graphics",1030,"2024 코리안리그 시즌3 준우승 프로모"],["SVP002025012","SV-P 2025 S4 003","승리의 징표","SVP","5ban Graphics",1031,"2025 코리안리그 시즌4 4강 프로모"],["SVP002025013","SV-P 2025 S5 001","승리의 징표","SVP","5ban Graphics",1032,"2025 코리안리그 파이널 우승 프로모"],["SVP002023009","SV-P S4 003","승리의 징표","SVP","5ban Graphics",1033,"2023 코리안리그 시즌4 4강 프로모"],["SVP000000108","108/SV-P","알로라 나시 ex","SVP","aky CG Works",108,"「낙원드래고나」 실드전 입상 프로모"],["SVP002024002","SV-P 2024 S1 002","승리의 징표","SVP","5ban Graphics",1034,"2024 코리안리그 시즌1 준우승 프로모"],["SVP002023001","SV-P S2 001","승리의 징표","SVP","5ban Graphics",1035,"2023 코리안리그 시즌2 우승 프로모"],["SVP002024009","SV-P 2024 S3 003","승리의 징표","SVP","5ban Graphics",1036,"2024 코리안리그 시즌3 4강 프로모"],["SVP002025014","SV-P 2025 S5 002","승리의 징표","SVP","5ban Graphics",1037,"2025 코리안리그 파이널 준우승 프로모"],["SVP002024003","SV-P 2024 S1 003","승리의 징표","SVP","5ban Graphics",1038,"2024 코리안리그 시즌1 4강 프로모"],["SVP002023002","SV-P S2 002","승리의 징표","SVP","5ban Graphics",1039,"2023 코리안리그 시즌2 준우승 프로모"],["SVP002023003","SV-P S2 003","승리의 징표","SVP","5ban Graphics",1040,"2023 코리안리그 시즌2 4강 프로모"],["SVP002025015","SV-P 2025 S5 003","승리의 징표","SVP","5ban Graphics",1041,"2025 코리안리그 파이널 4강 프로모"],["SVP002024000","SV-P WCS2024","파라다이스 리조트","SVP","Naoki Saito",1042,"포켓몬 월드챔피언십2024 개최 기념 참가 프로모 카드"],["SP000000000202208","S-P 202208","챔피언스 페스티벌","SP","Naoki Saito",1043,"포켓몬 월드챔피언십2022 개최 기념 참가 프로모 카드"],["SVP000000124","124/SV-P","절친 포핀","SVP","AYUMI ODASHIMA",124,"2025 포켓몬 카드샵 대항전 대표 선발전 프로모"],["SVP000000064","064/SV-P","축하 팡파레","SVP","Yuu Nishida",64,"2024 코리안리그 전 시즌 참가 프로모"],["SVP000000065","065/SV-P","우락고래","SVP","GOSSAN",65,"2024 코리안리그 시즌2 프로모"],["SVP000000021","021/SV-P","뜨아거","SVP","Akira Komayama",21,"2023 코리안리그 시즌3 프로모"],["SVP002023010","SV-P S5 001","승리의 징표","SVP","5ban Graphics",1044,"2023 코리안리그 파이널 시즌 우승 프로모"],["SVP002024004","SV-P 2024 S2 001","승리의 징표","SVP","5ban Graphics",1045,"2024 코리안리그 시즌2 우승 프로모"],["SVP002023004","SV-P S3 001","승리의 징표","SVP","5ban Graphics",1046,"2023 코리안리그 시즌3 우승 프로모"],["SVP000000077","077/SV-P","썬더 ex","SVP","takuyoa",77,"2024 코리안리그 파이널 프로모"],["SVP002023011","SV-P S5 002","승리의 징표","SVP","5ban Graphics",1047,"2023 코리안리그 파이널 시즌 준우승 프로모"],["SVP002024005","SV-P 2024 S2 002","승리의 징표","SVP","5ban Graphics",1048,"2024 코리안리그 시즌2 준우승 프로모"],["SVP002023005","SV-P S3 002","승리의 징표","SVP","5ban Graphics",1049,"2023 코리안리그 시즌3 준우승 프로모"],["SVP000000159","159/SV-P","캥카","SVP","Uta",159,"2025 코리안리그 시즌4 프로모"],["SVP002023012","SV-P S5 003","승리의 징표","SVP","5ban Graphics",1050,"2023 코리안리그 파이널 시즌 4강 프로모"],["SVP000000131","131/SV-P","파치리스","SVP","Yuya Oka",131,"2025 코리안리그 시즌2 프로모"],["SVP002024006","SV-P 2024 S2 003","승리의 징표","SVP","5ban Graphics",1051,"2024 코리안리그 시즌2 4강 프로모"],["SVP002025005","SV-P 2025 S2 002","승리의 징표","SVP","5ban Graphics",1052,"2025 코리안리그 시즌2 준우승 프로모"],["SVP000000125","125/SV-P","뮤 ex","SVP","aky CG Works",125,"「극장판 포켓몬스터 AG: 뮤와 파동의 용사 루카리오」 극장 선물"],["SVP000000074","074/SV-P","리자몽 ex","SVP","PLANETA Mochizuki",74,"「포켓몬스터: 성도지방 이야기, 최종장」 극장 선물"],["SVP000000029","029/SV-P","아르세우스 V","SVP","Atsushi Furusawa",29,"극장판 포켓몬스터DP 「아르세우스 초극의 시공으로」극장 선물"],["SP000000158","158/S-P","쉐이미 V","SP","Satoshi Shirai",158,"극장판 포켓몬스터DP 「기라티나와 하늘의 꽃다발 쉐이미」극장 선물"],["SP000000157","157/S-P","레지기가스","SP","GOSSAN",157,"극장판 포켓몬스터DP 「기라티나와 하늘의 꽃다발 쉐이미」극장 선물"],["SP000000120","120/S-P","통째로 삼켜진 피카츄","SP","2020 Pikachu Project",120,"「극장판 포켓몬스터 : 정글의 아이, 코코」 극장선물"],["SP000000119","119/S-P","자루도 V","SP","PLANETA Igarashi",119,"「극장판 포켓몬스터 : 정글의 아이, 코코」 극장선물"],["SP000000118","118/S-P","코코","SP","Tetsuo Yajima",118,"「극장판 포켓몬스터 : 정글의 아이, 코코」 극장선물"],["SMP000000269","196/SM-P","아머드 뮤츠","SMP","2019 Pikachu Project",196,"극장판 포켓몬스터 「뮤츠의 역습 EVOLUTION」 극장선물"],["SP100000001","No.151","뮤","SMP","",2000,"극장판 포켓몬스터 「뮤츠의 역습 EVOLUTION」 극장선물"],["SMP000000163","126/SM-P","제라오라","SMP","kodama",126,"포켓몬스터 극장판 관람 프로모"],["SMP0000000073","051/SM-P","빛나는 칠색조","SMP","Hitoshi Ariga",51,"썬&문 프로모 카드 극장판 포켓몬스터: 너로 정했다! 관람객 선물"],["SMP000000194","143/SM-P","명탐정 피카츄","SMP","",143,"「명탐정 피카츄」영화 프로모 카드"],["JPMP017","017/M-P 일본판","나오하","MP","",17,"맥도날드 해피세트 2025"],["JPMP018","018/M-P 일본판","뜨아거","MP","",18,"맥도날드 해피세트 2025"],["JPMP019","019/M-P 일본판","꾸왁스","MP","",19,"맥도날드 해피세트 2025"],["JPMP020","020/M-P 일본판","피카츄","MP","",20,"맥도날드 해피세트 2025"],["JPMP021","021/M-P 일본판","랄토스","MP","",21,"맥도날드 해피세트 2025"],["JPMP022","022/M-P 일본판","리오르","MP","",22,"맥도날드 해피세트 2025"],["JPP021","021/P","피카츄","OLDP","",2002021,"맥도날드 해피세트 2002 (1차)"],["JPP022","022/P","우파","OLDP","",2002022,"맥도날드 해피세트 2002 (1차)"],["JPP023","023/P","배루키","OLDP","",2002023,"맥도날드 해피세트 2002 (1차)"],["JPP024","024/P","썬더","OLDP","",2002024,"맥도날드 해피세트 2002 (1차)"],["JPP025","025/P","블래키","OLDP","",2002025,"맥도날드 해피세트 2002 (1차)"],["JPP029","029/P","통통코","OLDP","",2002029,"맥도날드 해피세트 2002 (2차)"],["JPP030","030/P","가디","OLDP","",2002030,"맥도날드 해피세트 2002 (2차)"],["JPP031","031/P","랜턴","OLDP","",2002031,"맥도날드 해피세트 2002 (2차)"],["JPP032","032/P","피츄","OLDP","",2002032,"맥도날드 해피세트 2002 (2차)"],["JPP033","033/P","뮤","OLDP","",2002033,"맥도날드 해피세트 2002 (2차)"],["JPP034","034/P","코리갑","OLDP","",2002034,"맥도날드 해피세트 2002 (2차)"],["JPP035","035/P","토게피","OLDP","",2002035,"맥도날드 해피세트 2002 (2차)"],["JPP036","036/P","포푸니","OLDP","",2002036,"맥도날드 해피세트 2002 (2차)"],["JPP037","037/P","핫삼","OLDP","",2002037,"맥도날드 해피세트 2002 (2차)"],["JPADVP003","003/ADV-P","나무지기","OLDP","",2003003,"맥도날드 해피세트 2003"],["JPADVP004","004/ADV-P","아차모","OLDP","",2003004,"맥도날드 해피세트 2003"],["JPADVP005","005/ADV-P","물짱이","OLDP","",2003005,"맥도날드 해피세트 2003"],["JPADVP006","006/ADV-P","라티아스","OLDP","",2003006,"맥도날드 해피세트 2003"],["JPADVP007","007/ADV-P","라티오스","OLDP","",2003007,"맥도날드 해피세트 2003"],["JPADVP046","046/ADV-P","나무킹","OLDP","",2004046,"맥도날드 해피세트 2004"],["JPADVP047","047/ADV-P","번치코","OLDP","",2004047,"맥도날드 해피세트 2004"],["JPADVP048","048/ADV-P","대짱이","OLDP","",2004048,"맥도날드 해피세트 2004"],["JPADVP049","049/ADV-P","플러시","OLDP","",2004049,"맥도날드 해피세트 2004"],["JPADVP050","050/ADV-P","마이농","OLDP","",2004050,"맥도날드 해피세트 2004"],["JPPCGP028","028/PCG-P","치코리타","OLDP","",2005028,"맥도날드 해피세트 2005 (1차)"],["JPPCGP029","029/PCG-P","브케인","OLDP","",2005029,"맥도날드 해피세트 2005 (1차)"],["JPPCGP030","030/PCG-P","리아코","OLDP","",2005030,"맥도날드 해피세트 2005 (1차)"],["JPPCGP031","031/PCG-P","피츄","OLDP","",2005031,"맥도날드 해피세트 2005 (1차)"],["JPPCGP032","032/PCG-P","테오키스","OLDP","",2005032,"맥도날드 해피세트 2005 (1차)"],["JPPCGP033","033/PCG-P","애버라스","OLDP","",2005033,"맥도날드 해피세트 2005 (1차)"],["JPPCGP034","034/PCG-P","토게피","OLDP","",2005034,"맥도날드 해피세트 2005 (1차)"],["JPPCGP081","081/PCG-P","나무돌이","OLDP","",2005081,"맥도날드 해피세트 2005 (2차)"],["JPPCGP082","082/PCG-P","영치코","OLDP","",2005082,"맥도날드 해피세트 2005 (2차)"],["JPPCGP083","083/PCG-P","물짱이","OLDP","",2005083,"맥도날드 해피세트 2005 (2차)"],["JPPCGP084","084/PCG-P","피카츄","OLDP","",2005084,"맥도날드 해피세트 2005 (2차)"],["JPPCGP085","085/PCG-P","뮤","OLDP","",2005085,"맥도날드 해피세트 2005 (2차)"],["JPPCGP086","086/PCG-P","로타의 흉내내","OLDP","",2005086,"맥도날드 해피세트 2005 (2차)"],["JPPCGP087","087/PCG-P","로타의 꼬지지","OLDP","",2005087,"맥도날드 해피세트 2005 (2차)"],["JPPCGP088","088/PCG-P","로타의 먹고자","OLDP","",2005088,"맥도날드 해피세트 2005 (2차)"],["JPPCGP089","089/PCG-P","로타의 포푸니라","OLDP","",2005089,"맥도날드 해피세트 2005 (2차)"],["JPPCGP090","090/PCG-P","파동의 루카리오","OLDP","",2005090,"맥도날드 해피세트 2005 (2차)"],["JPPCGP119","119/PCG-P","나무킹","OLDP","",2006119,"맥도날드 해피세트 2006"],["JPPCGP120","120/PCG-P","라티아스 δ-델타종","OLDP","",2006120,"맥도날드 해피세트 2006"],["JPPCGP121","121/PCG-P","꼬부기","OLDP","",2006121,"맥도날드 해피세트 2006"],["JPPCGP122","122/PCG-P","라티오스 δ-델타종","OLDP","",2006122,"맥도날드 해피세트 2006"],["JPPCGP123","123/PCG-P","피카츄","OLDP","",2006123,"맥도날드 해피세트 2006"],["JPPCGP124","124/PCG-P","마자용","OLDP","",2006124,"맥도날드 해피세트 2006"],["JPPCGP125","125/PCG-P","플라이곤","OLDP","",2006125,"맥도날드 해피세트 2006"],["JPPCGP126","126/PCG-P","구구","OLDP","",2006126,"맥도날드 해피세트 2006"],["JPPCGP127","127/PCG-P","나옹 δ-델타종","OLDP","",2006127,"맥도날드 해피세트 2006"],["JPPCGP128","128/PCG-P","치렁 δ-델타종","OLDP","",2006128,"맥도날드 해피세트 2006"],["JPDPP027","027/DP-P","모부기 LV.10","OLDP","",2007027,"맥도날드 해피세트 2007"],["JPDPP028","028/DP-P","불꽃숭이 LV.8","OLDP","",2007028,"맥도날드 해피세트 2007"],["JPDPP029","029/DP-P","팽도리 LV.9","OLDP","",2007029,"맥도날드 해피세트 2007"],["JPDPP030","030/DP-P","펄기아","OLDP","",2007030,"맥도날드 해피세트 2007"],["JPDPP031","031/DP-P","둥실라이드","OLDP","",2007031,"맥도날드 해피세트 2007"],["JPDPP032","032/DP-P","삐딱구리 LV.17","OLDP","",2007032,"맥도날드 해피세트 2007"],["JPDPP033","033/DP-P","디아루가","OLDP","",2007033,"맥도날드 해피세트 2007"],["JPBWP160","160/BW-P","메로엣타","OLDP","",2012160,"맥도날드 해피세트 2012"],["JPBWP161","161/BW-P","메로엣타","OLDP","",2012161,"맥도날드 해피세트 2012"],["JPXYP061","061/XY-P","도치마론","OLDP","",2014061,"맥도날드 해피세트 2014"],["JPXYP062","062/XY-P","푸호꼬","OLDP","",2014062,"맥도날드 해피세트 2014"],["JPXYP063","063/XY-P","개구마르","OLDP","",2014063,"맥도날드 해피세트 2014"],["JPXYP064","064/XY-P","피카츄","OLDP","",2014064,"맥도날드 해피세트 2014"],["JPXYP065","065/XY-P","루차불","OLDP","",2014065,"맥도날드 해피세트 2014"],["JPPONXYP203","203/XY-P 일본판","판초를 입은 피카츄 (메가 진화 단체)","OLDP","Kouki Saitou",203,"판초를 입은 피카츄 (XY)"],["JPPONXYP207","207/XY-P 일본판","판초를 입은 피카츄 (메가리자몽 X)","OLDP","Kouki Saitou",207,"판초를 입은 피카츄 (XY)"],["JPPONXYP208","208/XY-P 일본판","판초를 입은 피카츄 (메가리자몽 Y)","OLDP","Kouki Saitou",208,"판초를 입은 피카츄 (XY)"],["JPPONXYP230","230/XY-P 일본판","판초를 입은 피카츄 (레쿠쟈)","OLDP","Kouki Saitou",230,"판초를 입은 피카츄 (XY)"],["JPPONXYP231","231/XY-P 일본판","판초를 입은 피카츄 (색이 다른 레쿠쟈)","OLDP","Kouki Saitou",231,"판초를 입은 피카츄 (XY)"],["JPPONXYP274","274/XY-P 일본판","판초를 입은 피카츄 (메가레쿠쟈 단체)","OLDP","Kouki Saitou",274,"판초를 입은 피카츄 (XY)"],["JPPONXYP275","275/XY-P 일본판","판초를 입은 피카츄 (디안시 단체)","OLDP","Kouki Saitou",275,"판초를 입은 피카츄 (XY)"],["JPPONSMP037","037/SM-P 일본판","판초를 입은 피카츄 (알로라 식스테일)","SMP","Kouki Saitou",37,"판초를 입은 피카츄 (썬&문)"],["JPPONSMP038","038/SM-P 일본판","판초를 입은 피카츄 (식스테일)","SMP","Kouki Saitou",38,"판초를 입은 피카츄 (썬&문)"],["JPPONSMP137","137/SM-P 일본판","판초를 입은 이브이 (샤미드)","SMP","Kouki Saitou",137,"판초를 입은 이브이"],["JPPONSMP138","138/SM-P 일본판","판초를 입은 이브이 (쥬피썬더)","SMP","Kouki Saitou",138,"판초를 입은 이브이"],["JPPONSMP139","139/SM-P 일본판","판초를 입은 이브이 (부스터)","SMP","Kouki Saitou",139,"판초를 입은 이브이"],["JPPONSMP140","140/SM-P 일본판","판초를 입은 이브이 (에브이)","SMP","Kouki Saitou",140,"판초를 입은 이브이"],["JPPONSMP141","141/SM-P 일본판","판초를 입은 이브이 (블래키)","SMP","Kouki Saitou",141,"판초를 입은 이브이"],["JPPONSMP142","142/SM-P 일본판","판초를 입은 이브이 (리피아)","SMP","Kouki Saitou",142,"판초를 입은 이브이"],["JPPONSMP143","143/SM-P 일본판","판초를 입은 이브이 (글레이시아)","SMP","Kouki Saitou",143,"판초를 입은 이브이"],["JPPONSMP144","144/SM-P 일본판","판초를 입은 이브이 (님피아)","SMP","Kouki Saitou",144,"판초를 입은 이브이"],["MP000000040","040/M-P","잉어킹","MP","The Pokémon Company",40,"포켓몬 메가페스타 2026"],["JPMARXYP293","293/XY-P 일본판","마리오 피카츄","OLDP","Kouki Saitou",293,"마리오 피카츄 (XY)"],["JPMARXYP294","294/XY-P 일본판","마리오 피카츄 (풀아트)","OLDP","Kouki Saitou",294,"마리오 피카츄 (XY)"],["JPMARXYP295","295/XY-P 일본판","루이지 피카츄","OLDP","Kouki Saitou",295,"마리오 피카츄 (XY)"],["JPMARXYP296","296/XY-P 일본판","루이지 피카츄 (풀아트)","OLDP","Kouki Saitou",296,"마리오 피카츄 (XY)"],["JPREGSP002","002/S-P 일본판","시부야의 피카츄","SP","",2,"시부야의 피카츄"],["JPREGSMP005","005/SM-P 일본판","삿포로의 피카츄","SMP","kawayoo",5,"삿포로의 피카츄"],["JPREGSMP088","088/SM-P 일본판","도호쿠의 피카츄","SMP","Kouki Saitou",88,"도호쿠의 피카츄"],["JPREGXYP098","098/XY-P 일본판","메가도쿄의 피카츄","OLDP","Kouki Saitou",98,"메가도쿄의 피카츄"],["JPREGSP144","144/S-P 일본판","가나자와의 피카츄","SP","Fuzichoco",144,"가나자와의 피카츄"],["JPREGSP147","147/S-P 일본판","가나자와의 피카츄","SP","Fuzichoco",147,"가나자와의 피카츄"],["JPREGXYP204","204/XY-P 일본판","메가도쿄의 피카츄","OLDP","Kouki Saitou",204,"메가도쿄의 피카츄"],["JPREGSVP260","260/SV-P 일본판","도호쿠의 피카츄","SVP","Kouki Saitou",260,"도호쿠의 피카츄"],["JPREGSVP261","261/SV-P 일본판","히로시마의 피카츄","SVP","REOspikee",261,"히로시마의 피카츄"],["JPREGSMP280","280/SM-P 일본판","요코하마의 피카츄","SMP","Saya Tsuruta",280,"요코하마의 피카츄"],["JPREGSMP281","281/SM-P 일본판","요코하마의 피카츄","SMP","Saya Tsuruta",281,"요코하마의 피카츄"],["JPREGSMP282","282/SM-P 일본판","요코하마의 피카츄","SMP","Saya Tsuruta",282,"요코하마의 피카츄"],["JPREGSMP283","283/SM-P 일본판","요코하마의 피카츄","SMP","Saya Tsuruta",283,"요코하마의 피카츄"],["JPREGSVP289","289/SV-P 일본판","후쿠오카의 피카츄","SVP","Nelnal",289,"후쿠오카의 피카츄"],["JPNGBSVP062","062/SV-P 일본판","이브이","SVP","YU NAGABA",62,"유나가바 (YU NAGABA)"],["JPNGBSVP063","063/SV-P 일본판","샤미드","SVP","YU NAGABA",63,"유나가바 (YU NAGABA)"],["JPNGBSVP064","064/SV-P 일본판","쥬피썬더","SVP","YU NAGABA",64,"유나가바 (YU NAGABA)"],["JPNGBSVP065","065/SV-P 일본판","부스터","SVP","YU NAGABA",65,"유나가바 (YU NAGABA)"],["JPNGBSVP066","066/SV-P 일본판","에브이","SVP","YU NAGABA",66,"유나가바 (YU NAGABA)"],["JPNGBSVP067","067/SV-P 일본판","블래키","SVP","YU NAGABA",67,"유나가바 (YU NAGABA)"],["JPNGBSVP068","068/SV-P 일본판","리피아","SVP","YU NAGABA",68,"유나가바 (YU NAGABA)"],["JPNGBSVP069","069/SV-P 일본판","글레이시아","SVP","YU NAGABA",69,"유나가바 (YU NAGABA)"],["JPNGBSVP070","070/SV-P 일본판","님피아","SVP","YU NAGABA",70,"유나가바 (YU NAGABA)"],["JPNGBSP208","208/S-P 일본판","피카츄","SP","YU NAGABA",208,"유나가바 (YU NAGABA)"],["JPMUNSMP286","286/SM-P 일본판","고라파덕","SMP","Tomokazu Komiya",286,"뭉크 「절규」 (뭉크전 2018)"],["JPMUNSMP287","287/SM-P 일본판","이브이","SMP","Atsuko Nishida",287,"뭉크 「절규」 (뭉크전 2018)"],["JPMUNSMP288","288/SM-P 일본판","피카츄 (절규)","SMP","You Iribi",288,"뭉크 「절규」 (뭉크전 2018)"],["JPMUNSMP289","289/SM-P 일본판","따라큐","SMP","Hasuno",289,"뭉크 「절규」 (뭉크전 2018)"],["JPMUNSMP290","290/SM-P 일본판","나몰빼미","SMP","Hideki Ishikawa",290,"뭉크 「절규」 (뭉크전 2018)"],["JPS8AP025","025/S8a-P","카푸나비나 GX","SP","5ban Graphics",25,"25th ANNIVERSARY 프로모 카드 팩 (S8a-P)"],["JPS8AP024","024/S8a-P","메가레쿠쟈 EX","SP","5ban Graphics",24,"25th ANNIVERSARY 프로모 카드 팩 (S8a-P)"],["JPS8AP023","023/S8a-P","제르네아스 EX","SP","5ban Graphics",23,"25th ANNIVERSARY 프로모 카드 팩 (S8a-P)"],["JPS8AP022","022/S8a-P","뮤츠 EX","SP","Shizurow",22,"25th ANNIVERSARY 프로모 카드 팩 (S8a-P)"],["JPS8AP021","021/S8a-P","제크로무","SP","5ban Graphics",21,"25th ANNIVERSARY 프로모 카드 팩 (S8a-P)"],["JPS8AP020","020/S8a-P","레시라무","SP","5ban Graphics",20,"25th ANNIVERSARY 프로모 카드 팩 (S8a-P)"],["JPS8AP019","019/S8a-P","코리갑","SP","Kent Kanetsuna",19,"25th ANNIVERSARY 프로모 카드 팩 (S8a-P)"],["JPS8AP018","018/S8a-P","한카리아스 C LV.X","SP","Shizurow",18,"25th ANNIVERSARY 프로모 카드 팩 (S8a-P)"],["JPS8AP017","017/S8a-P","렌트라 GL LV.X","SP","Mitsuhiro Arita",17,"25th ANNIVERSARY 프로모 카드 팩 (S8a-P)"],["JPS8AP016","016/S8a-P","점토도리","SP","Midori Harada",16,"25th ANNIVERSARY 프로모 카드 팩 (S8a-P)"],["JPS8AP015","015/S8a-P","가디안 ex","SP","Masahiko Ishii",15,"25th ANNIVERSARY 프로모 카드 팩 (S8a-P)"],["JPS8AP014","014/S8a-P","뮤 ex","SP","Ryo Ueda",14,"25th ANNIVERSARY 프로모 카드 팩 (S8a-P)"],["JPS8AP013","013/S8a-P","로켓단의 간부","SP","Ken Sugimori",13,"25th ANNIVERSARY 프로모 카드 팩 (S8a-P)"],["JPS8AP012","012/S8a-P","블래키☆","SP","Masakazu Fukuda",12,"25th ANNIVERSARY 프로모 카드 팩 (S8a-P)"],["JPS8AP011","011/S8a-P","마그마단의 그란돈","SP","Kazuo Yazawa",11,"25th ANNIVERSARY 프로모 카드 팩 (S8a-P)"],["JPS8AP010","010/S8a-P","빛나는 잉어킹","SP","Ken Sugimori",10,"25th ANNIVERSARY 프로모 카드 팩 (S8a-P)"],["JPS8AP009","009/S8a-P","삐","SP","Kagemaru Himeno",9,"25th ANNIVERSARY 프로모 카드 팩 (S8a-P)"],["JPS8AP008","008/S8a-P","R단의 썬더","SP","Shin-ichi Yoshida",8,"25th ANNIVERSARY 프로모 카드 팩 (S8a-P)"],["JPS8AP007","007/S8a-P","생일츄","SP","Kagemaru Himeno",7,"25th ANNIVERSARY 프로모 카드 팩 (S8a-P)"],["JPS8AP006","006/S8a-P","로켓단 참상!","SP","Ken Sugimori",6,"25th ANNIVERSARY 프로모 카드 팩 (S8a-P)"],["JPS8AP005","005/S8a-P","사나운 갸라도스","SP","Kagemaru Himeno",5,"25th ANNIVERSARY 프로모 카드 팩 (S8a-P)"],["JPS8AP004","004/S8a-P","가짜 오박사","SP","Ken Sugimori",4,"25th ANNIVERSARY 프로모 카드 팩 (S8a-P)"],["JPS8AP003","003/S8a-P","거북왕","SP","Ken Sugimori",3,"25th ANNIVERSARY 프로모 카드 팩 (S8a-P)"],["JPS8AP002","002/S8a-P","이상해꽃","SP","Mitsuhiro Arita",2,"25th ANNIVERSARY 프로모 카드 팩 (S8a-P)"],["JPS8AP001","001/S8a-P","리자몽","SP","Mitsuhiro Arita",1,"25th ANNIVERSARY 프로모 카드 팩 (S8a-P)"],["JPPIKSMP055","055/SM-P 일본판","이스터의 피카츄","SMP","hanako",55,"이스터의 피카츄"],["JPPIKSMP071","071/SM-P 일본판","사토시의 피카츄","SMP","2017 Pikachu Project",71,"「너로 정했다!」 특별 예매권 판매점 캠페인 (일본)"],["JPPIKSMP072","072/SM-P 일본판","사토시의 피카츄","SMP","2017 Pikachu Project",72,"「너로 정했다!」 특별 예매권 판매점 캠페인 (일본)"],["JPPIKSMP073","073/SM-P 일본판","사토시의 피카츄","SMP","2017 Pikachu Project",73,"「너로 정했다!」 특별 예매권 판매점 캠페인 (일본)"],["JPPIKSMP074","074/SM-P 일본판","사토시의 피카츄","SMP","2017 Pikachu Project",74,"「너로 정했다!」 특별 예매권 판매점 캠페인 (일본)"],["JPPIKSMP075","075/SM-P 일본판","사토시의 피카츄","SMP","2017 Pikachu Project",75,"「너로 정했다!」 특별 예매권 판매점 캠페인 (일본)"],["JPPIKSMP076","076/SM-P 일본판","사토시의 피카츄","SMP","2017 Pikachu Project",76,"「너로 정했다!」 특별 예매권 판매점 캠페인 (일본)"],["JPPIKSMP086","086/SM-P 일본판","사토시의 피카츄","SMP","2017 Pikachu Project",86,"사토시의 피카츄"],["JPPIKSMP270","270/SM-P 일본판","레드의 피카츄","SMP","Ken Sugimori",270,"레드의 피카츄"],["JPS8AG001","001/S8a-G","피카츄 V","SP","5ban Graphics",1,"25th ANNIVERSARY GOLDEN BOX 한정 (S8a-G)"],["JPS8AG003","003/S8a-G","피카츄","SP","Ryuta Fuse",3,"25th ANNIVERSARY GOLDEN BOX 한정 (S8a-G)"],["JPS8AG004","004/S8a-G","라이츄","SP","Hasuno",4,"25th ANNIVERSARY GOLDEN BOX 한정 (S8a-G)"],["JPS8AG005","005/S8a-G","피카츄 V","SP","Ryota Murayama",5,"25th ANNIVERSARY GOLDEN BOX 한정 (S8a-G)"],["JPS8AG006","006/S8a-G","피카츄 VMAX","SP","aky CG Works",6,"25th ANNIVERSARY GOLDEN BOX 한정 (S8a-G)"],["JPS8AG002","002/S8a-G","몬스터볼","SP","5ban Graphics",2,"25th ANNIVERSARY GOLDEN BOX 한정 (S8a-G)"],["JPS8AG007","007/S8a-G","상처약","SP","Ryo Ueda",7,"25th ANNIVERSARY GOLDEN BOX 한정 (S8a-G)"],["JPS8AG008","008/S8a-G","수퍼볼","SP","Toyste Beach",8,"25th ANNIVERSARY GOLDEN BOX 한정 (S8a-G)"],["JPS8AG009","009/S8a-G","포켓몬 교체","SP","Studio Bora Inc.",9,"25th ANNIVERSARY GOLDEN BOX 한정 (S8a-G)"],["JPS8AG010","010/S8a-G","포켓몬 캐처","SP","Ryo Ueda",10,"25th ANNIVERSARY GOLDEN BOX 한정 (S8a-G)"],["JPS8AG011","011/S8a-G","몬스터볼","SP","Studio Bora Inc.",11,"25th ANNIVERSARY GOLDEN BOX 한정 (S8a-G)"],["JPS8AG012","012/S8a-G","박사의 연구","SP","Yusuke Ohmura",12,"25th ANNIVERSARY GOLDEN BOX 한정 (S8a-G)"],["JPS8AG013","013/S8a-G","비트","SP","Naoki Saito",13,"25th ANNIVERSARY GOLDEN BOX 한정 (S8a-G)"],["JPS8AG014","014/S8a-G","포켓몬 놀이","SP","Hitoshi Ariga",14,"25th ANNIVERSARY GOLDEN BOX 한정 (S8a-G)"],["JPS8AG015","015/S8a-G","호프","SP","Ken Sugimori",15,"25th ANNIVERSARY GOLDEN BOX 한정 (S8a-G)"],["JPS8AG016","S8a-G 에너지","기본 번개 에너지","SP","",16,"25th ANNIVERSARY GOLDEN BOX 한정 (S8a-G)"],["SVP000000202","202/SV-P","비크티니","SVP","5ban Graphics",202,"비크티니 BWR 쟁탈전 우승"],["SMP000000192","141/SM-P","명탐정 피카츄","SMP","MPC Film",141,"스페셜 점보 카드 세트 명탐정 피카츄 「리자몽 GX ver.」 프로모 카드"],["SMP000000193","142/SM-P","명탐정 피카츄","SMP","Framestore",142,"스페셜 점보 카드 세트 명탐정 피카츄 「뮤츠 GX ver.」 프로모 카드"],["SVP000000051","051/SV-P","명탐정 피카츄","SVP","MINAMINAMI Take",51,"「돌아온 명탐정 피카츄」 조기 구입 특전"],["JPMOVSMP366","366/SM-P 일본판","리자몽","SMP","2019 Pikachu Project",366,"「뮤츠의 역습 EVOLUTION」 특별 예매권 세븐일레븐 세트 (일본)"],["SMP0000000001","001/SM-P","피카츄","SMP","Sanosuke Sakuma",1,"썬&문 프로모 카드 「포켓몬스터썬」「포켓몬스터문」구매 특전"],["JPGAMSMP001","001/SM-P 일본판","잠만보 GX","SMP","5ban Graphics",1,"「포켓몬스터 썬·문」 조기 구입 특전 (일본)"],["JPGAMSP001","001/S-P 일본판","피카츄","SP","Hideki Ishikawa",1,"「포켓몬스터 소드·실드」 세븐넷 쇼핑 구입 특전 (일본)"],["JPGAMSP267","267/S-P 일본판","아르세우스 V","SP","Atsushi Furusawa",267,"「Pokémon LEGENDS 아르세우스」 조기 구입 특전 (일본)"],["JPGAMSVP001","001/SV-P 일본판","피카츄","SVP","Atsushi Furusawa",1,"「포켓몬스터 스칼렛·바이올렛」 조기 구입 특전 (일본)"],["JPBOSSMP013","013/SM-P 일본판","스컬단놀이 피카츄","SMP","Kouki Saitou",13,"스컬단놀이 피카츄 (2016)"],["JPBOSSMP014","014/SM-P 일본판","단원놀이 피카츄","SMP","Kouki Saitou",14,"스컬단놀이 피카츄 (2016)"],["JPBOSSMP191","191/SM-P 일본판","보스놀이 피카츄 로켓단","SMP","Sanosuke Sakuma",191,"보스놀이 피카츄 (2018)"],["JPBOSSMP192","192/SM-P 일본판","보스놀이 피카츄 아쿠아단","SMP","Sanosuke Sakuma",192,"보스놀이 피카츄 (2018)"],["JPBOSSMP193","193/SM-P 일본판","보스놀이 피카츄 마그마단","SMP","Sanosuke Sakuma",193,"보스놀이 피카츄 (2018)"],["JPBOSSMP194","194/SM-P 일본판","보스놀이 피카츄 갤럭시단","SMP","Sanosuke Sakuma",194,"보스놀이 피카츄 (2018)"],["JPBOSSMP195","195/SM-P 일본판","보스놀이 피카츄 플라즈마단","SMP","Sanosuke Sakuma",195,"보스놀이 피카츄 (2018)"],["JPBOSSMP196","196/SM-P 일본판","보스놀이 피카츄 플레어단","SMP","Sanosuke Sakuma",196,"보스놀이 피카츄 (2018)"],["JPBOSSMP197","197/SM-P 일본판","보스놀이 피카츄 스컬단","SMP","Sanosuke Sakuma",197,"보스놀이 피카츄 (2018)"],["JPSTMSP226","226/S-P 일본판","꿀꺽새 (달에 기러기)","SP","Mitsuhiro Arita",226,"포켓몬 우표 BOX 「뒤돌아보는 미인·달에 기러기」 세트"],["JPSTMSP227","227/S-P 일본판","피카츄 (뒤돌아보는 미인)","SP","Mitsuhiro Arita",227,"포켓몬 우표 BOX 「뒤돌아보는 미인·달에 기러기」 세트"],["JPLILSMP080","080/SM-P 일본판","릴리에","SMP","Megumi Mizutani",80,"스페셜 BOX 「릴리에&코스모그」 (2017)"],["JPLILSMP081","081/SM-P 일본판","코스모그","SMP","Megumi Mizutani",81,"스페셜 BOX 「릴리에&코스모그」 (2017)"],["JPLILSMP397","397/SM-P 일본판","릴리에","SMP","Naoki Saito",397,"엑스트라 배틀의 날"],["JPLILSMP381","381/SM-P 일본판","삐삐","SMP","Sanosuke Sakuma",381,"강화 확장팩 「드림리그」 BOX 구입 캠페인"]];
+  const PROMO_SERIES = { MP: 'mega', SVP: 'sv', SP: 'swsh', SMP: 'sm' };
+  // kind and group from the source: movie bonuses, tournaments and leagues, events, else a product's bonus card.
+  // The regular numbered promo packs are left out of the dex (user's call).
+  const PROMO_KINDS = [
+    ['movie', '영화 특전', '극장판 관람 선물'],
+    ['game', '게임 구입 특전', 'Nintendo 게임 소프트'],
+    ['mcd', '맥도날드 해피세트', '일본판'],
+    ['poncho', '판초 시리즈', '일본판 · 포켓몬센터'],
+    ['mario', '마리오 피카츄', '일본판'],
+    ['pretend', '놀이 피카츄', '일본판 · 포켓몬센터'],
+    ['region', '지역 한정 피카츄', '일본판 · 포켓몬센터 오픈 기념'],
+    ['pikachu', '주인공의 피카츄', '일본판 · 사토시, 레드, 이스터'],
+    ['lillie', '릴리에', '일본판 · 썬&문'],
+    ['collab', '아트 콜라보', '일본판'],
+    ['anniv', '25주년 프로모 카드 팩', '일본판 · 25th ANNIVERSARY GOLDEN BOX 등'],
+    ['product', '상품 특전', '확장팩·세트·캠페인 동봉'],
+    ['league', '대회 특전', '코리안리그, 실드전, 월드챔피언십'],
+    ['event', '이벤트', '체험·행사 배포']
+  ];
+  const PROMO_FILMS = [
+    [/루카리오/, '뮤와 파동의 용사 루카리오', 2005], [/쉐이미/, '기라티나와 하늘의 꽃다발 쉐이미', 2008],
+    [/아르세우스/, '아르세우스 초극의 시공으로', 2009], [/너로 정했다/, '너로 정했다!', 2017],
+    [/극장판 관람 프로모/, '모두의 이야기', 2018], [/명탐정 피카츄/, '명탐정 피카츄', 2019.4],
+    [/뮤츠의 역습/, '뮤츠의 역습 EVOLUTION', 2019.7], [/코코/, '정글의 아이, 코코', 2020], [/성도지방/, '성도지방 이야기, 최종장', 2023]
+  ];
+  const PROMO_GAMES = [
+    [/스칼렛·바이올렛/, '포켓몬스터 스칼렛·바이올렛', 2022.11], [/LEGENDS 아르세우스/, 'Pokémon LEGENDS 아르세우스', 2022.01],
+    [/소드·실드/, '포켓몬스터 소드·실드', 2019], [/썬」「포켓몬스터문|썬·문/, '포켓몬스터 썬·문', 2016]
+  ];
+  const promoKind = src => {
+    // movie bonuses group by film (Korean and Japanese prints together), in order of the film's release
+    // only movie-tied sources (a starter deck named "루카리오" is not a movie bonus)
+    const film = /극장|영화|관람|명탐정 피카츄|예매권/.test(src) && PROMO_FILMS.find(([re]) => re.test(src));
+    if (film) return ['movie', `${film[1]} (${Math.floor(film[2])})`, -film[2]];   // newest film first
+    // Nintendo game purchase bonuses, by game, newest first
+    const game = /구매 특전|구입 특전/.test(src) && PROMO_GAMES.find(([re]) => re.test(src));
+    if (game) return ['game', `${game[1]} (${Math.floor(game[2])})`, -game[2]];
+    if (/극장|영화|관람/.test(src)) return ['movie', src, 9999];
+    if (/마리오/.test(src)) return ['mario', src, 0];
+    if (/릴리에&코스모그|엑스트라 배틀|드림리그/.test(src)) return ['lillie', src, /스페셜 BOX/.test(src) ? 0 : /드림리그/.test(src) ? 1 : 2];
+    if (/놀이 피카츄/.test(src)) return ['pretend', src, /보스/.test(src) ? 0 : 1];
+    if (/우표/.test(src)) return ['collab', src, 2];
+    if (/^(사토시|레드|이스터)의 피카츄$/.test(src)) return ['pikachu', src, /사토시/.test(src) ? 0 : /레드/.test(src) ? 1 : 2];
+    if (/의 피카츄$/.test(src)) return ['region', src, 0];
+    if (/뭉크|나가바/.test(src)) return ['collab', src, /나가바/.test(src) ? 0 : 1];
+    if (/S8a-[PG]/.test(src)) return ['anniv', src, /S8a-G/.test(src) ? 1 : 0];
+    if (/판초/.test(src)) return ['poncho', src, /이브이/.test(src) ? 0 : /썬&문/.test(src) ? 1 : 2];
+    if (/맥도날드/.test(src)) { const y = +(src.match(/(20\d\d)/) || [0, 0])[1], k = +(src.match(/(\d)차/) || [0, 0])[1]; return ['mcd', src, (3000 - y) * 10 + (9 - k)]; }
+    const year = (src.match(/^(20\d\d)/) || [])[1];
+    if (/코리안리그/.test(src)) return ['league', `${year} 코리안리그`, 3000 - +year];
+    if (/월드챔피언십/.test(src)) return ['league', '월드챔피언십 개최 기념', 1100];
+    if (/실드전/.test(src)) return ['league', '실드전', 1200];
+    if (/미니리그/.test(src)) return ['league', '미니리그', 1300];
+    if (/쟁탈전 우승/.test(src)) return ['league', src, 1350];
+    if (/대항전|선발전/.test(src)) return ['league', '카드샵 대항전 · 대표 선발전', 1400];
+    if (/포켓몬스쿨|교실|스탬프 랠리|Pokémon Town|방영|메가페스타/.test(src)) return ['event', src, 0];
+    return ['product', src, 0];
+  };
+  // the line under each promo tile: what the card was for, minus what its group header already says
+  const promoNote = (src, sub) => src === sub ? '' : src.replace(/^20\d\d 코리안리그\s*/, '').replace(/\s*프로모( 카드)?$/, '').trim();
+  GAMES[0].items.push(...PROMO.map(([id, code, name, grade, illus, n, src]) => {
+    const [kind, sub, subRank] = promoKind(src);
+    return {
+      name, game: GAMES[0].name, short: GAMES[0].short, code, set: 'promo', n, grade, illus, rarity: '',
+      series: PROMO_SERIES[grade], img: `assets/cards/pokemon/promo/${id}.jpg`,
+      src, kind, sub, subRank, note: promoNote(src, sub)
+    };
+  }));
   const addPrintedSet = (rows, set, folder, noArt = []) => (SET_FOLDER[set] = folder, GAMES[0].items.push(...rows.map(([n, code, name, grade, illus]) => ({
     name, game: GAMES[0].name, short: GAMES[0].short,
     code, set, n, grade, illus, rarity: grade === 'REG' ? '' : grade,
@@ -2724,6 +2938,12 @@ render();
   addPrintedSet(S9, '407', 's9');
   addPrintedSet(S8B, '401', 's8b');
   addPrintedSet(S8, '392', 's8');
+  /* Aura Seeker / 파동시커 (M7, Japan 2026-11-27; not yet out in Korea): the Japanese print. Numbers, illustrators and
+     images from the Japanese official card DB (pokemon-card.com), rarities from limitlesstcg.com, Korean names from
+     PokeAPI species names (trainers translated by hand). 079-114 (AR 12, SR 17, SAR 6, MUR 1): names, illustrators
+     and images from serebii.net (Japanese prints); 106 "섀도 악 에너지" is a guessed Korean name. */
+  const M7 = [[1,"001/078","모다피","C","Yoriyuki Ikegami"],[2,"002/078","우츠동","C","IKEDA Saki"],[3,"003/078","우츠보트","U","Gapao"],[4,"004/078","왕자리","C","nisimono"],[5,"005/078","메가자리","U","Takumi Wada"],[6,"006/078","나무지기","C","Alex Braun"],[7,"007/078","나무돌이","C","Kazuki Minami"],[8,"008/078","나무킹 ex","RR","PLANETA Yamashita"],[9,"009/078","딱정곤","C","Ayako Ozaki"],[10,"010/078","쪼마리","C","USGMEN"],[11,"011/078","어지리더","U","Yuta Kawazu"],[12,"012/078","식스테일","C","Mina Nakai"],[13,"013/078","나인테일","U","Gemi"],[14,"014/078","꼬부기","C","Kariya"],[15,"015/078","어니부기","C","yeinART"],[16,"016/078","거북왕","R","Tonji Matsuno"],[17,"017/078","우파","C","Katsunori Sato"],[18,"018/078","누오","U","hncl"],[19,"019/078","브이젤","C","Shigenori Negishi"],[20,"020/078","플로젤 ex","RR","5ban Graphics"],[21,"021/078","프리지오","C","Keisin"],[22,"022/078","춤추새","C","Taira Akitsu"],[23,"023/078","빠모","C","CHORISO"],[24,"024/078","빠모트","C","kawayoo"],[25,"025/078","빠르모트","R","Ligton"],[26,"026/078","네이티","C","cochi8i"],[27,"027/078","네이티오","U","Mori Yuu"],[28,"028/078","요가랑","C","Yukihiro Tada"],[29,"029/078","요가램","U","Nisota Niso"],[30,"030/078","메가앱솔Z ex","RR","5ban Graphics"],[31,"031/078","심보러 ex","RR","takuyoa"],[32,"032/078","메로엣타","C","UKUMO uiti"],[33,"033/078","하랑우탄","R","Shinya Komatsu"],[34,"034/078","몸지브림","C","Yuka Morii"],[35,"035/078","손지브림","C","Tomowaka"],[36,"036/078","브리무음","U","YASHIRO Nanaco"],[37,"037/078","알통몬","C","svlt"],[38,"038/078","근육몬","C","Tomoki Sone"],[39,"039/078","괴력몬","U","Kazumasa Yasukuni"],[40,"040/078","카포에라","C","GOTO minori"],[41,"041/078","톱치","C","Miki Tanaka"],[42,"042/078","미꾸리","C","Acorviart"],[43,"043/078","메깅","U","AKIRA EGAWA"],[44,"044/078","리오르","C","SENZAKI MAKOTO"],[45,"045/078","던지미","C","Anesaki Dynamic"],[46,"046/078","루차불","U","Krgc"],[47,"047/078","대여르","U","Amelicart"],[48,"048/078","치고마","C","HYOGONOSUKE"],[49,"049/078","일격 우라오스","R","danciao"],[50,"050/078","연격 우라오스","R","Taiga Kasai"],[51,"051/078","오케이징","C","Saboteri"],[52,"052/078","칼라마네로","U","Kouki Saitou"],[53,"053/078","초롱순","C","OKUBO"],[54,"054/078","메가킬라플로르 ex","RR","5ban Graphics"],[55,"055/078","딩루","R","matazo"],[56,"056/078","입치트","U","Terada Tera"],[57,"057/078","메가루카리오Z ex","RR","takuyoa"],[58,"058/078","슈바르고","U","Shiburingaru"],[59,"059/078","토게데마루 ex","RR","PLANETA Igarashi"],[60,"060/078","부르롱","C","Tomokazu Komiya"],[61,"061/078","부르르룸","R","Hachinana"],[62,"062/078","꿈트렁","C","Yuriko Akase"],[63,"063/078","비브라바","C","Ryuta Fuse"],[64,"064/078","플라이곤","U","Sanosuke Sakuma"],[65,"065/078","딥상어동","C","Bun Toujo"],[66,"066/078","한바이트","C","Takeshi Nakamura"],[67,"067/078","메가한카리아스Z ex","RR","aky CG Works"],[68,"068/078","할비롱","U","Dsuke"],[69,"069/078","나옹","C","Whisker"],[70,"070/078","페르시온","U","buchi"],[71,"071/078","켈리몬","U","TOMATO MARKET"],[72,"072/078","먹고자","C","satoma"],[73,"073/078","레지기가스","R","bee4"],[74,"074/078","인연의 어깨띠","U","Studio Bora Inc."],[75,"075/078","코르니의 진심","U","Naoki Saito"],[76,"076/078","맥시의 열혈","U","GOSSAN"],[77,"077/078","리포터","U","Teeziro"],[78,"078/078","파이트 아레나","U","AYUMI ODASHIMA"],[79,"079/078","모다피","AR","okayamatakatoshi"],[80,"080/078","나인테일","AR","KEIICHIRO ITO"],[81,"081/078","거북왕","AR","Nurikabe"],[82,"082/078","브이젤","AR","aspara"],[83,"083/078","하랑우탄","AR","Minahamu"],[84,"084/078","브리무음","AR","mashu"],[85,"085/078","리오르","AR","Yoshioka"],[86,"086/078","루차불","AR","GOSSAN"],[87,"087/078","대여르","AR","GOTO minori"],[88,"088/078","초롱순","AR","satoma"],[89,"089/078","페르시온","AR","Tomowaka"],[90,"090/078","레지기가스","AR","Gapao"],[91,"091/078","나무킹 ex","SR","PLANETA Yamashita"],[92,"092/078","플로젤 ex","SR","5ban Graphics"],[93,"093/078","메가앱솔Z ex","SR","5ban Graphics"],[94,"094/078","심보러 ex","SR","5ban Graphics"],[95,"095/078","메가킬라플로르 ex","SR","5ban Graphics"],[96,"096/078","메가루카리오Z ex","SR","takuyoa"],[97,"097/078","토게데마루 ex","SR","PLANETA Igarashi"],[98,"098/078","메가한카리아스Z ex","SR","aky CG Works"],[99,"099/078","포켓기어 3.0","SR","Toyste Beach"],[100,"100/078","인연의 어깨띠","SR","Studio Bora Inc."],[101,"101/078","코르니의 진심","SR","Naoki Saito"],[102,"102/078","맥시의 열혈","SR","GOSSAN"],[103,"103/078","리포터","SR","Teeziro"],[104,"104/078","파이트 아레나","SR","AYUMI ODASHIMA"],[105,"105/078","텔레패스 초 에너지","SR",""],[106,"106/078","섀도 악 에너지","SR",""],[107,"107/078","마그넷 강철 에너지","SR",""],[108,"108/078","메가앱솔Z ex","SAR","DOM"],[109,"109/078","심보러 ex","SAR","Hataya"],[110,"110/078","메가루카리오Z ex","SAR","REND"],[111,"111/078","메가한카리아스Z ex","SAR","akagi"],[112,"112/078","코르니의 진심","SAR","GIDORA"],[113,"113/078","맥시의 열혈","SAR","Tetsuo Hara"],[114,"114/078","메가루카리오Z ex","MUR","takuyoa"]];
+  addPrintedSet(M7, 'm7', 'm7');
   addPrintedSet(S8A, '387', 's8a');
   addPrintedSet(S7R, '379', 's7r');
   addPrintedSet(S7D, '380', 's7d');
@@ -2805,7 +3025,7 @@ render();
   const setTabs = document.getElementById('set-tabs');
   let seriesFilter = 'all';
   function renderTabs() {
-    const sets = current.sets || [];
+    const sets = (current.sets || []).filter(s => !s.special);
     const have = SERIES.filter(([k]) => sets.some(s => seriesOf(s) === k));
     setTabs.hidden = have.length < 2;
     if (setTabs.hidden) { setTabs.innerHTML = ''; return; }
@@ -2821,7 +3041,8 @@ render();
     if (currentSet === ALL) { gradeFilter = null; renderDex(); }
   });
   function renderSets() {
-    const all = current.sets || [];
+    const all = (current.sets || []).filter(s => !s.special);
+    const promo = (current.sets || []).find(s => s.id === 'promo');
     const sets = seriesFilter === 'all' ? all : all.filter(s => seriesOf(s) === seriesFilter);
     if (!sets.length) {
       setList.innerHTML = `<li style="grid-column: 1 / -1"><p class="sets-empty">${current.name} 확장팩 정보를 준비하고 있어요.</p></li>`;
@@ -2830,8 +3051,12 @@ render();
         <li style="--d:0ms"><button class="set-btn set-btn-all" type="button" role="radio" data-set="${ALL}" aria-checked="${currentSet === ALL}" aria-label="전체 카드 보기" title="전체">
           <span class="set-art"><img src="ui/pack-all.webp" alt="" width="227" height="446" decoding="async" draggable="false"></span>
         </button></li>` : '';
-      setList.innerHTML = allPack + sets.map((s, i) => `
-        <li class="${(i ? seriesOf(s) !== seriesOf(sets[i - 1]) : allPack) ? 'series-start' : ''}" style="--d:${Math.min(i + 1, 11) * 55}ms"><button class="set-btn" type="button" role="radio" data-set="${s.id}" aria-checked="${currentSet === s.id}" aria-label="${s.name}, ${fmtDate(s.date)} 발매" title="${s.name}">
+      const promoPack = promo ? `
+        <li style="--d:55ms"><button class="set-btn set-btn-promo" type="button" role="radio" data-set="promo" aria-checked="${currentSet === 'promo'}" aria-label="프로모 카드 보기" title="프로모 카드">
+          <span class="set-art"><img src="ui/pack-promo.webp" alt="" width="227" height="446" decoding="async" draggable="false"></span>
+        </button></li>` : '';
+      setList.innerHTML = allPack + promoPack + sets.map((s, i) => `
+        <li class="${(i ? seriesOf(s) !== seriesOf(sets[i - 1]) : allPack) ? 'series-start' : ''}" style="--d:${Math.min(i + 2, 11) * 55}ms"><button class="set-btn" type="button" role="radio" data-set="${s.id}" aria-checked="${currentSet === s.id}" aria-label="${s.name}, ${fmtDate(s.date)} 발매" title="${s.name}">
           <span class="set-art"><img src="assets/sets/${current.id}/${s.id}.png" alt="" width="220" height="446" decoding="async" draggable="false" loading="${i < 12 ? 'eager' : 'lazy'}"></span>
         </button></li>`).join('');
       const btns = [...setList.querySelectorAll('.set-btn')];
@@ -3568,24 +3793,30 @@ render();
     const whole = currentSet === ALL;
     dexEl.classList.toggle('is-all', whole);
     // the whole dex follows the series tab: every pack the rail is showing
-    const inScope = whole ? new Set((current.sets || []).filter(s => seriesFilter === 'all' || seriesOf(s) === seriesFilter).map(s => s.id)) : null;
+    const inScope = whole ? new Set((current.sets || []).filter(s => !s.special && (seriesFilter === 'all' || seriesOf(s) === seriesFilter)).map(s => s.id)) : null;
+    const promoIn = c => c.set === 'promo' && (seriesFilter === 'all' || c.series === seriesFilter);
     let list = current.items.filter(c =>
-      (!set || c.set === set.id) && (!inScope || inScope.has(c.set)) &&
+      (!set || c.set === set.id) && (!inScope || inScope.has(c.set) || promoIn(c)) &&
       (!term || c.name.toLowerCase().includes(term) || c.code.toLowerCase().includes(term)));
     const seriesName = (SERIES.find(([k]) => k === seriesFilter) || [])[1];
     title.textContent = set ? set.name : whole ? (seriesName ? `${seriesName} 전체 도감` : `${current.name} 전체 도감`) : `${current.name} 도감`;
     const count = term ? `‘${q.value.trim()}’ 검색 결과 ${list.length}장` : `${list.length}장`;
     const unlisted = !!set && !term && !list.length;
-    meta.textContent = set ? (unlisted ? `${fmtDate(set.date)} 발매` : `${fmtDate(set.date)} 발매 · ${count}`) : count;
+    meta.textContent = set && set.date ? (unlisted ? `${fmtDate(set.date)} 발매` : `${fmtDate(set.date)} 발매 · ${count}`) : count;
     // beside a pack's total: its set code, then how many cards of each grade, in the list's order (not while searching).
     // Each count is a button that narrows the list to that grade; pressing it again shows every grade.
     if (set && !unlisted && setCode(set.id)) meta.insertAdjacentHTML('beforeend', `<span class="meta-code">${setCode(set.id)}</span>`);
     if ((set || whole) && !term && list.length && list.every(c => c.grade)) {
-      const per = GRADES.map(g => [g, list.filter(c => c.grade === g.id).length]).filter(([, n]) => n);
+      // the promo dex filters by kind (movie bonuses, tournaments...) rather than by era code
+      const byKind = !!set && set.id === 'promo';
+      const key = c => byKind ? c.kind : c.grade;
+      const per = byKind
+        ? PROMO_KINDS.map(([id, label, note]) => [{ id, label, note }, list.filter(c => c.kind === id).length]).filter(([, n]) => n)
+        : GRADES.map(g => [g, list.filter(c => c.grade === g.id).length]).filter(([, n]) => n);
       if (gradeFilter && !per.some(([g]) => g.id === gradeFilter)) gradeFilter = null;
-      meta.insertAdjacentHTML('beforeend', `<span class="meta-grades${gradeFilter ? ' is-filtered' : ''}" role="group" aria-label="등급별로 보기">${per.map(([g, n]) =>
-        `<button class="meta-grade" type="button" data-grade="${g.id}" aria-pressed="${gradeFilter === g.id}" title="${g.note}만 보기"><b>${g.label}</b>${n}</button>`).join('')}</span>`);
-      if (gradeFilter) list = list.filter(c => c.grade === gradeFilter);
+      meta.insertAdjacentHTML('beforeend', `<span class="meta-grades${gradeFilter ? ' is-filtered' : ''}" role="group" aria-label="${byKind ? '종류별로' : '등급별로'} 보기">${per.map(([g, n]) =>
+        `<button class="meta-grade" type="button" data-grade="${g.id}" aria-pressed="${gradeFilter === g.id}" title="${byKind ? g.label : g.note}만 보기"><b>${g.label}</b>${n}</button>`).join('')}</span>`);
+      if (gradeFilter) list = list.filter(c => key(c) === gradeFilter);
     }
     empty.hidden = list.length > 0;
     emptyText.textContent = term ? `‘${q.value.trim()}’에 맞는 카드가 없어요.` : '이 확장팩의 카드 목록을 준비하고 있어요.';
@@ -3600,7 +3831,21 @@ render();
       list.sort((a, b) => rank(a.grade) - rank(b.grade) ||
         (whole ? (dated.get(b.set) || '').localeCompare(dated.get(a.set) || '') || (age.get(a.set) ?? 0) - (age.get(b.set) ?? 0) : 0) || a.n - b.n);
     }
+    const promoDex = !!set && set.id === 'promo';
+    if (promoDex) {
+      const kr = k => PROMO_KINDS.findIndex(x => x[0] === k);
+      list.sort((a, b) => kr(a.kind) - kr(b.kind) || a.subRank - b.subRank || a.sub.localeCompare(b.sub, 'ko') || a.n - b.n);
+    }
     const head = (c, prev) => {
+      if (promoDex) {
+        let h = '';
+        if (!prev || prev.kind !== c.kind) {
+          const [, label, note] = PROMO_KINDS.find(x => x[0] === c.kind);
+          h += `<li class="grade-head"><h3><b>${label}</b><span>${note}</span></h3><em>${list.filter(x => x.kind === c.kind).length}장</em></li>`;
+        }
+        if (!prev || prev.sub !== c.sub) h += `<li class="promo-sub"><span>${esc(c.sub)}</span><em>${list.filter(x => x.sub === c.sub).length}장</em></li>`;
+        return h;
+      }
       if (!graded || (prev && prev.grade === c.grade)) return '';
       const g = GRADES.find(x => x.id === c.grade);
       const n = list.filter(x => x.grade === c.grade).length;
@@ -3622,7 +3867,7 @@ render();
         <div class="tile-row">
           <span class="tile-code">${c.img ? `<span class="tile-name">${esc(c.name)}</span>` : ''}${whole && setCode(c.set) ? `<span class="tile-set">${setCode(c.set)}</span>` : ''}${c.code}${pikaBadge(c)}${c.img && c.rarity ? `<span class="tile-rar">${c.rarity}</span>` : ''}</span>
           <button class="wish" type="button" data-code="${c.code}" data-set="${c.set || ''}" aria-pressed="${isWished(c)}" aria-label="${esc(c.name)} 위시리스트에 ${isWished(c) ? '담김' : '담기'}" title="위시리스트"><i class="ph ph-heart h-off" aria-hidden="true"></i><i class="ph-fill ph-heart h-on" aria-hidden="true"></i></button>
-        </div>
+        </div>${c.note && currentSet === 'promo' ? `<p class="tile-src">${esc(c.note)}</p>` : ''}
       </li>`;
     // RGB rares live in a sealed vault: closed, static-noise panel; opening it tears in the cards
     if (currentSet !== vaultSet) { vaultSet = currentSet; vaultOpen = false; }
@@ -3846,6 +4091,14 @@ render();
   // tiles the visitor can actually see, in page order (a closed RGB vault hides its cards)
   const peekable = () => [...grid.querySelectorAll('.tile')].filter(t => !t.closest('.vault:not(.is-open)'));
 
+  // the name stays on one line: step the size down until it fits (never below 22px); only past that may it wrap, by words
+  function fitPeekName(el) {
+    el.style.fontSize = ''; el.style.whiteSpace = 'nowrap';
+    if (!el.clientWidth) { requestAnimationFrame(() => el.clientWidth && fitPeekName(el)); return; }
+    let fs = parseFloat(getComputedStyle(el).fontSize);
+    while (el.scrollWidth > el.clientWidth + 1 && fs > 22) { fs -= 2; el.style.fontSize = fs + 'px'; }
+    if (el.scrollWidth > el.clientWidth + 1) el.style.whiteSpace = '';
+  }
   function fillPeek(tile) {
     const c = findCard(tile.dataset.code, tile.dataset.set);
     if (!c) return false;
@@ -3869,10 +4122,13 @@ render();
     const gradeEl = peek.querySelector('.peek-grade');
     gradeEl.innerHTML = gradeLabel ? `<b>${esc(gradeLabel)}</b>${gradeNote ? `<span>${esc(gradeNote)}</span>` : ''}` : '';
     gradeEl.hidden = !gradeLabel;
-    peek.querySelector('#peek-name').textContent = c.name;
+    const nameEl = peek.querySelector('#peek-name');
+    nameEl.textContent = c.name;
+    fitPeekName(nameEl);
     const rows = [
       ['카드 번호', c.code],
       ['확장팩', set ? set.name : ''],
+      ['출처', c.src || ''],
       ['발매일', set ? fmtDate(set.date) : ''],
       ['게임', c.game],
       ['일러스트', c.illus || '']
@@ -4083,6 +4339,39 @@ render();
   renderDex();
   paint();
 })();
+
+  /* --- Quick menu --- */
+  (() => {
+    const nav = document.getElementById('qnav'), toggle = document.getElementById('qnav-toggle');
+    const items = [...nav.querySelectorAll('.qnav-item')];
+    const smooth = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    const setOpen = on => {
+      nav.dataset.open = on;
+      toggle.setAttribute('aria-expanded', on);
+      toggle.setAttribute('aria-label', on ? '빠른 메뉴 닫기' : '빠른 메뉴 열기');
+      items.forEach(b => b.tabIndex = on ? 0 : -1);
+    };
+    toggle.addEventListener('click', () => setOpen(nav.dataset.open !== 'true'));
+    const go = {
+      me: () => {},                                                        // my page: not built yet
+      wish: () => { location.href = 'wishlist.html'; },                    // its own page
+      packs: () => document.getElementById('sets')?.scrollIntoView({ block: 'start', behavior: smooth() }),
+      search: () => {
+        // the search lives in the dex: open the whole dex first when no pack is open, then open the field
+        const dex = document.getElementById('dex');
+        const wasHidden = dex.hidden;
+        if (wasHidden) document.querySelector('.set-btn-all')?.click();
+        setTimeout(() => {
+          dex.scrollIntoView({ block: 'start', behavior: smooth() });
+          const s = document.getElementById('search');
+          if (s && s.dataset.open !== 'true') document.getElementById('search-btn')?.click();
+        }, wasHidden ? 60 : 0);
+      }
+    };
+    items.forEach(b => b.addEventListener('click', () => { go[b.dataset.go]?.(); if (b.dataset.go !== 'me') setOpen(false); }));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && nav.dataset.open === 'true') { setOpen(false); toggle.focus(); } });
+    document.addEventListener('pointerdown', e => { if (nav.dataset.open === 'true' && !nav.contains(e.target)) setOpen(false); });
+  })();
 </script>
 </body>
 </html>

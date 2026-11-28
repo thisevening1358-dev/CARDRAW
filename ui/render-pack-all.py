@@ -1,12 +1,13 @@
 # Renders the whole-dex "ALL" pack as a liquid-chrome foil pack: a height field (pillowed body, crimped and
 # sawtooth-cut ends, creases fanning out of the crimps, liquid folds along the sides, ALL pressed in, a raised chrome
 # ornament) shaded by reflecting the hero's studio (ice-white sky, oxblood horizon, cobalt band, softbox strips).
-# Usage: python render-pack-all.py <SUIT-Heavy.ttf> <out.png>
+# Usage: python render-pack-all.py <SUIT-Heavy.ttf> <out.png> [word=ALL]
 import sys, math
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 FONT, OUT = sys.argv[1], sys.argv[2]
+WORD = sys.argv[3] if len(sys.argv) > 3 else 'ALL'
 OW, OH = 454, 892            # 2x the real packs' 227x446
 SS = 2
 W, H = OW * SS, OH * SS
@@ -60,13 +61,13 @@ for _ in range(14):
     cx, cy, r = rng.uniform(0.05, 0.95), rng.uniform(0.15, 0.85), rng.uniform(0.1, 0.24)
     Hf += rng.uniform(-9, 9) * body * np.exp(-(((u - cx) / r) ** 2 + ((v - cy) * 0.55 / r) ** 2))
 
-# ---- ALL, raised chrome lettering
-font = ImageFont.truetype(FONT, int(W * 0.33))
+# ---- the word (ALL, P), raised chrome lettering
+font = ImageFont.truetype(FONT, int(W * (0.33 if len(WORD) > 1 else 0.42)))
 tm = Image.new('L', (W, H), 0)
 dr = ImageDraw.Draw(tm)
-bx = dr.textbbox((0, 0), 'ALL', font=font)
-tx, ty = (W - (bx[2] - bx[0])) / 2 - bx[0], H * 0.47 - (bx[3] - bx[1]) / 2 - bx[1]
-dr.text((tx, ty), 'ALL', font=font, fill=255)
+bx = dr.textbbox((0, 0), WORD, font=font)
+tx, ty = (W - (bx[2] - bx[0])) / 2 - bx[0], H * (0.47 if len(WORD) > 1 else 0.485) - (bx[3] - bx[1]) / 2 - bx[1]
+dr.text((tx, ty), WORD, font=font, fill=255)
 text = np.asarray(tm, dtype=np.float32) / 255
 Hf += 30 * blur(text, 5 * SS) ** 0.6 * np.asarray(tm.filter(ImageFilter.GaussianBlur(0.6 * SS)), dtype=np.float32) / 255 + 6 * text
 
@@ -111,8 +112,9 @@ up = -ry                                                   # image y runs down
 
 # studio: sky to a hard oxblood horizon, cobalt just above it; the viewer stands a little high
 e = up * 0.95 + 0.1
-stops = [(-1, '#b3b9c6'), (-0.45, '#9198a8'), (-0.16, '#727a8c'), (-0.03, '#5c6476'), (0.02, '#8f9ab8'), (0.09, '#a7b0c6'),
-         (0.2, '#dce1ea'), (0.45, '#f3f6fb'), (1, '#ffffff')]
+# the hero card back's chrome: navy-black depths, a cobalt horizon, ice-blue highlights (kept to the bottom and sides)
+stops = [(-1, '#8e97b5'), (-0.45, '#6c7595'), (-0.16, '#5a6383'), (-0.03, '#454c68'), (0.02, '#7d8fcf'), (0.09, '#b2bcdb'),
+         (0.2, '#dee4f2'), (0.45, '#f2f5fc'), (1, '#ffffff')]
 def hexc(h): return np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], np.float32) / 255
 col = np.zeros((H, W, 3), np.float32)
 for (e0, c0), (e1, c1) in zip(stops, stops[1:]):
@@ -125,8 +127,12 @@ col = np.where((e >= 1)[..., None], 1.0, col)
 col *= (1 - 0.3 * smooth(0.25, 0.85, np.abs(rx)))[..., None]
 # softbox strips (bright where the reflection points into them) and one cobalt sweep
 sky = smooth(-0.15, 0.05, e)[..., None]
-col += sky * 0.55 * np.exp(-((rx + 0.38) / 0.06) ** 2)[..., None]
-col += sky * 0.35 * np.exp(-((rx - 0.3) / 0.025) ** 2)[..., None]
+col += sky * 0.75 * np.exp(-((rx + 0.38) / 0.05) ** 2)[..., None]
+col += sky * 0.5 * np.exp(-((rx - 0.3) / 0.02) ** 2)[..., None]
+# clearcoat: the same lacquer as the hero's card back, a crisp lift on every surface facing the overhead light
+col += 0.22 * smooth(0.55, 0.85, up)[..., None]
+# the hero chrome's blue cast (material colour #e6ecff)
+col *= np.array([0.93, 0.95, 1.0], np.float32)
 col += sky * np.exp(-((rx - 0.6) / 0.05) ** 2)[..., None] * hexc('#4a6cf0') * 0.45
 # fine grain, as metallised film has
 col += rng.normal(0, 0.012, (H, W, 1)).astype(np.float32)
