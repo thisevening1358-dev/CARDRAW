@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "wishlist.html"
+        ],
+        "createdAt": "2026-11-28T13:25:26.611Z",
+        "reason": "user asked for chrome-style text (chrome heart, chrome lit game tab) across CARDRAW; intentional material, not decoration"
+      }
+    ]
+  }
+}

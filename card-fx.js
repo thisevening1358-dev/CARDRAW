@@ -1,0 +1,621 @@
+// Card effects shared by the dex (index.html) and the wishlist (wishlist.html): what glows behind a card
+// (auraHTML, then startSparks on each .bwr-glow) and the detail view's foil layers (FOIL_HTML).
+window.CardFx = (() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // what sits behind a card: gold for every MUR, black mist and lightning for Zekrom, white mist and embers for Reshiram,
+  // ribbons of gold dust on black for the VSTAR Universe URs (set 506) only
+  const auraHTML = c => c.grade === 'MUR' ? '<span class="mur-glow" aria-hidden="true"></span>'
+    : c.grade === 'BWR' && c.set === '797' ? '<span class="bwr-glow" aria-hidden="true"><canvas></canvas></span>'
+    : c.grade === 'BWR' && c.set === '796' ? '<span class="bwr-glow" data-fx="flare" aria-hidden="true"><canvas></canvas></span>'
+    : c.grade === 'UR' && c.set === '506' ? '<span class="bwr-glow" data-fx="ur" aria-hidden="true"><canvas></canvas></span>'
+    // Fusion Arts 119/100 Mew VMAX Blue Sky Stream 083/067 Rayquaza VMAX Skyscraping Perfect 083/067 Duraludon VMAX and the four Eevee Heroes VMAX special arts (089/091/093/095): red Gigantamax clouds
+    : (c.set === '392' && c.code === '119/100') || (c.set === '379' && c.code === '083/067') || (c.set === '380' && c.code === '083/067') || (c.set === '376' && ['089/069','091/069','093/069','095/069'].includes(c.code)) ? '<span class="bwr-glow" data-fx="crimson" aria-hidden="true"><canvas></canvas></span>' : '';
+
+  /* --- Mist with lightning (Zekrom) or embers (Reshiram); gold-dust ribbons (UR) ---
+     One canvas, 1.5x the card, behind it. Soft lumpy smoke puffs are born along the card's edge, swell,
+     drift outward and fade, so the halo billows and has no boundary. Drawn back to front:
+     back smoke, faint blue glow at each bolt, the bolts, then a thinner front smoke that veils them.
+     Stops itself when its card leaves the page, and sleeps while off screen. */
+  const R = (a, b) => a + Math.random() * (b - a);
+  const fogCache = {};
+  const fogSet = rgb => fogCache[rgb] || (fogCache[rgb] = makeFogSprites(rgb));
+  function makeFogSprites(rgb) {
+    return [0, 1, 2, 3].map(() => {
+      const s = 128, c = document.createElement('canvas');
+      c.width = c.height = s;
+      const g = c.getContext('2d');
+      for (let i = 0; i < 11; i++) {          // overlapping soft blobs make one lumpy puff
+        const x = s / 2 + R(-27, 27), y = s / 2 + R(-27, 27), r = R(16, 38);
+        const grad = g.createRadialGradient(x, y, 0, x, y, r);
+        grad.addColorStop(0, `rgba(${rgb},.5)`);
+        grad.addColorStop(1, `rgba(${rgb},0)`);
+        g.fillStyle = grad;
+        g.fillRect(0, 0, s, s);
+      }
+      g.globalCompositeOperation = 'destination-in';  // guarantees nothing reaches the sprite's own edge
+      const fall = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+      fall.addColorStop(0, 'rgba(0,0,0,1)');
+      fall.addColorStop(0.55, 'rgba(0,0,0,.7)');
+      fall.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = fall;
+      g.fillRect(0, 0, s, s);
+      return c;
+    });
+  }
+  // the crimson fade mask, grain and texture depend only on size, so every card of one size shares them
+  const CRIMSON_LAYERS = new Map();
+  function startSparks(box) {
+    const cvs = box.querySelector('canvas'), ctx = cvs.getContext('2d');
+    // Reshiram: white smoke, with a faint grey-blue underside so white reads on this pale page
+    const flare = box.dataset.fx === 'flare';
+    // UR: gold-dust ribbons over a faint black smoke (see drawAura)
+    const ur = box.dataset.fx === 'ur';
+    // crimson: solid red Gigantamax clouds drawn live around the card (see drawCrimson), no smoke
+    const crimson = box.dataset.fx === 'crimson';
+    const fog = fogSet(flare ? '255,255,255' : '6,8,15'), under = flare ? fogSet('98,106,136') : null;
+    const gold = null;
+    const motes = flare;
+    const WHITE_BOOST = 1.5;
+    let bolts = [], puffs = [], raf = 0, last = 0, nextBurst = 0, w = 0, h = 0;
+    const fit = () => {
+      const cw = cvs.clientWidth, ch = cvs.clientHeight;
+      if (!cw || !ch) return false;
+      const d = Math.min(window.devicePixelRatio || 1, 2);
+      const pw = Math.round(cw * d), ph = Math.round(ch * d);
+      if (cvs.width !== pw || cvs.height !== ph) { cvs.width = pw; cvs.height = ph; }
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+      if (cw !== w || ch !== h) { w = cw; h = ch; seedPuffs(); }
+      return true;
+    };
+    // a point on the card's edge (the card fills the middle two thirds of the canvas), with its outward normal
+    const rimPoint = () => {
+      const x0 = w / 6, x1 = w * 5 / 6, y0 = h / 6, y1 = h * 5 / 6;
+      const cw = x1 - x0, ch = y1 - y0;
+      let t = Math.random() * 2 * (cw + ch);
+      if (t < cw) return { x: x0 + t, y: y0, nx: 0, ny: -1 };
+      t -= cw;
+      if (t < ch) return { x: x1, y: y0 + t, nx: 1, ny: 0 };
+      t -= ch;
+      if (t < cw) return { x: x1 - t, y: y1, nx: 0, ny: 1 };
+      t -= cw;
+      return { x: x0, y: y1 - t, nx: -1, ny: 0 };
+    };
+
+    /* smoke */
+    const BACK = ur || crimson ? 0 : 104, FRONT = ur || crimson ? 0 : 22;
+    // birth point for smoke: anywhere on the rim, but thinning down the sides and rare along the bottom
+    const fogPoint = () => {
+      let p = rimPoint();
+      for (let i = 0; i < 10; i++) {
+        const v = (p.y - h / 6) / (h * 2 / 3);
+        const keep = p.ny === 1 ? 0.13 : 1 - 0.8 * Math.max(0, (v - 0.5) / 0.5);
+        if (Math.random() < keep) break;
+        p = rimPoint();
+      }
+      return p;
+    };
+    const newPuff = (front, aged) => {
+      // squared random: most puffs sit right against the card, few wander out, and those are fainter
+      const cw = w * 2 / 3, p = fogPoint(), reach = Math.pow(Math.random(), 2.2), out = (-0.035 + reach * 0.08) * cw, tang = R(-0.008, 0.008) * cw;
+      const life = R(5, 10.5);
+      return {
+        front, sprite: Math.floor(Math.random() * fog.length),
+        x: p.x + p.nx * out, y: p.y + p.ny * out,
+        vx: p.nx * R(0.0015, 0.0055) * cw - p.ny * tang, vy: p.ny * R(0.0015, 0.0055) * cw + p.nx * tang,
+        r: R(0.09, 0.155) * cw, rot: R(0, 6.28), spin: R(-0.09, 0.09),
+        life, age: aged ? R(0, life) : 0, peak: (front ? R(0.14, 0.26) : R(0.32, 0.54)) * (1 - reach * 0.72),
+      };
+    };
+    function seedPuffs() {
+      puffs = [];
+      for (let i = 0; i < BACK; i++) puffs.push(newPuff(false, true));
+      for (let i = 0; i < FRONT; i++) puffs.push(newPuff(true, true));
+    }
+    const drawPuffs = front => {
+      for (const p of puffs) {
+        if (p.front !== front) continue;
+        const t = p.age / p.life, size = p.r * 2 * (1 + t * 0.26);
+        ctx.globalAlpha = Math.min(1, Math.sin(Math.PI * t) * p.peak * (1 - 0.5 * t) * (flare ? WHITE_BOOST : 1));   // thins as it drifts away from the card
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        if (under && !front) { const a = ctx.globalAlpha; ctx.globalAlpha = a * 0.4; ctx.drawImage(under[p.sprite], -size * 0.56, -size * 0.52, size * 1.12, size * 1.12); ctx.globalAlpha = a; }
+        ctx.drawImage(fog[p.sprite], -size / 2, -size / 2, size, size);
+        if (gold && !front) { const a = ctx.globalAlpha; ctx.globalAlpha = a * 0.6; ctx.drawImage(gold[p.sprite], -size * 0.36, -size * 0.36, size * 0.72, size * 0.72); ctx.globalAlpha = a; }
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+    };
+    const stepPuffs = dt => {
+      puffs = puffs.map(p => {
+        p.age += dt;
+        if (p.age >= p.life) return newPuff(p.front, false);
+        p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.spin * dt;
+        return p;
+      });
+    };
+
+    /* embers (Reshiram): small sparks of fire that lift off the rim and flutter upward on a shifting breeze,
+       cooling from pale gold through orange to red before they go out */
+    const EMBERS = ur ? 14 : 34;
+    let embers = [], breeze = 0;
+    const newEmber = aged => {
+      const cw = w * 2 / 3, p = fogPoint(), out = R(0, 0.09) * cw, life = ur ? R(1.8, 3.6) : R(1.1, 2.9);
+      return {
+        x: p.x + p.nx * out, y: p.y + p.ny * out,
+        vx: (p.nx * R(0.004, 0.03) + R(-0.018, 0.018)) * cw, vy: -(ur ? R(0.018, 0.05) : R(0.035, 0.1)) * cw,
+        phase: R(0, 6.28), freq: R(1.5, 3.6), sway: R(0.012, 0.042) * cw,
+        size: ur ? R(0.5, 1.2) : R(0.55, 1.5), life, age: aged ? R(0, life) : 0,
+      };
+    };
+    const stepEmbers = dt => {
+      const cw = w * 2 / 3;
+      breeze += dt;
+      const wind = Math.sin(breeze * 0.7) * 0.03 * cw;
+      if (embers.length < EMBERS) embers = embers.concat(Array.from({ length: EMBERS - embers.length }, () => newEmber(embers.length === 0)));
+      embers = embers.map(e => {
+        e.age += dt;
+        e.x += (e.vx + Math.cos(e.phase + e.age * e.freq) * e.sway + wind) * dt;
+        e.y += e.vy * dt;
+        const gone = e.age >= e.life || e.x < 3 || e.x > w - 3 || e.y < 3;
+        return gone ? newEmber(false) : e;
+      });
+    };
+    const drawEmbers = () => {
+      const k = Math.max(0.8, Math.min(1.9, w / 300));
+      ctx.lineCap = 'round';
+      for (const e of embers) {
+        const t = e.age / e.life;
+        // embers cool from pale gold to red; UR motes stay gold, deepening to amber
+        const [r, g, b] = ur ? (t < 0.4 ? [255, 246 - t * 100, 200 - t * 270] : [255 - (t - 0.4) * 68, 206 - (t - 0.4) * 93, 92 - (t - 0.4) * 87])
+          : t < 0.35 ? [255, 240 - t * 200, 184 - t * 370] : [255 - (t - 0.35) * 40, 170 - (t - 0.35) * 150, 52 - (t - 0.35) * 40];
+        const edge = Math.min(1, Math.min(e.x, w - e.x, e.y) / (w * 0.07));        // never clipped by the canvas edge
+        ctx.globalAlpha = Math.min(1, t * 9) * Math.pow(1 - t, 0.7) * R(0.68, 1) * edge;
+        ctx.strokeStyle = `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
+        ctx.shadowColor = ur ? '#ffbf3a' : '#ff7a1a'; ctx.shadowBlur = 5 * k;
+        ctx.lineWidth = e.size * k;
+        ctx.beginPath();
+        ctx.moveTo(e.x, e.y);
+        ctx.lineTo(e.x - e.vx * 0.05, e.y - e.vy * 0.05);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+    };
+
+    /* aura (UR): silk of gold dust. A few ribbons ride the rim of the card (a rounded-rectangle path); each is
+       a sheet of fine particles hanging off one bright crest line. The sheet's width swings through zero along its
+       length, so it twists like cloth, and the whole ribbon slides around the card while the dust streams along it.
+       Star glints flash on the crest, gold specks drift up, and a faint black smoke sits behind so the gold reads
+       on the pale page. The top edge lifts like heat; everything thins toward the bottom. */
+    let ribbons = null, glints = [];
+    const makeRibbons = () => {
+      const cw = w * 2 / 3;
+      return Array.from({ length: 4 }, (_, i) => ({
+        th0: R(0, 6.28), span: R(1.7, 2.9), drift: R(0.04, 0.1) * (i % 2 ? -1 : 1),
+        d: R(0.02, 0.07) * cw, amp: R(0.012, 0.028) * cw, k: 2 + Math.floor(R(0, 3)), ph: R(0, 6.28), sp: R(0.35, 0.8),
+        W: R(0.06, 0.11) * cw, tw: R(1, 2.2), ts: R(0.25, 0.6), tp: R(0, 6.28), flow: R(0.025, 0.06),
+        hot: i < 2 ? 1 : 0.7,
+        dots: Array.from({ length: 340 }, () => ({ u: Math.random(), v: Math.pow(Math.random(), 2.2), j: R(-1, 1), s: R(0.55, 1.5), tw: R(0, 6.28), f: R(2, 6) })),
+      }));
+    };
+    // a point on the card's rounded-rectangle outline at angle th, pushed outward by off
+    const rimAt = (th, off) => {
+      const c = Math.cos(th), sn = Math.sin(th);
+      const ex = Math.sign(c) * Math.pow(Math.abs(c), 0.25), ey = Math.sign(sn) * Math.pow(Math.abs(sn), 0.25);
+      return [w / 2 + ex * w / 3 + c * off, h / 2 + ey * h / 3 + sn * off];
+    };
+    // the ribbon's frame at u (0..1 along it): angle, crest offset, signed sheet width, end taper
+    const frame = (r, u, t) => {
+      const cw = w * 2 / 3, th = r.th0 + r.drift * t + u * r.span, up = Math.max(0, -Math.sin(th));
+      const taper = Math.pow(Math.sin(Math.PI * u), 0.6);
+      const crest = r.d + up * 0.025 * cw + r.amp * Math.sin(r.k * th + r.ph + r.sp * t) * (1 + up);
+      // biased outward: the sheet still pinches and folds, but mostly hangs off the card instead of behind it
+      const width = r.W * (0.3 + 0.7 * Math.sin(r.tw * Math.PI * u + r.tp + r.ts * t)) * taper * (1 + up * 0.5);
+      return { th, crest, width, taper };
+    };
+    const fadeY = y => (y < h * 0.55 ? 1 : Math.max(0.1, 1 - ((y - h * 0.55) / (h * 0.4)) * 0.9));
+    const fadeEdge = (x, y) => Math.max(0, Math.min(1, Math.min(x, w - x, y, h - y) / (w * 0.06)));
+    const drawAura = (t, dt) => {
+      if (!ribbons) ribbons = makeRibbons();
+      const k = Math.max(0.8, Math.min(1.9, w / 300)), cw = w * 2 / 3;
+      ctx.lineCap = ctx.lineJoin = 'round';
+      ctx.globalCompositeOperation = 'lighter';
+      for (const r of ribbons) {
+        // dust
+        ctx.fillStyle = 'rgb(255,190,78)';
+        for (const p of r.dots) {
+          const u = (p.u + r.flow * t) % 1, f = frame(r, u, t);
+          const [x, y] = rimAt(f.th, f.crest + p.v * f.width + p.j * 0.004 * cw);
+          const al = r.hot * f.taper * (1 - p.v * 0.7) * (0.5 + 0.5 * Math.sin(t * p.f + p.tw)) * fadeY(y) * fadeEdge(x, y);
+          if (al < 0.02) continue;
+          ctx.globalAlpha = Math.min(1, al * 1.6);
+          const s = p.s * k;
+          ctx.fillRect(x - s / 2, y - s / 2, s, s);
+        }
+        // crest: a soft wide pass, then a hot thin core, brightest in patches that slide along it
+        const N = 44;
+        for (let i = 0; i < N; i++) {
+          const u0 = i / N, u1 = (i + 1) / N, f0 = frame(r, u0, t), f1 = frame(r, u1, t);
+          const [x0, y0] = rimAt(f0.th, f0.crest), [x1, y1] = rimAt(f1.th, f1.crest);
+          const patch = Math.pow(0.5 + 0.5 * Math.sin(u0 * 9 + t * 1.3 + r.ph), 3);
+          const al = r.hot * f0.taper * (0.25 + 0.75 * patch) * fadeY(y0) * fadeEdge(x0, y0);
+          if (al < 0.02) continue;
+          ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
+          ctx.globalAlpha = al * 0.07; ctx.strokeStyle = 'rgb(255,150,30)'; ctx.lineWidth = 16 * k; ctx.stroke();
+          ctx.globalAlpha = al * 0.16; ctx.strokeStyle = 'rgb(255,160,40)'; ctx.lineWidth = 7 * k; ctx.stroke();
+          ctx.globalAlpha = al * 0.35; ctx.strokeStyle = 'rgb(255,190,70)'; ctx.lineWidth = 2.6 * k; ctx.stroke();
+          ctx.globalAlpha = al;        ctx.strokeStyle = 'rgb(255,236,175)'; ctx.lineWidth = 0.9 * k; ctx.stroke();
+        }
+      }
+      // star glints: born on a crest, swell and shrink in under a second
+      if (dt && Math.random() < dt * 2.6) {
+        const r = ribbons[Math.floor(Math.random() * ribbons.length)], u = R(0.15, 0.85), f = frame(r, u, t);
+        const [x, y] = rimAt(f.th, f.crest);
+        if (fadeY(y) > 0.4 && fadeEdge(x, y) > 0.5) glints.push({ x, y, age: 0, life: R(0.5, 0.9), L: R(3.5, 7.5) });
+      }
+      ctx.strokeStyle = 'rgb(255,243,205)'; ctx.fillStyle = 'rgb(255,243,205)';
+      ctx.shadowColor = '#ffb52e'; ctx.shadowBlur = 4 * k;
+      for (const g of glints) {
+        g.age += dt;
+        const s = Math.sin(Math.PI * Math.min(1, g.age / g.life)), L = g.L * k * s;
+        ctx.globalAlpha = s; ctx.lineWidth = 0.7 * k;
+        ctx.beginPath(); ctx.moveTo(g.x - L, g.y); ctx.lineTo(g.x + L, g.y); ctx.moveTo(g.x, g.y - L); ctx.lineTo(g.x, g.y + L); ctx.stroke();
+        ctx.fillRect(g.x - 0.9 * k, g.y - 0.9 * k, 1.8 * k, 1.8 * k);
+      }
+      glints = glints.filter(g => g.age < g.life);
+      ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+    };
+    /* black ground, drawn at half resolution on its own canvas: a dark halo hugging the card plus one continuous
+       band under each ribbon, all blurred into one seamless shadow, then faded out toward the bottom */
+    let ground = null, gctx = null;
+    const drawGround = t => {
+      const gw = Math.max(1, Math.round(w / 2)), gh = Math.max(1, Math.round(h / 2)), cw = w * 2 / 3;
+      if (!ground) { ground = document.createElement('canvas'); gctx = ground.getContext('2d'); }
+      if (ground.width !== gw || ground.height !== gh) { ground.width = gw; ground.height = gh; }
+      const g = gctx;
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, gw, gh);
+      g.setTransform(0.5, 0, 0, 0.5, 0, 0);
+      g.lineCap = g.lineJoin = 'round';
+      g.strokeStyle = 'rgb(8,6,4)';
+      g.filter = `blur(${(0.03 * cw * 0.5).toFixed(1)}px)`;
+      g.beginPath();
+      for (let i = 0; i <= 72; i++) {
+        const th = (i / 72) * Math.PI * 2, [x, y] = rimAt(th, (0.012 + Math.max(0, -Math.sin(th)) * 0.02) * cw);
+        i ? g.lineTo(x, y) : g.moveTo(x, y);
+      }
+      g.closePath();
+      g.globalAlpha = 0.72; g.lineWidth = 0.08 * cw; g.stroke();
+      for (const r of ribbons) {
+        g.beginPath();
+        for (let i = 0; i <= 32; i++) {
+          const f = frame(r, 0.06 + 0.88 * (i / 32), t), [x, y] = rimAt(f.th, f.crest + f.width * 0.4);
+          i ? g.lineTo(x, y) : g.moveTo(x, y);
+        }
+        g.globalAlpha = 0.85 * r.hot; g.lineWidth = 0.11 * cw; g.stroke();
+      }
+      g.filter = 'none';
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.globalCompositeOperation = 'destination-out';
+      const fade = g.createLinearGradient(0, gh * 0.5, 0, gh * 0.94);
+      fade.addColorStop(0, 'rgba(0,0,0,0)');
+      fade.addColorStop(1, 'rgba(0,0,0,.9)');
+      g.globalAlpha = 1; g.fillStyle = fade; g.fillRect(0, 0, gw, gh);
+      g.globalCompositeOperation = 'source-over';
+      ctx.drawImage(ground, 0, 0, w, h);
+    };
+    const drawUR = (t, dt) => {
+      if (!ribbons) ribbons = makeRibbons();
+      ctx.clearRect(0, 0, w, h);
+      drawGround(t);
+      drawEmbers();
+      drawAura(t, dt);
+    };
+
+    /* crimson (Mew VMAX): solid Gigantamax clouds as one continuous band around the card, after the reference
+       screenshot. Each main lobe breathes on its own slow cycle and carries two smaller buds that swell faster, and the
+       whole band drifts a little along the rim, so it keeps billowing. Every lobe is lit from the same upper left and
+       each one drops a soft shadow onto the lobes drawn before it, so overlapping lobes read as one connected body.
+       Thin along the bottom edge. */
+    let lobes = null, cBuf = null, cMask = null, cGrain = null, cTex = null, cSize = '';
+    // a point on the card's edge at u (0..1 along its perimeter, evenly spaced by length) pushed out by off,
+    // and how far down the card it is (0 at the top half, 1 along the bottom edge)
+    const periAt = (u, off) => {
+      const x0 = w / 6, x1 = w * 5 / 6, y0 = h / 6, y1 = h * 5 / 6, cw = x1 - x0, ch = y1 - y0;
+      let s = (((u % 1) + 1) % 1) * 2 * (cw + ch);
+      let x, y, nx, ny;
+      if (s < cw) { x = x0 + s; y = y0; nx = 0; ny = -1; }
+      else if ((s -= cw) < ch) { x = x1; y = y0 + s; nx = 1; ny = 0; }
+      else if ((s -= ch) < cw) { x = x1 - s; y = y1; nx = 0; ny = 1; }
+      else { s -= cw; x = x0; y = y1 - s; nx = -1; ny = 0; }
+      return { x: x + nx * off, y: y + ny * off, down: ny === 1 ? 1 : Math.max(0, Math.min(1, (y - (y0 + ch * 0.55)) / (ch * 0.45))) };
+    };
+    const makeLobes = () => {
+      const cw = w * 2 / 3, list = [], N = 26;
+      for (let i = 0; i < N; i++) {
+        const u = (i + R(-0.3, 0.3)) / N, down = periAt(u, 0).down;
+        if (down > 0.9 && Math.random() < 0.6) continue;           // only a few along the bottom
+        const r = R(0.07, 0.11) * cw * (1 - down * 0.4);
+        const main = { u, off: R(-0.035, 0.006) * cw, r, ph: R(0, 6.28), f: R(0.7, 1.2), swirl: Math.random() < 0.25 };
+        list.push(main);
+        list.push({ u: u + R(-0.01, 0.01), off: main.off + r * R(0.25, 0.5), r: r * R(0.5, 0.7), ph: R(0, 6.28), f: R(1.2, 1.9), bud: true });
+      }
+      return list;
+    };
+    // The outward fade and its grain, built once per size: full strength at the card's edge and gone a short way out
+    // on every side, the fade dithered with fine noise, and the fading part dusted with fine white specks.
+    const buildCrimsonLayers = () => {
+      const W = Math.ceil(w), H = Math.ceil(h), cw = w * 2 / 3;
+      const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+      cBuf = mk();
+      const shared = CRIMSON_LAYERS.get(W + 'x' + H);
+      if (shared) { ({ cMask, cGrain, cTex } = shared); cSize = W + 'x' + H; return; }
+      cMask = mk(); cGrain = mk();
+      const mctx = cMask.getContext('2d'), gctx = cGrain.getContext('2d');
+      const m = mctx.createImageData(W, H), gd = gctx.createImageData(W, H);
+      const x0 = w / 6, x1 = w * 5 / 6, y0 = h / 6, y1 = h * 5 / 6, d0 = 0, D = 0.1 * cw;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const d = Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1));
+        const f = Math.min(1, Math.max(0, (d - d0) / D)), i = (y * W + x) * 4, n = Math.random();
+        m.data[i + 3] = Math.round(255 * Math.max(0, 1 - f * (0.8 + 0.4 * n)));
+        if (f > 0 && n < 0.16 + f * 0.3) {
+          gd.data[i] = gd.data[i + 1] = gd.data[i + 2] = 255;
+          gd.data[i + 3] = Math.round(255 * f * (0.3 + 0.5 * Math.random()));
+        }
+      }
+      mctx.putImageData(m, 0, 0);
+      gctx.putImageData(gd, 0, 0);
+      // value noise in four octaves; 40px of slack on each axis lets it drift
+      const TW = W + 40, TH = H + 40;
+      cTex = document.createElement('canvas'); cTex.width = TW; cTex.height = TH;
+      const tctx = cTex.getContext('2d'), td = tctx.createImageData(TW, TH), field = new Float32Array(TW * TH);
+      const sm = v => v * v * (3 - 2 * v);
+      [[46, 0.48], [22, 0.27], [11, 0.15], [5, 0.1]].forEach(([cell, wgt]) => {
+        const gw = Math.ceil(TW / cell) + 2, gh = Math.ceil(TH / cell) + 2, grid = Float32Array.from({ length: gw * gh }, () => Math.random());
+        for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) {
+          const gx = x / cell, gy = y / cell, ix = gx | 0, iy = gy | 0, fx = sm(gx - ix), fy = sm(gy - iy);
+          const a = grid[iy * gw + ix], b2 = grid[iy * gw + ix + 1], c = grid[(iy + 1) * gw + ix], d = grid[(iy + 1) * gw + ix + 1];
+          field[y * TW + x] += wgt * ((a * (1 - fx) + b2 * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy);
+        }
+      });
+      for (let i = 0; i < field.length; i++) {
+        const v = field[i], k = i * 4;
+        if (v > 0.5) { td.data[k] = 255; td.data[k + 1] = 196; td.data[k + 2] = 206; td.data[k + 3] = Math.round(255 * Math.min(0.42, (v - 0.5) * 1.3)); }
+        else { td.data[k] = 70; td.data[k + 1] = 0; td.data[k + 2] = 22; td.data[k + 3] = Math.round(255 * Math.min(0.38, (0.5 - v) * 1.1)); }
+      }
+      tctx.putImageData(td, 0, 0);
+      cSize = W + 'x' + H;
+      CRIMSON_LAYERS.set(cSize, { cMask, cGrain, cTex });
+    };
+    // One flat crimson silhouette first, then every lobe's shade and light painted only inside it (source-atop), so
+    // the lobes melt into one body with soft creases instead of each one reading as its own glossy ball.
+    const drawCrimson = t => {
+      if (!lobes) lobes = makeLobes();
+      if (cSize !== Math.ceil(w) + 'x' + Math.ceil(h)) buildCrimsonLayers();
+      const cw = w * 2 / 3, TAU = Math.PI * 2, b = cBuf.getContext('2d');
+      b.globalCompositeOperation = 'source-over';
+      b.clearRect(0, 0, cBuf.width, cBuf.height);
+      const live = lobes.map(l => {
+        const r = l.r * (1 + (l.bud ? 0.34 : 0.2) * Math.sin(t * l.f + l.ph));
+        const { x, y } = periAt(l.u + 0.012 * Math.sin(t * 0.32 + l.ph), l.off + 0.028 * cw * Math.sin(t * 0.55 + l.ph * 1.7));
+        return { x, y, r, l };
+      }).sort((a, c) => a.y - c.y);
+      b.fillStyle = '#bd173e';
+      b.filter = `blur(${Math.max(0.8, cw * 0.006).toFixed(2)}px)`;     // soft edges, as a cloud has no hard outline
+      for (const p of live) { b.beginPath(); b.arc(p.x, p.y, p.r, 0, TAU); b.fill(); }
+      b.filter = 'none';
+      b.globalCompositeOperation = 'source-atop';
+      for (const p of live) {
+        const sx = p.x + p.r * 0.18, sy = p.y + p.r * 0.5;
+        const sh = b.createRadialGradient(sx, sy, 0, sx, sy, p.r * 0.95);
+        sh.addColorStop(0, 'rgba(84,0,24,.5)'); sh.addColorStop(1, 'rgba(84,0,24,0)');
+        b.fillStyle = sh; b.fillRect(p.x - p.r * 1.2, p.y - p.r, p.r * 2.6, p.r * 2.6);
+        const hx = p.x - p.r * 0.3, hy = p.y - p.r * 0.38;
+        const hi = b.createRadialGradient(hx, hy, 0, hx, hy, p.r * 0.9);
+        hi.addColorStop(0, 'rgba(255,128,150,.6)'); hi.addColorStop(0.55, 'rgba(240,60,90,.24)'); hi.addColorStop(1, 'rgba(240,60,90,0)');
+        b.fillStyle = hi; b.fillRect(p.x - p.r * 1.3, p.y - p.r * 1.3, p.r * 2.2, p.r * 2.2);
+        if (p.l.swirl) {                                // the Gigantamax curl, turning slowly
+          b.strokeStyle = 'rgba(96,0,30,.35)'; b.lineWidth = p.r * 0.07; b.lineCap = 'round';
+          b.beginPath(); b.arc(p.x - p.r * 0.05, p.y + p.r * 0.1, p.r * 0.34, t * 0.3 + p.l.ph, t * 0.3 + p.l.ph + 4.2); b.stroke();
+        }
+      }
+      b.drawImage(cTex, -20 + 16 * Math.sin(t * 0.16), -20 + 12 * Math.cos(t * 0.13));   // drifting wisps and pockets
+      b.drawImage(cGrain, 0, 0);                         // still source-atop: the white specks land only on cloud
+      b.globalCompositeOperation = 'destination-in';
+      b.drawImage(cMask, 0, 0);
+      b.globalCompositeOperation = 'source-over';
+      ctx.clearRect(0, 0, w, h);
+      ctx.globalAlpha = 1;
+      ctx.drawImage(cBuf, 0, 0, w, h);
+    };
+
+    /* lightning */
+    const zigzag = (x, y, dx, dy, len, jitter) => {
+      const steps = Math.round(R(6, 11)), pts = [[x, y]];
+      const px = -dy, py = dx;
+      for (let i = 1; i <= steps; i++) {
+        const along = (len * i) / steps, off = R(-jitter, jitter) * (i === steps ? 0.4 : 1);
+        pts.push([x + dx * along + px * off, y + dy * along + py * off]);
+      }
+      return pts;
+    };
+    const spawn = () => {
+      const cw = w * 2 / 3, p = rimPoint(), hug = Math.random() < 0.42, paths = [];
+      if (hug) {
+        // run toward the farther corner and stop short of it, so a crawling bolt never leaves the edge
+        const tx = -p.ny, ty = p.nx, along = tx > 0 ? w * 5 / 6 - p.x : tx < 0 ? p.x - w / 6 : ty > 0 ? h * 5 / 6 - p.y : p.y - h / 6;
+        const span = tx ? cw : h * 2 / 3, s = along >= span - along ? 1 : -1, room = s > 0 ? along : span - along;
+        const len = Math.min(R(0.2, 0.46) * cw, room * 0.94);
+        paths.push(zigzag(p.x + p.nx * cw * 0.012, p.y + p.ny * cw * 0.012, tx * s, ty * s, len, cw * 0.026));
+      } else {
+        const a = R(-0.5, 0.5), dx = p.nx * Math.cos(a) - p.ny * Math.sin(a), dy = p.nx * Math.sin(a) + p.ny * Math.cos(a);
+        const len = R(0.08, 0.17) * cw, main = zigzag(p.x - p.nx * cw * 0.01, p.y - p.ny * cw * 0.01, dx, dy, len, len * 0.11);
+        paths.push(main);
+        if (Math.random() < 0.45) {
+          const at = main[Math.floor(main.length * R(0.35, 0.7))], b = a + (Math.random() < 0.5 ? 0.7 : -0.7);
+          paths.push(zigzag(at[0], at[1], p.nx * Math.cos(b) - p.ny * Math.sin(b), p.nx * Math.sin(b) + p.ny * Math.cos(b), len * 0.5, len * 0.08));
+        }
+      }
+      bolts.push({ paths, life: Math.round(R(2, 5)) });
+    };
+    const trace = pts => { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); };
+    const drawBolts = () => {
+      const k = Math.max(0.8, Math.min(1.9, w / 300)), cw = w * 2 / 3;
+      ctx.lineCap = ctx.lineJoin = 'round';
+      for (const b of bolts) {                // the smoke catches a little blue around each bolt
+        const m = b.paths[0][Math.floor(b.paths[0].length / 2)], r = cw * 0.2;
+        const glow = ctx.createRadialGradient(m[0], m[1], 0, m[0], m[1], r);
+        glow.addColorStop(0, 'rgba(47,123,255,.26)');
+        glow.addColorStop(1, 'rgba(47,123,255,0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(m[0] - r, m[1] - r, r * 2, r * 2);
+      }
+      for (const b of bolts) {
+        ctx.globalAlpha = Math.random() < 0.2 ? 0.4 : 1;
+        for (const pts of b.paths) {
+          ctx.shadowColor = '#2f7bff'; ctx.shadowBlur = 6 * k;
+          ctx.strokeStyle = 'rgba(52,128,255,.5)'; ctx.lineWidth = 1.7 * k; trace(pts);
+          ctx.shadowBlur = 2 * k;
+          ctx.strokeStyle = '#e8f4ff'; ctx.lineWidth = .6 * k; trace(pts);
+        }
+      }
+      ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+    };
+    const draw = () => {
+      ctx.clearRect(0, 0, w, h);
+      drawPuffs(false);
+      if (motes) drawEmbers(); else drawBolts();
+      drawPuffs(true);
+    };
+
+    const stop = () => { if (raf) cancelAnimationFrame(raf); raf = 0; };
+    const loop = t => {
+      if (!cvs.isConnected) { stop(); io.disconnect(); return; }
+      raf = requestAnimationFrame(loop);
+      if (t - last < 1000 / 24) return;
+      const dt = Math.min(0.12, (t - last) / 1000);
+      last = t;
+      if (!fit()) return;
+      if (ur) { stepPuffs(dt); stepEmbers(dt); drawUR(t / 1000, dt); return; }
+      stepPuffs(dt);
+      if (motes) { stepEmbers(dt); draw(); return; }
+      if (crimson) { drawCrimson(t / 1000); return; }
+      if (t > nextBurst) {
+        for (let i = Math.round(R(1, 3)); i > 0; i--) spawn();
+        nextBurst = t + R(1700, 4200);
+      } else if (Math.random() < 0.012) spawn();
+      draw();
+      bolts.forEach(b => b.life--);
+      bolts = bolts.filter(b => b.life > 0);
+    };
+    const io = new IntersectionObserver(([e]) => {
+      if (reduce) { if (e.isIntersecting && fit()) { if (ur) { stepEmbers(0); drawUR(0, 0); return; } if (crimson) { drawCrimson(0); return; } if (motes) stepEmbers(0); else for (let i = 0; i < 2; i++) spawn(); draw(); bolts = []; } return; }
+      if (e.isIntersecting) { if (!raf) raf = requestAnimationFrame(loop); } else stop();
+    });
+    io.observe(box);
+  }
+
+  const FOIL_HTML = '<span class="foil-irid" aria-hidden="true"></span><span class="foil-fleck" aria-hidden="true"></span><span class="foil-glare" aria-hidden="true"></span><span class="foil-glint" aria-hidden="true"><svg viewBox="0 0 256 256"><defs><radialGradient id="glintCore" cx="128" cy="128" r="17.92" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="rgb(214,228,255)" stop-opacity=".55"/><stop offset="1" stop-color="rgb(160,190,255)" stop-opacity="0"/></radialGradient><linearGradient id="glintV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgb(200,220,255)" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="rgb(200,220,255)" stop-opacity="0"/></linearGradient><linearGradient id="glintH" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="rgb(200,220,255)" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="rgb(200,220,255)" stop-opacity="0"/></linearGradient></defs><rect width="256" height="256" fill="url(#glintCore)"/><rect x="126.4" y="0" width="3.2" height="256" fill="url(#glintV)"/><rect x="51.2" y="126.6" width="153.6" height="2.8" fill="url(#glintH)"/></svg></span>';
+
+  /* Full-art Mario / Luigi Pikachu: once the detail card has landed, a mushroom is launched out from behind the
+     card's top edge, arcs under gravity, bounces down to rest on the floor and then walks side to side at an even
+     pace, turning at the screen edges, like the power-up in the old side-scrollers. Red cap for Mario, green for
+     Luigi. Drawn here as SVG after reference renders: a near-round glossy cap with big white discs cut by its edge,
+     a short wide cream stem, tall eyes with a catchlight. One at a time; it leaves with the card. */
+  let shroom = null, shroomN = 0;
+  // cap: highlight, body, shade, rim
+  const SHROOM_CAP = { red: ['#ff6f63', '#e41e17', '#b10f0b', '#6e0705'], green: ['#5fd46f', '#1e9a35', '#127526', '#0a4416'] };
+  const shroomSVG = kind => {
+    const n = ++shroomN, [hi, mid, lo, rim] = SHROOM_CAP[kind];
+    // the cap: almost a sphere, flattened a touch underneath, its rim curling in over the stem
+    const cap = 'M50 5C76 5 95 24 95 48c0 9-4 15-11 17-10 3-22 4-34 4s-24-1-34-4C9 63 5 57 5 48 5 24 24 5 50 5z';
+    return `<svg viewBox="0 0 100 100"><defs>
+      <radialGradient id="sc${n}" cx="38%" cy="26%" r="78%"><stop offset="0" stop-color="${hi}"/><stop offset=".42" stop-color="${mid}"/><stop offset=".82" stop-color="${lo}"/><stop offset="1" stop-color="${rim}"/></radialGradient>
+      <radialGradient id="sd${n}" cx="42%" cy="30%" r="80%"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#f3f1f4"/><stop offset="1" stop-color="#cfc9d2"/></radialGradient>
+      <linearGradient id="ss${n}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e0c194"/><stop offset=".38" stop-color="#fff1d6"/><stop offset=".62" stop-color="#fbe6c2"/><stop offset="1" stop-color="#d3b17f"/></linearGradient>
+      <linearGradient id="sv${n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b4a2a" stop-opacity=".45"/><stop offset=".3" stop-color="#6b4a2a" stop-opacity="0"/><stop offset=".85" stop-color="#6b4a2a" stop-opacity="0"/><stop offset="1" stop-color="#6b4a2a" stop-opacity=".25"/></linearGradient>
+      <radialGradient id="sg${n}" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <clipPath id="sk${n}"><path d="${cap}"/></clipPath></defs>
+      <path d="M21 58c-3 13-2 25 3 32 3 4 10 6 26 6s23-2 26-6c5-7 6-19 3-32z" fill="url(#ss${n})"/>
+      <path d="M21 58c-3 13-2 25 3 32 3 4 10 6 26 6s23-2 26-6c5-7 6-19 3-32z" fill="url(#sv${n})"/>
+      <g fill="#1a1110"><ellipse cx="40" cy="78" rx="3.7" ry="8.4"/><ellipse cx="60" cy="78" rx="3.7" ry="8.4"/></g>
+      <g fill="#fff" opacity=".9"><ellipse cx="40.4" cy="74.4" rx="1.4" ry="2.6"/><ellipse cx="60.4" cy="74.4" rx="1.4" ry="2.6"/></g>
+      <path d="${cap}" fill="url(#sc${n})"/>
+      <g clip-path="url(#sk${n})" fill="url(#sd${n})">
+        <ellipse cx="50" cy="23" rx="24" ry="19"/>
+        <ellipse cx="3" cy="42" rx="18" ry="23"/>
+        <ellipse cx="97" cy="42" rx="18" ry="23"/>
+      </g>
+      <path d="M16 63c10 3 22 4 34 4s24-1 34-4" fill="none" stroke="${rim}" stroke-opacity=".5" stroke-width="2.4" stroke-linecap="round"/>
+      <ellipse cx="33" cy="17" rx="10" ry="5" fill="url(#sg${n})" transform="rotate(-24 33 17)" opacity=".85"/>
+    </svg>`;
+  };
+  function shroomStop() {
+    if (!shroom) return;
+    clearTimeout(shroom.t); cancelAnimationFrame(shroom.raf); shroom.el?.remove(); shroom = null;
+  }
+  // card: the detail view's .dcard; delay: wait for the card's zoom (opening) or crossfade (stepping) to finish
+  function shroomFor(peek, card, name, delay) {
+    shroomStop();
+    const m = /^(마리오|루이지) 피카츄.*풀아트/.exec(name || '');
+    if (!m || reduce || !card) return;
+    const s = shroom = { t: 0, raf: 0, el: null };
+    s.t = setTimeout(() => {
+      if (shroom !== s || peek.hidden) return;
+      const pr = peek.getBoundingClientRect(), cr = card.getBoundingClientRect();
+      const size = Math.round(Math.max(44, Math.min(72, cr.width * 0.17)));
+      const el = s.el = document.createElement('span');
+      el.className = 'shroom'; el.setAttribute('aria-hidden', 'true');
+      el.style.width = el.style.height = size + 'px';
+      el.innerHTML = `<span class="shroom-shadow"></span><span class="shroom-body">${shroomSVG(m[1] === '루이지' ? 'green' : 'red')}</span>`;
+      peek.appendChild(el);
+      const body = el.querySelector('.shroom-body'), shadow = el.querySelector('.shroom-shadow');
+      const floor = () => peek.scrollTop + peek.clientHeight - Math.max(20, Math.min(56, peek.clientWidth * 0.04)) - size;
+      const lo = () => 12 + peek.scrollLeft, hi = () => peek.scrollLeft + peek.clientWidth - 12 - size;
+      const g = size * 40, walk = size * 1.9;            // gravity and walking pace, in sizes per second
+      // launch: from inside the card's top edge, up about two sizes above it, carried far enough sideways to clear
+      // the card before it comes down (behind the card it would vanish)
+      const top = cr.top - pr.top + peek.scrollTop;
+      let x = cr.left - pr.left + cr.width * .5 - size / 2, y = top + size * .2;
+      const rise = size * 2.3, vy0 = -Math.sqrt(2 * g * (rise + size * .2));
+      const flight = (-vy0 + Math.sqrt(vy0 * vy0 + 2 * g * size * .2)) / g;     // time to come back to the top edge
+      let vx = Math.max(walk * 2, (cr.width * .5 + size * .7) / flight), vy = vy0, dir = 1, phase = 'air', last = 0, bounces = 0;
+      const squash = k => { body.style.animation = 'none'; void body.offsetWidth; body.style.animation = `shroomLand ${(.22 + k * .16).toFixed(2)}s cubic-bezier(.3, 1.6, .5, 1)`; body.style.setProperty('--sq', k.toFixed(2)); };
+      const put = () => { el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; };
+      put();
+      const tick = now => {
+        s.raf = requestAnimationFrame(tick);
+        if (!last) { last = now; return; }
+        // real time, so slow machines keep the pace; capped only for a tab coming back from the background
+        const dt = Math.min(.25, (now - last) / 1000); last = now;
+        const f = floor();
+        if (phase === 'air') {
+          vy += g * dt; y += vy * dt; x += dir * vx * dt;
+          if (x > hi()) { x = hi(); dir = -1; } else if (x < lo()) { x = lo(); dir = 1; }
+          if (y >= f && vy > 0) {                         // a bounce: lose about half the speed each time
+            y = f; bounces++;
+            const hit = Math.min(1, vy / (size * 22));
+            vy = -vy * .5; vx = Math.max(walk, vx * .6);
+            squash(hit);
+            // about three bounces, each roughly a quarter the height of the last, then it walks
+            if (Math.abs(vy) < size * 2.6 || bounces > 4) { vy = 0; vx = walk; phase = 'walk'; }
+          }
+          body.style.rotate = `${(dir * Math.max(-10, Math.min(10, vy / (size * 2.4)))).toFixed(1)}deg`;   // leans into the arc
+        } else {                                         // on the floor: walk, turn at the edges
+          y = f; x += dir * walk * dt;
+          if (x > hi()) { x = hi(); dir = -1; } else if (x < lo()) { x = lo(); dir = 1; }
+          body.style.rotate = `${(Math.sin(now / 1000 * 11) * 2.5).toFixed(2)}deg`;   // a little waddle
+        }
+        // the floor shadow: there only near the floor, smaller and fainter the higher it is
+        const hgt = Math.max(0, f - y);
+        shadow.style.opacity = Math.max(0, 1 - hgt / (size * 4)).toFixed(2);
+        shadow.style.transform = `translateY(${hgt.toFixed(1)}px) scale(${Math.max(.35, 1 - hgt / (size * 7)).toFixed(2)})`;
+        put();
+      };
+      s.raf = requestAnimationFrame(tick);
+    }, delay);
+  }
+
+  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop };
+})();
