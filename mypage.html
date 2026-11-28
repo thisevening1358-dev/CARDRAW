@@ -100,6 +100,26 @@
   .empty-line { padding: 28px 0; font-size: 14px; color: var(--ink-soft); line-height: 1.6; }
   .empty-line a { color: var(--ink); font-weight: 700; }
 
+  /* games: plain text tabs under the heading, an ink line under the chosen one (packs and grades follow it) */
+  /* one ink line glides between the tabs (spring), a faint one runs ahead to the tab under the pointer;
+     the chosen tab's name lifts a hair, the count beside it ticks over */
+  .gtabs { position: relative; display: flex; flex-wrap: wrap; gap: 4px 26px; margin-top: 18px; }
+  .gtab {
+    all: unset; cursor: pointer; position: relative; padding: 6px 0 12px;
+    font-size: 15px; font-weight: 700; letter-spacing: -0.015em; color: var(--ink-soft);
+    transition: color .25s, translate .35s cubic-bezier(.16, 1, .3, 1);
+  }
+  .gtab small { margin-left: 5px; font-size: 12px; font-weight: 600; opacity: .7; font-variant-numeric: tabular-nums; }
+  .gtab:hover { color: var(--ink); }
+  .gtab[aria-selected="true"] { color: var(--ink); translate: 0 -1px; }
+  .gtab:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 3px; }
+  .gtab-ink, .gtab-ghost { position: absolute; bottom: 0; left: 0; height: 2px; border-radius: 2px; pointer-events: none; }
+  .gtab-ink { background: var(--ink); transition: transform .55s cubic-bezier(.34, 1.3, .55, 1), width .55s cubic-bezier(.34, 1.3, .55, 1); }
+  .gtab-ghost { background: rgb(18 20 24 / .18); opacity: 0; transition: transform .35s cubic-bezier(.16, 1, .3, 1), width .35s cubic-bezier(.16, 1, .3, 1), opacity .25s; }
+  .gtabs.is-hover .gtab-ghost { opacity: 1; }
+  /* switching games: the rows come in one after another */
+  .is-switch > li { animation: rowIn .5s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(var(--k, 0) * 35ms); }
+  @keyframes rowIn { from { opacity: 0; transform: translateY(8px); } }
   /* pack rates: one row per pack, a thin chrome bar for how far along it is */
   .packs { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(32px, 5vw, 72px); }
   .pack { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; align-items: baseline; padding: 18px 0; border-bottom: 1px solid var(--line-soft); }
@@ -127,7 +147,11 @@
 
   /* wishlist: a strip of cards that scrolls sideways */
   .strip { list-style: none; margin-top: 24px; display: grid; grid-auto-flow: column; grid-auto-columns: clamp(120px, 13vw, 168px); gap: 18px;
-    overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 2px 18px; scrollbar-width: none; }
+    overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 2px 18px; scrollbar-width: none;
+    /* the cards fade out toward an edge that has more beyond it (--fl / --fr set from the scroll position) */
+    --fl: 0px; --fr: 0px;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--fl), #000 calc(100% - var(--fr)), transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 var(--fl), #000 calc(100% - var(--fr)), transparent 100%); }
   .strip::-webkit-scrollbar { display: none; }
   /* the strip's scrollbar: the dex's scroll ticks turned on their side. Short chrome rods along the bottom, longer
      around where the strip is; click or drag along them to scroll. */
@@ -154,11 +178,14 @@
   .htick::after { content: ""; position: absolute; left: .5px; top: .5px; width: 1.5px; height: 3px; border-radius: 999px; background: rgb(255 255 255 / .85); filter: blur(.3px); }
   .strip li { scroll-snap-align: start; min-width: 0; }
   .strip li.empty-line { white-space: nowrap; padding: 8px 0; }
-  .strip a { display: grid; gap: 10px; color: inherit; text-decoration: none; }
+  .strip .sc { all: unset; box-sizing: border-box; cursor: zoom-in; width: 100%; display: grid; gap: 10px; color: inherit; }
+  .strip.is-dragging { cursor: grabbing; scroll-snap-type: none; }
+  .strip.is-dragging .sc { cursor: grabbing; }
+  .strip img { -webkit-user-drag: none; user-select: none; }
   .strip .thumb { position: relative; aspect-ratio: 63 / 88; border-radius: 6px; overflow: hidden; background: #e9ebef;
     box-shadow: 0 1px 0 rgb(255 255 255 / .8) inset, 0 12px 22px -14px rgb(20 18 40 / .4); transition: transform .35s cubic-bezier(.16, 1, .3, 1); }
-  .strip a:hover .thumb { transform: translateY(-3px); }
-  .strip a:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 6px; }
+  .strip .sc:hover .thumb { transform: translateY(-3px); }
+  .strip .sc:focus-visible .thumb { outline: 2px solid var(--ink); outline-offset: 4px; }
   .strip img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .strip .blank { position: absolute; inset: 0; display: grid; place-items: center; padding: 10px; text-align: center; font-size: 12px; font-weight: 700; color: var(--ink-soft); background: linear-gradient(160deg, #fff, #eef1f6); }
   .strip span { font-size: 12px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -203,6 +230,90 @@
   .backup .acts { margin-top: 18px; display: flex; gap: 10px; flex-wrap: wrap; }
   .out { margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
   .out p { font-size: 13px; color: var(--ink-soft); }
+
+  .fan-card[data-i] { cursor: zoom-in; }
+  .fan-card[data-i]:focus-visible { outline: none; }
+  .fan-card[data-i]:focus-visible .face { outline: 2px solid var(--ink); outline-offset: 4px; }
+
+  /* ---- showcase space: the cards adrift in a weightless room ----
+     A ring in 3D seen from slightly above: the chosen card at the front, the others falling back into depth
+     (smaller, softer, a touch out of focus). Each drifts on its own slow loop; the room leans with the pointer. */
+  html.space-lock { overflow: hidden; }
+  .space {
+    position: fixed; inset: 0; z-index: 40; overflow: hidden;
+    background:
+      radial-gradient(60% 55% at 50% 42%, rgb(255 255 255 / .9), transparent 70%),
+      radial-gradient(120% 90% at 50% 120%, rgb(186 196 220 / .55), transparent 60%),
+      rgb(232 236 244 / .9);
+    -webkit-backdrop-filter: blur(26px) saturate(1.1); backdrop-filter: blur(26px) saturate(1.1);
+    opacity: 0; transition: opacity .5s ease;
+    perspective: 1500px; perspective-origin: 50% 38%;
+  }
+  .space[hidden] { display: none; }
+  .space.is-open { opacity: 1; }
+  .space-close {
+    all: unset; box-sizing: border-box; cursor: pointer; position: absolute; z-index: 2;
+    top: clamp(16px, 3vw, 32px); right: clamp(16px, 3vw, 40px);
+    width: 44px; height: 44px; border-radius: 999px; display: grid; place-items: center; font-size: 20px; color: var(--ink);
+    transition: background-color .2s, transform .15s;
+  }
+  .space-close:hover { background: rgb(18 20 24 / .07); }
+  .space-close:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  /* arrows at either side: the glyph alone, no disc; hovered, it darkens and leans the way it points */
+  .space-arrow {
+    all: unset; box-sizing: border-box; cursor: pointer; position: absolute; z-index: 2; top: 46%;
+    width: 64px; height: 64px; margin-top: -32px; display: grid; place-items: center;
+    color: rgb(18 20 24 / .55); font-size: 34px; transition: color .25s;
+  }
+  .space-arrow.is-prev { left: clamp(8px, 3vw, 48px); }
+  .space-arrow.is-next { right: clamp(8px, 3vw, 48px); }
+  .space-arrow i { transition: translate .4s cubic-bezier(.16, 1, .3, 1); }
+  .space-arrow:hover { color: var(--ink); }
+  .space-arrow.is-prev:hover i { translate: -5px 0; }
+  .space-arrow.is-next:hover i { translate: 5px 0; }
+  .space-arrow:active i { scale: .9; }
+  .space-arrow:focus-visible { outline: 2px solid var(--ink); outline-offset: -6px; border-radius: 999px; }
+  .space-arrow[hidden] { display: none; }
+  .space-hint { position: absolute; left: 0; right: 0; bottom: clamp(20px, 4vh, 40px); text-align: center; font-size: 12px; font-weight: 600; color: var(--ink-soft); letter-spacing: .02em; }
+  .space-scene {
+    position: absolute; inset: 0; transform-style: preserve-3d;
+    transform: rotateX(calc(6deg + var(--sx, 0deg))) rotateY(var(--sy, 0deg));
+    transition: transform 1.4s cubic-bezier(.16, 1, .3, 1);
+  }
+  .sp-card {
+    all: unset; box-sizing: border-box; cursor: pointer;
+    position: absolute; left: 50%; top: 46%; width: var(--w); transform-style: preserve-3d;
+    transform: translate(-50%, -50%) translate3d(var(--x), var(--y), var(--z)) rotateY(var(--ry)) rotateZ(var(--rz));
+    opacity: var(--o, 1); filter: blur(var(--b, 0px));
+    transition: transform 1.1s cubic-bezier(.16, 1, .3, 1), opacity .8s ease, filter .8s ease;
+  }
+  .space:not(.is-open) .sp-card { transform: translate(-50%, -50%) translate3d(var(--x), var(--y), -900px) rotateY(var(--ry)); opacity: 0; }
+  .sp-float { display: grid; gap: 16px; justify-items: center; animation: drift var(--dur, 7s) ease-in-out var(--del, 0s) infinite alternate; transform-style: preserve-3d; }
+  @keyframes drift {
+    0%   { transform: translate3d(0, -10px, 0) rotateX(5deg) rotateY(-4deg) rotateZ(-1.2deg); }
+    100% { transform: translate3d(0, 12px, 0) rotateX(-4deg) rotateY(5deg) rotateZ(1.4deg); }
+  }
+  .sp-face {
+    position: relative; width: 100%; aspect-ratio: 63 / 88; border-radius: 12px; overflow: hidden; background: #e9ebef;
+    box-shadow: 0 1px 0 rgb(255 255 255 / .9) inset, 0 0 0 1px rgb(18 20 24 / .06), 0 50px 70px -40px rgb(20 18 40 / .55), 0 18px 30px -22px rgb(20 18 40 / .35);
+  }
+  .sp-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .sp-face .blank { position: absolute; inset: 0; display: grid; place-items: center; padding: 12%; text-align: center; font-weight: 700; color: var(--ink-soft); background: linear-gradient(160deg, #fff, #eef1f6); }
+  /* a soft sheen that slides across the cards as they drift */
+  .sp-face::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: soft-light;
+    background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / .55) 45%, transparent 60%) 0 0 / 260% 100%;
+    animation: sheen var(--dur, 7s) ease-in-out var(--del, 0s) infinite alternate;
+  }
+  @keyframes sheen { from { background-position: 100% 0; } to { background-position: 0 0; } }
+  .sp-name { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; color: var(--ink); white-space: nowrap; text-align: center; transition: opacity .5s; }
+  .sp-card:not(.is-focus) .sp-name { opacity: .55; }
+  .sp-card.is-focus .sp-name { font-size: 16px; font-weight: 800; }
+  .sp-card:focus-visible .sp-face { outline: 2px solid var(--ink); outline-offset: 5px; }
+  @media (prefers-reduced-motion: reduce) {
+    .sp-float, .sp-face::after { animation: none; }
+    .sp-card, .space-scene { transition: opacity .2s; }
+  }
 
   /* ---- showcase picker ---- */
   dialog.pick {
@@ -251,7 +362,9 @@
   }
 </style>
 <link rel="stylesheet" href="card-fx.css">
+<link rel="stylesheet" href="card-peek.css">
 <script src="card-fx.js"></script>
+<script src="card-peek.js"></script>
 </head>
 <body>
   <div class="wrap">
@@ -280,6 +393,7 @@
 
       <section class="block" aria-labelledby="h-packs">
         <div class="block-head"><h2 id="h-packs">팩별 수집률</h2><p id="packs-sum"></p></div>
+        <div class="gtabs" id="gtabs" role="tablist" aria-label="게임"></div>
         <ul class="packs" id="packs"></ul>
         <div id="packs-more"></div>
       </section>
@@ -337,6 +451,14 @@
     </main>
   </div>
 
+  <div class="space" id="space" role="dialog" aria-modal="true" aria-label="대표 카드" hidden>
+    <button class="space-close" type="button" id="space-close" aria-label="닫기"><i class="ph ph-x" aria-hidden="true"></i></button>
+    <div class="space-scene" id="space-scene"></div>
+    <button class="space-arrow is-prev" type="button" id="space-prev" aria-label="이전 카드"><i class="ph-light ph-arrow-left" aria-hidden="true"></i></button>
+    <button class="space-arrow is-next" type="button" id="space-next" aria-label="다음 카드"><i class="ph-light ph-arrow-right" aria-hidden="true"></i></button>
+    <p class="space-hint">카드를 누르면 앞으로 다가와요 · ← → 로 돌아보기</p>
+  </div>
+
   <dialog class="pick" id="pick" aria-labelledby="pick-title">
     <div class="pick-in">
       <div class="pick-head"><h2 id="pick-title">대표 카드 고르기</h2><p id="pick-count"></p></div>
@@ -382,38 +504,57 @@
   lockNick(A.nextNicknameChange(profile));
 
   /* ---- numbers, packs, grades, wishlist strip: all from the lists in this browser (kept in step by auth.js) ---- */
-  let showAll = false;
+  let showAll = false, stripCards = [];
+  // the games, in the dex's order; packs and grades below show the chosen one
+  const GAMES = ['포켓몬 카드 게임', '원피스 카드 게임', '디지몬 카드 게임', '바이스 슈발츠', '니벨 아레나'];
+  let game = null;
   function render() {
     const owned = list('cardraw.owned'), wish = list('cardraw.wishlist');
     const cat = get('cardraw.catalog', null);
     const games = cat && cat.games ? cat.games : {};
-    const ownKey = new Map();                         // game|set -> count
+    if (!game || !GAMES.includes(game)) game = GAMES.find(g => (games[g] || []).length) || GAMES[0];
+    const ownedHere = owned.filter(c => A.gameOf(c) === game);
+    // tabs are built once, then only their state changes, so the ink line can glide between them
+    const tabs = $('gtabs');
+    if (!tabs.querySelector('.gtab')) tabs.innerHTML = GAMES.map(g => `<button class="gtab" type="button" role="tab" data-game="${esc(g)}"><span>${esc(g)}</span><small></small></button>`).join('') + '<span class="gtab-ghost" aria-hidden="true"></span><span class="gtab-ink" aria-hidden="true"></span>';
+    tabs.querySelectorAll('.gtab').forEach(b => {
+      const g = b.dataset.game, on = g === game, n = owned.filter(c => A.gameOf(c) === g).length;
+      b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1;
+      b.querySelector('small').textContent = n || '';
+    });
+    requestAnimationFrame(() => inkTo(tabs.querySelector('.gtab[aria-selected="true"]'), '.gtab-ink'));
+    const ownKey = new Map();                         // set -> count, in this game
     const ownGrade = new Map();                       // grade label -> count (packs, not promos)
-    owned.forEach(c => {
-      const k = `${A.gameOf(c)}|${c.set || ''}`; ownKey.set(k, (ownKey.get(k) || 0) + 1);
+    ownedHere.forEach(c => {
+      ownKey.set(c.set || '', (ownKey.get(c.set || '') || 0) + 1);
       if (c.set !== 'promo') { const g = c.cat || c.rarity || '기타'; ownGrade.set(g, (ownGrade.get(g) || 0) + 1); }
     });
 
     // packs
-    const rows = [];
-    Object.entries(games).forEach(([game, packs]) => packs.forEach(p => {
-      const n = Math.min(p.total, ownKey.get(`${game}|${p.id}`) || 0);
-      rows.push({ ...p, game, n, rate: p.total ? n / p.total : 0 });
-    }));
+    const rows = (games[game] || []).map(p => {
+      const n = Math.min(p.total, ownKey.get(p.id) || 0);
+      return { ...p, game, n, rate: p.total ? n / p.total : 0 };
+    });
     const started = rows.filter(r => r.n > 0).sort((a, b) => b.rate - a.rate || (b.date || '').localeCompare(a.date || ''));
     const rest = rows.filter(r => r.n === 0).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     const done = started.filter(r => r.n >= r.total).length;
+    // the numbers up top are across every game
     $('n-own').textContent = owned.length;
     $('n-wish').textContent = wish.length;
-    $('n-done').textContent = done;
+    $('n-done').textContent = Object.entries(games).reduce((sum, [g, packs]) => sum + packs.filter(p => {
+      const n = owned.filter(c => A.gameOf(c) === g && (c.set || '') === p.id).length;
+      return p.total && n >= p.total;
+    }).length, 0);
     const packRow = r => `<li class="pack${r.n >= r.total ? ' is-done' : ''}${r.n ? '' : ' is-zero'}">
-        <a href="./#sets"><span class="p-name">${esc(r.name)}</span><span class="p-date">${r.date ? fmtDate(r.date) : '프로모'}</span></a>
+        <a href="./#pack=${encodeURIComponent(r.id)}" title="${esc(r.name)} 도감 열기"><span class="p-name">${esc(r.name)}</span><span class="p-date">${r.date ? fmtDate(r.date) : '프로모'}</span></a>
         <span class="p-num"><b>${Math.round(r.rate * 100)}%</b>${r.n} / ${r.total}</span>
         <span class="bar" aria-hidden="true"><i style="--p:${(r.rate * 100).toFixed(1)}%"></i></span>
       </li>`;
     if (!rows.length) {
       $('packs').innerHTML = '';
-      $('packs-more').innerHTML = `<p class="empty-line">도감을 한 번 열면 팩별 수집률이 계산돼요. <a href="./#sets">도감 열기</a></p>`;
+      $('packs-more').innerHTML = Object.keys(games).length
+        ? `<p class="empty-line">${esc(game)} 도감은 아직 준비 중이에요.</p>`
+        : `<p class="empty-line">도감을 한 번 열면 팩별 수집률이 계산돼요. <a href="./#sets">도감 열기</a></p>`;
       $('packs-sum').textContent = '';
     } else {
       const shown = showAll ? [...started, ...rest] : started.length ? started.slice(0, 8) : rest.slice(0, 4);
@@ -426,21 +567,51 @@
 
     // grades: every grade the dex has (not promos), in the dex's order
     const totals = new Map();
-    Object.values(games).forEach(packs => packs.filter(p => !p.promo).forEach(p => Object.entries(p.grades || {}).forEach(([g, n]) => totals.set(g, (totals.get(g) || 0) + n))));
+    (games[game] || []).filter(p => !p.promo).forEach(p => Object.entries(p.grades || {}).forEach(([g, n]) => totals.set(g, (totals.get(g) || 0) + n)));
     const grades = [...totals.keys()].sort((a, b) => (GRADE_ORDER.indexOf(a) + 1 || 99) - (GRADE_ORDER.indexOf(b) + 1 || 99));
     $('grades').innerHTML = grades.length ? grades.map(g => {
       const n = ownGrade.get(g) || 0, t = totals.get(g);
       return `<li class="grade${n ? '' : ' is-zero'}"><small>${esc(g)}</small><b>${n}<em>/ ${t}</em></b><span class="bar" aria-hidden="true"><i style="--p:${(Math.min(1, n / t) * 100).toFixed(1)}%"></i></span></li>`;
-    }).join('') : `<li class="empty-line">도감을 한 번 열면 등급별 현황이 보여요.</li>`;
+    }).join('') : `<li class="empty-line">${Object.keys(games).length ? `${esc(game)} 도감은 아직 준비 중이에요.` : '도감을 한 번 열면 등급별 현황이 보여요.'}</li>`;
 
     // wishlist: most recent first
-    const recent = wish.slice(-12).reverse();
+    const recent = stripCards = wish.slice(-12).reverse();
     $('strip').innerHTML = recent.length
-      ? recent.map(c => `<li><a href="wishlist.html"><span class="thumb">${thumb(c)}</span><span>${esc(c.name)}</span></a></li>`).join('')
+      ? recent.map((c, i) => `<li><button class="sc" type="button" data-i="${i}" aria-label="${esc(c.name)} 자세히 보기"><span class="thumb">${thumb(c)}</span><span>${esc(c.name)}</span></button></li>`).join('')
       : `<li class="empty-line">도감에서 하트를 누르면 여기에 모여요.</li>`;
     renderFan();
   }
   document.addEventListener('click', e => { if (e.target.closest('#packs-toggle')) { showAll = !showAll; render(); } });
+  // game tabs: click, or arrow keys across them; the line glides, the rows below come in one after another
+  function inkTo(tab, sel) {
+    const tabs = $('gtabs'), ink = tabs.querySelector(sel);
+    if (!tab || !ink) return;
+    const t = tab.getBoundingClientRect(), r = tabs.getBoundingClientRect();
+    ink.style.width = `${t.width}px`;
+    ink.style.transform = `translate(${t.left - r.left}px, ${t.bottom - r.bottom}px)`;
+  }
+  function switchGame(g) {
+    if (g === game) return;
+    game = g; showAll = false; render();
+    ['packs', 'grades'].forEach(id => {
+      const ul = $(id);
+      [...ul.children].forEach((li, k) => li.style.setProperty('--k', Math.min(k, 12)));
+      ul.classList.remove('is-switch'); void ul.offsetWidth; ul.classList.add('is-switch');
+    });
+    $('gtabs').querySelector(`[data-game="${CSS.escape(g)}"]`)?.focus({ preventScroll: true });
+  }
+  $('gtabs').addEventListener('click', e => { const b = e.target.closest('.gtab'); if (b) switchGame(b.dataset.game); });
+  $('gtabs').addEventListener('keydown', e => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    const i = GAMES.indexOf(game);
+    switchGame(GAMES[(i + (e.key === 'ArrowRight' ? 1 : GAMES.length - 1)) % GAMES.length]);
+  });
+  $('gtabs').addEventListener('pointerover', e => {
+    const b = e.target.closest('.gtab'); if (!b) return;
+    $('gtabs').classList.add('is-hover'); inkTo(b, '.gtab-ghost');
+  });
+  $('gtabs').addEventListener('pointerleave', () => $('gtabs').classList.remove('is-hover'));
+  addEventListener('resize', () => inkTo($('gtabs').querySelector('.gtab[aria-selected="true"]'), '.gtab-ink'));
 
   /* ---- showcase fan ---- */
   function renderFan() {
@@ -452,13 +623,87 @@
       if (!c) return `<div class="fan-card ghost" style="${style}"><div class="face"></div></div>`;
       const g = gradeId(c);
       const aura = g === 'RGB' ? '' : CardFx.auraHTML({ grade: g, set: c.set || '', code: c.code });
-      return `<div class="fan-card tile is-in" style="${style}">${aura}<div class="face">${c.image ? `<img src="${esc(c.image)}" alt="${esc(c.name)}" decoding="async">` : `<span class="blank">${esc(c.name)}</span>`}</div></div>`;
+      return `<div class="fan-card tile is-in" style="${style}" data-i="${i}" role="button" tabindex="0" aria-label="${esc(c.name)} 크게 보기">${aura}<div class="face">${c.image ? `<img src="${esc(c.image)}" alt="${esc(c.name)}" decoding="async">` : `<span class="blank">${esc(c.name)}</span>`}</div></div>`;
     }).join('');
     $('fan').querySelectorAll('.bwr-glow').forEach(CardFx.startSparks);
     const owned = list('cardraw.owned').length;
     $('show-note').textContent = items.length ? '' : owned ? '보유한 카드 중 최대 5장을 골라 여기에 전시해요.' : '도감에서 카드를 보유 체크하면 그중 5장을 골라 전시할 수 있어요.';
     $('pick-open').disabled = !owned;
   }
+
+  /* ---- showcase space: the chosen cards adrift in 3D, names only ---- */
+  const space = $('space'), scene = $('space-scene');
+  let spItems = [], spFocus = 0, spBack = null;
+  const showItems = () => (Array.isArray(profile.showcase) ? profile.showcase : get('cardraw.showcase', [])).slice(0, 5);
+  // a ring seen from a little above: the focused card in front, the rest around the back, each a little off its spot
+  const JITTER = [[0, 0, 0], [-14, 18, 3], [22, -16, -4], [-8, -24, 2.5], [16, 12, -3]];
+  function layoutSpace() {
+    const n = spItems.length, vw = innerWidth, vh = innerHeight;
+    const w = Math.min(vw * (n > 1 ? .2 : .26), 280, vh * .5 * 63 / 88);
+    const rx = Math.min(vw * .34, 560), rz = Math.min(vw * .32, 460);
+    scene.querySelectorAll('.sp-card').forEach(card => {
+      const i = +card.dataset.i;
+      const th = n > 1 ? ((i - spFocus) / n) * Math.PI * 2 : 0;
+      const depth = (1 - Math.cos(th)) / 2;                       // 0 in front, 1 at the back
+      const [jx, jy, jr] = JITTER[i % JITTER.length];
+      const st = card.style;
+      st.setProperty('--w', `${w}px`);
+      st.setProperty('--x', `${(Math.sin(th) * rx + (i === spFocus ? 0 : jx)).toFixed(1)}px`);
+      st.setProperty('--y', `${(i === spFocus ? 0 : jy - depth * 40).toFixed(1)}px`);
+      st.setProperty('--z', `${(Math.cos(th) * rz - rz + (i === spFocus ? 140 : 0)).toFixed(1)}px`);
+      st.setProperty('--ry', `${(-Math.sin(th) * 28).toFixed(1)}deg`);
+      st.setProperty('--rz', `${i === spFocus ? 0 : jr}deg`);
+      st.setProperty('--o', (1 - depth * .35).toFixed(2));
+      st.setProperty('--b', `${(depth * 2.4).toFixed(2)}px`);
+      st.zIndex = String(100 - Math.round(depth * 50));
+      card.classList.toggle('is-focus', i === spFocus);
+      card.setAttribute('aria-pressed', i === spFocus);
+    });
+  }
+  function openSpace(i) {
+    spItems = showItems(); if (!spItems.length) return;
+    spFocus = Math.max(0, Math.min(spItems.length - 1, i)); spBack = document.activeElement;
+    scene.innerHTML = spItems.map((c, k) => `
+      <button class="sp-card" type="button" data-i="${k}" style="--dur:${(6.4 + k * 1.3).toFixed(1)}s; --del:${(-k * 1.7).toFixed(1)}s" aria-label="${esc(c.name)}">
+        <span class="sp-float"><span class="sp-face">${c.image ? `<img src="${esc(c.image)}" alt="" decoding="async">` : `<span class="blank">${esc(c.name)}</span>`}</span><span class="sp-name">${esc(c.name)}</span></span>
+      </button>`).join('');
+    layoutSpace();
+    $('space-prev').hidden = $('space-next').hidden = spItems.length < 2;
+    space.hidden = false; document.documentElement.classList.add('space-lock');
+    void space.offsetWidth; space.classList.add('is-open');
+    scene.querySelector(`.sp-card[data-i="${spFocus}"]`)?.focus({ preventScroll: true });
+  }
+  function closeSpace() {
+    if (space.hidden) return;
+    space.classList.remove('is-open'); document.documentElement.classList.remove('space-lock');
+    setTimeout(() => { if (!space.classList.contains('is-open')) space.hidden = true; }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500);
+    spBack?.focus({ preventScroll: true });
+  }
+  const focusSpace = i => { spFocus = (i + spItems.length) % spItems.length; layoutSpace(); scene.querySelector(`.sp-card[data-i="${spFocus}"]`)?.focus({ preventScroll: true }); };
+  $('fan').addEventListener('click', e => { const c = e.target.closest('.fan-card[data-i]'); if (c) openSpace(+c.dataset.i); });
+  $('fan').addEventListener('keydown', e => { const c = e.target.closest('.fan-card[data-i]'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openSpace(+c.dataset.i); } });
+  scene.addEventListener('click', e => {
+    const c = e.target.closest('.sp-card');
+    if (!c) return closeSpace();                   // the empty room closes it
+    focusSpace(+c.dataset.i);
+  });
+  space.addEventListener('click', e => { if (e.target === space) closeSpace(); });
+  $('space-close').addEventListener('click', closeSpace);
+  $('space-prev').addEventListener('click', () => focusSpace(spFocus - 1));
+  $('space-next').addEventListener('click', () => focusSpace(spFocus + 1));
+  document.addEventListener('keydown', e => {
+    if (space.hidden) return;
+    if (e.key === 'Escape') { e.preventDefault(); closeSpace(); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); focusSpace(spFocus + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); focusSpace(spFocus - 1); }
+  });
+  // the room leans a little toward the pointer
+  space.addEventListener('pointermove', e => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    scene.style.setProperty('--sy', `${((e.clientX / innerWidth) - .5) * 10}deg`);
+    scene.style.setProperty('--sx', `${-((e.clientY / innerHeight) - .5) * 6}deg`);
+  });
+  addEventListener('resize', () => { if (!space.hidden) layoutSpace(); });
 
   /* ---- showcase picker ---- */
   const dlg = $('pick');
@@ -563,6 +808,9 @@
   function paintRail() {
     const max = strip.scrollWidth - strip.clientWidth;
     rail.hidden = max < 4;
+    // fade the cards out toward whichever edge has more beyond it, wider the more there is (up to 96px)
+    strip.style.setProperty('--fl', `${Math.round(Math.min(96, Math.max(0, strip.scrollLeft)))}px`);
+    strip.style.setProperty('--fr', `${Math.round(Math.min(96, Math.max(0, max - strip.scrollLeft)))}px`);
     if (rail.hidden) return;
     const p = Math.min(1, Math.max(0, strip.scrollLeft / max)), at = p * (RODS - 1);
     rods.forEach((t, i) => {
@@ -586,6 +834,34 @@
   rail.addEventListener('pointerdown', e => { rail.setPointerCapture(e.pointerId); scrub(e); });
   rail.addEventListener('pointermove', e => { if (rail.hasPointerCapture(e.pointerId)) scrub(e); });
   rail.addEventListener('pointerup', () => { strip.style.scrollSnapType = ''; });
+
+  // the strip itself: grab it with the mouse and drag it sideways (touch scrolls natively); a drag is not a click
+  let drag = null;
+  strip.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    drag = { x: e.clientX, left: strip.scrollLeft, moved: false, id: e.pointerId };
+  });
+  strip.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x;
+    if (!drag.moved && Math.abs(dx) > 5) { drag.moved = true; strip.classList.add('is-dragging'); try { strip.setPointerCapture(e.pointerId); } catch (_) {} }
+    if (drag.moved) strip.scrollLeft = drag.left - dx;
+  });
+  const endDrag = () => {
+    if (!drag) return;
+    const moved = drag.moved; drag = null;
+    strip.classList.remove('is-dragging');
+    if (moved) strip.addEventListener('click', ev => { ev.stopPropagation(); ev.preventDefault(); }, { capture: true, once: true });
+  };
+  strip.addEventListener('pointerup', endDrag);
+  strip.addEventListener('pointercancel', endDrag);
+  // a card opens its detail view, stepping through the strip's cards
+  strip.addEventListener('click', e => {
+    const b = e.target.closest('.sc'); if (!b) return;
+    window.CardPeek?.open(stripCards, +b.dataset.i);
+  });
+  // the detail view's heart can change the wishlist: keep the strip and the numbers in step
+  addEventListener('cardraw:wishlist', e => { if (!(e.detail && e.detail.fromSync)) render(); });
 
   // lists arriving from the account (other devices) redraw the page
   ['cardraw:owned', 'cardraw:wishlist'].forEach(ev => addEventListener(ev, e => { if (e.detail && e.detail.fromSync) render(); }));

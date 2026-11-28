@@ -3800,6 +3800,25 @@ render();
   renderSets();
   renderDex();
   paint();
+
+  /* A link straight to one pack's dex, open: index.html#pack=<set id> (my page's pack rates use it).
+     It switches to the game that has the pack, shows every series so the pack is on the rail, opens the dex
+     without the pack-opening flight, and brings the reader down to it. */
+  function openFromHash() {
+    const m = /^#pack=([\w-]+)$/.exec(location.hash);
+    if (!m) return;
+    const id = decodeURIComponent(m[1]);
+    const g = GAMES.find(x => (x.sets || []).some(s => s.id === id));
+    if (!g) return;
+    if (g !== current) choose(g, false);
+    if (seriesFilter !== 'all') { seriesFilter = 'all'; renderTabs(); }
+    renderSets();
+    pickSet(id, false, false);
+    setList.querySelector(`.set-btn[data-set="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    requestAnimationFrame(() => dexEl.scrollIntoView({ block: 'start' }));
+  }
+  openFromHash();
+  addEventListener('hashchange', openFromHash);
 })();
 
   /* --- Quick menu --- */

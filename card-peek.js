@@ -1,0 +1,154 @@
+// Card detail ("peek") as a drop-in: window.CardPeek.open(cards, index). Builds its own DOM the first time; looks like
+// the dex's and the wishlist's detail view (card-peek.css), with the dex's foil, halos and the Mario mushroom
+// (card-fx.js). Cards are wishlist entries: { name, game, set, code, image, setName, setDate, gradeLabel, gradeNote,
+// cat, rarity, illus, src }. The heart adds or removes the card from the wishlist (localStorage "cardraw.wishlist").
+(() => {
+  const WISH = 'cardraw.wishlist';
+  const GRADE_IDS = ['RGB', 'FUR', 'MUR', 'BWR', 'HR', 'UR', 'SAR', 'MA', 'CSR', 'SR', 'AR', 'CHR', 'SSR', 'S', 'RRR', 'RR', 'K', 'ACE', 'R', 'U', 'C'];
+  const GAME_NAMES = { pokemon: '포켓몬 카드 게임', onepiece: '원피스 카드 게임', digimon: '디지몬 카드 게임', ws: '바이스 슈발츠', nibel: '니벨 아레나' };
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const gameOf = c => GAME_NAMES[c.game] || c.game || '';
+  const same = (a, b) => a.code === b.code && gameOf(a) === gameOf(b) && (a.set || '') === (b.set || '');
+  const readWish = () => { try { const l = JSON.parse(localStorage.getItem(WISH) || '[]'); return Array.isArray(l) ? l : []; } catch (_) { return []; } };
+  const writeWish = l => { try { localStorage.setItem(WISH, JSON.stringify(l)); } catch (_) {} dispatchEvent(new CustomEvent('cardraw:wishlist')); };
+  const gradeId = c => [c.cat, c.rarity, c.gradeLabel].find(g => g && GRADE_IDS.includes(g)) || '';
+  const fmtDate = d => (d || '').replace(/-/g, '.');
+
+  let el, card, list = [], at = -1, back = null, busy = false, foilX = 0, foilY = 0, foilRaf = 0;
+  function build() {
+    el = document.createElement('div');
+    el.className = 'cp'; el.hidden = true;
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'cp-name');
+    el.innerHTML = `
+      <button class="cp-close" type="button" data-close aria-label="닫기"><i class="ph ph-x" aria-hidden="true"></i></button>
+      <div class="peek-stage">
+        <figure class="peek-card"></figure>
+        <div class="peek-info">
+          <p class="peek-grade"></p>
+          <h2 class="cp-name" id="cp-name"></h2>
+          <dl class="peek-specs"></dl>
+          <div class="peek-act"><button class="cp-wish" type="button" aria-pressed="false" title="위시리스트"><i class="ph ph-heart h-off" aria-hidden="true"></i><i class="ph-fill ph-heart h-on" aria-hidden="true"></i></button></div>
+          <div class="peek-nav">
+            <button class="cp-prev" type="button" aria-label="이전 카드"><i class="ph ph-arrow-left" aria-hidden="true"></i></button>
+            <span class="peek-pos" aria-live="polite"></span>
+            <button class="cp-next" type="button" aria-label="다음 카드"><i class="ph ph-arrow-right" aria-hidden="true"></i></button>
+          </div>
+        </div>
+      </div>`;
+    document.body.appendChild(el);
+    card = el.querySelector('.peek-card');
+    el.addEventListener('click', e => {
+      if (e.target.closest('[data-close]') || e.target === el || e.target.classList.contains('peek-stage')) close();
+      else if (e.target.closest('.cp-prev')) step(-1);
+      else if (e.target.closest('.cp-next')) step(1);
+      else if (e.target.closest('.cp-wish')) {
+        const c = list[at], l = readWish(), i = l.findIndex(w => same(w, c));
+        if (i >= 0) l.splice(i, 1); else l.push(c);
+        writeWish(l); paintWish(c);
+      }
+    });
+    document.addEventListener('keydown', e => {
+      if (el.hidden) return;
+      if (e.key === 'Escape') { e.preventDefault(); close(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+      else if (e.key === 'Tab') {
+        const f = [...el.querySelectorAll('button:not([disabled])')], i = f.indexOf(document.activeElement);
+        if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+      }
+    });
+    // the dex's foil drive: tilt moves the film and fleck patch, the glare follows, the corner star fires
+    if (!reduce() && matchMedia('(hover: hover)').matches) {
+      el.addEventListener('pointermove', e => {
+        const r = card.getBoundingClientRect();
+        setFoil(Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (r.width * 0.9))),
+                Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / (r.height * 0.9))));
+      });
+      el.addEventListener('pointerleave', () => setFoil(0, 0));
+    }
+  }
+  function setFoil(x, y) {
+    foilX = x; foilY = y;
+    const st = card.style;
+    st.setProperty('--ry', (x * 12).toFixed(2) + 'deg');
+    st.setProperty('--rx', (-y * 9).toFixed(2) + 'deg');
+    st.setProperty('--lx', (50 + x * 45).toFixed(1) + '%');
+    st.setProperty('--ly', (50 + y * 45).toFixed(1) + '%');
+    st.setProperty('--tilt', Math.min(1, Math.hypot(x, y)).toFixed(3));
+  }
+  function glintTick(now) {
+    foilRaf = el.hidden ? 0 : requestAnimationFrame(glintTick);
+    const lx = 50 + foilX * 45, ly = 50 + foilY * 45, d = Math.hypot(lx - 94, ly - 6) / 100;
+    const align = Math.exp(-(d * d) / 0.045), twinkle = 0.7 + 0.3 * Math.sin(now / 1000 * 6);
+    const ph = (now % 5200) / 500, idle = ph < 1 ? Math.pow(Math.sin(Math.PI * ph), 2) * 0.55 : 0;
+    card.style.setProperty('--glint', Math.min(1, Math.max(align * twinkle, idle)).toFixed(3));
+  }
+  // the name stays on one line: step the size down until it fits (never below 22px); only past that may it wrap
+  function fitName(n) {
+    n.style.fontSize = ''; n.style.whiteSpace = 'nowrap';
+    if (!n.clientWidth) { requestAnimationFrame(() => n.clientWidth && fitName(n)); return; }
+    let fs = parseFloat(getComputedStyle(n).fontSize);
+    while (n.scrollWidth > n.clientWidth + 1 && fs > 22) { fs -= 2; n.style.fontSize = fs + 'px'; }
+    if (n.scrollWidth > n.clientWidth + 1) n.style.whiteSpace = '';
+  }
+  function paintWish(c) {
+    const on = readWish().some(w => same(w, c)), b = el.querySelector('.cp-wish');
+    b.setAttribute('aria-pressed', on);
+    b.setAttribute('aria-label', on ? '위시리스트에서 빼기' : '위시리스트에 담기');
+  }
+  function fill(i) {
+    const c = list[i]; if (!c) return;
+    at = i;
+    const g = gradeId(c), rgb = g === 'RGB', FX = window.CardFx;
+    const aura = !rgb && FX ? FX.auraHTML({ grade: g, set: c.set || '', code: c.code }) : '';
+    card.innerHTML = `${aura}<div class="dcard${c.image ? ' has-img' : ''}">${c.image ? `<img src="${esc(c.image)}" alt="${esc(c.name)} 카드" decoding="async">` : `<span class="blank">${esc(c.name)}</span>`}${!rgb && FX ? FX.FOIL_HTML : ''}</div>`;
+    if (FX) {
+      card.querySelectorAll('.bwr-glow').forEach(FX.startSparks);
+      FX.shroomFor(el, card.querySelector('.dcard'), c.name, el.hidden ? 820 : 280);
+    }
+    const label = c.gradeLabel || c.cat || c.rarity || '', note = c.gradeNote || '';
+    const gEl = el.querySelector('.peek-grade');
+    gEl.innerHTML = label ? `<b>${esc(label)}</b>${note ? `<span>${esc(note)}</span>` : ''}` : '';
+    gEl.hidden = !label;
+    const n = el.querySelector('.cp-name'); n.textContent = c.name; fitName(n);
+    const rows = [['카드 번호', c.code], ['확장팩', c.setName || ''], ['출처', c.src || ''], ['발매일', fmtDate(c.setDate)], ['게임', gameOf(c)], ['일러스트', c.illus || '']].filter(r => r[1]);
+    el.querySelector('.peek-specs').innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
+    paintWish(c);
+    el.querySelector('.peek-pos').textContent = `${i + 1} / ${list.length}`;
+    el.querySelector('.cp-prev').disabled = i <= 0;
+    el.querySelector('.cp-next').disabled = i >= list.length - 1;
+  }
+  function open(cards, index) {
+    if (!el) build();
+    list = cards.slice(); back = document.activeElement;
+    fill(index);
+    el.hidden = false;
+    document.documentElement.classList.add('cp-lock');
+    void el.offsetWidth;
+    el.classList.add('is-open');
+    el.querySelector('.cp-close').focus({ preventScroll: true });
+    if (!reduce() && !foilRaf) foilRaf = requestAnimationFrame(glintTick);
+  }
+  function close() {
+    if (!el || el.hidden) return;
+    window.CardFx?.shroomStop();
+    el.classList.remove('is-open');
+    document.documentElement.classList.remove('cp-lock');
+    const done = () => { if (!el.classList.contains('is-open')) { el.hidden = true; setFoil(0, 0); } };
+    if (reduce()) done(); else setTimeout(done, 420);
+    back?.focus({ preventScroll: true });
+  }
+  async function step(d) {
+    if (busy || !list[at + d]) return;
+    busy = true;
+    el.classList.add('is-swapping');
+    if (!reduce()) await sleep(170);
+    fill(at + d); setFoil(0, 0);
+    el.classList.remove('is-swapping');
+    busy = false;
+  }
+  window.CardPeek = { open, close };
+})();
