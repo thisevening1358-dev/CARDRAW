@@ -7,14 +7,18 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2.0.5/fonts/variable/woff2/SUIT-Variable.css">
 <script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
 <style>
-  /* My page: the account (nickname, ID), its wishlist, and the two things an account can change here: the nickname
-     and the password. Signed out, it sends the visitor to sign in. */
+  /* My page: who (nickname, ID, a few numbers) beside a fan of showcase cards; then how far each pack is collected,
+     owned cards by grade, the wishlist as a strip, and the account. Same studio, type and chrome as the dex:
+     editorial type, hairlines instead of boxes, chrome only where something is "yours". */
   :root {
     --studio-hi: #f3f5f9; --studio-mid: #e1e5ec;
-    --ink: #121418; --ink-soft: #5d626c; --line: rgb(18 20 24 / .12);
+    --ink: #121418; --ink-soft: #5d626c; --line: rgb(18 20 24 / .12); --line-soft: rgb(18 20 24 / .07);
     --danger: #b3261e; --ok: #1d6b3a;
     --chrome: linear-gradient(165deg, #ffffff 0%, #d6e1ff 20%, #8a9ad0 34%, #1c1219 48%, #0c070a 52%, #f4f8ff 56%, #9fb3ec 70%, #2a2337 88%, #c6d4ff 100%);
+    --chrome-bar: linear-gradient(180deg, #f4f8ff 0%, #9fb3ec 30%, #1c1219 52%, #5a6788 70%, #c6d4ff 100%);
+    --bevel: drop-shadow(0 .6px 0 rgb(255 255 255 / .95)) drop-shadow(0 1px 0 #2a2337) drop-shadow(0 3px 3px rgb(20 16 40 / .3));
     color-scheme: light;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -26,7 +30,8 @@
     background-attachment: fixed;
     color: var(--ink); font-family: "SUIT Variable", SUIT, system-ui, sans-serif; -webkit-font-smoothing: antialiased;
   }
-  .wrap { max-width: 1680px; margin: 0 auto; padding: 0 clamp(20px, 5vw, 88px) 120px; }
+  ::selection { background: var(--ink); color: var(--studio-hi); }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 0 clamp(20px, 5vw, 64px) 120px; }
   header { height: 72px; display: flex; align-items: center; justify-content: space-between; }
   .wordmark { display: inline-flex; border-radius: 4px; }
   .wordmark img { height: 46px; width: auto; margin-left: -6px; display: block;
@@ -35,45 +40,148 @@
     text-decoration: none; border-radius: 999px; padding: 8px 12px; transition: background-color .2s, color .2s; }
   .back:hover { background: rgb(18 20 24 / .06); color: var(--ink); }
   .wordmark:focus-visible, .back:focus-visible { outline: 2px solid var(--ink); outline-offset: 6px; }
-
-  main { max-width: 720px; }
   main[aria-busy="true"] { visibility: hidden; }
-  /* who: the nickname set large, the ID quiet under it */
-  .who { margin-top: clamp(48px, 8vh, 96px); }
-  .who p { font-size: 14px; font-weight: 600; color: var(--ink-soft); }
-  .who h1 { margin-top: 6px; font-size: clamp(40px, 6vw, 72px); font-weight: 800; letter-spacing: -0.045em; line-height: 1.02; word-break: keep-all; }
-  .who .id { margin-top: 10px; font-size: 15px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 
-  /* the wishlist, one quiet row that leads to it */
-  .wish-row {
-    margin-top: 40px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
-    padding: 20px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
-    color: inherit; text-decoration: none;
+  /* ---- top: who + numbers, the showcase fan beside ---- */
+  .top {
+    margin-top: clamp(32px, 6vh, 72px);
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: clamp(32px, 5vw, 80px); align-items: center;
   }
-  .wish-row b { font-size: 17px; font-weight: 750; letter-spacing: -0.02em; display: flex; align-items: center; gap: 12px; }
-  .wish-row b i {
-    font-size: 26px; background: var(--chrome); -webkit-background-clip: text; background-clip: text;
-    -webkit-text-fill-color: transparent; color: transparent;
-    filter: drop-shadow(0 .6px 0 rgb(255 255 255 / .95)) drop-shadow(0 1px 0 #2a2337) drop-shadow(0 3px 3px rgb(20 16 40 / .3));
+  .eyebrow { font-size: 13px; font-weight: 700; color: var(--ink-soft); }
+  .who h1 { margin-top: 8px; font-size: clamp(44px, 6.4vw, 88px); font-weight: 800; letter-spacing: -0.05em; line-height: .98; word-break: keep-all; }
+  .who .meta { margin-top: 14px; font-size: 14px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+  /* the numbers: big chrome numerals over a quiet label, hairlines between */
+  .stats { margin-top: clamp(32px, 5vh, 56px); display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 0; }
+  .stat { padding: 0 clamp(20px, 3vw, 36px); border-left: 1px solid var(--line); }
+  .stat:first-child { padding-left: 0; border-left: 0; }
+  .stat b {
+    display: block; font-size: clamp(36px, 4.4vw, 56px); font-weight: 800; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums;
+    background: var(--chrome); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent;
+    filter: var(--bevel);
   }
-  .wish-row span { font-size: 14px; color: var(--ink-soft); display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; transition: color .2s, gap .25s; }
-  .wish-row:hover span { color: var(--ink); gap: 10px; }
-  .wish-row:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 4px; }
+  .stat span { display: block; margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--ink-soft); }
 
-  /* settings: plain sections with hairlines, no boxes */
-  section.set { margin-top: 56px; }
-  section.set h2 { font-size: 13px; font-weight: 800; letter-spacing: .02em; color: var(--ink-soft); }
-  form { margin-top: 16px; display: grid; gap: 14px; max-width: 420px; }
-  .field { display: grid; gap: 8px; }
-  .field label { font-size: 13px; font-weight: 700; }
+  /* the showcase: up to five cards fanned like a hand; hovering spreads them */
+  .show { position: relative; display: grid; justify-items: center; gap: 22px; }
+  .fan { position: relative; width: 100%; max-width: 560px; aspect-ratio: 1.45 / 1; }
+  .fan-card {
+    position: absolute; left: 50%; bottom: 4%; width: 34%;
+    container-type: inline-size;
+    transform-origin: 50% 120%;
+    transform: translateX(-50%) translateX(calc(var(--o) * 38%)) rotate(calc(var(--o) * 9deg)) translateY(calc(var(--o2) * 4%));
+    transition: transform .6s cubic-bezier(.16, 1, .3, 1);
+    z-index: var(--z);
+  }
+  /* card-fx.css makes a .tile with a halo position: relative; in the fan it stays placed absolutely */
+  .fan > .fan-card.tile { position: absolute; }
+  .fan:hover .fan-card { transform: translateX(-50%) translateX(calc(var(--o) * 56%)) rotate(calc(var(--o) * 11deg)) translateY(calc(var(--o2) * 6% - 4%)); }
+  .fan-card .face {
+    position: relative; aspect-ratio: 63 / 88; border-radius: 4.6cqw; overflow: hidden; background: #e9ebef;
+    box-shadow: 0 1px 0 rgb(255 255 255 / .9) inset, 0 0 0 1px rgb(18 20 24 / .06), 0 26px 40px -22px rgb(20 18 40 / .55), 0 8px 16px -10px rgb(20 18 40 / .35);
+  }
+  .fan-card .face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .fan-card .face .blank { position: absolute; inset: 0; display: grid; place-items: center; padding: 10%; text-align: center; font-size: 9cqw; font-weight: 700; color: var(--ink-soft); background: linear-gradient(160deg, #fff, #eef1f6); }
+  /* empty slots: dashed outlines waiting for a card */
+  .fan-card.ghost .face { background: rgb(255 255 255 / .35); box-shadow: inset 0 0 0 1.5px rgb(18 20 24 / .16); }
+  .fan-card.ghost .face::after { content: ""; position: absolute; inset: 7%; border-radius: 3cqw; border: 1.5px dashed rgb(18 20 24 / .18); }
+  .show-note { font-size: 13px; color: var(--ink-soft); text-align: center; max-width: 36ch; line-height: 1.55; }
+
+  /* ---- sections ---- */
+  section.block { margin-top: clamp(72px, 10vh, 120px); }
+  .block-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+  .block-head h2 { font-size: clamp(22px, 2.2vw, 28px); font-weight: 800; letter-spacing: -0.035em; }
+  .block-head p { font-size: 13px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+  .more {
+    all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: var(--ink);
+    border-radius: 999px; padding: 6px 2px; transition: gap .25s;
+  }
+  .more:hover { gap: 10px; }
+  .more:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+  .empty-line { padding: 28px 0; font-size: 14px; color: var(--ink-soft); line-height: 1.6; }
+  .empty-line a { color: var(--ink); font-weight: 700; }
+
+  /* pack rates: one row per pack, a thin chrome bar for how far along it is */
+  .packs { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(32px, 5vw, 72px); }
+  .pack { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; align-items: baseline; padding: 18px 0; border-bottom: 1px solid var(--line-soft); }
+  .pack a { color: inherit; text-decoration: none; min-width: 0; }
+  .pack a:hover .p-name { text-decoration: underline; text-underline-offset: 3px; }
+  .pack a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 3px; }
+  .p-name { font-size: 15px; font-weight: 700; letter-spacing: -0.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .p-date { font-size: 12px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+  .p-num { font-size: 13px; color: var(--ink-soft); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  .p-num b { font-size: 17px; font-weight: 800; color: var(--ink); margin-right: 6px; letter-spacing: -0.02em; }
+  .bar { display: block; grid-column: 1 / -1; height: 4px; border-radius: 4px; background: rgb(18 20 24 / .08); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: var(--p); border-radius: inherit; background: var(--chrome-bar); transform-origin: left; animation: barIn .9s cubic-bezier(.16, 1, .3, 1) both; }
+  @keyframes barIn { from { transform: scaleX(0); } }
+  .pack.is-done .p-num b::after { content: " 완성"; font-size: 12px; font-weight: 800; color: var(--ok); }
+  .pack.is-zero { opacity: .55; }
+
+  /* owned by grade: big numerals per grade, the share of that grade underneath */
+  .grades { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 0; }
+  .grade { padding: 22px 18px 20px 0; border-bottom: 1px solid var(--line-soft); }
+  .grade small { display: block; font-size: 12px; font-weight: 800; letter-spacing: .02em; color: var(--ink-soft); }
+  .grade b { display: block; margin-top: 6px; font-size: 34px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .grade em { font-style: normal; font-size: 13px; font-weight: 600; color: var(--ink-soft); margin-left: 4px; letter-spacing: 0; }
+  .grade .bar { margin-top: 12px; height: 3px; }
+  .grade.is-zero b { color: rgb(18 20 24 / .28); }
+
+  /* wishlist: a strip of cards that scrolls sideways */
+  .strip { list-style: none; margin-top: 24px; display: grid; grid-auto-flow: column; grid-auto-columns: clamp(120px, 13vw, 168px); gap: 18px;
+    overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 2px 18px; scrollbar-width: none; }
+  .strip::-webkit-scrollbar { display: none; }
+  /* the strip's scrollbar: the dex's scroll ticks turned on their side. Short chrome rods along the bottom, longer
+     around where the strip is; click or drag along them to scroll. */
+  .hticks {
+    margin-top: 6px; width: min(100%, 420px); height: 30px;
+    display: flex; justify-content: space-between; align-items: flex-end;
+    cursor: ew-resize; touch-action: none;
+  }
+  .hticks[hidden] { display: none; }
+  .htick {
+    --s: 1; --hy: 30%;
+    position: relative; width: 4px; height: calc(10px * var(--s)); border-radius: 999px;
+    background:
+      linear-gradient(180deg, transparent calc(var(--hy) - 16%), rgb(255 255 255 / .95) var(--hy), transparent calc(var(--hy) + 16%)),
+      linear-gradient(90deg, #ffffff 0%, #e4ecff 18%, #9aa8d6 36%, #1c1219 50%, #2a2337 60%, #6f86d8 76%, #c9d6ff 92%, #f2f6ff 100%);
+    box-shadow:
+      inset .5px 0 0 rgb(255 255 255 / .9),
+      inset -.5px 0 0 rgb(30 40 90 / .45),
+      1.5px 0 1.5px -0.5px rgb(20 16 40 / .45),
+      0 0 0 .5px rgb(28 26 48 / .18);
+    opacity: .6;
+    will-change: height, opacity;
+  }
+  .htick::after { content: ""; position: absolute; left: .5px; top: .5px; width: 1.5px; height: 3px; border-radius: 999px; background: rgb(255 255 255 / .85); filter: blur(.3px); }
+  .strip li { scroll-snap-align: start; min-width: 0; }
+  .strip li.empty-line { white-space: nowrap; padding: 8px 0; }
+  .strip a { display: grid; gap: 10px; color: inherit; text-decoration: none; }
+  .strip .thumb { position: relative; aspect-ratio: 63 / 88; border-radius: 6px; overflow: hidden; background: #e9ebef;
+    box-shadow: 0 1px 0 rgb(255 255 255 / .8) inset, 0 12px 22px -14px rgb(20 18 40 / .4); transition: transform .35s cubic-bezier(.16, 1, .3, 1); }
+  .strip a:hover .thumb { transform: translateY(-3px); }
+  .strip a:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 6px; }
+  .strip img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .strip .blank { position: absolute; inset: 0; display: grid; place-items: center; padding: 10px; text-align: center; font-size: 12px; font-weight: 700; color: var(--ink-soft); background: linear-gradient(160deg, #fff, #eef1f6); }
+  .strip span { font-size: 12px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ---- account: forms on the left, backup on the right ---- */
+  .account { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 6vw, 96px); margin-top: 8px; }
+  .account h3 { margin-top: 32px; font-size: 13px; font-weight: 800; letter-spacing: .02em; color: var(--ink-soft); }
+  form { margin-top: 16px; display: grid; gap: 20px; max-width: 420px; }
+  .field { display: grid; gap: 4px; }
+  .field label { font-size: 12px; font-weight: 700; color: var(--ink-soft); transition: color .2s; }
+  .field:focus-within label { color: var(--ink); }
+  /* fields: no box, a hairline to write on; focused, an ink line draws across from the left */
   .field input {
-    width: 100%; height: 48px; padding: 0 16px; border-radius: 14px;
-    border: 1px solid var(--line); background: rgb(255 255 255 / .72);
-    font: inherit; font-size: 16px; color: var(--ink); transition: border-color .2s, box-shadow .2s, background-color .2s;
+    width: 100%; height: 44px; padding: 0 0 2px; border: 0; border-radius: 0;
+    border-bottom: 1px solid rgb(18 20 24 / .22);
+    background: linear-gradient(var(--ink), var(--ink)) left bottom / 0 2px no-repeat;
+    font: inherit; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink);
+    transition: background-size .45s cubic-bezier(.16, 1, .3, 1), border-color .2s;
   }
-  .field input:hover { border-color: rgb(18 20 24 / .24); }
-  .field input:focus { outline: none; border-color: var(--ink); background: #fff; box-shadow: 0 0 0 3px rgb(18 20 24 / .08); }
-  .row { display: flex; gap: 10px; align-items: flex-end; }
+  .field input:hover { border-bottom-color: rgb(18 20 24 / .42); }
+  .field input:focus { outline: none; background-size: 100% 2px; }
+  .field input:disabled { color: var(--ink-soft); border-bottom-style: dashed; cursor: not-allowed; }
+  .row { display: flex; gap: 16px; align-items: flex-end; }
   .row .field { flex: 1; }
   .btn {
     all: unset; box-sizing: border-box; cursor: pointer; height: 48px; padding: 0 22px; border-radius: 999px;
@@ -83,17 +191,67 @@
   .btn:active { transform: scale(.98); }
   .btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
   .btn[aria-busy="true"] { opacity: .55; cursor: progress; }
+  .btn:disabled { opacity: .35; cursor: not-allowed; }
   .btn.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px rgb(18 20 24 / .2); }
   .btn.ghost:hover { box-shadow: inset 0 0 0 1px rgb(18 20 24 / .45); }
-  .msg { min-height: 20px; font-size: 13px; font-weight: 600; }
+  .btn.sm { height: 40px; padding: 0 18px; font-size: 13px; }
+  .msg { min-height: 18px; font-size: 13px; font-weight: 600; }
   .msg.is-error { color: var(--danger); }
   .msg.is-ok { color: var(--ok); }
   .hint { font-size: 12px; color: var(--ink-soft); line-height: 1.5; }
-  .out { margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .backup p { margin-top: 12px; font-size: 14px; color: var(--ink-soft); line-height: 1.6; max-width: 44ch; }
+  .backup .acts { margin-top: 18px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .out { margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
   .out p { font-size: 13px; color: var(--ink-soft); }
-  @media (max-width: 560px) { .row { flex-direction: column; align-items: stretch; } }
-  @media (prefers-reduced-motion: reduce) { .btn, .field input, .wish-row span { transition: none; } }
+
+  /* ---- showcase picker ---- */
+  dialog.pick {
+    margin: auto; width: min(960px, calc(100vw - 32px)); max-height: min(86dvh, 860px); padding: 0; border: 0; border-radius: 24px;
+    background: rgb(246 247 250 / .96); color: var(--ink);
+    box-shadow: 0 40px 80px -30px rgb(20 18 40 / .45), 0 0 0 1px rgb(18 20 24 / .06);
+  }
+  dialog.pick::backdrop { background: rgb(236 239 245 / .7); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+  .pick-in { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; max-height: inherit; }
+  .pick-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 24px 28px 0; }
+  .pick-head h2 { font-size: 22px; font-weight: 800; letter-spacing: -0.03em; }
+  .pick-head p { font-size: 13px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+  .pick-search { padding: 8px 28px 0; }
+  .pick-grid { list-style: none; overflow-y: auto; padding: 20px 28px; display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 18px 14px; }
+  .pick-grid button {
+    all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 8px; width: 100%; position: relative;
+  }
+  .pick-grid .thumb { position: relative; aspect-ratio: 63 / 88; border-radius: 6px; overflow: hidden; background: #e9ebef; box-shadow: 0 8px 16px -12px rgb(20 18 40 / .4); transition: transform .25s, box-shadow .25s; }
+  .pick-grid img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .pick-grid .blank { position: absolute; inset: 0; display: grid; place-items: center; padding: 8px; text-align: center; font-size: 11px; font-weight: 700; color: var(--ink-soft); background: linear-gradient(160deg, #fff, #eef1f6); }
+  .pick-grid span { font-size: 11.5px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pick-grid button[aria-pressed="true"] .thumb { box-shadow: 0 0 0 2.5px var(--ink), 0 10px 18px -12px rgb(20 18 40 / .5); transform: translateY(-2px); }
+  .pick-grid .order {
+    position: absolute; top: 6px; right: 6px; z-index: 1; width: 24px; height: 24px; border-radius: 999px;
+    display: grid; place-items: center; font-size: 12px; font-weight: 800; background: var(--ink); color: var(--studio-hi);
+    transform: scale(0); transition: transform .3s cubic-bezier(.34, 1.45, .55, 1);
+  }
+  .pick-grid button[aria-pressed="true"] .order { transform: none; }
+  .pick-grid button:disabled { cursor: not-allowed; opacity: .4; }
+  .pick-grid button:focus-visible .thumb { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .pick-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 28px 24px; border-top: 1px solid var(--line-soft); }
+  .pick-foot .msg { flex: 1; }
+
+  @media (max-width: 900px) {
+    .top { grid-template-columns: 1fr; }
+    .show { order: -1; }
+    .packs, .account { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 520px) {
+    .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .stat { padding: 0 12px; }
+    .row { flex-direction: column; align-items: stretch; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fan-card, .bar i, .btn, .field input, .strip .thumb, .pick-grid .thumb, .pick-grid .order, .more { transition: none; animation: none; }
+  }
 </style>
+<link rel="stylesheet" href="card-fx.css">
+<script src="card-fx.js"></script>
 </head>
 <body>
   <div class="wrap">
@@ -102,64 +260,244 @@
       <a class="back" href="./"><i class="ph ph-arrow-left" aria-hidden="true"></i>도감으로</a>
     </header>
     <main id="main" aria-busy="true">
-      <div class="who">
-        <p>마이페이지</p>
-        <h1 id="nick"></h1>
-        <p class="id" id="uid"></p>
-      </div>
-
-      <a class="wish-row" href="wishlist.html"><b><i class="ph-fill ph-heart" aria-hidden="true"></i>위시리스트</b><span><em id="wish-n" style="font-style:normal"></em><i class="ph ph-arrow-right" aria-hidden="true"></i></span></a>
-
-      <section class="set" aria-labelledby="h-nick">
-        <h2 id="h-nick">닉네임 바꾸기</h2>
-        <form id="f-nick" novalidate>
-          <div class="row">
-            <div class="field"><label for="nick-in">새 닉네임</label><input id="nick-in" name="nickname" maxlength="12" autocomplete="nickname" required></div>
-            <button class="btn" type="submit">저장</button>
+      <div class="top">
+        <div class="who">
+          <p class="eyebrow">마이페이지</p>
+          <h1 id="nick"></h1>
+          <p class="meta" id="meta"></p>
+          <div class="stats">
+            <div class="stat"><b id="n-own">0</b><span>보유 카드</span></div>
+            <div class="stat"><b id="n-wish">0</b><span>위시리스트</span></div>
+            <div class="stat"><b id="n-done">0</b><span>완성한 팩</span></div>
           </div>
-          <p class="msg" role="status"></p>
-        </form>
-      </section>
-
-      <section class="set" aria-labelledby="h-pw">
-        <h2 id="h-pw">비밀번호 바꾸기</h2>
-        <form id="f-pw" novalidate>
-          <input type="text" name="username" autocomplete="username" hidden>
-          <div class="field"><label for="pw-cur">현재 비밀번호</label><input id="pw-cur" name="current" type="password" autocomplete="current-password" required></div>
-          <div class="field"><label for="pw-new">새 비밀번호</label><input id="pw-new" name="next" type="password" autocomplete="new-password" required><p class="hint">영문과 숫자를 섞어 8자 이상. 잊으면 되찾을 수 없어요.</p></div>
-          <div class="field"><label for="pw-new2">새 비밀번호 확인</label><input id="pw-new2" name="next2" type="password" autocomplete="new-password" required></div>
-          <p class="msg" role="status"></p>
-          <div><button class="btn" type="submit">비밀번호 바꾸기</button></div>
-        </form>
-      </section>
-
-      <div class="out">
-        <p>로그아웃하면 이 브라우저에 남은 위시리스트도 지워져요. 계정에는 그대로 있어요.</p>
-        <button class="btn ghost" type="button" id="logout">로그아웃</button>
+        </div>
+        <div class="show">
+          <div class="fan" id="fan" aria-label="대표 카드"></div>
+          <p class="show-note" id="show-note"></p>
+          <button class="btn ghost sm" type="button" id="pick-open">대표 카드 고르기</button>
+        </div>
       </div>
+
+      <section class="block" aria-labelledby="h-packs">
+        <div class="block-head"><h2 id="h-packs">팩별 수집률</h2><p id="packs-sum"></p></div>
+        <ul class="packs" id="packs"></ul>
+        <div id="packs-more"></div>
+      </section>
+
+      <section class="block" aria-labelledby="h-grades">
+        <div class="block-head"><h2 id="h-grades">등급별 보유</h2><p>보유 / 도감 전체</p></div>
+        <ul class="grades" id="grades"></ul>
+      </section>
+
+      <section class="block" aria-labelledby="h-wish">
+        <div class="block-head"><h2 id="h-wish">위시리스트</h2><a class="more" href="wishlist.html">전체 보기<i class="ph ph-arrow-right" aria-hidden="true"></i></a></div>
+        <ul class="strip" id="strip"></ul>
+        <div class="hticks" id="strip-ticks" aria-hidden="true" hidden></div>
+      </section>
+
+      <section class="block" aria-labelledby="h-acc">
+        <div class="block-head"><h2 id="h-acc">계정</h2></div>
+        <div class="account">
+          <div>
+            <h3>닉네임 바꾸기</h3>
+            <form id="f-nick" novalidate>
+              <div class="row">
+                <div class="field"><label for="nick-in">새 닉네임</label><input id="nick-in" name="nickname" maxlength="12" autocomplete="nickname" required></div>
+                <button class="btn" type="submit">저장</button>
+              </div>
+              <p class="hint" id="nick-hint">닉네임은 30일에 한 번 바꿀 수 있어요.</p>
+              <p class="msg" role="status"></p>
+            </form>
+            <h3>비밀번호 바꾸기</h3>
+            <form id="f-pw" novalidate>
+              <input type="text" name="username" autocomplete="username" hidden>
+              <div class="field"><label for="pw-cur">현재 비밀번호</label><input id="pw-cur" name="current" type="password" autocomplete="current-password" required></div>
+              <div class="field"><label for="pw-new">새 비밀번호</label><input id="pw-new" name="next" type="password" autocomplete="new-password" required><p class="hint">영문과 숫자를 섞어 8자 이상. 잊으면 되찾을 수 없어요.</p></div>
+              <div class="field"><label for="pw-new2">새 비밀번호 확인</label><input id="pw-new2" name="next2" type="password" autocomplete="new-password" required></div>
+              <p class="msg" role="status"></p>
+              <div><button class="btn" type="submit">비밀번호 바꾸기</button></div>
+            </form>
+          </div>
+          <div class="backup">
+            <h3>백업</h3>
+            <p>보유 카드와 위시리스트를 파일 하나로 저장해 둘 수 있어요. 불러오면 지금 목록에 합쳐져요.</p>
+            <div class="acts">
+              <button class="btn ghost sm" type="button" id="bk-save"><span><i class="ph ph-download-simple" aria-hidden="true"></i> 백업 파일 받기</span></button>
+              <button class="btn ghost sm" type="button" id="bk-load"><span><i class="ph ph-upload-simple" aria-hidden="true"></i> 백업 불러오기</span></button>
+              <input type="file" id="bk-file" accept="application/json,.json" hidden>
+            </div>
+            <p class="msg" id="bk-msg" role="status"></p>
+          </div>
+        </div>
+        <div class="out">
+          <p>로그아웃하면 이 브라우저에 남은 목록은 지워져요. 계정에는 그대로 있어요.</p>
+          <button class="btn ghost" type="button" id="logout">로그아웃</button>
+        </div>
+      </section>
     </main>
   </div>
+
+  <dialog class="pick" id="pick" aria-labelledby="pick-title">
+    <div class="pick-in">
+      <div class="pick-head"><h2 id="pick-title">대표 카드 고르기</h2><p id="pick-count"></p></div>
+      <div class="pick-search field"><label for="pick-q">보유 카드에서 찾기</label><input id="pick-q" type="search" autocomplete="off" placeholder="카드 이름"></div>
+      <ul class="pick-grid" id="pick-grid"></ul>
+      <div class="pick-foot">
+        <p class="msg" id="pick-msg" role="status"></p>
+        <button class="btn ghost sm" type="button" id="pick-cancel">취소</button>
+        <button class="btn sm" type="button" id="pick-save">저장</button>
+      </div>
+    </div>
+  </dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="auth.js"></script>
 <script>
 (async () => {
   const A = window.CardrawAuth, main = document.getElementById('main');
   if (!(await A.session())) { location.replace('login.html?next=mypage.html'); return; }
-  const wishCount = () => {
-    let n = 0; try { n = (JSON.parse(localStorage.getItem('cardraw.wishlist') || '[]') || []).length; } catch (_) {}
-    document.getElementById('wish-n').textContent = `${n}장`;
-  };
-  try {
-    const p = await A.profile();
-    document.getElementById('nick').textContent = p.nickname || '';
-    document.getElementById('uid').textContent = `@${p.username || ''}`;
-    document.getElementById('nick-in').value = p.nickname || '';
-    document.querySelector('#f-pw [name=username]').value = p.username || '';
-  } catch (_) {}
-  wishCount();
-  addEventListener('cardraw:wishlist', wishCount);
-  main.removeAttribute('aria-busy');
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  const get = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (_) { return d; } };
+  const list = k => { const l = get(k, []); return Array.isArray(l) ? l : []; };
+  const fmtDate = d => (d || '').slice(0, 10).replace(/-/g, '.');
+  // the dex's grade order (GRADES in index.html)
+  const GRADE_ORDER = ['RGB', 'FUR', 'MUR', 'BWR', 'HR', 'UR', 'SAR', 'MA', 'CSR', 'SR', 'AR', 'CHR', 'SSR', 'S', 'RRR', 'RR', 'K', 'ACE', 'R', 'U', 'C', '피카츄', '일반', '클래식', '에너지'];
+  const gradeId = c => [c.cat, c.rarity].find(g => g && GRADE_ORDER.includes(g)) || '';
+  const thumb = c => c.image ? `<img src="${esc(c.image)}" alt="" loading="lazy" decoding="async">` : `<span class="blank">${esc(c.name)}</span>`;
+  let profile = {};
 
+  /* ---- who ---- */
+  function lockNick(until) {
+    const f = $('f-nick');
+    f.querySelector('input').disabled = f.querySelector('.btn').disabled = !!until;
+    $('nick-hint').textContent = until
+      ? `닉네임은 30일에 한 번 바꿀 수 있어요. ${until.getMonth() + 1}월 ${until.getDate()}일부터 다시 바꿀 수 있어요.`
+      : '닉네임은 30일에 한 번 바꿀 수 있어요.';
+  }
+  try { profile = await A.profile() || {}; } catch (_) {}
+  $('nick').textContent = profile.nickname || '';
+  $('meta').textContent = `@${profile.username || ''}${profile.created_at ? ` · ${fmtDate(profile.created_at)} 가입` : ''}`;
+  $('nick-in').value = profile.nickname || '';
+  document.querySelector('#f-pw [name=username]').value = profile.username || '';
+  lockNick(A.nextNicknameChange(profile));
+
+  /* ---- numbers, packs, grades, wishlist strip: all from the lists in this browser (kept in step by auth.js) ---- */
+  let showAll = false;
+  function render() {
+    const owned = list('cardraw.owned'), wish = list('cardraw.wishlist');
+    const cat = get('cardraw.catalog', null);
+    const games = cat && cat.games ? cat.games : {};
+    const ownKey = new Map();                         // game|set -> count
+    const ownGrade = new Map();                       // grade label -> count (packs, not promos)
+    owned.forEach(c => {
+      const k = `${A.gameOf(c)}|${c.set || ''}`; ownKey.set(k, (ownKey.get(k) || 0) + 1);
+      if (c.set !== 'promo') { const g = c.cat || c.rarity || '기타'; ownGrade.set(g, (ownGrade.get(g) || 0) + 1); }
+    });
+
+    // packs
+    const rows = [];
+    Object.entries(games).forEach(([game, packs]) => packs.forEach(p => {
+      const n = Math.min(p.total, ownKey.get(`${game}|${p.id}`) || 0);
+      rows.push({ ...p, game, n, rate: p.total ? n / p.total : 0 });
+    }));
+    const started = rows.filter(r => r.n > 0).sort((a, b) => b.rate - a.rate || (b.date || '').localeCompare(a.date || ''));
+    const rest = rows.filter(r => r.n === 0).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    const done = started.filter(r => r.n >= r.total).length;
+    $('n-own').textContent = owned.length;
+    $('n-wish').textContent = wish.length;
+    $('n-done').textContent = done;
+    const packRow = r => `<li class="pack${r.n >= r.total ? ' is-done' : ''}${r.n ? '' : ' is-zero'}">
+        <a href="./#sets"><span class="p-name">${esc(r.name)}</span><span class="p-date">${r.date ? fmtDate(r.date) : '프로모'}</span></a>
+        <span class="p-num"><b>${Math.round(r.rate * 100)}%</b>${r.n} / ${r.total}</span>
+        <span class="bar" aria-hidden="true"><i style="--p:${(r.rate * 100).toFixed(1)}%"></i></span>
+      </li>`;
+    if (!rows.length) {
+      $('packs').innerHTML = '';
+      $('packs-more').innerHTML = `<p class="empty-line">도감을 한 번 열면 팩별 수집률이 계산돼요. <a href="./#sets">도감 열기</a></p>`;
+      $('packs-sum').textContent = '';
+    } else {
+      const shown = showAll ? [...started, ...rest] : started.length ? started.slice(0, 8) : rest.slice(0, 4);
+      $('packs').innerHTML = shown.map(packRow).join('');
+      const hidden = started.length + rest.length - shown.length;
+      $('packs-more').innerHTML = (!started.length ? `<p class="empty-line">아직 보유 체크한 카드가 없어요. 도감에서 카드 옆 체크(✓)를 누르면 여기에 쌓여요.</p>` : '')
+        + (hidden > 0 || showAll ? `<button class="more" type="button" id="packs-toggle" style="margin-top:16px">${showAll ? '접기' : `모든 팩 보기 · ${hidden}개 더`}<i class="ph ph-${showAll ? 'caret-up' : 'arrow-right'}" aria-hidden="true"></i></button>` : '');
+      $('packs-sum').textContent = `${started.length}개 팩 수집 중 · ${done}개 완성`;
+    }
+
+    // grades: every grade the dex has (not promos), in the dex's order
+    const totals = new Map();
+    Object.values(games).forEach(packs => packs.filter(p => !p.promo).forEach(p => Object.entries(p.grades || {}).forEach(([g, n]) => totals.set(g, (totals.get(g) || 0) + n))));
+    const grades = [...totals.keys()].sort((a, b) => (GRADE_ORDER.indexOf(a) + 1 || 99) - (GRADE_ORDER.indexOf(b) + 1 || 99));
+    $('grades').innerHTML = grades.length ? grades.map(g => {
+      const n = ownGrade.get(g) || 0, t = totals.get(g);
+      return `<li class="grade${n ? '' : ' is-zero'}"><small>${esc(g)}</small><b>${n}<em>/ ${t}</em></b><span class="bar" aria-hidden="true"><i style="--p:${(Math.min(1, n / t) * 100).toFixed(1)}%"></i></span></li>`;
+    }).join('') : `<li class="empty-line">도감을 한 번 열면 등급별 현황이 보여요.</li>`;
+
+    // wishlist: most recent first
+    const recent = wish.slice(-12).reverse();
+    $('strip').innerHTML = recent.length
+      ? recent.map(c => `<li><a href="wishlist.html"><span class="thumb">${thumb(c)}</span><span>${esc(c.name)}</span></a></li>`).join('')
+      : `<li class="empty-line">도감에서 하트를 누르면 여기에 모여요.</li>`;
+    renderFan();
+  }
+  document.addEventListener('click', e => { if (e.target.closest('#packs-toggle')) { showAll = !showAll; render(); } });
+
+  /* ---- showcase fan ---- */
+  function renderFan() {
+    const items = (Array.isArray(profile.showcase) ? profile.showcase : get('cardraw.showcase', [])).slice(0, 5);
+    const slots = items.length ? items : [null, null, null];
+    $('fan').innerHTML = slots.map((c, i) => {
+      const o = i - (slots.length - 1) / 2;
+      const style = `--o:${o}; --o2:${(o * o).toFixed(2)}; --z:${10 - Math.abs(Math.round(o))}`;
+      if (!c) return `<div class="fan-card ghost" style="${style}"><div class="face"></div></div>`;
+      const g = gradeId(c);
+      const aura = g === 'RGB' ? '' : CardFx.auraHTML({ grade: g, set: c.set || '', code: c.code });
+      return `<div class="fan-card tile is-in" style="${style}">${aura}<div class="face">${c.image ? `<img src="${esc(c.image)}" alt="${esc(c.name)}" decoding="async">` : `<span class="blank">${esc(c.name)}</span>`}</div></div>`;
+    }).join('');
+    $('fan').querySelectorAll('.bwr-glow').forEach(CardFx.startSparks);
+    const owned = list('cardraw.owned').length;
+    $('show-note').textContent = items.length ? '' : owned ? '보유한 카드 중 최대 5장을 골라 여기에 전시해요.' : '도감에서 카드를 보유 체크하면 그중 5장을 골라 전시할 수 있어요.';
+    $('pick-open').disabled = !owned;
+  }
+
+  /* ---- showcase picker ---- */
+  const dlg = $('pick');
+  let picked = [];
+  const keyOf = c => A.keyOf(c);
+  function renderPick() {
+    const q = $('pick-q').value.trim().toLowerCase();
+    const owned = list('cardraw.owned').filter(c => !q || (c.name || '').toLowerCase().includes(q));
+    const full = picked.length >= 5;
+    $('pick-grid').innerHTML = owned.map(c => {
+      const i = picked.findIndex(p => keyOf(p) === keyOf(c));
+      return `<li><button type="button" data-k="${esc(keyOf(c))}" aria-pressed="${i >= 0}" ${full && i < 0 ? 'disabled' : ''} aria-label="${esc(c.name)}"><span class="order">${i >= 0 ? i + 1 : ''}</span><span class="thumb">${thumb(c)}</span><span>${esc(c.name)}</span></button></li>`;
+    }).join('') || `<li class="empty-line">찾는 카드가 없어요.</li>`;
+    $('pick-count').textContent = `${picked.length} / 5`;
+  }
+  $('pick-open').addEventListener('click', () => {
+    picked = (Array.isArray(profile.showcase) ? profile.showcase : []).slice();
+    $('pick-q').value = ''; $('pick-msg').textContent = ''; $('pick-msg').className = 'msg';
+    renderPick(); dlg.showModal();
+  });
+  $('pick-q').addEventListener('input', renderPick);
+  $('pick-grid').addEventListener('click', e => {
+    const b = e.target.closest('button[data-k]'); if (!b || b.disabled) return;
+    const k = b.dataset.k, i = picked.findIndex(p => keyOf(p) === k);
+    if (i >= 0) picked.splice(i, 1);
+    else { const c = list('cardraw.owned').find(x => keyOf(x) === k); if (c && picked.length < 5) picked.push(c); }
+    renderPick();
+    $('pick-grid').querySelector(`button[data-k="${CSS.escape(k)}"]`)?.focus();
+  });
+  $('pick-cancel').addEventListener('click', () => dlg.close());
+  $('pick-save').addEventListener('click', async () => {
+    const btn = $('pick-save'); btn.setAttribute('aria-busy', 'true');
+    try { profile.showcase = await A.updateShowcase(picked); dlg.close(); renderFan(); }
+    catch (e) { $('pick-msg').textContent = e.message; $('pick-msg').className = 'msg is-error'; }
+    btn.removeAttribute('aria-busy');
+  });
+  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+
+  /* ---- account forms ---- */
   async function run(form, job, ok) {
     const btn = form.querySelector('.btn'), msg = form.querySelector('.msg');
     if (btn.getAttribute('aria-busy') === 'true') return;
@@ -168,12 +506,16 @@
     catch (e) { msg.textContent = e.message || '문제가 생겼어요.'; msg.classList.add('is-error'); }
     btn.removeAttribute('aria-busy');
   }
-  document.getElementById('f-nick').addEventListener('submit', e => {
+  $('f-nick').addEventListener('submit', e => {
     e.preventDefault();
     const v = e.target.nickname.value;
-    run(e.target, async () => { await A.updateNickname(v); document.getElementById('nick').textContent = v.trim(); }, '닉네임을 바꿨어요.');
+    run(e.target, async () => {
+      await A.updateNickname(v);
+      $('nick').textContent = v.trim();
+      lockNick(new Date(Date.now() + 30 * 24 * 3600 * 1000));
+    }, '닉네임을 바꿨어요.');
   });
-  document.getElementById('f-pw').addEventListener('submit', e => {
+  $('f-pw').addEventListener('submit', e => {
     e.preventDefault();
     const f = e.target;
     run(f, async () => {
@@ -182,7 +524,73 @@
       f.current.value = f.next.value = f.next2.value = '';
     }, '비밀번호를 바꿨어요.');
   });
-  document.getElementById('logout').addEventListener('click', async () => { await A.signOut(); location.replace('./'); });
+
+  /* ---- backup: the two lists as one JSON file; loading merges ---- */
+  const bkMsg = (t, ok) => { $('bk-msg').textContent = t; $('bk-msg').className = `msg ${ok ? 'is-ok' : 'is-error'}`; };
+  $('bk-save').addEventListener('click', () => {
+    const data = { app: 'cardraw', v: 1, exported: new Date().toISOString(), owned: list('cardraw.owned'), wishlist: list('cardraw.wishlist') };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: `cardraw-backup-${new Date().toISOString().slice(0, 10)}.json` });
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    bkMsg(`보유 ${data.owned.length}장, 위시 ${data.wishlist.length}장을 저장했어요.`, true);
+  });
+  $('bk-load').addEventListener('click', () => $('bk-file').click());
+  $('bk-file').addEventListener('change', async e => {
+    const file = e.target.files[0]; e.target.value = '';
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      if (!data || data.app !== 'cardraw') throw new Error();
+      const merge = (k, ev, incoming) => {
+        const cur = list(k), have = new Set(cur.map(keyOf));
+        const add = (Array.isArray(incoming) ? incoming : []).filter(c => c && c.code && !have.has(keyOf(c)));
+        if (add.length) { localStorage.setItem(k, JSON.stringify([...cur, ...add])); dispatchEvent(new CustomEvent(ev)); }
+        return add.length;
+      };
+      const o = merge('cardraw.owned', 'cardraw:owned', data.owned), w = merge('cardraw.wishlist', 'cardraw:wishlist', data.wishlist);
+      bkMsg(o || w ? `보유 ${o}장, 위시 ${w}장을 새로 합쳤어요.` : '이미 모두 들어 있는 카드예요.', true);
+      render();
+    } catch (_) { bkMsg('카드로우 백업 파일이 아니에요.', false); }
+  });
+
+  $('logout').addEventListener('click', async () => { await A.signOut(); location.replace('./'); });
+
+  /* ---- the strip's tick rail, after the dex's scroll ticks: rods lengthen around the current position ---- */
+  const strip = $('strip'), rail = $('strip-ticks');
+  const RODS = 28;
+  rail.innerHTML = '<span class="htick"></span>'.repeat(RODS);
+  const rods = [...rail.children];
+  function paintRail() {
+    const max = strip.scrollWidth - strip.clientWidth;
+    rail.hidden = max < 4;
+    if (rail.hidden) return;
+    const p = Math.min(1, Math.max(0, strip.scrollLeft / max)), at = p * (RODS - 1);
+    rods.forEach((t, i) => {
+      const d = i - at, k = Math.exp(-(d * d) / 5);
+      t.style.setProperty('--s', (1 + k * 1.9).toFixed(3));
+      t.style.opacity = (0.5 + k * 0.5).toFixed(3);
+      t.style.setProperty('--hy', (((p * 260 + i * 7) % 150) - 25).toFixed(1) + '%');   // the glint ripples along
+    });
+  }
+  let railRaf = 0;
+  strip.addEventListener('scroll', () => { if (!railRaf) railRaf = requestAnimationFrame(() => { railRaf = 0; paintRail(); }); }, { passive: true });
+  new ResizeObserver(paintRail).observe(strip);
+  new MutationObserver(paintRail).observe(strip, { childList: true });
+  const scrub = e => {
+    const r = rail.getBoundingClientRect(), p = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+    const smooth = e.type === 'pointerdown' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // snapping fights a drag, so it waits until the pointer lets go
+    if (e.type !== 'pointerdown') strip.style.scrollSnapType = 'none';
+    strip.scrollTo({ left: p * (strip.scrollWidth - strip.clientWidth), behavior: smooth ? 'smooth' : 'auto' });
+  };
+  rail.addEventListener('pointerdown', e => { rail.setPointerCapture(e.pointerId); scrub(e); });
+  rail.addEventListener('pointermove', e => { if (rail.hasPointerCapture(e.pointerId)) scrub(e); });
+  rail.addEventListener('pointerup', () => { strip.style.scrollSnapType = ''; });
+
+  // lists arriving from the account (other devices) redraw the page
+  ['cardraw:owned', 'cardraw:wishlist'].forEach(ev => addEventListener(ev, e => { if (e.detail && e.detail.fromSync) render(); }));
+  render();
+  main.removeAttribute('aria-busy');
 })();
 </script>
 </body>

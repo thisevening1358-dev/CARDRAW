@@ -528,6 +528,27 @@
   }
 
   .tile-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  /* owned (check) and wishlist (heart), side by side at the end of the row */
+  .tile-acts { flex: none; display: flex; align-items: center; margin-right: -6px; }
+  .wish.own .h-off { font-size: 21px; }
+  /* owned, pressed: a chrome disc (the heart's chrome and bevel) with the check carved into it, pale like
+     brushed metal at the bottom of a groove: dark lip above the cut, a light catch below it */
+  .wish.own .own-on { font-size: 22px; place-items: center; }
+  .wish.own[aria-pressed="true"] .own-on, .wish.own.unpop .own-on { display: grid; }
+  .own-on i { grid-area: 1 / 1; line-height: 1; display: block; }
+  .own-on .ph-circle::before {
+    background: linear-gradient(165deg, #ffffff 0%, #d6e1ff 20%, #8a9ad0 34%, #1c1219 48%, #0c070a 52%, #f4f8ff 56%, #9fb3ec 70%, #2a2337 88%, #c6d4ff 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent;
+  }
+  .own-on .ph-circle {
+    filter: drop-shadow(0 .6px 0 rgb(255 255 255 / .95)) drop-shadow(0 1px 0 #2a2337) drop-shadow(0 1px 0 #1c1520) drop-shadow(0 3px 3px rgb(20 16 40 / .35));
+  }
+  .own-on .ph-check { font-size: .56em; }
+  .own-on .ph-check::before {
+    background: linear-gradient(180deg, #ffffff 0%, #eef2fb 45%, #c9d2e6 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent;
+  }
+  .own-on .ph-check { filter: drop-shadow(0 -.7px 0 rgb(10 8 22 / .85)) drop-shadow(0 .7px 0 rgb(255 255 255 / .5)); }
   /* Official card art: the image is the card, so none of the printed placeholder parts */
   .dcard.has-img { background: #e9ebef; border-radius: 4.6cqw; }
   .dcard.has-img::before { content: none; }
@@ -1206,6 +1227,7 @@
         <h2 id="peek-name"></h2>
         <dl class="peek-specs"></dl>
         <div class="peek-act">
+          <button class="wish own peek-own" type="button" data-kind="own" aria-pressed="false" title="보유"><i class="ph ph-check-circle h-off" aria-hidden="true"></i><span class="h-on own-on" aria-hidden="true"><i class="ph-fill ph-circle"></i><i class="ph-bold ph-check"></i></span></button>
           <button class="wish peek-wish" type="button" aria-pressed="false" title="위시리스트"><i class="ph ph-heart h-off" aria-hidden="true"></i><i class="ph-fill ph-heart h-on" aria-hidden="true"></i></button>
         </div>
         <div class="peek-nav">
@@ -2862,20 +2884,53 @@ render();
   };
   const WISH_V = 2;   // bump when the saved fields change; older entries are refilled on load
   const packFields = c => { const s = packOf(c.game, c.set); return { ...(s ? { setName: s.name, setDate: s.date || '' } : {}), ...catOf(c), v: WISH_V }; };
+  // Owned ("보유"): the same entry shape as the wishlist, in its own list; my page counts it, auth.js syncs it
+  const OWN = 'cardraw.owned';
+  const owned = () => { const l = store.get(OWN, []); return Array.isArray(l) ? l : []; };
+  const isOwned = c => owned().some(w => sameCard(w, c));
+  const entryOf = c => ({ name: c.name, game: c.game, code: c.code, set: c.set, ...packFields(c), rarity: c.rarity, ...(c.img ? { image: c.img } : {}) });
   // entries saved before the current fields: fill them in once
-  (() => {
-    const l = wishlist(); let changed = false;
+  [[KEY, wishlist], [OWN, owned]].forEach(([k, get]) => {
+    const l = get(); let changed = false;
     const next = l.map(w => { if (w.v === WISH_V) return w; changed = true; return { ...w, ...packFields(w) }; });
-    if (changed) store.set(KEY, next);
-  })();
+    if (changed) store.set(k, next);
+  });
   function toggleWish(c) {
     const l = wishlist();
     const i = l.findIndex(w => sameCard(w, c));
-    if (i >= 0) l.splice(i, 1); else l.push({ name: c.name, game: c.game, code: c.code, set: c.set, ...packFields(c), rarity: c.rarity, ...(c.img ? { image: c.img } : {}) });
+    if (i >= 0) l.splice(i, 1); else l.push(entryOf(c));
     store.set(KEY, l);   // no cap here: the hero already shows only the first N
     dispatchEvent(new CustomEvent('cardraw:wishlist'));
     return i < 0;
   }
+  function toggleOwn(c) {
+    const l = owned();
+    const i = l.findIndex(w => sameCard(w, c));
+    if (i >= 0) l.splice(i, 1); else l.push({ ...entryOf(c), at: Date.now() });
+    store.set(OWN, l);
+    dispatchEvent(new CustomEvent('cardraw:owned'));
+    return i < 0;
+  }
+  // a summary of every pack for my page (collection rates): name, date, card count and count per grade
+  (() => {
+    const games = {};
+    GAMES.forEach(g => {
+      if (!g.sets || !g.items) return;
+      const packs = g.sets.map(s => {
+        const its = g.items.filter(x => x.set === s.id);
+        if (!its.length) return null;
+        const grades = {};
+        its.forEach(x => {
+          const gr = GRADES.find(y => y.id === x.grade);
+          const k = x.kind ? (PROMO_KINDS.find(p => p[0] === x.kind) || [, '기타'])[1] : gr ? gr.label : (x.rarity || '기타');
+          grades[k] = (grades[k] || 0) + 1;
+        });
+        return { id: s.id, name: s.name, date: s.date || '', total: its.length, grades, promo: s.id === 'promo' };
+      }).filter(Boolean);
+      if (packs.length) games[g.name] = packs;
+    });
+    store.set('cardraw.catalog', { v: 1, games });
+  })();
 
   /* --- Pick --- */
   const pickList = document.getElementById('pick-list');
@@ -3263,7 +3318,10 @@ render();
         </article>`}
         <div class="tile-row">
           <span class="tile-code">${c.img ? `<span class="tile-name">${esc(c.name)}</span>` : ''}${whole && setCode(c.set) ? `<span class="tile-set">${setCode(c.set)}</span>` : ''}${c.code}${pikaBadge(c)}${c.img && c.rarity ? `<span class="tile-rar">${c.rarity}</span>` : ''}</span>
-          <button class="wish" type="button" data-code="${c.code}" data-set="${c.set || ''}" aria-pressed="${isWished(c)}" aria-label="${esc(c.name)} 위시리스트에 ${isWished(c) ? '담김' : '담기'}" title="위시리스트"><i class="ph ph-heart h-off" aria-hidden="true"></i><i class="ph-fill ph-heart h-on" aria-hidden="true"></i></button>
+          <span class="tile-acts">
+            <button class="wish own" type="button" data-kind="own" data-code="${c.code}" data-set="${c.set || ''}" aria-pressed="${isOwned(c)}" aria-label="${esc(c.name)} ${isOwned(c) ? '보유 중' : '보유 표시'}" title="보유"><i class="ph ph-check-circle h-off" aria-hidden="true"></i><span class="h-on own-on" aria-hidden="true"><i class="ph-fill ph-circle"></i><i class="ph-bold ph-check"></i></span></button>
+            <button class="wish" type="button" data-code="${c.code}" data-set="${c.set || ''}" aria-pressed="${isWished(c)}" aria-label="${esc(c.name)} 위시리스트에 ${isWished(c) ? '담김' : '담기'}" title="위시리스트"><i class="ph ph-heart h-off" aria-hidden="true"></i><i class="ph-fill ph-heart h-on" aria-hidden="true"></i></button>
+          </span>
         </div>${c.note && currentSet === 'promo' ? `<p class="tile-src">${esc(c.note)}</p>` : ''}
       </li>`;
     // RGB rares live in a sealed vault: closed, static-noise panel; opening it tears in the cards
@@ -3450,7 +3508,7 @@ render();
   // chrome heart spins in when filled, spins out when cleared
   function paintWish(b, c, on, animate) {
     b.setAttribute('aria-pressed', on);
-    b.setAttribute('aria-label', `${c.name} 위시리스트에 ${on ? '담김' : '담기'}`);
+    b.setAttribute('aria-label', b.dataset.kind === 'own' ? `${c.name} ${on ? '보유 중' : '보유 표시'}` : `${c.name} 위시리스트에 ${on ? '담김' : '담기'}`);
     b.classList.remove('pop', 'unpop');
     if (!animate) return;
     void b.offsetWidth;
@@ -3464,7 +3522,7 @@ render();
     const b = e.target.closest('.wish');
     if (b) {
       const c = findCard(b.dataset.code, b.dataset.set);
-      paintWish(b, c, toggleWish(c), true);
+      paintWish(b, c, b.dataset.kind === 'own' ? toggleOwn(c) : toggleWish(c), true);
       return;
     }
     const card = e.target.closest('.dcard');
@@ -3482,7 +3540,7 @@ render();
      plain type on the right. Everything arrives and leaves on fades; stepping between cards crossfades. */
   const peek = document.getElementById('peek');
   const peekCard = peek.querySelector('.peek-card');
-  const peekWish = peek.querySelector('.peek-wish');
+  const peekWish = peek.querySelector('.peek-wish'), peekOwn = peek.querySelector('.peek-own');
   let peekTile = null, peekReturn = null, peekBusy = false;
 
   // tiles the visitor can actually see, in page order (a closed RGB vault hides its cards)
@@ -3531,9 +3589,10 @@ render();
       ['일러스트', c.illus || '']
     ].filter(r => r[1]);
     peek.querySelector('.peek-specs').innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(String(v))}${k === '카드 번호' ? pikaBadge(c) : ''}</dd></div>`).join('');
-    peekWish.dataset.code = c.code;
-    peekWish.dataset.set = c.set || '';
+    peekWish.dataset.code = peekOwn.dataset.code = c.code;
+    peekWish.dataset.set = peekOwn.dataset.set = c.set || '';
     paintWish(peekWish, c, isWished(c), false);
+    paintWish(peekOwn, c, isOwned(c), false);
     const list = peekable(), at = list.indexOf(tile);
     peek.querySelector('.peek-pos').textContent = `${at + 1} / ${list.length}`;
     peek.querySelector('.peek-prev').disabled = at <= 0;
@@ -3583,11 +3642,14 @@ render();
     if (e.target.closest('[data-peek-close]') || e.target === peek || e.target.classList.contains('peek-stage')) closePeek();
     else if (e.target.closest('.peek-prev')) stepPeek(-1);
     else if (e.target.closest('.peek-next')) stepPeek(1);
-    else if (e.target.closest('.peek-wish')) {
-      const c = findCard(peekWish.dataset.code, peekWish.dataset.set);
-      const on = toggleWish(c);
-      paintWish(peekWish, c, on, true);
-      const gridBtn = grid.querySelector(`.wish[data-code="${CSS.escape(c.code)}"]`);
+    else if (e.target.closest('.peek-wish, .peek-own')) {
+      const own = !!e.target.closest('.peek-own'), btn = own ? peekOwn : peekWish;
+      const c = findCard(btn.dataset.code, btn.dataset.set);
+      const on = own ? toggleOwn(c) : toggleWish(c);
+      paintWish(btn, c, on, true);
+      // the same button on the card's tile, so the grid agrees when the detail closes
+      const sel = `.wish${own ? '.own' : ':not(.own)'}[data-code="${CSS.escape(c.code)}"][data-set="${CSS.escape(c.set || '')}"]`;
+      const gridBtn = grid.querySelector(sel);
       if (gridBtn) paintWish(gridBtn, c, on, false);
     }
   });
