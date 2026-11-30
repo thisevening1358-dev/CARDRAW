@@ -32,6 +32,7 @@
   }
   ::selection { background: var(--ink); color: var(--studio-hi); }
   .wrap { max-width: 1280px; margin: 0 auto; padding: 0 clamp(20px, 5vw, 64px) 120px; }
+  .sf { --sf-max: 1280px; --sf-pad: clamp(20px, 5vw, 64px); }   /* footer on this page's column */
   header { height: 72px; display: flex; align-items: center; justify-content: space-between; }
   .wordmark { display: inline-flex; border-radius: 4px; }
   .wordmark img { height: 46px; width: auto; margin-left: -6px; display: block;
@@ -869,5 +870,7 @@
   main.removeAttribute('aria-busy');
 })();
 </script>
+<link rel="stylesheet" href="site-footer.css">
+<script src="site-footer.js"></script>
 </body>
 </html>

@@ -26,6 +26,7 @@
     color: var(--ink); font-family: "SUIT Variable", SUIT, system-ui, sans-serif; -webkit-font-smoothing: antialiased;
   }
   .wrap { max-width: 1680px; margin: 0 auto; padding: 0 clamp(20px, 5vw, 88px) 96px; }
+  .sf { --sf-pad: clamp(20px, 5vw, 88px); }   /* footer on this page's column */
   header { height: 72px; display: flex; align-items: center; justify-content: space-between; }
   .wordmark { display: inline-flex; border-radius: 4px; }
   .wordmark img { height: 46px; width: auto; margin-left: -6px; display: block;
@@ -88,6 +89,13 @@
     transition: grid-template-rows .35s cubic-bezier(.16, 1, .3, 1), margin-top .35s cubic-bezier(.16, 1, .3, 1), opacity .25s; }
   .keep-hint p { overflow: hidden; font-size: 12px; color: var(--ink-soft); line-height: 1.5; }
   form:has(input[name="keep"]:checked) .keep-hint { grid-template-rows: 1fr; margin-top: -10px; opacity: 1; }
+  /* sign-up consent: one box for age and both policies; the policy links sit above the box's hit area */
+  .check.agree { align-items: flex-start; line-height: 1.55; font-size: 13.5px; }
+  .check.agree .box { margin-top: 1px; }
+  .check.agree a { position: relative; z-index: 1; color: var(--ink); font-weight: 700; text-underline-offset: 3px; text-decoration-color: rgb(18 20 24 / .3); border-radius: 2px; }
+  .check.agree a:hover { text-decoration-color: currentColor; }
+  .check.agree a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .check.agree:has(input[aria-invalid="true"]) .box { border-color: var(--danger); }
   .error { min-height: 20px; font-size: 13px; font-weight: 600; color: var(--danger); }
   .submit {
     all: unset; box-sizing: border-box; cursor: pointer; height: 52px; border-radius: 999px;
@@ -133,6 +141,7 @@
         <div class="field"><label for="up-id">아이디</label><input id="up-id" name="id" maxlength="16" autocomplete="username" autocapitalize="off" spellcheck="false" required><p class="hint">영문 소문자, 숫자, 밑줄(_)로 4~16자.</p></div>
         <div class="field"><label for="up-pw">비밀번호</label><input id="up-pw" name="password" type="password" autocomplete="new-password" required><p class="hint">영문과 숫자를 섞어 8자 이상.</p></div>
         <div class="field"><label for="up-pw2">비밀번호 확인</label><input id="up-pw2" name="password2" type="password" autocomplete="new-password" required></div>
+        <label class="check agree"><input type="checkbox" name="agree" required><span class="box" aria-hidden="true"><i class="ph-bold ph-check"></i></span><span>만 14세 이상이며, <a href="terms.html" target="_blank" rel="noopener">이용약관</a>과 <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a>에 동의해요.</span></label>
         <p class="error" role="alert"></p>
         <button class="submit" type="submit">가입하기</button>
       </form>
@@ -197,11 +206,14 @@
     const f = e.target;
     run(f, async () => {
       if (f.password.value !== f.password2.value) { f.password2.setAttribute('aria-invalid', 'true'); throw new Error('비밀번호 확인이 맞지 않아요.'); }
+      if (!f.agree.checked) { f.agree.setAttribute('aria-invalid', 'true'); throw new Error('만 14세 이상인지, 약관과 개인정보처리방침에 동의하는지 확인해주세요.'); }
       await A.signUp({ id: f.id.value, password: f.password.value, nickname: f.nickname.value });
     });
   });
   if (!A.available) document.querySelectorAll('.error').forEach(el => el.textContent = '로그인 서비스를 불러오지 못했어요. 새로고침해 주세요.');
 })();
 </script>
+<link rel="stylesheet" href="site-footer.css">
+<script src="site-footer.js"></script>
 </body>
 </html>

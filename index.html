@@ -43,6 +43,8 @@
       radial-gradient(70% 60vh at 50% 38vh, var(--studio-hi) 0%, transparent 70%),
       radial-gradient(80% 70vh at 50% 150vh, rgb(243 245 249 / .8) 0%, transparent 70%),
       linear-gradient(180deg, var(--studio-mid) 0, var(--studio-hi) 52vh, #e4e8ee 100vh, #eceff4 140vh, var(--studio-mid) 82%, var(--studio-lo) 100%);
+    /* breathing room under the last section, in the studio's own floor, before the footer starts */
+    padding-bottom: clamp(140px, 22vh, 260px);
   }
   .hero {
     position: relative;
@@ -90,6 +92,12 @@
   }
   @media (prefers-reduced-motion: no-preference) {
     body::after { animation: grain 1s steps(5) infinite; }
+  }
+  /* The grain stops at the footer: the layer is masked off below the footer's top edge on screen
+     (--sf-edge, kept by site-footer.js), so the footer stays clean */
+  body::after {
+    -webkit-mask: linear-gradient(180deg, #000 var(--sf-edge, 100vh), transparent var(--sf-edge, 100vh));
+    mask: linear-gradient(180deg, #000 var(--sf-edge, 100vh), transparent var(--sf-edge, 100vh));
   }
   /* Move the noise tile, not the layer, so nothing spills past the viewport */
   @keyframes grain {
@@ -3903,5 +3911,7 @@ render();
     document.addEventListener('pointerdown', e => { if (nav.dataset.open === 'true' && !nav.contains(e.target)) setOpen(false); });
   })();
 </script>
+<link rel="stylesheet" href="site-footer.css">
+<script src="site-footer.js"></script>
 </body>
 </html>
