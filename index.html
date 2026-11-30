@@ -8,6 +8,9 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2.0.5/fonts/variable/woff2/SUIT-Variable.css">
+<!-- Russo One: the chrome ALL / PROMO wordmarks on the logo rail (latin caps only) -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&display=swap">
 <script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
 <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
 <style>
@@ -383,6 +386,28 @@
   @media (prefers-reduced-motion: reduce) {
     .set-art img { transition: none; }
   }
+  /* Logo rail (English sets): wide set logos instead of tall pack art. Each logo sits centred in a wider, shorter
+     slot so the row reads as one line of wordmarks; the whole-dex pack shrinks to the same height to lead it.
+     Same dim-until-chosen, lift and marker as the packs. */
+  .set-list.is-logos { --pack: clamp(150px, 12vw, 210px); align-items: center; padding-top: 30px; }
+  .set-list.is-logos li:has(.cword) { flex: 0 0 auto; }
+  .set-list.is-logos .set-art:has(.cword) { display: grid; place-items: center; width: auto; padding-inline: clamp(4px, .6vw, 10px); }
+  /* the chrome wordmarks: a little shorter than the set logos, so they read as labels leading the row */
+  .set-list.is-logos .cword { display: block; pointer-events: none; height: 46%; width: auto; overflow: visible; transition: transform .55s cubic-bezier(.16, 1, .3, 1); }
+  .set-list.is-logos .set-btn:hover .cword { transform: translateY(-4px) scale(1.03); }
+  .set-list.is-logos .set-btn[aria-checked="true"] .cword { transform: translateY(-6px) scale(1.06); }
+  /* the glint starts off the left of the word and sweeps right */
+  .cword .cw-glint { translate: -140px 0; }
+  .set-btn:hover .cword .cw-glint, .set-btn[aria-checked="true"] .cword .cw-glint { animation: cwGlint 1.1s cubic-bezier(.3, .6, .3, 1) both; }
+  @keyframes cwGlint { from { translate: -140px 0; } to { translate: 520px 0; } }
+  @media (prefers-reduced-motion: reduce) { .set-list.is-logos .cword { transition: none; } .cword .cw-glint { animation: none !important; } }
+  .set-list.is-logos .set-art { height: clamp(78px, 7vw, 112px); }
+  .set-list.is-logos .set-btn { padding-bottom: 18px; }
+  .set-list.is-logos .set-art img { filter: drop-shadow(0 6px 10px rgb(20 18 40 / .22)); }
+  .set-list.is-logos .set-btn:hover .set-art img { transform: translateY(-4px) scale(1.03); }
+  .set-list.is-logos .set-btn[aria-checked="true"] .set-art img { transform: translateY(-6px) scale(1.06); }
+  .set-list.is-logos li.series-start::before { top: 18%; bottom: 26%; }
+  @media (max-width: 768px) { .set-list.is-logos { --pack: 40vw; } }
   /* The whole-dex pack (ui/pack-all.webp): a liquid-chrome foil pack rendered in the hero's chrome palette
      (render-pack-all.py), so it sits in the rail like any real pack image. */
   /* whole dex: off-screen tiles skip layout and paint. That also clips paint at the tile's box, so the margin lets the
@@ -2523,6 +2548,26 @@ render();
     { id: '380', name: '마천퍼펙트', date: '2021-09-08', series: 'swsh' },
     { id: '376', name: '이브이 히어로즈', date: '2021-08-11', series: 'swsh' }
   ];
+  // English releases, newest first. The rail shows each set's logo (assets/sets/pokemon-en/<id>.png) instead of
+  // pack art; card lists not added yet.
+  const EN = GAMES.find(g => g.id === 'pokemon-en');
+  EN.logos = true;
+  EN.sets = [
+    { id: 'promo', name: '프로모 카드', date: '', special: true },
+    { id: 'delta-reign', name: 'Delta Reign', date: '2026-11-06' },
+    { id: '30th', name: '30th Celebration', date: '2026-09-16' },
+    { id: 'pitch-black', name: 'Pitch Black', date: '2026-07-17' },
+    { id: 'chaos-rising', name: 'Chaos Rising', date: '2026-05-22' },
+    { id: 'perfect-order', name: 'Perfect Order', date: '2026-03-27' },
+    { id: 'ascended-heroes', name: 'Ascended Heroes', date: '2026-01-30' },
+    { id: 'phantasmal-flames', name: 'Phantasmal Flames', date: '2025-11-14' },
+    { id: 'mega-evolution', name: 'Mega Evolution', date: '2025-09-26' },
+    { id: 'white-flare', name: 'White Flare', date: '2025-07-18', series: 'sv' },
+    { id: 'black-bolt', name: 'Black Bolt', date: '2025-07-18', series: 'sv' },
+    { id: 'destined-rivals', name: 'Destined Rivals', date: '2025-05-30', series: 'sv' },
+    { id: 'journey-together', name: 'Journey Together', date: '2025-03-28', series: 'sv' },
+    { id: 'prismatic-evolutions', name: 'Prismatic Evolutions', date: '2025-01-17', series: 'sv' }
+  ];
   // Real card lists, keyed by set id. Sets listed here no longer get placeholder cards.
   GAMES.forEach(g => {
     g.items = g.cards.map(([name, rarity], i) => ({
@@ -3030,24 +3075,97 @@ render();
     swapSets();
     if (currentSet === ALL) { gradeFilter = null; renderDex(); }
   });
+  /* ALL / PROMO on the logo rail: a chrome wordmark in the hero card back's finish, drawn as SVG.
+     Face: the hero chrome bands (ice-white top, oxblood-black horizon, cobalt underside) as on the scroll ticks;
+     a rim of light on its upper edges; under it a dark extruded slab (layers stepping down, oxblood to black) and a
+     soft contact shadow, so the letters stand up off the page. A glint sweeps the face on hover and when chosen.
+     Russo One: heavy gothic caps with rounded, chamfered corners. The viewBox is fitted to the text once the font
+     has loaded (fitWords). */
+  let wordSeq = 0;
+  /* The card back's relief carried into the letters themselves: like its raised frame with an engraved line just
+     inside, each letter has one engraved inline following its outline (a dark groove with a pale lower lip), and the
+     back's four-point star sits as a small chrome glint on the last letter's top-right corner. */
+  function chromeWord(text) {
+    const k = 'cw' + (++wordSeq), w = text.length * 64 + 40, depth = 7;
+    const use = attrs => `<use href="#${k}a" ${attrs}/>`;
+    const slab = Array.from({ length: depth }, (_, i) => {
+      const f = i / (depth - 1);
+      return use(`transform="translate(0 ${depth - i})" fill="rgb(${Math.round(58 - 46 * f)} ${Math.round(42 - 34 * f)} ${Math.round(64 - 52 * f)})"`);
+    }).join('');
+    // four-point star: long vertical, shorter horizontal, like the hero's glints
+    const star = (x, y, rv, rh, rin) => Array.from({ length: 8 }, (_, i) => {
+      const an = -Math.PI / 2 + i * Math.PI / 4, rr = i % 2 ? rin : (i % 4 === 0 ? rv : rh);
+      return `${(x + Math.cos(an) * rr).toFixed(2)},${(y + Math.sin(an) * rr).toFixed(2)}`;
+    }).join(' ');
+    return `<svg class="cword" viewBox="0 0 ${w} 112" role="img" aria-hidden="true" font-family="'Russo One', 'SUIT Variable', sans-serif" font-size="86" letter-spacing="1">
+      <defs>
+        <text id="${k}a" x="20" y="84">${text}</text>
+        <linearGradient id="${k}f" gradientUnits="userSpaceOnUse" x1="0" y1="22" x2="0" y2="86">
+          <stop offset="0" stop-color="#ffffff"/><stop offset=".16" stop-color="#eef3ff"/><stop offset=".36" stop-color="#a9b6e0"/>
+          <stop offset=".48" stop-color="#3a2f45"/><stop offset=".53" stop-color="#140b10"/><stop offset=".6" stop-color="#2c2236"/>
+          <stop offset=".74" stop-color="#5d77d0"/><stop offset=".9" stop-color="#c3d1ff"/><stop offset="1" stop-color="#f4f7ff"/>
+        </linearGradient>
+        <linearGradient id="${k}r" gradientUnits="userSpaceOnUse" x1="0" y1="22" x2="0" y2="86">
+          <stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset=".45" stop-color="#ffffff" stop-opacity="0"/>
+          <stop offset=".8" stop-color="#9fb3ec" stop-opacity="0"/><stop offset="1" stop-color="#c6d4ff" stop-opacity=".7"/>
+        </linearGradient>
+        <linearGradient id="${k}g" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+        </linearGradient>
+        <filter id="${k}s" x="-10%" y="-20%" width="120%" height="160%"><feGaussianBlur stdDeviation="4"/></filter>
+        <linearGradient id="${k}t" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#c9d6ff"/><stop offset=".55" stop-color="#3a2f45"/><stop offset="1" stop-color="#8fa4e6"/>
+        </linearGradient>
+        <filter id="${k}b" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="2.2"/></filter>
+        <mask id="${k}m" maskUnits="userSpaceOnUse" x="-50" y="-20" width="2000" height="160">${use('fill="#fff"')}</mask>
+      </defs>
+      ${use(`transform="translate(0 12)" fill="rgb(20 16 40 / .38)" filter="url(#${k}s)"`)}
+      ${slab}
+      ${use(`class="cw-face" fill="url(#${k}f)" stroke="#2a2337" stroke-width="1.4" paint-order="stroke"`)}
+      <g mask="url(#${k}m)">
+        ${use(`transform="translate(0 1.4)" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="15"`)}
+        ${use(`fill="none" stroke="#150c12" stroke-opacity=".72" stroke-width="15"`)}
+        ${use(`fill="none" stroke="url(#${k}f)" stroke-width="10"`)}
+      </g>
+      ${use(`fill="none" stroke="url(#${k}r)" stroke-width="1.6"`)}
+      <g class="cw-star" transform="translate(${w - 24} 24)">
+        <polygon points="${star(0, 0, 15, 9, 2.4)}" fill="#fff" opacity=".9" filter="url(#${k}b)"/>
+        <polygon points="${star(0, 0, 12, 7, 1.9)}" fill="url(#${k}t)" stroke="#2a2337" stroke-width=".9" stroke-linejoin="round"/>
+      </g>
+      <g mask="url(#${k}m)"><rect class="cw-glint" x="0" y="-10" width="90" height="132" fill="url(#${k}g)" transform="skewX(-18)"/></g>
+    </svg>`;
+  }
+  // fit each wordmark's viewBox to its face once Russo One is in (until then the letter-count estimate holds)
+  function fitWords() {
+    const go = () => setList.querySelectorAll('svg.cword').forEach(svg => {
+      const face = svg.querySelector('.cw-face');
+      if (!face) return;
+      const b = face.getBBox();
+      if (!b.width) return;
+      svg.setAttribute('viewBox', `${Math.floor(b.x - 6)} 0 ${Math.ceil(b.width + 12)} 112`);
+      svg.querySelector('.cw-star')?.setAttribute('transform', `translate(${(b.x + b.width - 3).toFixed(1)} 24)`);
+    });
+    if (document.fonts && document.fonts.load) document.fonts.load("86px 'Russo One'").then(go, go); else go();
+  }
   function renderSets() {
     const all = (current.sets || []).filter(s => !s.special);
     const promo = (current.sets || []).find(s => s.id === 'promo');
     const sets = seriesFilter === 'all' ? all : all.filter(s => seriesOf(s) === seriesFilter);
+    setList.classList.toggle('is-logos', !!current.logos);
     if (!sets.length) {
       setList.innerHTML = `<li style="grid-column: 1 / -1"><p class="sets-empty">${current.name} 확장팩 정보를 준비하고 있어요.</p></li>`;
     } else {
       const allPack = sets.length > 1 ? `
         <li style="--d:0ms"><button class="set-btn set-btn-all" type="button" role="radio" data-set="${ALL}" aria-checked="${currentSet === ALL}" aria-label="전체 카드 보기" title="전체">
-          <span class="set-art"><img src="ui/pack-all.webp" alt="" width="227" height="446" decoding="async" draggable="false"></span>
+          <span class="set-art">${current.logos ? chromeWord('ALL') : '<img src="ui/pack-all.webp" alt="" width="227" height="446" decoding="async" draggable="false">'}</span>
         </button></li>` : '';
       const promoPack = promo ? `
         <li style="--d:55ms"><button class="set-btn set-btn-promo" type="button" role="radio" data-set="promo" aria-checked="${currentSet === 'promo'}" aria-label="프로모 카드 보기" title="프로모 카드">
-          <span class="set-art"><img src="ui/pack-promo.webp" alt="" width="227" height="446" decoding="async" draggable="false"></span>
+          <span class="set-art">${current.logos ? chromeWord('PROMO') : '<img src="ui/pack-promo.webp" alt="" width="227" height="446" decoding="async" draggable="false">'}</span>
         </button></li>` : '';
       setList.innerHTML = allPack + promoPack + sets.map((s, i) => `
         <li class="${(i ? seriesOf(s) !== seriesOf(sets[i - 1]) : allPack) ? 'series-start' : ''}" style="--d:${Math.min(i + 2, 11) * 55}ms"><button class="set-btn" type="button" role="radio" data-set="${s.id}" aria-checked="${currentSet === s.id}" aria-label="${s.name}, ${fmtDate(s.date)} 발매" title="${s.name}">
-          <span class="set-art"><img src="assets/sets/${current.id}/${s.id}.png" alt="" width="220" height="446" decoding="async" draggable="false" loading="${i < 12 ? 'eager' : 'lazy'}"></span>
+          <span class="set-art"><img src="assets/sets/${current.id}/${s.id}.png" alt="" ${current.logos ? '' : 'width="220" height="446" '}decoding="async" draggable="false" loading="${i < 12 ? 'eager' : 'lazy'}"></span>
         </button></li>`).join('');
       const btns = [...setList.querySelectorAll('.set-btn')];
       btns.forEach((b, i) => {
@@ -3061,6 +3179,7 @@ render();
         });
       });
     }
+    if (current.logos) fitWords();
     setList.scrollLeft = 0;
     if (setsSeen) playIn();
   }
