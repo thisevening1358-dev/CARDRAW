@@ -377,8 +377,9 @@
   }
   /* The whole-dex pack (ui/pack-all.webp): a liquid-chrome foil pack rendered in the hero's chrome palette
      (render-pack-all.py), so it sits in the rail like any real pack image. */
-  /* whole dex: off-screen tiles skip layout and paint (tiles with an aura overflow their box, so they keep it) */
-  .dex.is-all .tile:not(:has(.bwr-glow)) { content-visibility: auto; contain-intrinsic-size: auto 340px; }
+  /* whole dex: off-screen tiles skip layout and paint. That also clips paint at the tile's box, so the margin lets the
+     hover lift and its shadow spill past the edge; tiles with an aura (MUR, BWR) overflow far more and keep painting */
+  .dex.is-all .tile:not(:has(.bwr-glow, .mur-glow)) { content-visibility: auto; contain-intrinsic-size: auto 340px; overflow-clip-margin: 48px; }
   .dex-more { grid-column: 1 / -1; height: 1px; }
   .tile-set { font-weight: 700; color: var(--ink); margin-right: 5px; letter-spacing: .02em; }
 
@@ -3119,10 +3120,37 @@ render();
       if (on && focus) { b.focus(); b.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduce ? 'auto' : 'smooth' }); }
     });
     const btn = setList.querySelector(`.set-btn[data-set="${id}"]`);
-    // A click opens the pack: cards rise above it, then deal into the dex. No page scrolling.
+    // A click opens the pack: cards rise above it, then deal into the dex while the page glides down a little.
     if (travel && !reduce && btn && id !== ALL) return openPack(btn);
     showDex(true);
     renderDex();
+    if (travel) nudgeToDex();
+  }
+  /* A clicked pack tells the reader the dex opened below: the page glides down toward it, up to half a screen.
+     Only while the reader is at the pack rail with the dex's top close by (on screen or just under its edge); from
+     further up or once the dex already sits high, nothing moves. The reader's own wheel, touch or keys stop the glide. */
+  // once per page load: the first glide shows where the dex is, later picks leave the page alone
+  let nudgeRaf = 0, nudged = false;
+  function nudgeToDex() {
+    if (nudged) return;
+    cancelAnimationFrame(nudgeRaf);
+    const head = dexEl.querySelector('.dex-head') || dexEl;
+    const top = head.getBoundingClientRect().top;
+    if (top > innerHeight * 1.5) return;
+    const dist = Math.min(innerHeight * 0.5, top - 72);
+    if (dist < 24) return;
+    nudged = true;
+    if (reduce) { scrollBy(0, dist); return; }
+    const from = scrollY, t0 = performance.now(), dur = 900;
+    const stop = () => { cancelAnimationFrame(nudgeRaf); nudgeRaf = 0; off(); };
+    const off = () => ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(ev => removeEventListener(ev, stop));
+    ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(ev => addEventListener(ev, stop, { passive: true, once: true }));
+    const tick = now => {
+      const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+      scrollTo(0, from + dist * e);
+      if (p < 1) nudgeRaf = requestAnimationFrame(tick); else { nudgeRaf = 0; off(); }
+    };
+    nudgeRaf = requestAnimationFrame(tick);
   }
 
   /* --- Pack opening ---
@@ -3130,7 +3158,7 @@ render();
      2 cards rise out of it into a neat stack that sits above the pack
      3 each card deals into its own slot in the grid
      The flight layer lives in page coordinates, so it scrolls with the page
-     (the stack stays over the pack) and the page itself never scrolls on its own. */
+     (the stack stays over the pack); the page only glides down a little as the cards deal (nudgeToDex). */
   let opening = false, openTurn = 0, openLayer = null, openBtn = null;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   // Stops an opening part-way: the flight layer goes, and every await in openPack sees the turn has moved on
@@ -3207,7 +3235,9 @@ render();
     await sleep(140);
     if (turn !== openTurn) return;
 
-    // Beat 3: deal each card into its slot in one clean decelerating move
+    // Beat 3: deal each card into its slot in one clean decelerating move, the page gliding down with them
+    // (flyers and slots are in page coordinates, so the scroll doesn't move their targets)
+    nudgeToDex();
     await Promise.allSettled(flyers.map((f, i) => {
       const r = slot(flying[i]);
       const a = f.animate(

@@ -17,8 +17,23 @@
   const ID_RE = /^[a-z0-9_]{4,16}$/;
   const NICK_GAP = 30 * 24 * 3600 * 1000;
 
+  /* Auto sign-in ("자동 로그인"): the session lives in localStorage and survives closing the browser. Without it the
+     session goes to sessionStorage and ends with the tab. The choice ("cardraw.autologin": '1' / '0') is read on every
+     write, so it can be set right before signing in; no choice yet (accounts from before this) keeps it. */
+  const AUTO = 'cardraw.autologin';
+  const keepsSession = () => { try { return localStorage.getItem(AUTO) !== '0'; } catch (_) { return true; } };
+  const sessionStore = {
+    getItem(k) { try { return localStorage.getItem(k) ?? sessionStorage.getItem(k); } catch (_) { return null; } },
+    setItem(k, v) {
+      try {
+        const [use, other] = keepsSession() ? [localStorage, sessionStorage] : [sessionStorage, localStorage];
+        use.setItem(k, v); other.removeItem(k);
+      } catch (_) {}
+    },
+    removeItem(k) { try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch (_) {} }
+  };
   const sb = window.supabase && window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-    auth: { persistSession: true, autoRefreshToken: true, storageKey: 'cardraw.auth' }
+    auth: { persistSession: true, autoRefreshToken: true, storageKey: 'cardraw.auth', storage: sessionStore }
   });
   const store = {
     get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } },
@@ -81,9 +96,11 @@
     await sync();
     return data;
   }
-  async function signIn({ id, password }) {
+  // keep: true stays signed in after the browser closes, false ends with the tab, undefined leaves the last choice
+  async function signIn({ id, password, keep }) {
     id = (id || '').trim().toLowerCase();
     if (!id || !password) throw new Error('아이디와 비밀번호를 입력해주세요.');
+    if (keep !== undefined) store.set(AUTO, keep ? 1 : 0);
     const { data, error } = await sb.auth.signInWithPassword({ email: emailOf(id), password });
     if (error) fail(error);
     await sync();
