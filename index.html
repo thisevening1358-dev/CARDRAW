@@ -829,61 +829,15 @@
   }
   .peek-card .dcard::after { content: none; }
 
-  /* the flutter runs on the print inside, not on the card: the card itself only carries the tilt, so the tilt stays on
-     the compositor and eases as smoothly as on any other card */
-  .peek-card.is-rgb .dcard img { animation: cardFlutter 5.3s steps(1) infinite 1s; }
-
-  /* RGB detail: every element carries the ink-aberration of the vault mark (yellow left, cyan right,
-     magenta in the slips). Each line tears in on arrival, then glitches on its own irregular beat. */
-  .peek.is-rgb .peek-info > *, .peek.is-rgb .peek-close {
-    text-shadow: -1px 0 rgb(255 212 0 / .75), 1px 0 rgb(0 183 255 / .75);
-    animation: glitchIn .55s steps(1) both, infoGlitch 3.7s steps(1) 1.4s infinite;
-  }
-  .peek.is-rgb .peek-info > :nth-child(1) { animation-delay: .14s, 1.6s; animation-duration: .55s, 4.3s; }
-  .peek.is-rgb #peek-name { animation-delay: .2s, 1.2s; animation-duration: .7s, 2.9s; animation-name: glitchIn, nameGlitch; }
-  .peek.is-rgb .peek-info > :nth-child(3) { animation-delay: .27s, 2.2s; animation-duration: .55s, 5.1s; }
-  .peek.is-rgb .peek-info > :nth-child(4) { animation-delay: .33s, 2.7s; animation-duration: .5s, 3.3s; }
-  .peek.is-rgb .peek-info > :nth-child(5) { animation-delay: .38s, 3.1s; animation-duration: .5s, 4.7s; }
-  .peek.is-rgb .peek-close { animation-delay: .1s, 2s; animation-duration: .5s, 6.3s; }
+  /* RGB detail: the sheet is a plain detail like any other card's, the RGB note kept to a still ink fringe on the
+     text (yellow left, cyan right, as on the vault mark) and a one-time tear as the card arrives. The tear runs on the
+     figure, never on the card: the card carries only the tilt. Earlier versions also glitched the text and fluttered the
+     print on a loop; every step of that repainted under the frosted backdrop and the foil's blend layers, and the tilt
+     stuttered on real GPUs, so the loops are gone. */
+  .peek.is-rgb .peek-info > *, .peek.is-rgb .peek-close { text-shadow: -1px 0 rgb(255 212 0 / .75), 1px 0 rgb(0 183 255 / .75); }
   /* the chrome heart keeps its own finish */
   .peek.is-rgb .h-on { text-shadow: none; }
-  /* the card itself tears in like it does in the vault, then keeps its faint flutter */
-  /* backwards, not both: once the tear is done its last frame (transform: none) must not stay on, or it overrides the
-     tilt transform and the card stops following the pointer */
-  .peek.is-open .peek-card.is-rgb .dcard { animation: rgbTear .95s linear .1s backwards; }
-  .peek.is-open .peek-card.is-rgb .dcard img { animation: cardFlutter 5.3s steps(1) 1.6s infinite; }
-  /* while the card is being tilted the glitches hold their frame (set by the pointer handler) */
-  .peek.is-rgb.is-tilting .dcard img, .peek.is-rgb.is-tilting .peek-info > *, .peek.is-rgb.is-tilting .peek-close,
-  .peek.is-rgb.is-tilting #peek-name { animation-play-state: paused; }
-
-  @keyframes glitchIn {
-    0%   { transform: translateX(-10px) skewX(-12deg); clip-path: inset(30% 0 40% 0); text-shadow: -6px 0 rgb(255 212 0 / .9), 6px 0 rgb(0 183 255 / .9), 2px 0 rgb(255 31 143 / .8); }
-    18%  { transform: translateX(8px); clip-path: inset(0 0 62% 0); }
-    34%  { transform: translateX(-5px) skewX(8deg); clip-path: inset(58% 0 0 0); text-shadow: -4px 0 rgb(255 212 0 / .85), 4px 0 rgb(0 183 255 / .85); }
-    52%  { transform: translateX(3px); clip-path: inset(12% 0 20% 0); }
-    70%  { transform: translateX(-1px); clip-path: none; text-shadow: -2px 0 rgb(255 212 0 / .8), 2px 0 rgb(0 183 255 / .8); }
-    100% { transform: none; clip-path: none; text-shadow: -1px 0 rgb(255 212 0 / .75), 1px 0 rgb(0 183 255 / .75); }
-  }
-  @keyframes infoGlitch {
-    0%, 100% { transform: none; clip-path: none; opacity: 1; text-shadow: -1px 0 rgb(255 212 0 / .75), 1px 0 rgb(0 183 255 / .75); }
-    46% { transform: translateX(-4px) skewX(-6deg); clip-path: inset(18% 0 46% 0); text-shadow: -4px 0 rgb(255 212 0 / .85), 4px 0 rgb(0 183 255 / .85), 1px 0 rgb(255 31 143 / .7); }
-    47% { transform: translateX(3px); clip-path: inset(54% 0 0 0); }
-    48% { transform: none; clip-path: none; opacity: .35; }
-    49% { opacity: 1; text-shadow: -1px 0 rgb(255 212 0 / .75), 1px 0 rgb(0 183 255 / .75); }
-    80% { transform: translateX(2px); text-shadow: -2px 0 rgb(255 31 143 / .7), 2px 0 rgb(0 183 255 / .8); }
-    81% { transform: none; text-shadow: -1px 0 rgb(255 212 0 / .75), 1px 0 rgb(0 183 255 / .75); }
-  }
-  /* the name glitches harder and more often: wider plates, a dropout, a sideways jump */
-  @keyframes nameGlitch {
-    0%, 100% { transform: none; clip-path: none; opacity: 1; text-shadow: -2px 0 rgb(255 212 0 / .8), 2px 0 rgb(0 183 255 / .8); }
-    21% { transform: translateX(-8px) skewX(-10deg); clip-path: inset(0 0 55% 0); text-shadow: -8px 0 rgb(255 212 0 / .9), 8px 0 rgb(0 183 255 / .9), 3px 0 rgb(255 31 143 / .8); }
-    22% { transform: translateX(6px); clip-path: inset(45% 0 0 0); }
-    23% { transform: none; clip-path: none; opacity: .2; }
-    24% { opacity: 1; text-shadow: -2px 0 rgb(255 212 0 / .8), 2px 0 rgb(0 183 255 / .8); }
-    63% { transform: translateX(5px); text-shadow: -5px 0 rgb(255 31 143 / .75), 5px 0 rgb(0 183 255 / .85); }
-    64% { transform: translateX(-3px) scaleY(.94); clip-path: inset(30% 0 30% 0); }
-    65% { transform: none; clip-path: none; text-shadow: -2px 0 rgb(255 212 0 / .8), 2px 0 rgb(0 183 255 / .8); }
-  }
+  .peek.is-open .peek-card.is-rgb { animation: rgbTear .95s linear .1s backwards; }
 
   /* facts: plain type, generous air, hairlines between rows instead of boxes */
   .peek-info { max-width: 400px; }
@@ -943,8 +897,7 @@
   @media (prefers-reduced-motion: reduce) {
     .peek, .peek-card, .peek-info > * { transition: none; translate: none; }
     .peek-card .dcard { transform: none; }
-    .peek-card.is-rgb .dcard, .peek.is-open .peek-card.is-rgb .dcard, .peek-card.is-rgb .dcard img,
-    .peek.is-rgb .peek-info > *, .peek.is-rgb .peek-close, .peek.is-rgb #peek-name { animation: none; }
+    .peek.is-open .peek-card.is-rgb { animation: none; }
   }
 
   .grade-head h3 { display: flex; align-items: baseline; gap: 12px; font-weight: 400; }
@@ -3913,7 +3866,6 @@ render();
     peekCard.style.setProperty('--glint', Math.min(1, Math.max(align * twinkle, idle)).toFixed(3));
   };
   const startGlint = () => { if (!reduce && !foilRaf) foilRaf = requestAnimationFrame(glintTick); };
-  let tiltRest = 0;
   function resetTilt() { setFoil(0, 0); }
   if (!reduce && matchMedia('(hover: hover)').matches) {
     peek.addEventListener('pointermove', e => {
@@ -3921,12 +3873,6 @@ render();
       const x = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (r.width * 0.9)));
       const y = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / (r.height * 0.9)));
       setFoil(x, y);
-      // RGB sheet: its glitches hold still while the card is being tilted (each glitch step repaints over the frosted
-      // backdrop, and those repaints made the tilt hitch); they pick up again a moment after the pointer rests
-      if (peek.classList.contains('is-rgb')) {
-        peek.classList.add('is-tilting');
-        clearTimeout(tiltRest); tiltRest = setTimeout(() => peek.classList.remove('is-tilting'), 700);
-      }
     });
     peek.addEventListener('pointerleave', resetTilt);
   } else if (!reduce && window.DeviceOrientationEvent) {
