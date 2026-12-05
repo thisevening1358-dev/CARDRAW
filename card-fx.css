@@ -136,3 +136,12 @@
 /* each bounce squashes it, harder hits more (--sq 0..1), then it springs back */
 .shroom-body { --sq: 1; }
 @keyframes shroomLand { 0% { scale: calc(1 + .2 * var(--sq)) calc(1 - .3 * var(--sq)); } 100% { scale: 1 1; } }
+
+/* coin toss (CardFx.bindToss): the card in a detail view says it can be clicked */
+.peek-card[data-toss] .dcard { cursor: pointer; }
+
+/* Van Gogh burst (CardFx, SVP 085): a short-lived canvas behind the detail's card and text. While it runs the stage
+   is lifted over it, and the close button over the stage */
+.vg-burst { position: absolute; z-index: 0; pointer-events: none; }
+.is-vg > .peek-stage { position: relative; z-index: 1; }
+.is-vg > .peek-close, .is-vg > .cp-close { z-index: 2; }

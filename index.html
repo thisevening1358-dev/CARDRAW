@@ -1165,10 +1165,10 @@
     .tile.is-in, .reveal.is-in { transition: none; }
   }
 </style>
-<link rel="stylesheet" href="card-fx.css?v=20261205">
-<script src="card-fx.js?v=20261205"></script>
-<script src="en-names.js?v=20261205"></script>
-<script src="en-tcg.js?v=20261205"></script>
+<link rel="stylesheet" href="card-fx.css?v=20261205d">
+<script src="card-fx.js?v=20261205f"></script>
+<script src="en-names.js?v=20261205e"></script>
+<script src="en-tcg.js?v=20261205h"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="auth.js"></script>
 <script type="importmap">
@@ -2188,7 +2188,18 @@ document.addEventListener('pointerleave', () => { pointerInside = false; hovered
    Card turns face-up, straightens and comes forward; the rest of the deck
    fades back. No dark backdrop. The card tilts toward the pointer while open.
 */
-const detail = { open: false, index: -1, dim: 0, sel: null, tilt: { x: 0, y: 0 } };
+const detail = { open: false, index: -1, dim: 0, sel: null, tilt: { x: 0, y: 0 }, toss: null };
+// coin toss for the open card, the same motion as CardFx.toss on the detail sheets: a low hop while it spins twice
+// side over side, the spin easing in and out over the whole flight, then a slight squash on landing.
+// p: flight progress 0..1 (the render loop turns it into height and spin)
+function tossDetail() {
+  if (detail.toss || reduce) return;
+  const t = detail.toss = { p: 0, sx: 1, sy: 1 };
+  gsap.timeline({ onComplete: () => { detail.toss = null; } })
+    .to(t, { p: 1, duration: 0.76, ease: 'none' })
+    .to(t, { sx: 1.02, sy: 0.975, duration: 0.07, ease: 'power1.out' })
+    .to(t, { sx: 1, sy: 1, duration: 0.14, ease: 'back.out(3)' });
+}
 const caption = document.getElementById('caption');
 const capName = document.getElementById('cap-name');
 const capCode = document.getElementById('cap-code');
@@ -2290,8 +2301,17 @@ function closeDetail() {
 addEventListener('keydown', e => { if (e.key === 'Escape') closeDetail(); });
 
 // Click: open a card or close an open detail. Shuffling is automatic only.
-canvas.addEventListener('click', () => {
-  if (detail.open) return closeDetail();
+canvas.addEventListener('click', e => {
+  if (detail.open) {
+    // a click on the open card tosses it like a coin; anywhere else closes the detail
+    const r = canvas.getBoundingClientRect();
+    pointer.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+    pointer.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+    deck.updateMatrixWorld();
+    raycaster.setFromCamera(pointer, camera);
+    if (raycaster.intersectObject(cards[detail.index].proxy, false).length) return tossDetail();
+    return closeDetail();
+  }
   if (hovered !== -1) openDetail(hovered);
 });
 
@@ -2401,6 +2421,13 @@ function render() {
       detail.tilt.y += ((pointerInside ? pointer.x : 0) - detail.tilt.y) * 0.08;
       c.mesh.rotateX(detail.tilt.x * 0.32 * k);
       c.mesh.rotateY(detail.tilt.y * 0.38 * k);
+      const ts = detail.toss;
+      if (ts) {
+        // card's own axes: a low arc up, two turns about its height; the squash scales the mesh
+        c.mesh.translateY(0.05 * CH * 4 * ts.p * (1 - ts.p));
+        c.mesh.rotateY((0.5 - 0.5 * Math.cos(Math.PI * ts.p)) * Math.PI * 4);
+      }
+      c.mesh.scale.set(ts ? ts.sx : 1, ts ? ts.sy : 1, 1);
       deck.updateMatrixWorld();
       placeCaption(c);
     }
@@ -2591,7 +2618,13 @@ render();
     { id: 'SVP', label: 'SV-P', note: '스칼렛&바이올렛 프로모' },
     { id: 'SP', label: 'S-P', note: '소드&실드 프로모' },
     { id: 'SMP', label: 'SM-P', note: '썬&문 프로모' },
-    { id: 'ENP', label: 'PROMO', note: '영문판 프로모' },
+    // English Black Star promos (en-tcg.js EN_CONFIG.promos), newest set first
+    { id: 'ENMEP', label: 'MEP', note: '메가 진화 블랙 스타 프로모' },
+    { id: 'ENSVP', label: 'SVP', note: '스칼렛&바이올렛 블랙 스타 프로모' },
+    { id: 'ENSWSH', label: 'SWSH', note: '소드&실드 블랙 스타 프로모' },
+    { id: 'ENMCD', label: '맥도날드', note: '맥도날드 해피밀 컬렉션' },
+    { id: 'ENHW', label: '할로윈', note: '트릭 오어 트레이드 · 호박 스탬프' },
+    { id: 'ENSTAMP', label: '스탬프', note: '이벤트 스탬프 프로모' },
     { id: 'OLDP', label: '구 P', note: '이전 시리즈 프로모 (P · ADV-P · PCG-P · DP-P · BW-P · XY-P)' }
   ];
   const m6aGrade = (n, name) =>
@@ -2677,7 +2710,16 @@ render();
     ['anniv', '25주년 프로모 카드 팩', '일본판 · 25th ANNIVERSARY GOLDEN BOX 등'],
     ['product', '상품 특전', '확장팩·세트·캠페인 동봉'],
     ['league', '대회 특전', '코리안리그, 실드전, 월드챔피언십'],
-    ['event', '이벤트', '체험·행사 배포']
+    ['event', '이벤트', '체험·행사 배포'],
+    // English Black Star promos (en-tcg.js EN_PROMO_WHITELIST): what the card came with
+    ['en-upc', '울트라 프리미엄 컬렉션', 'UPC · 슈퍼 프리미엄 컬렉션'],
+    ['en-premium', '프리미엄 컬렉션', '프리미엄 · 스페셜 · 피규어 컬렉션'],
+    ['en-etb', '엘리트 트레이너 박스', '포켓몬센터 한정판 포함'],
+    ['en-box', '박스 · 틴 · 덱', 'ex 박스, 틴, 배틀 덱, 포스터 컬렉션'],
+    ['en-bb', '빌드 & 배틀 박스', '프리릴리즈 · 스태프 프로모 포함'],
+    ['en-event', '대회 · 이벤트', '월드 챔피언십, 대회 보상, 콜라보, 구매 캠페인'],
+    ['en-mcd', '맥도날드 해피밀', '맥도날드 컬렉션 (해피밀 동봉)'],
+    ['en-halloween', '할로윈', '트릭 오어 트레이드 · 호박 스탬프']
   ];
   const PROMO_FILMS = [
     [/루카리오/, '뮤와 파동의 용사 루카리오', 2005], [/쉐이미/, '기라티나와 하늘의 꽃다발 쉐이미', 2008],
@@ -2929,7 +2971,7 @@ render();
     const it = g?.items?.find(x => x.code === c.code && (!c.set || x.set === c.set)) || c;
     const gr = GRADES.find(x => x.id === it.grade);
     // what the wishlist's detail view shows, so it needs no dex data
-    const facts = { gradeLabel: gr ? gr.label : (it.rarity || ''), gradeNote: gr ? gr.note : '', illus: it.illus || '', src: it.src || '' };
+    const facts = { gradeLabel: gr ? gr.label : (it.rarity || ''), gradeNote: gr ? gr.note : '', illus: it.illus || '', src: it.src || '', ...(it.setLabel ? { setLabel: it.setLabel } : {}) };
     if (it.kind) { const r = PROMO_KINDS.findIndex(k => k[0] === it.kind); return r < 0 ? facts : { ...facts, cat: PROMO_KINDS[r][1], catRank: 100 + r }; }
     const r = GRADES.indexOf(gr);
     return r < 0 ? (it.rarity ? { ...facts, cat: it.rarity, catRank: 999 } : facts) : { ...facts, cat: gr.label, catRank: r };
@@ -3292,7 +3334,8 @@ render();
     opening = true;
     const turn = ++openTurn;
     openBtn = btn;
-    const art = btn.querySelector('.set-art img');
+    // pack art, or the chrome wordmark's box (ALL / PROMO on a logo rail have no image)
+    const art = btn.querySelector('.set-art img') || btn.querySelector('.set-art');
 
     // Beat 1: press the pack; lay the grid out (tiles hidden, header fades in place)
     btn.classList.remove('is-opening'); void btn.offsetWidth; btn.classList.add('is-opening');
@@ -3770,6 +3813,7 @@ render();
      plain type on the right. Everything arrives and leaves on fades; stepping between cards crossfades. */
   const peek = document.getElementById('peek');
   const peekCard = peek.querySelector('.peek-card');
+  CardFx.bindToss(peekCard);
   const peekWish = peek.querySelector('.peek-wish'), peekOwn = peek.querySelector('.peek-own');
   let peekTile = null, peekReturn = null, peekBusy = false;
 
@@ -3812,7 +3856,8 @@ render();
     fitPeekName(nameEl);
     const rows = [
       ['카드 번호', c.code],
-      ['확장팩', set ? set.name : ''],
+      // a promo names its group (게임 구입 특전, 맥도날드 해피세트...) instead of the pack
+      ['확장팩', c.setLabel ? c.setLabel : c.kind ? (PROMO_KINDS.find(k => k[0] === c.kind) || [, set ? set.name : ''])[1] : set ? set.name : ''],
       ['출처', c.src || ''],
       ['발매일', set ? fmtDate(set.date) : ''],
       ['게임', c.game],

@@ -39,6 +39,7 @@
       </div>`;
     document.body.appendChild(el);
     card = el.querySelector('.peek-card');
+    if (window.CardFx && CardFx.bindToss) CardFx.bindToss(card);
     el.addEventListener('click', e => {
       if (e.target.closest('[data-close]') || e.target === el || e.target.classList.contains('peek-stage')) close();
       else if (e.target.closest('.cp-prev')) step(-1);
@@ -114,7 +115,7 @@
     gEl.innerHTML = label ? `<b>${esc(label)}</b>${note ? `<span>${esc(note)}</span>` : ''}` : '';
     gEl.hidden = !label;
     const n = el.querySelector('.cp-name'); n.textContent = c.name; fitName(n);
-    const rows = [['카드 번호', c.code], ['확장팩', c.setName || ''], ['출처', c.src || ''], ['발매일', fmtDate(c.setDate)], ['게임', gameOf(c)], ['일러스트', c.illus || '']].filter(r => r[1]);
+    const rows = [['카드 번호', c.code], ['확장팩', c.setLabel || (c.set === 'promo' && c.cat) || c.setName || ''], ['출처', c.src || ''], ['발매일', fmtDate(c.setDate)], ['게임', gameOf(c)], ['일러스트', c.illus || '']].filter(r => r[1]);
     el.querySelector('.peek-specs').innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
     paintWish(c);
     el.querySelector('.peek-pos').textContent = `${i + 1} / ${list.length}`;

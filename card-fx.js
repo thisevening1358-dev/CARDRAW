@@ -4,7 +4,10 @@ window.CardFx = (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // what sits behind a card: gold for every MUR, black mist and lightning for Zekrom, white mist and embers for Reshiram,
   // ribbons of gold dust on black for the VSTAR Universe URs (set 506) only
-  const auraHTML = c => c.grade === 'MUR' ? '<span class="mur-glow" aria-hidden="true"></span>'
+  // plus a hidden mark on the English Van Gogh Pikachu (SVP 085), which bursts into brush strokes when tossed
+  const auraHTML = c => (c.code === 'SVP 085' && c.set === 'promo' ? '<i class="vg-mark" hidden></i>' : '') + auraBase(c);
+  const auraBase = c =>
+    c.grade === 'MUR' ? '<span class="mur-glow" aria-hidden="true"></span>'
     // Korean Black Bolt / White Flare (797 / 796), and the English prints: Zekrom ex 172 and Reshiram ex 173 only (their
     // other BWR, Victini, gets its own: red mist and bright yellow sparks)
     : c.grade === 'BWR' && (c.set === '797' || (c.set === 'black-bolt' && c.code.startsWith('172/'))) ? '<span class="bwr-glow" aria-hidden="true"><canvas></canvas></span>'
@@ -626,5 +629,146 @@ window.CardFx = (() => {
     }, delay);
   }
 
-  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop };
+  /* --- Coin toss: click the card in a detail view and it hops a little while it spins twice side over side ---
+     One smooth motion: the spin eases in and out over the whole flight (no hang at the top), the hop is a low arc,
+     and a slight squash on landing springs back. Runs on the figure, so the halo behind the card goes with it, and
+     stays clear of the card's own pointer tilt (that lives on .dcard). One toss at a time; reduced motion gets a small
+     press instead. */
+  const TOSS = (y, ry, sx, sy) => `perspective(1400px) translateY(${y.toFixed(2)}%) rotateY(${ry.toFixed(1)}deg) scale(${sx}, ${sy})`;
+  const TOSS_FRAMES = (() => {
+    const f = [], N = 16, FLY = .84, HOP = 5;      // HOP: peak height in % of the card
+    for (let i = 0; i <= N; i++) {
+      const t = i / N;
+      f.push({ offset: t * FLY, transform: TOSS(-HOP * 4 * t * (1 - t), 720 * (0.5 - 0.5 * Math.cos(Math.PI * t)), 1, 1) });
+    }
+    f.push({ offset: .92, transform: TOSS(0.6, 720, 1.02, .975), easing: 'cubic-bezier(.3, 1.5, .55, 1)' });
+    f.push({ offset: 1, transform: TOSS(0, 720, 1, 1) });
+    return f;
+  })();
+  function toss(fig) {
+    if (fig.getAnimations().some(a => a.id === 'card-toss')) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      fig.animate([{ transform: 'scale(1)' }, { transform: 'scale(.975)' }, { transform: 'scale(1)' }], { duration: 220, easing: 'ease-out', id: 'card-toss' });
+      return;
+    }
+    fig.animate(TOSS_FRAMES, { duration: 900, id: 'card-toss' });
+    if (fig.querySelector('.vg-mark')) vanGogh(fig);
+    // a tick in the hand as it lands, where the device can
+    if (navigator.vibrate) setTimeout(() => { try { navigator.vibrate(8); } catch (_) {} }, 760);
+  }
+  /* --- Van Gogh burst (the English promo "Pikachu with Grey Felt Hat", SVP 085): as the card is tossed, the painting
+     behind it spills out around the card in short thick impasto strokes, laid down by a rippling wavefront that runs
+     outward to every edge of the screen through a Starry Night flow field (swirls scattered over the screen, yellow
+     halos round the "stars", blues between), then each fine stroke dries away behind the front. Drawn on a short-lived canvas inside the detail layer,
+     under the card and its text, so the card's toss does not carry it round. Reduced motion: nothing. */
+  const VG_BLUES = [['#13276a', .3], ['#24489a', .28], ['#4a78bf', .2], ['#8db4dc', .1], ['#c9dceb', .05], ['#2f6f78', .07]];
+  const VG_GOLD = ['#f6cc2c', '#f0b43a', '#fbe38a', '#d98f22'];
+  const pickW = list => { let r = Math.random(); for (const [c, w] of list) if ((r -= w) <= 0) return c; return list[0][0]; };
+  const shade = (hex, k) => {             // darken (k < 0) or lighten (k > 0) a hex colour
+    const n = parseInt(hex.slice(1), 16), f = v => Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k);
+    return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
+  };
+  function vanGogh(fig) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const host = fig.closest('.peek, .cp') || fig.parentElement;
+    if (host.querySelector(':scope > .vg-burst')) return;
+    const r = fig.getBoundingClientRect(), hr = host.getBoundingClientRect();
+    // the whole visible layer is the canvas: the painting spills out to every edge of the screen
+    const W = host.clientWidth, H = host.clientHeight;
+    const cx = r.left - hr.left + r.width / 2, cy = r.top - hr.top + r.height / 2, a = r.width / 2, b = r.height / 2;
+    const cvs = document.createElement('canvas');
+    cvs.className = 'vg-burst'; cvs.setAttribute('aria-hidden', 'true');
+    cvs.style.cssText = `left:${host.scrollLeft}px;top:${host.scrollTop}px;width:${W}px;height:${H}px`;
+    const d = Math.min(window.devicePixelRatio || 1, 2);
+    cvs.width = Math.round(W * d); cvs.height = Math.round(H * d);
+    const ctx = cvs.getContext('2d'); ctx.setTransform(d, 0, 0, d, 0, 0);
+    host.classList.add('is-vg');
+    host.prepend(cvs);
+
+    const k = Math.max(0.85, Math.min(1.25, r.width / 380));
+    // Starry Night swirls scattered over the whole screen (a jittered grid, so they never bunch): each turns one way
+    // or the other; about a third are stars, ringed in yellow. Two big ones sit beside the card.
+    const VORT = [{ x: cx - a * 1.6, y: cy - b * 0.7, spin: 1, star: true, R: a * 1.1 }, { x: cx + a * 1.55, y: cy - b * 0.85, spin: -1, star: true, R: a * 1.1 }];
+    const cell = Math.max(170, Math.min(W, H) / 3.2);
+    for (let gy = cell / 2; gy < H; gy += cell) for (let gx = cell / 2; gx < W; gx += cell) {
+      const x = gx + (Math.random() - 0.5) * cell * 0.7, y = gy + (Math.random() - 0.5) * cell * 0.7;
+      if (Math.abs(x - cx) < a * 1.1 && Math.abs(y - cy) < b * 1.05) continue;
+      VORT.push({ x, y, spin: Math.random() < 0.5 ? -1 : 1, star: Math.random() < 0.34, R: cell * (0.32 + Math.random() * 0.22) });
+    }
+    const flow = (x, y) => {
+      const dx = x - cx, dy = y - cy, dl = Math.hypot(dx, dy) || 1;
+      let fx = dx / dl * 0.22, fy = dy / dl * 0.22;            // a gentle push outward from the card
+      for (const v of VORT) {
+        const ux = x - v.x, uy = y - v.y, q = (ux * ux + uy * uy) / (v.R * v.R) + 1;
+        fx += -uy * v.spin / (v.R * q * q) * 2.4; fy += ux * v.spin / (v.R * q * q) * 2.4;
+      }
+      return Math.atan2(fy, fx);
+    };
+    // distance in card units: a rounded box (superellipse), so the spill grows as a soft oval, not a rectangle
+    const round = (x, y) => Math.pow(Math.pow(Math.abs(x - cx) / a, 2.6) + Math.pow(Math.abs(y - cy) / b, 2.6), 1 / 2.6);
+    const reach = Math.max(round(0, 0), round(W, 0), round(0, H), round(W, H));   // the farthest corner
+    // fine strokes on a jittered grid: even, dense coverage like brushwork, not random clumps
+    const strokes = [], g = 11 * k;
+    for (let y = g / 2; y < H; y += g) for (let x = g / 2; x < W; x += g) {
+      const px = x + (Math.random() - 0.5) * g, py = y + (Math.random() - 0.5) * g;
+      if (Math.max(Math.abs(px - cx) / a, Math.abs(py - cy) / b) < 0.94) continue;   // under the card: never seen
+      if (Math.random() < 0.12) continue;                                             // a little bare canvas between
+      const star = VORT.find(v => v.star && Math.hypot(px - v.x, py - v.y) < v.R * 0.55);
+      const col = star ? VG_GOLD[(Math.random() * VG_GOLD.length) | 0] : pickW(VG_BLUES);
+      const ang = flow(px, py) + (Math.random() - 0.5) * 0.22;
+      // the stroke bends the way the flow turns a stroke-length ahead, so strokes trace the swirls
+      const turn = flow(px + Math.cos(ang) * 9 * k, py + Math.sin(ang) * 9 * k) - ang;
+      const bendFlow = Math.atan2(Math.sin(turn), Math.cos(turn));
+      const dn = round(px, py);
+      strokes.push({
+        x: px, y: py, dn, th: Math.atan2(py - cy, px - cx), ang, col, dark: shade(col, -0.38), light: shade(col, 0.5),
+        len: (4.5 + Math.random() * 6) * k, w: (1.1 + Math.random() * 1.1) * k,
+        bend: Math.max(-0.8, Math.min(0.8, bendFlow * 1.6)) + (Math.random() - 0.5) * 0.15,
+        drift: (2 + Math.random() * 4) * k, born: -1, hi: Math.random() < 0.6
+      });
+    }
+    const FRONT = 2.1, LIFE = 1.15, END = FRONT + LIFE + 0.1;
+    const ease = t => 1 - Math.pow(1 - t, 2.4);
+    let t0 = 0;
+    const frame = now => {
+      if (!t0) t0 = now;
+      const t = (now - t0) / 1000;
+      if (t > END || !cvs.isConnected) { cvs.remove(); host.classList.remove('is-vg'); return; }
+      requestAnimationFrame(frame);
+      ctx.clearRect(0, 0, W, H);
+      ctx.lineCap = 'round';
+      const front = 0.94 + (reach - 0.94) * ease(Math.min(1, t / FRONT));
+      for (const s2 of strokes) {
+        // the wavefront ripples: two waves of different length run round it, so it never reads as a clean ring
+        if (s2.born < 0 && s2.dn <= front + 0.07 * Math.sin(s2.th * 6 + t * 7) + 0.04 * Math.sin(s2.th * 13 - t * 9)) s2.born = t;
+        if (s2.born < 0) continue;
+        const age = t - s2.born;
+        if (age > LIFE) continue;
+        const paint = Math.min(1, age / 0.14);                       // laid down along its length, not popped in
+        const alpha = Math.min(1, age / 0.07) * (age > LIFE * 0.4 ? 1 - (age - LIFE * 0.4) / (LIFE * 0.6) : 1)
+          * (0.88 - 0.4 * Math.min(1, (s2.dn - 1) / (reach - 1)));    // fainter far from the card
+        if (alpha <= 0.01) continue;
+        const go = s2.drift * age / LIFE, ca = Math.cos(s2.ang), sa = Math.sin(s2.ang);
+        const sx = s2.x + ca * go, sy = s2.y + sa * go, L = s2.len * paint;
+        const ex = sx + ca * L, ey = sy + sa * L;
+        const mx = sx + ca * L / 2 - sa * s2.bend * L * 0.5, my = sy + sa * L / 2 + ca * s2.bend * L * 0.5;
+        const path = (ox, oy) => { ctx.beginPath(); ctx.moveTo(sx + ox, sy + oy); ctx.quadraticCurveTo(mx + ox, my + oy, ex + ox, ey + oy); };
+        // impasto: a shadow under the ridge, the paint, and on most strokes a wet highlight along it
+        ctx.globalAlpha = alpha * 0.3; ctx.strokeStyle = s2.dark; ctx.lineWidth = s2.w; path(0.5 * k, 0.6 * k); ctx.stroke();
+        ctx.globalAlpha = alpha; ctx.strokeStyle = s2.col; ctx.lineWidth = s2.w; path(0, 0); ctx.stroke();
+        if (s2.hi) { ctx.globalAlpha = alpha * 0.5; ctx.strokeStyle = s2.light; ctx.lineWidth = s2.w * 0.35; path(-0.3 * k, -0.35 * k); ctx.stroke(); }
+      }
+      ctx.globalAlpha = 1;
+    };
+    requestAnimationFrame(frame);
+  }
+
+  // the figure stays for the life of the detail view (only its contents change), so bind it once
+  function bindToss(fig) {
+    if (!fig || fig.dataset.toss) return;
+    fig.dataset.toss = '';
+    fig.addEventListener('click', e => { if (!e.target.closest('button, a')) toss(fig); });
+  }
+
+  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, toss, bindToss };
 })();
