@@ -592,7 +592,8 @@
         : `<p class="empty-line">도감을 한 번 열면 팩별 수집률이 계산돼요. <a href="./#sets">도감 열기</a></p>`;
       $('packs-sum').textContent = '';
     } else {
-      const shown = showAll ? [...started, ...rest] : started.length ? started.slice(0, 8) : rest.slice(0, 4);
+      // folded: the packs being collected (up to 8), topped up with the newest others to at least 4 rows
+      const shown = showAll ? [...started, ...rest] : [...started.slice(0, 8), ...rest].slice(0, Math.max(4, Math.min(8, started.length)));
       $('packs').innerHTML = shown.map(packRow).join('');
       const hidden = started.length + rest.length - shown.length;
       $('packs-more').innerHTML = (!started.length ? `<p class="empty-line">아직 보유 체크한 카드가 없어요. 도감에서 카드 옆 체크(✓)를 누르면 여기에 쌓여요.</p>` : '')
