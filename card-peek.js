@@ -126,6 +126,8 @@
     if (!el) build();
     list = cards.slice(); back = document.activeElement;
     fill(index);
+    // touch: the card leans with the phone (CardFx.gyro), from the tap that opens the detail until it closes
+    window.CardFx?.gyro?.ask(); window.CardFx?.gyro?.start(setFoil);
     el.hidden = false;
     document.documentElement.classList.add('cp-lock');
     void el.offsetWidth;
@@ -136,6 +138,7 @@
   function close() {
     if (!el || el.hidden) return;
     window.CardFx?.shroomStop();
+    window.CardFx?.gyro?.stop();
     el.classList.remove('is-open');
     document.documentElement.classList.remove('cp-lock');
     const done = () => { if (!el.classList.contains('is-open')) { el.hidden = true; setFoil(0, 0); } };

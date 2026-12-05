@@ -269,7 +269,7 @@
   }
 </style>
 <link rel="stylesheet" href="card-fx.css?v=20261205d">
-<script src="card-fx.js?v=20261205f"></script>
+<script src="card-fx.js?v=20261206a"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="auth.js"></script>
 </head>
@@ -494,6 +494,7 @@
   function openPeek(i) {
     peekList = shown.slice();
     fillPeek(i);
+    CardFx.gyro.ask(); CardFx.gyro.start(setFoil);
     peekReturn = document.activeElement;
     peek.hidden = false;
     document.documentElement.classList.add('peek-lock');
@@ -505,6 +506,7 @@
   function closePeek() {
     CardFx.shroomStop();
     if (peek.hidden) return;
+    CardFx.gyro.stop();
     peek.classList.remove('is-open');
     document.documentElement.classList.remove('peek-lock');
     const done = () => { if (!peek.classList.contains('is-open')) { peek.hidden = true; resetTilt(); } };
@@ -580,13 +582,8 @@
               Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / (r.height * 0.9))));
     });
     peek.addEventListener('pointerleave', resetTilt);
-  } else if (!reduce() && window.DeviceOrientationEvent) {
-    // touch: lean the phone to move the foil
-    addEventListener('deviceorientation', e => {
-      if (peek.hidden || e.gamma == null) return;
-      setFoil(Math.max(-1, Math.min(1, e.gamma / 30)), Math.max(-1, Math.min(1, (e.beta - 45) / 30)));
-    });
   }
+  // touch: the card leans with the phone (CardFx.gyro), from the tap that opens the detail until it closes
 
   addEventListener('storage', e => { if (e.key === KEY) render(); });
   addEventListener('cardraw:wishlist', e => { if (e.detail && e.detail.fromSync) render(); });

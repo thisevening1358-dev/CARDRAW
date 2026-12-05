@@ -770,5 +770,51 @@ window.CardFx = (() => {
     fig.addEventListener('click', e => { if (!e.target.closest('button, a')) toss(fig); });
   }
 
-  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, toss, bindToss };
+  /* --- Phone tilt: a detail card leans with the phone (deviceorientation), on every detail view.
+     ask() must run inside the tap that opens the detail: iOS 13+ only lets requestPermission() through from a user
+     gesture (it asks once; later calls answer at once). start(fn) feeds fn(x, y), each -1..1, every frame until stop().
+     The reading at start() is the neutral pose, so it works however the phone is held, and the neutral slowly follows
+     the hand so a new grip does not leave the card stuck leaning. Readings are smoothed and the axes follow the
+     screen's rotation. Touch screens only; nothing under reduced motion. Browsers send the sensor on https only. */
+  const gyro = (() => {
+    const touch = matchMedia('(hover: none) and (pointer: coarse)');
+    const ok = () => !reduce && touch.matches && 'DeviceOrientationEvent' in window;
+    const clamp = v => Math.max(-1, Math.min(1, v));
+    let sub = null, base = null, raw = [0, 0], cur = [0, 0], raf = 0, on = false;
+    const onTurn = e => {
+      if (e.beta == null || e.gamma == null) return;
+      const ang = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+      let x = e.gamma, y = e.beta;                                       // portrait: gamma left/right, beta toward/away
+      if (ang === 90) { x = e.beta; y = -e.gamma; }
+      else if (ang === -90 || ang === 270) { x = -e.beta; y = e.gamma; }
+      else if (ang === 180) { x = -e.gamma; y = -e.beta; }
+      if (!base) base = [x, y];
+      base[0] += (x - base[0]) * 0.004; base[1] += (y - base[1]) * 0.004;
+      raw = [x - base[0], y - base[1]];
+    };
+    const listen = () => { if (!on) { on = true; addEventListener('deviceorientation', onTurn); } };
+    const tick = () => {
+      raf = sub ? requestAnimationFrame(tick) : 0;
+      if (!sub) return;
+      cur[0] += (raw[0] - cur[0]) * 0.14; cur[1] += (raw[1] - cur[1]) * 0.14;
+      sub(clamp(cur[0] / 20), clamp(cur[1] / 20));                       // 20 degrees of lean is a full tilt
+    };
+    return {
+      ok,
+      ask() {
+        if (!ok()) return;
+        const D = window.DeviceOrientationEvent;
+        if (typeof D.requestPermission === 'function') D.requestPermission().then(r => { if (r === 'granted') listen(); }, () => {});
+        else listen();
+      },
+      start(fn) {
+        if (!ok()) return;
+        sub = fn; base = null; raw = [0, 0]; cur = [0, 0];
+        if (!raf) raf = requestAnimationFrame(tick);
+      },
+      stop() { sub = null; }
+    };
+  })();
+
+  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, toss, bindToss, gyro };
 })();

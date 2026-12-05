@@ -265,6 +265,45 @@
       0 0 0 .5px rgb(18 20 24 / .35),
       0 1.5px 2px -0.5px rgb(20 16 40 / .4);
   }
+  /* Phones: the fan only fills the middle of a tall screen, so the hero is shorter (the 3D view follows the
+     canvas size and frames the fan larger) and the pick section starts closer under it */
+  @media (max-width: 640px) {
+    .hero { min-height: 60svh; }
+    .pick { padding-top: 32px; }
+    /* the pile takes sideways swipes; the page still scrolls up and down over it */
+    #stage { touch-action: pan-y; }
+  }
+
+  /* Phone hero detail: the open card stays lifted off the pile and its facts rise from the bottom of the screen on a
+     frosted sheet, set like the dex's detail (grade line, name, hairline rows). Drag it down, tap outside it, or press
+     Escape to close. */
+  .hero-sheet {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 9;
+    max-height: 46svh; overflow-y: auto; overscroll-behavior: contain;
+    padding: 10px 24px calc(26px + env(safe-area-inset-bottom));
+    border-radius: 22px 22px 0 0;
+    background: rgb(244 246 250 / .84);
+    -webkit-backdrop-filter: blur(24px) saturate(1.15); backdrop-filter: blur(24px) saturate(1.15);
+    box-shadow: 0 1px 0 rgb(255 255 255 / .9) inset, 0 -1px 0 rgb(18 20 24 / .05), 0 -24px 60px -34px rgb(20 18 40 / .45);
+    translate: 0 105%;
+    transition: translate .52s cubic-bezier(.16, 1, .3, 1);
+    touch-action: pan-y;
+  }
+  .hero-sheet[hidden] { display: none; }
+  .hero-sheet.is-open { translate: 0 0; }
+  .hero-sheet.is-drag { transition: none; }
+  .hs-grip { display: block; width: 36px; height: 4px; margin: 0 auto 18px; border-radius: 4px; background: rgb(18 20 24 / .16); }
+  .hero-sheet .peek-grade { margin-bottom: 8px; }
+  .hero-sheet h2 {
+    font-size: 26px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.12;
+    color: var(--ink); text-wrap: balance; word-break: keep-all;
+  }
+  .hero-sheet .peek-specs { margin-top: 18px; }
+  .hero-sheet .peek-specs div { padding: 11px 0; font-size: 13.5px; grid-template-columns: 76px 1fr; }
+  .hero-sheet .peek-specs div:last-child { border-bottom: 0; }
+  .hs-empty { margin-top: 10px; font-size: 14px; color: var(--ink-soft); }
+  html.hs-lock { overflow: hidden; }
+  @media (prefers-reduced-motion: reduce) { .hero-sheet { transition: none; } }
   @media (max-width: 640px) {
     .pick-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px 10px; }
     .pick-btn { width: 30vw; height: 58px; }
@@ -1166,7 +1205,7 @@
   }
 </style>
 <link rel="stylesheet" href="card-fx.css?v=20261205d">
-<script src="card-fx.js?v=20261205f"></script>
+<script src="card-fx.js?v=20261206a"></script>
 <script src="en-names.js?v=20261205e"></script>
 <script src="en-tcg.js?v=20261205h"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -1248,6 +1287,14 @@
   </main>
 
   <!-- Card detail: frosted layer, card + plain-type facts, no panel -->
+  <div class="hero-sheet" id="hero-sheet" role="dialog" aria-modal="false" aria-labelledby="hs-name" hidden>
+    <span class="hs-grip" aria-hidden="true"></span>
+    <p class="peek-grade"></p>
+    <h2 id="hs-name"></h2>
+    <dl class="peek-specs"></dl>
+    <p class="hs-empty" hidden>도감에서 갖고 싶은 카드를 담아 보세요</p>
+  </div>
+
   <div class="peek" id="peek" role="dialog" aria-modal="true" aria-labelledby="peek-name" hidden>
     <button class="peek-close" type="button" data-peek-close aria-label="닫기"><i class="ph ph-x" aria-hidden="true"></i></button>
     <div class="peek-stage">
@@ -1894,9 +1941,17 @@ let order = cards.map((_, i) => i); // order[k] = card at stack position k (0 = 
 
 /* ---------- Layouts ---------- */
 let layout = { spread: 104, radius: 2.1, scale: 1 };
+// Phones get a pile instead of the fan (the CSS uses the same query for the shorter hero and the swipe)
+const phoneMQ = matchMedia('(max-width: 640px)');
+const pile = () => phoneMQ.matches;
+const viewH = () => 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z;  // world height at the deck
 function fitLayout() {
   const a = innerWidth / innerHeight;
-  if (a < 0.8) layout = { spread: 48, radius: 1.6, scale: 0.5 };
+  // the pile's top card fills about half the hero's height
+  if (pile()) { layout = { spread: 0, radius: 0, scale: 0.5 * viewH() / CH }; deck.scale.setScalar(layout.scale); return; }
+  // tall screens: the camera's vertical view is fixed, so on the phone's shorter hero canvas the fan is scaled by
+  // the canvas aspect to keep the same width on screen (0.5 on a full-height 390x844 canvas)
+  if (a < 0.8) layout = { spread: 48, radius: 1.6, scale: Math.min(0.86, Math.max(0.5, 1.08 * camera.aspect)) };
   else if (a < 1.2) layout = { spread: 80, radius: 1.9, scale: 0.82 };
   else layout = { spread: 96, radius: 2.0, scale: 0.92 };
   deck.scale.setScalar(layout.scale);
@@ -1919,6 +1974,25 @@ function fanPose(k) {
     rz: -a
   };
 }
+
+/* Phone pile: the top card square and face up, the ones under it fanning out a little left, right, left as they go
+   down, each turned a touch more, so the stack reads as a hand of real cards. d = depth from the top. */
+function pilePose(k) {
+  const d = N - 1 - k, z = k * 0.03;
+  if (d === 0) return { x: 0, y: 0, z, rx: 0, ry: 0, rz: 0 };
+  const side = d % 2 ? 1 : -1, m = Math.min(d, 4);
+  return { x: side * (0.035 + 0.022 * m), y: 0.01 * m, z, rx: 0, ry: side * 0.05, rz: side * (0.04 + 0.022 * m) };
+}
+const restPose = k => pile() ? pilePose(k) : fanPose(k);
+// only the top of the pile shows its face; the rest show the chrome back
+// cards with a wishlist entry ride on top; empty slots stay at the bottom, so a swipe never turns up a blank first
+const isEmptySlot = ci => !wishlist[ci];
+function faceTop() {
+  if (pile()) order = [...order.filter(isEmptySlot), ...order.filter(ci => !isEmptySlot(ci))];
+  if (pile()) order.forEach((ci, k) => { cards[ci].flipped = k === N - 1; cards[ci].flipAfterRise = false; });
+}
+// the open card on a phone: lifted straight off the pile, a little higher, so the sheet below never covers it
+const pileDetailPose = () => ({ ...pilePose(N - 1), y: 0.03, z: pilePose(N - 1).z + 0.14 });
 
 function poseTo(card, p, vars = {}) {
   return gsap.to(card.s, { ...p, ...vars });
@@ -1945,9 +2019,10 @@ function fan(scheduleNext) {
   const tl = gsap.timeline({
     onComplete: () => { busy = false; settled = true; if (scheduleNext) schedule(); }
   });
+  faceTop();
   // 촤라락: top card leaves first, each following a few frames later
   order.forEach((ci, k) => {
-    tl.to(cards[ci].s, { ...fanPose(k), duration: 0.95, ease: 'expo.out' }, (N - 1 - k) * 0.045);
+    tl.to(cards[ci].s, { ...restPose(k), duration: 0.95, ease: 'expo.out' }, (N - 1 - k) * 0.045);
   });
   return tl;
 }
@@ -2156,6 +2231,7 @@ function flourish(tl) {
 
 function schedule() {
   clearTimeout(autoTimer);
+  if (pile()) return;   // the pile only moves when it is swiped
   autoTimer = setTimeout(() => {
     if (hovered !== -1 || detail.open) return schedule();
     shuffle();
@@ -2188,7 +2264,7 @@ document.addEventListener('pointerleave', () => { pointerInside = false; hovered
    Card turns face-up, straightens and comes forward; the rest of the deck
    fades back. No dark backdrop. The card tilts toward the pointer while open.
 */
-const detail = { open: false, index: -1, dim: 0, sel: null, tilt: { x: 0, y: 0 }, toss: null };
+const detail = { open: false, index: -1, dim: 0, sel: null, tilt: { x: 0, y: 0 }, toss: null, g: null };
 // coin toss for the open card, the same motion as CardFx.toss on the detail sheets: a low hop while it spins twice
 // side over side, the spin easing in and out over the whole flight, then a slight squash on landing.
 // p: flight progress 0..1 (the render loop turns it into height and spin)
@@ -2268,23 +2344,85 @@ function openDetail(i) {
   setSharedFade(true);
 
   const dur = reduce ? 0 : 1;
-  gsap.to(c.s, { ...detailPose(), duration: 0.9 * dur, ease: 'expo.out', overwrite: true });
+  gsap.to(c.s, { ...(pile() ? pileDetailPose() : detailPose()), duration: 0.9 * dur, ease: 'expo.out', overwrite: true });
   gsap.to(detail, { dim: 1, duration: 0.6 * dur, ease: 'power2.out', overwrite: true });
 
-  fillCaption(i);
-  caption.setAttribute('data-open', '');
+  // touch: the open card leans with the phone (this runs inside the tap, so iOS can ask for the sensor)
+  detail.g = null;
+  window.CardFx?.gyro.ask();
+  window.CardFx?.gyro.start((x, y) => { detail.g = [x, y]; });
+
+  if (pile()) openSheet(i);
+  else { fillCaption(i); caption.setAttribute('data-open', ''); }
   canvas.classList.remove('is-pointer');
 }
+
+/* ---------- Phone detail sheet ---------- */
+const sheet = document.getElementById('hero-sheet');
+const sheetRows = e => [
+  ['카드 번호', e.code], ['확장팩', e.setLabel || e.setName], ['출처', e.src], ['등급', e.rarity], ['게임', e.game]
+].filter(r => r[1]);
+const escHTML = v => String(v).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+function openSheet(i) {
+  const e = wishlist[i];
+  sheet.querySelector('.peek-grade').hidden = !e?.rarity;
+  sheet.querySelector('.peek-grade').innerHTML = e?.rarity ? `<b>${escHTML(e.rarity)}</b>${e.setLabel || e.setName ? `<span>${escHTML(e.setLabel || e.setName)}</span>` : ''}` : '';
+  sheet.querySelector('#hs-name').textContent = e ? (e.name || '') : (wishlist.length ? '빈 자리' : '위시리스트 비어 있음');
+  sheet.querySelector('.peek-specs').innerHTML = e ? sheetRows(e).map(([k, v]) => `<div><dt>${k}</dt><dd>${escHTML(v)}</dd></div>`).join('') : '';
+  sheet.querySelector('.hs-empty').hidden = !!e;
+  sheet.style.translate = '';
+  sheet.hidden = false;
+  void sheet.offsetWidth;
+  sheet.classList.add('is-open');
+  // bring the hero fully into view, then hold the page still under the sheet
+  if (scrollY > 0) scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+  setTimeout(() => { if (detail.open) document.documentElement.classList.add('hs-lock'); }, reduce ? 0 : 380);
+}
+function closeSheet() {
+  document.documentElement.classList.remove('hs-lock');
+  if (sheet.hidden) return;
+  sheet.classList.remove('is-open', 'is-drag');
+  sheet.style.translate = '';
+  setTimeout(() => { if (!sheet.classList.contains('is-open')) sheet.hidden = true; }, reduce ? 0 : 520);
+}
+// drag the sheet down to close it (only from its top, so the facts can still scroll)
+{
+  let id = null, y0 = 0, dy = 0;
+  sheet.addEventListener('pointerdown', e => {
+    if (sheet.scrollTop > 0) return;
+    id = e.pointerId; y0 = e.clientY; dy = 0;
+  });
+  sheet.addEventListener('pointermove', e => {
+    if (e.pointerId !== id) return;
+    dy = Math.max(0, e.clientY - y0);
+    if (dy > 4) { sheet.classList.add('is-drag'); sheet.style.translate = `0 ${dy}px`; }
+  });
+  const end = e => {
+    if (e.pointerId !== id) return;
+    id = null;
+    sheet.classList.remove('is-drag');
+    if (dy > 80) closeDetail(); else sheet.style.translate = '';
+  };
+  sheet.addEventListener('pointerup', end);
+  sheet.addEventListener('pointercancel', end);
+}
+// a tap anywhere outside the sheet and the card closes it
+document.addEventListener('pointerdown', e => {
+  if (detail.open && pile() && !sheet.contains(e.target) && e.target !== canvas) closeDetail();
+}, true);
 
 function closeDetail() {
   if (!detail.open) return;
   const i = detail.index, c = cards[i];
   caption.removeAttribute('data-open');
+  closeSheet();
+  window.CardFx?.gyro.stop();
+  detail.g = null;
   const k = order.indexOf(i);
   const dur = reduce ? 0 : 1;
   gsap.to(detail, { dim: 0, duration: 0.5 * dur, ease: 'power2.inOut', overwrite: true });
   gsap.to(c.s, {
-    ...fanPose(k), duration: 0.7 * dur, ease: 'power3.inOut', overwrite: true,
+    ...restPose(k), duration: 0.7 * dur, ease: 'power3.inOut', overwrite: true,
     onComplete: () => {
       c.metal.material = [FOIL.has(i) ? foil : chrome, edge];
       detail.sel.forEach(m => m.dispose());
@@ -2300,20 +2438,80 @@ function closeDetail() {
 
 addEventListener('keydown', e => { if (e.key === 'Escape') closeDetail(); });
 
-// Click: open a card or close an open detail. Shuffling is automatic only.
+// Click: open a card or close an open detail. Shuffling is automatic only (the phone pile is swiped instead).
+let swallowClick = false;   // the click a browser sends at the end of a swipe
+const hitAt = (e, obj) => {
+  const r = canvas.getBoundingClientRect();
+  pointer.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+  pointer.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+  deck.updateMatrixWorld();
+  raycaster.setFromCamera(pointer, camera);
+  return raycaster.intersectObject(obj, false).length > 0;
+};
 canvas.addEventListener('click', e => {
+  if (swallowClick) { swallowClick = false; return; }
   if (detail.open) {
     // a click on the open card tosses it like a coin; anywhere else closes the detail
-    const r = canvas.getBoundingClientRect();
-    pointer.x = ((e.clientX - r.left) / r.width) * 2 - 1;
-    pointer.y = -((e.clientY - r.top) / r.height) * 2 + 1;
-    deck.updateMatrixWorld();
-    raycaster.setFromCamera(pointer, camera);
-    if (raycaster.intersectObject(cards[detail.index].proxy, false).length) return tossDetail();
+    if (hitAt(e, cards[detail.index].proxy)) return tossDetail();
     return closeDetail();
   }
+  // a touch tap sends no hover first, so the pile checks what was tapped itself: only its top card opens
+  if (pile()) { if (!busy && hitAt(e, cards[order[N - 1]].proxy)) openDetail(order[N - 1]); return; }
   if (hovered !== -1) openDetail(hovered);
 });
+
+/* Phone pile: swipe the top card sideways. It follows the finger, and past a short distance (or on a quick flick)
+   it is thrown off that side and slides back in under the pile while the next card turns face up. Vertical drags
+   are left to the page. */
+{
+  const sw = { id: null, x0: 0, y0: 0, dx: 0, on: false, t0: 0 };
+  const deckPerPx = () => viewH() / canvas.clientHeight / layout.scale;
+  canvas.addEventListener('pointerdown', e => {
+    if (!pile() || detail.open || busy || e.button > 0) return;
+    Object.assign(sw, { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, on: false, t0: performance.now() });
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (e.pointerId !== sw.id) return;
+    const dx = e.clientX - sw.x0, dy = e.clientY - sw.y0;
+    if (!sw.on) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { sw.id = null; return; }   // the page's scroll
+      if (Math.abs(dx) < 8) return;
+      sw.on = true;
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    }
+    sw.dx = dx;
+    const top = cards[order[N - 1]], u = dx * deckPerPx();
+    gsap.killTweensOf(top.s);
+    Object.assign(top.s, { x: u, y: Math.abs(u) * 0.08, rz: -u * 0.22 });
+  });
+  const end = e => {
+    if (e.pointerId !== sw.id) return;
+    sw.id = null;
+    if (!sw.on) return;
+    swallowClick = true; setTimeout(() => { swallowClick = false; }, 400);
+    const v = sw.dx / Math.max(1, performance.now() - sw.t0);           // px per ms
+    if (Math.abs(sw.dx) > 64 || Math.abs(v) > 0.55) dealNext(Math.sign(sw.dx));
+    else gsap.to(cards[order[N - 1]].s, { ...pilePose(N - 1), duration: 0.5, ease: 'back.out(1.7)' });
+  };
+  canvas.addEventListener('pointerup', end);
+  canvas.addEventListener('pointercancel', end);
+}
+function dealNext(dir) {
+  busy = true;
+  const ci = order[N - 1], top = cards[ci];
+  top.flipped = false;                                     // it turns back to chrome as it leaves
+  const dur = reduce ? 0 : 1;
+  gsap.timeline({ onComplete: () => { busy = false; } })
+    .to(top.s, { x: dir * 1.15, y: 0.05, rz: -dir * 0.32, ry: dir * 0.2, duration: 0.24 * dur, ease: 'power2.in' })
+    .add(() => {
+      order = [ci, ...order.slice(0, N - 1)];
+      faceTop();
+      top.s.z = pilePose(0).z;                             // behind everything before it comes back in
+      order.forEach((cj, k) => gsap.to(cards[cj].s, {
+        ...pilePose(k), duration: (cj === ci ? 0.62 : 0.42) * dur, ease: cj === ci ? 'power3.out' : 'power2.out', overwrite: true
+      }));
+    });
+}
 
 /* ---------- Resize ---------- */
 function resize() {
@@ -2324,10 +2522,18 @@ function resize() {
   fitLayout();
 }
 let firstFit = true;
+let wasPile = pile();
 new ResizeObserver(() => {
   resize();
+  // crossing between phone and wider: close any detail and re-dress the deck for the new layout
+  if (pile() !== wasPile) {
+    wasPile = pile();
+    if (detail.open) closeDetail();
+    if (pile()) faceTop(); else cards.forEach(c => { c.flipped = false; c.flipAfterRise = false; });
+    if (!pile() && !busy) schedule();
+  }
   if (!firstFit && !busy) order.forEach((ci, k) => {
-    Object.assign(cards[ci].s, detail.open && ci === detail.index ? detailPose() : fanPose(k));
+    Object.assign(cards[ci].s, detail.open && ci === detail.index ? (pile() ? pileDetailPose() : detailPose()) : restPose(k));
   });
   firstFit = false;
 }).observe(canvas);
@@ -2341,8 +2547,9 @@ function render() {
   // Whole-deck tilt follows the pointer; idle drift otherwise
   // Deck holds still while a card is open so the detail pose stays put
   const free = !detail.open;
-  const tx = !free ? 0 : pointerInside ? pointer.y * 0.16 : Math.sin(t * 0.4) * 0.04;
-  const ty = !free ? 0 : pointerInside ? pointer.x * 0.28 : Math.sin(t * 0.3) * 0.08;
+  const follow = pointerInside && !pile();   // a finger on the pile swipes it; it does not steer the deck
+  const tx = !free ? 0 : follow ? pointer.y * 0.16 : Math.sin(t * 0.4) * 0.04;
+  const ty = !free ? 0 : follow ? pointer.x * 0.28 : Math.sin(t * 0.3) * 0.08;
   tilt.x += (tx - tilt.x) * 0.06;
   tilt.y += (ty - tilt.y) * 0.06;
   deck.rotation.set(-0.12 + tilt.x * -1, tilt.y, 0);
@@ -2357,7 +2564,7 @@ function render() {
     c.proxy.rotation.set(c.s.rx, c.s.ry, c.s.rz);
   }
   deck.updateMatrixWorld();
-  if (pointerInside && settled && !detail.open) {
+  if (pointerInside && settled && !detail.open && !pile()) {
     raycaster.setFromCamera(pointer, camera);
     const hit = raycaster.intersectObjects(proxies, false)[0];
     hovered = hit ? hit.object.userData.index : -1;
@@ -2401,7 +2608,9 @@ function render() {
 
     const s = c.s;
     c.mesh.position.set(s.x, s.y, s.z);
-    if (!selected && detail.dim > 0) {
+    // on the phone the pile only steps back, so its corners never poke through the open card as it tilts
+    if (!selected && detail.dim > 0 && pile()) c.mesh.position.z -= detail.dim * 0.35;
+    if (!selected && detail.dim > 0 && !pile()) {
       c.mesh.position.y -= detail.dim * 0.38;
       c.mesh.position.z -= detail.dim * 1.1;
     }
@@ -2417,8 +2626,11 @@ function render() {
     // Open card leans toward the pointer so light runs across the print
     if (selected) {
       const k = reduce ? 0 : detail.dim;
-      detail.tilt.x += ((pointerInside ? pointer.y : 0) - detail.tilt.x) * 0.08;
-      detail.tilt.y += ((pointerInside ? pointer.x : 0) - detail.tilt.y) * 0.08;
+      // toward the pointer, or with the phone's lean on touch screens (detail.g, already smoothed)
+      const gx = detail.g ? -detail.g[1] : pointerInside && !pile() ? pointer.y : 0;
+      const gy = detail.g ? detail.g[0] : pointerInside && !pile() ? pointer.x : 0;
+      detail.tilt.x += (gx - detail.tilt.x) * 0.08;
+      detail.tilt.y += (gy - detail.tilt.y) * 0.08;
       c.mesh.rotateX(detail.tilt.x * 0.32 * k);
       c.mesh.rotateY(detail.tilt.y * 0.38 * k);
       const ts = detail.toss;
@@ -2429,7 +2641,7 @@ function render() {
       }
       c.mesh.scale.set(ts ? ts.sx : 1, ts ? ts.sy : 1, 1);
       deck.updateMatrixWorld();
-      placeCaption(c);
+      if (!pile()) placeCaption(c);
     }
   }
 
@@ -2465,7 +2677,8 @@ function render() {
 }
 
 if (reduce) {
-  order.forEach((ci, k) => Object.assign(cards[ci].s, fanPose(k)));
+  faceTop();
+  order.forEach((ci, k) => Object.assign(cards[ci].s, restPose(k)));
   settled = true;
 } else {
   intro();
@@ -3885,6 +4098,7 @@ render();
 
   function openPeek(tile) {
     if (!tile || !fillPeek(tile)) return;
+    CardFx.gyro.ask(); CardFx.gyro.start(setFoil);
     peekReturn = document.activeElement;
     peek.hidden = false;
     document.documentElement.classList.add('peek-lock');
@@ -3896,6 +4110,7 @@ render();
   function closePeek() {
     CardFx.shroomStop();
     if (peek.hidden) return;
+    CardFx.gyro.stop();
     peek.classList.remove('is-open');
     document.documentElement.classList.remove('peek-lock');
     const done = () => { if (!peek.classList.contains('is-open')) { peek.hidden = true; resetTilt(); } };
@@ -3981,13 +4196,8 @@ render();
       setFoil(x, y);
     });
     peek.addEventListener('pointerleave', resetTilt);
-  } else if (!reduce && window.DeviceOrientationEvent) {
-    // touch: lean the phone to move the foil
-    addEventListener('deviceorientation', e => {
-      if (peek.hidden || e.gamma == null) return;
-      setFoil(Math.max(-1, Math.min(1, e.gamma / 30)), Math.max(-1, Math.min(1, (e.beta - 45) / 30)));
-    });
   }
+  // touch: the card leans with the phone (CardFx.gyro), from the tap that opens the detail until it closes
   q.addEventListener('input', renderDex);
   meta.addEventListener('click', e => {
     const b = e.target.closest('.meta-grade');
