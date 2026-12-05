@@ -398,6 +398,7 @@
 <link rel="stylesheet" href="card-peek.css?v=20261206d">
 <script src="card-fx.js?v=20261206a"></script>
 <script src="card-peek.js?v=20261206a"></script>
+<script src="en-tcg.js?v=20261206a"></script>
 </head>
 <body>
   <div class="wrap">
@@ -592,8 +593,8 @@
         : `<p class="empty-line">도감을 한 번 열면 팩별 수집률이 계산돼요. <a href="./#sets">도감 열기</a></p>`;
       $('packs-sum').textContent = '';
     } else {
-      // folded: the packs being collected (up to 8), topped up with the newest others to at least 4 rows
-      const shown = showAll ? [...started, ...rest] : [...started.slice(0, 8), ...rest].slice(0, Math.max(4, Math.min(8, started.length)));
+      // folded: 8 rows, the packs being collected first, then the newest others
+      const shown = showAll ? [...started, ...rest] : [...started, ...rest].slice(0, 8);
       $('packs').innerHTML = shown.map(packRow).join('');
       const hidden = started.length + rest.length - shown.length;
       $('packs-more').innerHTML = (!started.length ? `<p class="empty-line">아직 보유 체크한 카드가 없어요. 도감에서 카드 옆 체크(✓)를 누르면 여기에 쌓여요.</p>` : '')
@@ -943,6 +944,30 @@
   // lists arriving from the account (other devices) redraw the page
   ['cardraw:owned', 'cardraw:wishlist'].forEach(ev => addEventListener(ev, e => { if (e.detail && e.detail.fromSync) render(); }));
   render();
+
+  /* English packs: their card lists come from TCGdex, so the summary the dex leaves holds only the packs opened there.
+     Fill in the rest here too (card count only, one small request each, cached a week by en-tcg.js), so my page lists
+     every English pack even when the dex has not been visited since. In the dex's order: promos first, then newest. */
+  (async () => {
+    const C = window.EN_CONFIG, T = window.EnTcg;
+    const G = (window.CARDRAW_GAMES || []).find(g => g.id === 'pokemon-en');
+    if (!C || !T || !G) return;
+    const want = [...(T.promosOn() ? [{ id: 'promo', name: '프로모 카드', date: '' }] : []), ...C.sets];
+    const cat = get('cardraw.catalog', null) || { v: 1, games: {} };
+    const have = new Map(((cat.games || {})[G.name] || []).map(p => [p.id, p]));
+    const todo = want.filter(s => !have.has(s.id));
+    if (!todo.length) return;
+    await Promise.all(todo.map(s => (s.id === 'promo'
+      ? T.loadPromos({ name: G.name, short: G.short }).then(l => l.length)
+      : T.count(s.tcgdex)
+    ).then(n => { if (n) have.set(s.id, { id: s.id, name: s.name, date: s.date || '', total: n, grades: {}, promo: s.id === 'promo' }); }, () => {})));
+    const now = get('cardraw.catalog', null) || cat;      // the dex may have written meanwhile: keep its entries
+    now.games = now.games || {};
+    const fresh = new Map((now.games[G.name] || []).map(p => [p.id, p]));
+    now.games[G.name] = want.map(s => fresh.get(s.id) || have.get(s.id)).filter(Boolean);
+    try { localStorage.setItem('cardraw.catalog', JSON.stringify(now)); } catch (_) {}
+    render();
+  })();
   main.removeAttribute('aria-busy');
 })();
 </script>
