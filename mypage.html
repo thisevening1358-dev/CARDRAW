@@ -567,7 +567,7 @@
 
     // packs
     const rows = (games[game] || []).map(p => {
-      const n = Math.min(p.total, ownKey.get(p.id) || 0);
+      const n = Math.min(p.total, ownKey.get(p.id) || 0);   // total is never 0: the dex leaves out packs it cannot count
       return { ...p, game, n, rate: p.total ? n / p.total : 0 };
     });
     const started = rows.filter(r => r.n > 0).sort((a, b) => b.rate - a.rate || (b.date || '').localeCompare(a.date || ''));

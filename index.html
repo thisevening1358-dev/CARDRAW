@@ -1229,7 +1229,7 @@
 <link rel="stylesheet" href="card-fx.css?v=20261205d">
 <script src="card-fx.js?v=20261206a"></script>
 <script src="en-names.js?v=20261205e"></script>
-<script src="en-tcg.js?v=20261205h"></script>
+<script src="en-tcg.js?v=20261206a"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="games.js?v=20261206a"></script>
 <script src="auth.js?v=20261206b"></script>
@@ -3262,7 +3262,12 @@ render();
       if (!g.sets || !g.items) return;
       const packs = g.sets.map(s => {
         const its = g.items.filter(x => x.set === s.id);
-        if (!its.length) return (prev[g.name] || []).find(p => p.id === s.id) || null;
+        if (!its.length) {
+          const old = (prev[g.name] || []).find(p => p.id === s.id);
+          if (old) return old;
+          // an English pack the dex has not opened yet: its card count alone (grades come once it is opened)
+          return enCounts[s.id] ? { id: s.id, name: s.name, date: s.date || '', total: enCounts[s.id], grades: {}, promo: s.id === 'promo' } : null;
+        }
         const grades = {};
         its.forEach(x => {
           const gr = GRADES.find(y => y.id === x.grade);
@@ -3275,7 +3280,20 @@ render();
     });
     store.set('cardraw.catalog', { v: 1, games });
   }
+  // English packs come from TCGdex when opened, so my page would list only the ones opened here. Once the page is
+  // idle, ask each unopened pack for its card count (one small request, cached a week; the promo list is one request
+  // per promo set) and add them to the summary, so my page shows every English pack.
+  const enCounts = {};
   writeCatalog();
+  (window.requestIdleCallback || (f => setTimeout(f, 2500)))(() => {
+    const have = new Set(((store.get('cardraw.catalog', {}) || {}).games?.[EN.name] || []).map(p => p.id));
+    const todo = EN.sets.filter(s => !have.has(s.id));
+    if (!todo.length) return;
+    Promise.all(todo.map(s => (s.id === 'promo'
+      ? EnTcg.loadPromos(EN).then(l => l.length)
+      : EnTcg.count(EN_CONFIG.sets.find(c => c.id === s.id).tcgdex)
+    ).then(n => { enCounts[s.id] = n; }, () => {}))).then(writeCatalog);
+  }, { timeout: 4000 });
 
   /* --- Pick --- */
   const pickList = document.getElementById('pick-list');

@@ -295,6 +295,20 @@ window.EnTcg = (() => {
     return hit && hit.v === CACHE_V && Date.now() - hit.t < C.cacheDays * 864e5;
   };
 
+  /* How many cards a set has, without its rarities: the cached full list if there is one, else one request for the
+     set (kept for cacheDays). For my page's collection rates on packs the dex has not opened yet. */
+  async function count(tcgdex) {
+    const fresh = h => h && h.v === CACHE_V && Date.now() - h.t < C.cacheDays * 864e5;
+    const full = store.get(`cardraw.en.${tcgdex}`);
+    if (fresh(full)) return full.cards.length;
+    const key = `cardraw.en.${tcgdex}.count`, hit = store.get(key);
+    if (fresh(hit)) return hit.n;
+    const set = await get(`${C.api}/sets/${encodeURIComponent(tcgdex)}`);
+    const n = (set.cards || []).length;
+    store.set(key, { v: CACHE_V, t: Date.now(), n });
+    return n;
+  }
+
   const pad = s => /^\d+$/.test(s) ? s.padStart(3, '0') : s;
   // 30th Celebration's RGB Mew come as R, G and B: they sort after the numbered cards, in that order
   const numberOf = id => /^\d+$/.test(id) ? +id : 1000 + 'RGB'.indexOf(id);
@@ -397,5 +411,5 @@ window.EnTcg = (() => {
     return name;
   }
 
-  return { config: C, loadSet, loadPromos, promosOn, cached, illustrator };
+  return { config: C, loadSet, loadPromos, promosOn, cached, illustrator, count };
 })();
