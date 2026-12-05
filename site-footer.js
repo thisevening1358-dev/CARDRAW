@@ -10,7 +10,9 @@
     ['디지몬 카드 게임', '©Akiyoshi Hongo, Toei Animation · ©BANDAI'],
     ['유니온 아레나', '©BANDAI'],
     ['바이스 슈발츠', '©bushiroad All Rights Reserved.'],
-    ['니벨 아레나', '©GEMBLO COMPANY Inc.']
+    ['니벨 아레나', '©GEMBLO COMPANY Inc.'],
+    ['명조 배틀', '©Kuro Games'],
+    ['나루토 카드 게임', '©Masashi Kishimoto/Shueisha, TV Tokyo, Pierrot · ©BANDAI']
   ];
   const here = location.pathname.split('/').pop();
   const link = (href, text, cls = '') =>
@@ -37,7 +39,7 @@
         ${RIGHTS.map(([g, r]) => `<div><dt>${g}</dt><dd>${r}</dd></div>`).join('')}
       </dl>
       <div class="sf-base">
-        <p>콜라보 카드의 원작 권리는 각 원작 권리자에게 있습니다. 일부 포켓몬 이름 데이터: PokeAPI</p>
+        <p>콜라보 카드의 원작 권리는 각 원작 권리자에게 있습니다. 일부 포켓몬 이름 데이터: PokeAPI · 영문판 카드 데이터: TCGdex</p>
         <p>© ${new Date().getFullYear()} 카드로우 · <a href="mailto:${CONTACT}">${CONTACT}</a></p>
       </div>
     </div>`;

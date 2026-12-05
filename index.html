@@ -208,15 +208,16 @@
   /* TCG pick: the official logos alone, centred, spread edge to edge of the content column */
   .pick { padding: clamp(96px, 14vh, 160px) 0 clamp(40px, 6vh, 72px); }
   .pick .h2 { font-size: clamp(18px, 1.8vw, 24px); font-weight: 650; letter-spacing: -0.02em; color: var(--ink-soft); text-align: center; }
+  /* nine logos share the column evenly; a narrower screen wraps them to a second centred row */
   .pick-list {
     list-style: none;
     margin-top: 44px;
-    display: flex;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
     align-items: center;
-    gap: 24px;
+    gap: 20px 12px;
   }
-  .pick-list li { flex: 0 1 auto; display: flex; justify-content: center; }
+  .pick-list li { min-width: 0; display: flex; justify-content: center; }
   .pick-btn {
     all: unset;
     box-sizing: border-box;
@@ -224,8 +225,9 @@
     display: grid;
     place-items: center;
     /* one optical box per logo so wide and tall marks read the same size */
-    width: clamp(96px, 13vw, 168px);
-    height: clamp(52px, 6.4vw, 80px);
+    width: 100%;
+    max-width: 156px;
+    height: clamp(52px, 5.6vw, 72px);
     padding: 6px 4px 18px;
     cursor: pointer;
     filter: grayscale(1) contrast(1.1);
@@ -264,7 +266,7 @@
       0 1.5px 2px -0.5px rgb(20 16 40 / .4);
   }
   @media (max-width: 640px) {
-    .pick-list { flex-wrap: wrap; justify-content: center; gap: 18px 10px; }
+    .pick-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px 10px; }
     .pick-btn { width: 30vw; height: 58px; }
   }
 
@@ -1092,6 +1094,15 @@
     font-size: 14px; font-weight: 600; line-height: 40px; cursor: pointer;
   }
   .dex-empty button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  /* EN dex while its cards load from the API: blank card faces with a slow sheen, in the grid the cards will fill */
+  .tile.is-skel { opacity: 1; transform: none; pointer-events: none; }
+  .tile.is-skel .dcard { box-shadow: 0 0 0 1px rgb(18 20 24 / .06); }
+  .tile.is-skel .dcard::after { animation: skelSheen 1.8s cubic-bezier(.4, 0, .2, 1) infinite; animation-delay: calc(var(--i, 0) * 70ms); }
+  .skel-line { display: block; height: 11px; width: 58%; margin: 4px 0; border-radius: 6px; background: #e4e7ec; }
+  @keyframes skelSheen { from { transform: translateX(-70%); } to { transform: translateX(70%); } }
+  @media (prefers-reduced-motion: reduce) { .tile.is-skel .dcard::after { animation: none; } }
+  .dex-empty .dex-err-note { font-size: 14px; font-weight: 400; color: #5d626c; margin-top: -8px; }
+  .dex-empty .dex-err-note[hidden] { display: none; }
 
   .reveal { opacity: 0; transform: translateY(18px); }
   .reveal.is-in { opacity: 1; transform: none; transition: opacity .8s cubic-bezier(.16, 1, .3, 1), transform .9s cubic-bezier(.16, 1, .3, 1); }
@@ -1154,8 +1165,10 @@
     .tile.is-in, .reveal.is-in { transition: none; }
   }
 </style>
-<link rel="stylesheet" href="card-fx.css">
-<script src="card-fx.js"></script>
+<link rel="stylesheet" href="card-fx.css?v=20261205">
+<script src="card-fx.js?v=20261205"></script>
+<script src="en-names.js?v=20261205"></script>
+<script src="en-tcg.js?v=20261205"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="auth.js"></script>
 <script type="importmap">
@@ -1172,7 +1185,7 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="smear-ts" x="-20%" y="0" width="140%" height="100%"><feGaussianBlur stdDeviation="0.8 0"/></filter><filter id="smear-tl" x="-30%" y="0" width="160%" height="100%"><feGaussianBlur stdDeviation="2.6 0"/></filter><filter id="smear-s" x="-20%" y="0" width="140%" height="100%"><feGaussianBlur stdDeviation="2.5 0"/></filter><filter id="smear-l" x="-30%" y="0" width="160%" height="100%"><feGaussianBlur stdDeviation="9 0"/></filter></svg>
   <header class="site-header">
     <a class="wordmark" href="./" aria-label="카드로우 홈">
-      <img class="wordmark-logo" src="assets/logo-cardraw.png" alt="카드로우" width="650" height="237" decoding="async">
+      <img class="wordmark-logo" src="assets/logo-cardraw.png?v=20261205" alt="카드로우" width="640" height="219" decoding="async">
     </a>
   </header>
   <div class="qnav" id="qnav" data-open="false">
@@ -1225,7 +1238,9 @@
         <ul class="dex-grid" id="dex-grid"></ul>
         <div class="dex-empty" id="dex-empty" hidden>
           <p id="dex-empty-text"></p>
+          <p class="dex-err-note" id="dex-err-note" hidden></p>
           <button type="button" id="dex-clear">검색어 지우기</button>
+          <button type="button" id="dex-retry" hidden>다시 불러오기</button>
         </div>
       </div>
     </section>
@@ -2456,7 +2471,11 @@ render();
       ['레드 드래곤', 'UR'], ['은빛 기사', 'SR'], ['푸른 마녀', 'SR'], ['그림자 궁수', 'R'], ['바람의 정령', 'R'], ['대지의 수호자', 'U'],
       ['얼음 여왕', 'UR'], ['폭풍 매', 'C'], ['붉은 사자', 'U'], ['달의 사제', 'SR'], ['검은 늑대', 'C'], ['빛의 성검', 'R']] },
     // logo only for now: no cards yet (assets/tcg/unionarena.png replaces the monogram)
-    { id: 'unionarena', name: '유니온 아레나', en: 'Union Arena', short: '유니온 아레나', prefix: 'UA', cards: [] }
+    { id: 'unionarena', name: '유니온 아레나', en: 'Union Arena', short: '유니온 아레나', prefix: 'UA', cards: [] },
+    // logo only for now: no cards yet (assets/tcg/wuwa.png, assets/tcg/naruto.png replace the monograms).
+    // NARUTO CARD GAME is Bandai's, out in Korea in June 2027.
+    { id: 'wuwa', name: '명조 배틀', en: 'Wuthering Waves', short: '명조', prefix: 'WW', cards: [] },
+    { id: 'naruto', name: '나루토 카드 게임', en: 'NARUTO CARD GAME', short: '나루토', prefix: 'NR', cards: [] }
   ];
   // Sub-categories: official Korean releases (pokemoncard.co.kr product pages), newest first.
   // id = the official product page number; pack art lives at assets/sets/<game>/<id>.png
@@ -2516,25 +2535,13 @@ render();
     { id: '380', name: '마천퍼펙트', date: '2021-09-08', series: 'swsh' },
     { id: '376', name: '이브이 히어로즈', date: '2021-08-11', series: 'swsh' }
   ];
-  // English releases, newest first. The rail shows each set's logo (assets/sets/pokemon-en/<id>.png) instead of
-  // pack art; card lists not added yet.
+  // English releases, newest first, from EN_CONFIG (en-tcg.js). The rail shows each set's logo
+  // (assets/sets/pokemon-en/<id>.png) instead of pack art; the cards load from the TCGdex API when a set is opened.
   const EN = GAMES.find(g => g.id === 'pokemon-en');
   EN.logos = true;
   EN.sets = [
-    { id: 'promo', name: '프로모 카드', date: '', special: true },
-    { id: 'delta-reign', name: 'Delta Reign', date: '2026-11-06' },
-    { id: '30th', name: '30th Celebration', date: '2026-09-16' },
-    { id: 'pitch-black', name: 'Pitch Black', date: '2026-07-17' },
-    { id: 'chaos-rising', name: 'Chaos Rising', date: '2026-05-22' },
-    { id: 'perfect-order', name: 'Perfect Order', date: '2026-03-27' },
-    { id: 'ascended-heroes', name: 'Ascended Heroes', date: '2026-01-30' },
-    { id: 'phantasmal-flames', name: 'Phantasmal Flames', date: '2025-11-14' },
-    { id: 'mega-evolution', name: 'Mega Evolution', date: '2025-09-26' },
-    { id: 'white-flare', name: 'White Flare', date: '2025-07-18', series: 'sv' },
-    { id: 'black-bolt', name: 'Black Bolt', date: '2025-07-18', series: 'sv' },
-    { id: 'destined-rivals', name: 'Destined Rivals', date: '2025-05-30', series: 'sv' },
-    { id: 'journey-together', name: 'Journey Together', date: '2025-03-28', series: 'sv' },
-    { id: 'prismatic-evolutions', name: 'Prismatic Evolutions', date: '2025-01-17', series: 'sv' }
+    ...(EnTcg.promosOn() ? [{ id: 'promo', name: '프로모 카드', date: '', special: true }] : []),
+    ...EN_CONFIG.sets.map(({ id, name, date, series }) => ({ id, name, date, ...(series ? { series } : {}) }))
   ];
   // Real card lists, keyed by set id. Sets listed here no longer get placeholder cards.
   GAMES.forEach(g => {
@@ -2584,6 +2591,7 @@ render();
     { id: 'SVP', label: 'SV-P', note: '스칼렛&바이올렛 프로모' },
     { id: 'SP', label: 'S-P', note: '소드&실드 프로모' },
     { id: 'SMP', label: 'SM-P', note: '썬&문 프로모' },
+    { id: 'ENP', label: 'PROMO', note: '영문판 프로모' },
     { id: 'OLDP', label: '구 P', note: '이전 시리즈 프로모 (P · ADV-P · PCG-P · DP-P · BW-P · XY-P)' }
   ];
   const m6aGrade = (n, name) =>
@@ -2619,33 +2627,11 @@ render();
   const M5 = [[1,"001/081","트로피우스","C","Akino Fukuji"],[2,"002/081","턱지충이","C","Mina Nakai"],[3,"003/081","짜랑랑","C","nisimono"],[4,"004/081","라란티스 ex","RR","5ban Graphics"],[5,"005/081","차데스","C","Mousho"],[6,"006/081","그우린차","U","mingo"],[7,"007/081","히드런","U","Takeshi Nakamura"],[8,"008/081","태우지네","C","Yuya Oka"],[9,"009/081","다태우지네","C","Kouki Saitou"],[10,"010/081","카르본","C","Ryuta Fuse"],[11,"011/081","카디나르마","R","Jiro Sasumo"],[12,"012/081","콘치","C","Shibuzoh."],[13,"013/081","왕콘치","U","OKUBO"],[14,"014/081","고래왕자","C","Asako Ito"],[15,"015/081","고래왕 ex","RR","5ban Graphics"],[16,"016/081","시라칸","U","Naoyo Kimura"],[17,"017/081","누리공","C","Oswaldo KATO"],[18,"018/081","키요공","C","MINAMINAMI Take"],[19,"019/081","누리레느","R","Taira Akitsu"],[20,"020/081","맨돌핀","C","Yukiko Baba"],[21,"021/081","돌핀맨","U","satoma"],[22,"022/081","썬더라이","C","Dsuke"],[23,"023/081","썬더볼트","U","Uninori"],[24,"024/081","전지충이","C","Kazuhisa Uragami"],[25,"025/081","투구뿌논","U","KEIICHIRO ITO"],[26,"026/081","메가제라오라 ex","RR","5ban Graphics"],[27,"027/081","미라이돈","U","mashu"],[28,"028/081","야돈","C","Nelnal"],[29,"029/081","야도란","U","CHORISO"],[30,"030/081","루주라","C","Yoshimoto Yoshimon"],[31,"031/081","어둠대신","C","Bun Toujo"],[32,"032/081","다크펫","U","Mugi Hamada"],[33,"033/081","화강돌","R","danciao"],[34,"034/081","불켜미","C","HYOGONOSUKE"],[35,"035/081","램프라","C","sowsow"],[36,"036/081","메가샹델라 ex","RR","5ban Graphics"],[37,"037/081","타타륜","U","Oku"],[38,"038/081","마샤도","U","Nakamura Ippan"],[39,"039/081","저승갓숭","U","Haru Akasaka"],[40,"040/081","망키","C","Yuka Morii"],[41,"041/081","성원숭","C","GOSSAN"],[42,"042/081","두개도스","C","Hideki Ishikawa"],[43,"043/081","램펄드 ex","RR","hncl"],[44,"044/081","두더류","C","Atsushi Furusawa"],[45,"045/081","코라이돈","U","kodama"],[46,"046/081","메가다크라이 ex","RR","5ban Graphics"],[47,"047/081","벌차이","C","Shiburingaru"],[48,"048/081","버랜지나","C","Nisota Niso"],[49,"049/081","오케이징","C","Yuriko Akase"],[50,"050/081","칼라마네로","U","Naoki Saito"],[51,"051/081","훔처우","C","Krgc"],[52,"052/081","폭슬라이","U","GOTO minori"],[53,"053/081","모르페코 ex","RR","aky CG Works"],[54,"054/081","자루도","U","matazo"],[55,"055/081","오라티프","C","ryoma uratsuka"],[56,"056/081","마피티프","C","kawayoo"],[57,"057/081","위유이","R","IKEDA Saki"],[58,"058/081","무장조","C","Anesaki Dynamic"],[59,"059/081","방패톱스","C","Kurata So"],[60,"060/081","바리톱스","R","Kinu Nishimura"],[61,"061/081","동미러","C","Saboteri"],[62,"062/081","동탁군","U","Uta"],[63,"063/081","메가몰드류 ex","RR","Keisuke Azuma"],[64,"064/081","콕코구리","C","Koji Nakata"],[65,"065/081","크라파","C","miki kudo"],[66,"066/081","왕큰부리","U","Masako Tomii"],[67,"067/081","타입:널","C","Ligton"],[68,"068/081","실버디","R","Takumi Wada"],[69,"069/081","떨구새","C","Wintr Wandr"],[70,"070/081","다크벨","U","Toyste Beach"],[71,"071/081","오래된 두개의화석","C","AYUMI ODASHIMA"],[72,"072/081","오래된 방패의화석","C","AYUMI ODASHIMA"],[73,"073/081","리트라이 배지","U","Toyste Beach"],[74,"074/081","호쾌봄","U","inose yukie"],[75,"075/081","글라디오의 결전","U","akagi"],[76,"076/081","녹청파의 조무래기","U","Teeziro"],[77,"077/081","무쿠","U","nagimiso"],[78,"078/081","이슬의 기력","U","En Morikura"],[79,"079/081","화석 채굴장","U","Oswaldo KATO"],[80,"080/081","볼트 번개 에너지","R",""],[81,"081/081","섀도 악 에너지","R",""],[82,"082/081","짜랑랑","AR","Jiro Sasumo"],[83,"083/081","카디나르마","AR","Iwamoto05"],[84,"084/081","콘치","AR","Gemi"],[85,"085/081","누리레느","AR","satoma"],[86,"086/081","썬더볼트","AR","HICO KIM"],[87,"087/081","야도란","AR","Mékayu"],[88,"088/081","타타륜","AR","Nakamura Ippan"],[89,"089/081","폭슬라이","AR","Jerky"],[90,"090/081","자루도","AR","IKEDA Saki"],[91,"091/081","바리톱스","AR","Yoriyuki Ikegami"],[92,"092/081","왕큰부리","AR","miki kudo"],[93,"093/081","실버디","AR","DOM"],[94,"094/081","라란티스 ex","SR","5ban Graphics"],[95,"095/081","고래왕 ex","SR","5ban Graphics"],[96,"096/081","메가제라오라 ex","SR","5ban Graphics"],[97,"097/081","메가샹델라 ex","SR","5ban Graphics"],[98,"098/081","램펄드 ex","SR","5ban Graphics"],[99,"099/081","메가다크라이 ex","SR","5ban Graphics"],[100,"100/081","모르페코 ex","SR","5ban Graphics"],[101,"101/081","메가몰드류 ex","SR","Keisuke Azuma"],[102,"102/081","다크벨","SR","Toyste Beach"],[103,"103/081","아이언 디펜드업","SR","Studio Bora Inc."],[104,"104/081","에너지 갈아 달기","SR","Studio Bora Inc."],[105,"105/081","크래시 해머","SR","Ayaka Yoshida"],[106,"106/081","브레이브뱅글","SR","Toyste Beach"],[107,"107/081","호쾌봄","SR","inose yukie"],[108,"108/081","글라디오의 결전","SR","akagi"],[109,"109/081","녹청파의 조무래기","SR","Teeziro"],[110,"110/081","무쿠","SR","nagimiso"],[111,"111/081","이슬의 기력","SR","En Morikura"],[112,"112/081","메가제라오라 ex","SAR","GIDORA"],[113,"113/081","메가샹델라 ex","SAR","REND"],[114,"114/081","메가다크라이 ex","SAR","AKIRA EGAWA"],[115,"115/081","모르페코 ex","SAR","NC Empire"],[116,"116/081","글라디오의 결전","SAR","DOM"],[117,"117/081","무쿠","SAR","Naoki Saito"],[118,"118/081","메가다크라이 ex","MUR","5ban Graphics"]];
   // set id -> the folder its cards live in, which is the set code in lower case (30th CELEBRATION is loaded by hand)
   const SET_FOLDER = { '960': 'm6a' };
-  /* Delta Reign (English, ME06, set 'delta-reign'): [number, code, name, grade, illustrator].
-     Rarity from limitlesstcg.com (Ultra Rare = SR, Art Rare = AR, Special Art Rare = SAR, the gold Secret Rare = MUR).
-     Names in Korean as the Korean prints write them (species from PokeAPI, trainers from Storm Emeralda; Grisham
-     has no Korean print yet: '그리샴' is a transliteration). Illustrators from the Korean print of the same card, found
-     by name and art similarity; blank where there is no Korean print yet. Images: official TPCi scans (Limitless
-     tpci), resized to 400px JPG. */
-  const DLR = [[1,"001/103","헤라크로스","C","Satoshi Ito"],[2,"002/103","비구술","C","Gemi"],[3,"003/103","비나방","C","Kazumasa Yasukuni"],[4,"004/103","선인왕","C","Minato"],[5,"005/103","밤선인","R","okayamatakatoshi"],[6,"006/103","세꿀버리","C","nisimono"],[7,"007/103","비퀸","C","Masako Tomii"],[8,"008/103","쉐이미","U",""],[9,"009/103","비리디온","U",""],[10,"010/103","꼬시레","C","Jerky"],[11,"011/103","메가갑주무사 ex","RR","5ban Graphics"],[12,"012/103","나오하","C",""],[13,"013/103","나로테","U",""],[14,"014/103","마스카나 ex","RR",""],[15,"015/103","미니브","C",""],[16,"016/103","올리뇨","C",""],[17,"017/103","올리르바","U",""],[18,"018/103","가디","C","Teeziro"],[19,"019/103","윈디","R","Felicia Chen"],[20,"020/103","마그마","U","GOSSAN"],[21,"021/103","마그마번","R","Ryuta Fuse"],[22,"022/103","코터스","C","Tonji Matsuno"],[23,"023/103","히트로토무 ex","RR","5ban Graphics"],[24,"024/103","앤티골","C","Takeshi Nakamura"],[25,"025/103","만타인","C","kodama"],[26,"026/103","가이오가","R","Anderson"],[27,"027/103","탱그릴","C","Mousho"],[28,"028/103","탱탱겔","U","Nurikabe"],[29,"029/103","약어리 ex","RR","5ban Graphics"],[30,"030/103","에레브","C","kurumitsu"],[31,"031/103","에레키블","U","hncl"],[32,"032/103","쥬피썬더","U",""],[33,"033/103","라이코 ex","RR","aky CG Works"],[34,"034/103","로토무","C",""],[35,"035/103","볼트로스","U","Takumi Wada"],[36,"036/103","찌르성게","C","OKUBO"],[37,"037/103","빠모","C",""],[38,"038/103","빠모트","C",""],[39,"039/103","빠르모트","U",""],[40,"040/103","찌리비","C","Yukihiro Tada"],[41,"041/103","찌리비크","U","OKACHEKE"],[42,"042/103","미라이돈","U",""],[43,"043/103","슬리프","C","Hachinana"],[44,"044/103","슬리퍼","C","Yuta Kawazu"],[45,"045/103","기라티나","R","toriyufu"],[46,"046/103","골비람","C","Hideki Ishikawa"],[47,"047/103","메가골루그 ex","RR","5ban Graphics"],[48,"048/103","러브로스","U","Anesaki Dynamic"],[49,"049/103","모래두지","C","Izucch"],[50,"050/103","고지","C","aoki"],[51,"051/103","롱스톤","C","Kedamahadaitai Yawarakai"],[52,"052/103","강철톤","R","Shin Nagasawa"],[53,"053/103","그란돈","R","Nisota Niso"],[54,"054/103","랜드로스","U","Oku"],[55,"055/103","니드런♀","C","tayu"],[56,"056/103","니드리나","C","Jiro Sasumo"],[57,"057/103","니드퀸","R","Aliya Chen"],[58,"058/103","페이검","C","Apios"],[59,"059/103","아리아도스","C","UKUMO uiti"],[60,"060/103","깜까미","C","Shinji Kanda"],[61,"061/103","샤프니아","C",""],[62,"062/103","샤크니아","C",""],[63,"063/103","다크라이","U",""],[64,"064/103","쌔비냥","C",""],[65,"065/103","레파르다스","C",""],[66,"066/103","조로아","C",""],[67,"067/103","조로아크 ex","RR",""],[68,"068/103","오케이징","C","kawayoo"],[69,"069/103","메가칼라마네로 ex","RR","5ban Graphics"],[70,"070/103","모르페코","U",""],[71,"071/103","자루도","U",""],[72,"072/103","크리만","U","AKIRA EGAWA"],[73,"073/103","짜랑꼬","C","June"],[74,"074/103","짜랑고우","C","Scav"],[75,"075/103","짜랑고우거","R","Mitsuhiro Arita"],[76,"076/103","모토마","C","Saboteri"],[77,"077/103","켄타로스","C",""],[78,"078/103","이브이","C",""],[79,"079/103","딜리버드","U",""],[80,"080/103","루리리","C","TOMATO MARKET"],[81,"081/103","파비코","C","Shiburingaru"],[82,"082/103","파비코리","R","Atsushi Furusawa"],[83,"083/103","켈리몬","C","Akira Komayama"],[84,"084/103","메가레쿠쟈 ex","RR","takuyoa"],[85,"085/103","토네로스","U","Uta"],[86,"086/103","화살꼬빈","C","takashi shiraishi"],[87,"087/103","불화살빈","C","Souichirou Gunjima"],[88,"088/103","파이어로 ex","RR","5ban Graphics"],[89,"089/103","성한","U","Sanosuke Sakuma"],[90,"090/103","모험 랜턴","U","inose yukie"],[91,"091/103","특별주문조끼","U","Toyste Beach"],[92,"092/103","MC의 호응유도","C","DOM"],[93,"093/103","그리샴","U",""],[94,"094/103","전설의 용암동굴","U","akagi"],[95,"095/103","전설의 용암동굴","U","akagi"],[96,"096/103","전설의 산정","U","nagimiso"],[97,"097/103","전설의 산정","U","nagimiso"],[98,"098/103","전설의 해구","U","danciao"],[99,"099/103","전설의 해구","U","danciao"],[100,"100/103","메가레쿠쟈캡","U","AYUMI ODASHIMA"],[101,"101/103","맛있는 주먹밥","C","AYUMI ODASHIMA"],[102,"102/103","풍&란의 수행","U","Yuu Nishida"],[103,"103/103","피아나의 신뢰","U","GIDORA"],[104,"104/103","비나방","AR","REND"],[105,"105/103","나오하","AR",""],[106,"106/103","가디","AR","Yoshimoto Yoshimon"],[107,"107/103","마그마번","AR","Taiga Kasai"],[108,"108/103","에레키블","AR","Rianti Hidayat"],[109,"109/103","찌르성게","AR","Tetsu Kayama"],[110,"110/103","러브로스","AR","Taira Akitsu"],[111,"111/103","그란돈","AR","Ryota Murayama"],[112,"112/103","조로아","AR",""],[113,"113/103","오케이징","AR","Rond"],[114,"114/103","이브이","AR",""],[115,"115/103","루리리","AR","Narumi Sato"],[116,"116/103","파비코리","AR","kodama"],[117,"117/103","켈리몬","AR","Tomokazu Komiya"],[118,"118/103","메가갑주무사 ex","SR","5ban Graphics"],[119,"119/103","히트로토무 ex","SR","5ban Graphics"],[120,"120/103","약어리 ex","SR","5ban Graphics"],[121,"121/103","라이코 ex","SR","aky CG Works"],[122,"122/103","메가골루그 ex","SR","5ban Graphics"],[123,"123/103","메가칼라마네로 ex","SR","5ban Graphics"],[124,"124/103","파이어로 ex","SR","5ban Graphics"],[125,"125/103","성한","SR","Sanosuke Sakuma"],[126,"126/103","모험 랜턴","SR","inose yukie"],[127,"127/103","특별주문조끼","SR","Toyste Beach"],[128,"128/103","MC의 호응유도","SR","DOM"],[129,"129/103","포켓몬 캐처","SR","Studio Bora Inc."],[130,"130/103","풍&란의 수행","SR","Yuu Nishida"],[131,"131/103","피아나의 신뢰","SR","GIDORA"],[132,"132/103","버블 물 에너지","SR",""],[133,"133/103","그로우 풀 에너지","SR",""],[134,"134/103","니트로 불꽃 에너지","SR",""],[135,"135/103","메가갑주무사 ex","SAR","nagimiso"],[136,"136/103","라이코 ex","SAR","Oku"],[137,"137/103","메가골루그 ex","SAR","Takeshi Nakamura"],[138,"138/103","메가레쿠쟈 ex","SAR","Kazuki Minami"],[139,"139/103","성한","SAR","Shimaris Yukichi"],[140,"140/103","피아나의 신뢰","SAR","Teeziro"],[141,"141/103","메가레쿠쟈 ex","MUR","takuyoa"]];
-  SET_FOLDER['delta-reign'] = 'dlr';
-  /* 30th Celebration (English, set '30th'): [number, code, name, grade, illustrator], same sources as Delta Reign.
-     Mostly the Japanese/Korean 30th CELEBRATION (M6a) plus the Espeon & Umbreon deck set: 023-052 are the 30
-     illustrators' Pikachu (PIKA, badge 01-30), 157-158 the Futuristic Rares (FUR), G/R/B Mew the RGB Rare, then the
-     Classic Collection (CLS) with the original printed numbers, as in M6a. */
-  const EN30 = [[1,"001/128","아라리","C","Nelnal"],[2,"002/128","알로라 나시","C","Oswaldo KATO"],[3,"003/128","볼비트","C","Yoriyuki Ikegami"],[4,"004/128","네오비트","C","Shibuzoh."],[5,"005/128","트로피우스","C",""],[6,"006/128","체리버","C",""],[7,"007/128","체리꼬","C",""],[8,"008/128","비비용","C","Jerky"],[9,"009/128","식스테일","C",""],[10,"010/128","나인테일","C",""],[11,"011/128","파이어","C","HYOGONOSUKE"],[12,"012/128","칠색조","R","Anesaki Dynamic"],[13,"013/128","비크티니","C",""],[14,"014/128","레시라무","R","Uta"],[15,"015/128","뜨아거 ex","RR","5ban Graphics"],[16,"016/128","야돈","C","Uninori"],[17,"017/128","라프라스","C","Masa"],[18,"018/128","프리져","C","HYOGONOSUKE"],[19,"019/128","가이오가","R","Tonji Matsuno"],[20,"020/128","펄기아","R","kawayoo"],[21,"021/128","개굴닌자 ex","RR","5ban Graphics"],[22,"022/128","약어리","C","Narano"],[23,"023/128","피카츄","PIKA","Ken Sugimori"],[24,"024/128","피카츄","PIKA","danciao"],[25,"025/128","피카츄","PIKA","satoma"],[26,"026/128","피카츄","PIKA","Takeshi Nakamura"],[27,"027/128","피카츄","PIKA","Asako Ito"],[28,"028/128","피카츄","PIKA","sowsow"],[29,"029/128","피카츄","PIKA","James Turner"],[30,"030/128","피카츄","PIKA","DOM"],[31,"031/128","피카츄","PIKA","Atsushi Furusawa"],[32,"032/128","피카츄","PIKA","Tomokazu Komiya"],[33,"033/128","피카츄","PIKA","Narumi Sato"],[34,"034/128","피카츄","PIKA","USGMEN"],[35,"035/128","피카츄","PIKA","Susumu Maeya"],[36,"036/128","피카츄","PIKA","OKACHEKE"],[37,"037/128","피카츄","PIKA","Yuu Nishida"],[38,"038/128","피카츄","PIKA","Tetsu Kayama"],[39,"039/128","피카츄","PIKA","Teeziro"],[40,"040/128","피카츄","PIKA","Shinji Kanda"],[41,"041/128","피카츄","PIKA","Rianti Hidayat"],[42,"042/128","피카츄","PIKA","Akira Komayama"],[43,"043/128","피카츄","PIKA","OOYAMA"],[44,"044/128","피카츄","PIKA","akagi"],[45,"045/128","피카츄","PIKA","Naoyo Kimura"],[46,"046/128","피카츄","PIKA","svlt"],[47,"047/128","피카츄","PIKA","Atsuko Nishida"],[48,"048/128","피카츄","PIKA","KIYOTAKA OSHIYAMA"],[49,"049/128","피카츄","PIKA","Nurikabe"],[50,"050/128","피카츄","PIKA","Shimaris Yukichi"],[51,"051/128","피카츄","PIKA","nagimiso"],[52,"052/128","피카츄","PIKA","Kazuki Minami"],[53,"053/128","피카츄 ex","RR","5ban Graphics"],[54,"054/128","피카츄 ex","RR","takuyoa"],[55,"055/128","썬더","C","HYOGONOSUKE"],[56,"056/128","제크로무","R","akagi"],[57,"057/128","제라오라","C",""],[58,"058/128","일레즌","C",""],[59,"059/128","스트린더","C",""],[60,"060/128","스트린더","C","Yuriko Akase"],[61,"061/128","모르페코","C","Naoki Saito"],[62,"062/128","미라이돈","R","Kazumasa Yasukuni"],[63,"063/128","뮤츠","R","nagimiso"],[64,"064/128","뮤츠 ex","RR","5ban Graphics"],[65,"065/128","뮤","R","danciao"],[66,"066/128","뮤 ex","RR","aky CG Works"],[67,"067/128","마릴","C",""],[68,"068/128","마릴리","C",""],[69,"069/128","에브이","C","aspara"],[70,"070/128","에브이 ex","RR",""],[71,"071/128","님피아 ex","RR","5ban Graphics"],[72,"072/128","안농","C","mingo"],[73,"073/128","흔들풍손","C","Shinya Komatsu"],[74,"074/128","크레세리아","C",""],[75,"075/128","샹델라","C","Yoshioka"],[76,"076/128","제르네아스","R","kodama"],[77,"077/128","큐아링","C",""],[78,"078/128","코스모그","C","Mina Nakai"],[79,"079/128","코스모움","C","Masako Tomii"],[80,"080/128","루나아라","R","Bun Toujo"],[81,"081/128","모으령","C","Fujimoto Gold"],[82,"082/128","그란돈","R","Takumi Wada"],[83,"083/128","루카리오","C","Hideki Ishikawa"],[84,"084/128","두빅굴","C","Kurata So"],[85,"085/128","루가루암","C","matazo"],[86,"086/128","코라이돈","R","Mitsuhiro Arita"],[87,"087/128","니드런♀","C","Taira Akitsu"],[88,"088/128","니드리나","C","Miki Tanaka"],[89,"089/128","알로라 나옹","C","Natsumi Yoshida"],[90,"090/128","팬텀 ex","RR","5ban Graphics"],[91,"091/128","블래키","C","Iori Suzuki"],[92,"092/128","블래키 ex","RR",""],[93,"093/128","니로우","C",""],[94,"094/128","곤율랭","C","Souichirou Gunjima"],[95,"095/128","조로아","C",""],[96,"096/128","조로아크","C",""],[97,"097/128","모노두","C",""],[98,"098/128","디헤드","C",""],[99,"099/128","삼삼드래","C",""],[100,"100/128","이벨타르","R","hncl"],[101,"101/128","가라르 나옹","C","Mékayu"],[102,"102/128","지라치 ex","RR","5ban Graphics"],[103,"103/128","디아루가","R","toriyufu"],[104,"104/128","너트령","C","Po-Suzuki"],[105,"105/128","솔가레오","R","Nurikabe"],[106,"106/128","자시안","R","AKIRA EGAWA"],[107,"107/128","자마젠타","R","Tsuyoshi Nagano"],[108,"108/128","타부자고","C","Sanosuke Sakuma"],[109,"109/128","보만다 ex","RR","5ban Graphics"],[110,"110/128","짜랑꼬","C","miki kudo"],[111,"111/128","짜랑고우","C","Jiro Sasumo"],[112,"112/128","짜랑고우거","C","MARINA Chikazawa"],[113,"113/128","나옹","C","MINAMINAMI Take"],[114,"114/128","캥카","C",""],[115,"115/128","메타몽","C","Toshinao Aoki"],[116,"116/128","이브이","C","Wintr Wandr"],[117,"117/128","이브이","C",""],[118,"118/128","이브이","C",""],[119,"119/128","잠만보","C","Aya Kusube"],[120,"120/128","푸푸린","C","Kanami Ogata"],[121,"121/128","루기아","R","Kazuki Minami"],[122,"122/128","히스이 조로아","C","Megumi Mizutani"],[123,"123/128","히스이 조로아크","C","Kamome Shirahama"],[124,"124/128","메테노","C",""],[125,"125/128","파밀리쥐","C","Kariya"],[126,"126/128","포켓패드","C","Yuka Morii"],[127,"127/128","포켓몬 교체","C","Yuka Morii"],[128,"128/128","하이퍼볼","C","Yuka Morii"],[129,"129/128","알로라 나시","AR","AYUMI ODASHIMA"],[130,"130/128","파이어","AR","mashu"],[131,"131/128","라프라스","AR","Amelicart"],[132,"132/128","프리져","AR","mashu"],[133,"133/128","썬더","AR","mashu"],[134,"134/128","스트린더","AR","Kazumasa Yasukuni"],[135,"135/128","모르페코","AR","Yoshimi Miyoshi"],[136,"136/128","흔들풍손","AR","Whisker"],[137,"137/128","샹델라","AR","YASHIRO Nanaco"],[138,"138/128","루가루암","AR","Raita Kazama"],[139,"139/128","알로라 나옹","AR","OKUBO"],[140,"140/128","곤율랭","AR","GOSSAN"],[141,"141/128","가라르 나옹","AR","OKUBO"],[142,"142/128","타부자고","AR","toriyufu"],[143,"143/128","짜랑고우거","AR","Gemi"],[144,"144/128","나옹","AR","OKUBO"],[145,"145/128","히스이 조로아","AR","0313"],[146,"146/128","파밀리쥐","AR","osare"],[147,"147/128","뜨아거 ex","SAR","Atsushi Furusawa"],[148,"148/128","개굴닌자 ex","SAR","GIDORA"],[149,"149/128","피카츄 ex","SAR","kantaro"],[150,"150/128","피카츄 ex","SAR","kantaro"],[151,"151/128","뮤츠 ex","SAR","Yano Keiji"],[152,"152/128","뮤 ex","SAR","Kuroimori"],[153,"153/128","님피아 ex","SAR","You Iribi"],[154,"154/128","팬텀 ex","SAR","CHORISO"],[155,"155/128","지라치 ex","SAR","AKIRA EGAWA"],[156,"156/128","보만다 ex","SAR","Ryota Murayama"],[157,"157/128","뮤츠 ex","FUR","YOSHIROTTEN"],[158,"158/128","뮤 ex","FUR","YOSHIROTTEN"],[160,"G/RGB","뮤","RGB","YOSHIROTTEN"],[159,"R/RGB","뮤","RGB","YOSHIROTTEN"],[161,"B/RGB","뮤","RGB","YOSHIROTTEN"],[162,"136/103","피카츄","CLS","Mitsuhiro Arita"],[163,"137/103","리자몽","CLS","Mitsuhiro Arita"],[164,"138/103","이슬","CLS","Ken Sugimori"],[165,"139/103","민화의 푸린","CLS","Ken Sugimori"],[166,"140/103","포푸니","CLS","Ken Sugimori"],[167,"141/103","빛나는 세레비","CLS","Hironobu Yoshida"],[168,"142/103","루기아","CLS","Naoyo Kimura"],[169,"143/103","델케티","CLS","Atsuko Nishida"],[170,"144/103","나쁜 마기라스","CLS","Nakaoka"],[171,"145/103","핫삼 ex","CLS","Mitsuhiro Arita"],[172,"146/103","메타그로스 δ","CLS","Masakazu Fukuda"],[173,"147/103","펄기아 LV.X","CLS","Ryo Ueda"],[174,"148/103","유크시","CLS","Ken Sugimori"],[175,"149/103","크로뱃 G","CLS","Makoto Imai"],[176,"150/103","팬텀","CLS","Takashi Yamaguchi"],[177,"151/103","다크라이&크레세리아 LEGEND","CLS","Shinji Higuchi + Noriko Takaya"],[178,"152/103","다크라이&크레세리아 LEGEND","CLS","Shinji Higuchi + Noriko Takaya"],[179,"153/103","N","CLS","Ken Sugimori"],[180,"154/103","레쿠쟈 EX","CLS","Eske Yoshinob"],[181,"155/103","게노세크트 EX","CLS","Eske Yoshinob"],[182,"156/103","M가디안 EX","CLS","5ban Graphics"],[183,"157/103","개굴닌자 BREAK","CLS","5ban Graphics"],[184,"158/103","솔가레오 GX","CLS","PLANETA"],[185,"159/103","매시붕 GX","CLS","5ban Graphics"],[186,"160/103","피카츄&제크로무 GX","CLS","Mitsuhiro Arita"],[187,"161/103","자시안 V","CLS","5ban Graphics"],[188,"162/103","라이코","CLS","Hideki Ishikawa"],[189,"163/103","뮤 VMAX","CLS","5ban Graphics"],[190,"164/103","아르세우스 VSTAR","CLS","5ban Graphics"],[191,"165/103","잉어킹","CLS","Shinji Kanda"]];
-  SET_FOLDER['30th'] = '30c';
-  EN.items.push(...EN30.map(([n, code, name, grade, illus]) => ({
-    name, game: EN.name, short: EN.short, code, set: '30th', n, grade, illus,
-    pika: grade === 'PIKA' ? n - 22 : 0,
-    rarity: ['PIKA', 'CLS'].includes(grade) ? '' : grade,
-    img: `assets/cards/pokemon-en/30c/${n <= 158 ? String(n).padStart(3, '0') : n <= 161 ? 'rgb'[n - 159] : 'cc' + (n - 161)}.jpg`
-  })));
-  EN.items.push(...DLR.map(([n, code, name, grade, illus]) => ({
-    name, game: EN.name, short: EN.short, code, set: 'delta-reign', n, grade, illus, rarity: grade,
-    img: `assets/cards/pokemon-en/dlr/${String(n).padStart(3, '0')}.jpg`
-  })));
   // Printed form: letters and number in capitals; a trailing a/b (sub-set) stays small, other suffix letters are capitals.
   // Black Bolt and White Flare are the exceptions: their B and W are names, so SV11B and SV11W.
   const setCode = id => {
+    const en = EN_CONFIG.sets.find(s => s.id === id);
+    if (en) return en.code;
     const f = SET_FOLDER[id];
     if (!f) return '';
     if (f === 'sv11b' || f === 'sv11w') return f.toUpperCase();
@@ -2977,14 +2963,16 @@ render();
     dispatchEvent(new CustomEvent('cardraw:owned'));
     return i < 0;
   }
-  // a summary of every pack for my page (collection rates): name, date, card count and count per grade
-  (() => {
+  // a summary of every pack for my page (collection rates): name, date, card count and count per grade.
+  // Rerun when EN lists arrive from the API; an EN pack not loaded in this visit keeps its last summary.
+  function writeCatalog() {
     const games = {};
+    const prev = (store.get('cardraw.catalog', {}) || {}).games || {};
     GAMES.forEach(g => {
       if (!g.sets || !g.items) return;
       const packs = g.sets.map(s => {
         const its = g.items.filter(x => x.set === s.id);
-        if (!its.length) return null;
+        if (!its.length) return (prev[g.name] || []).find(p => p.id === s.id) || null;
         const grades = {};
         its.forEach(x => {
           const gr = GRADES.find(y => y.id === x.grade);
@@ -2996,7 +2984,8 @@ render();
       if (packs.length) games[g.name] = packs;
     });
     store.set('cardraw.catalog', { v: 1, games });
-  })();
+  }
+  writeCatalog();
 
   /* --- Pick --- */
   const pickList = document.getElementById('pick-list');
@@ -3243,6 +3232,13 @@ render();
       if (on && focus) { b.focus(); b.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduce ? 'auto' : 'smooth' }); }
     });
     const btn = setList.querySelector(`.set-btn[data-set="${id}"]`);
+    // EN cards not loaded yet: the loading dex first; once they arrive the pack opens as it would have
+    if (enWanted().length) {
+      showDex(true);
+      renderDex({ then: travel && !reduce && btn && id !== ALL ? () => openPack(btn) : null });
+      if (travel) nudgeToDex();
+      return;
+    }
     // A click opens the pack: cards rise above it, then deal into the dex while the page glides down a little.
     if (travel && !reduce && btn && id !== ALL) return openPack(btn);
     showDex(true);
@@ -3409,7 +3405,67 @@ render();
   const pikaBadge = c => c.pika ? `<span class="pika-no" aria-label="피카츄 30종 중 ${c.pika}번"><svg viewBox="0 -3 16 15" aria-hidden="true"><path stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" d="M4.4 5.8Q2.7 2.4 2-1.9Q5 .6 6.7 4.6Z"/><path stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" d="M11.6 5.8Q13.3 2.4 14-1.9Q11 .6 9.3 4.6Z"/><ellipse cx="8" cy="7.9" rx="5.7" ry="3.7"/></svg>${String(c.pika).padStart(2, '0')}/30</span>` : '';
 
   // opts.hold: lay the grid out but keep tiles hidden; the pack-opening flight reveals them
+  /* EN dex: card lists come from the TCGdex API (en-tcg.js), one set at a time as the reader opens it (the whole dex
+     asks for every set the series tab shows). enLoaded: set ids already in EN.items. */
+  const enLoaded = new Set(), enLoading = new Map();
+  const enWanted = () => {
+    if (current !== EN || !currentSet) return [];
+    const ids = currentSet !== ALL ? [currentSet] : EN.sets
+      .filter(s => s.special ? seriesFilter === 'all' : seriesFilter === 'all' || seriesOf(s) === seriesFilter).map(s => s.id);
+    return ids.filter(id => !enLoaded.has(id));
+  };
+  const enLoad = ids => Promise.all(ids.map(id => {
+    if (!enLoading.has(id)) {
+      const cfg = EN_CONFIG.sets.find(s => s.id === id);
+      const p = (id === 'promo' ? EnTcg.loadPromos(EN) : EnTcg.loadSet(cfg, EN)).then(items => {
+        EN.items = EN.items.filter(c => c.set !== id).concat(items);
+        enLoaded.add(id);
+      }).finally(() => enLoading.delete(id));
+      enLoading.set(id, p);
+    }
+    return enLoading.get(id);
+  }));
+  const retryBtn = document.getElementById('dex-retry'), errNote = document.getElementById('dex-err-note');
+  // blank card faces in the grid while the lists load; an error leaves a message and a retry button instead
+  function enPending(need, opts) {
+    const set = (current.sets || []).find(s => s.id === currentSet);
+    const seriesName = (SERIES.find(([k]) => k === seriesFilter) || [])[1];
+    title.textContent = set ? set.name : seriesName ? `${seriesName} 전체 도감` : `${current.name} 전체 도감`;
+    meta.textContent = set && set.date ? `${fmtDate(set.date)} 발매 · 카드 목록을 불러오는 중…` : '카드 목록을 불러오는 중…';
+    dexEl.classList.toggle('is-all', currentSet === ALL);
+    empty.hidden = true;
+    if (moreObs) { moreObs.disconnect(); moreObs = null; }
+    ++dexTurn;
+    grid.setAttribute('aria-busy', 'true');
+    grid.innerHTML = Array.from({ length: 12 }, (_, i) =>
+      `<li class="tile is-skel" style="--i:${i}" aria-hidden="true"><div class="dcard"></div><div class="tile-row"><span class="skel-line"></span></div></li>`).join('');
+    const at = `${current.id}|${currentSet}|${seriesFilter}`;
+    const still = () => `${current.id}|${currentSet}|${seriesFilter}` === at;
+    enLoad(need).then(() => {
+      writeCatalog();
+      if (!still()) return;
+      grid.removeAttribute('aria-busy');
+      if (opts && opts.then) opts.then(); else renderDex(opts);
+    }, err => {
+      console.warn('EN dex:', err);
+      if (!still()) return;
+      grid.removeAttribute('aria-busy');
+      grid.innerHTML = '';
+      meta.textContent = set && set.date ? `${fmtDate(set.date)} 발매` : '';
+      emptyText.textContent = '카드 목록을 불러오지 못했어요.';
+      errNote.textContent = navigator.onLine === false ? '인터넷 연결을 확인한 뒤 다시 불러와 주세요.' : '카드 정보 서버(TCGdex)가 응답하지 않아요. 잠시 뒤 다시 불러와 주세요.';
+      errNote.hidden = false;
+      retryBtn.hidden = false;
+      document.getElementById('dex-clear').style.display = 'none';
+      empty.hidden = false;
+    });
+  }
+  retryBtn.addEventListener('click', () => renderDex());
+
   function renderDex(opts) {
+    retryBtn.hidden = true; errNote.hidden = true;
+    const need = enWanted();
+    if (need.length) return enPending(need, opts);
     const hold = !!(opts && opts.hold);
     const term = q.value.trim().toLowerCase();
     const set = currentSet && (current.sets || []).find(s => s.id === currentSet);
@@ -3431,7 +3487,7 @@ render();
     if (set && !unlisted && setCode(set.id)) meta.insertAdjacentHTML('beforeend', `<span class="meta-code">${setCode(set.id)}</span>`);
     if ((set || whole) && !term && list.length && list.every(c => c.grade)) {
       // the promo dex filters by kind (movie bonuses, tournaments...) rather than by era code
-      const byKind = !!set && set.id === 'promo';
+      const byKind = !!set && set.id === 'promo' && list.every(c => c.kind);
       const key = c => byKind ? c.kind : c.grade;
       const per = byKind
         ? PROMO_KINDS.map(([id, label, note]) => [{ id, label, note }, list.filter(c => c.kind === id).length]).filter(([, n]) => n)
@@ -3454,7 +3510,7 @@ render();
       list.sort((a, b) => rank(a.grade) - rank(b.grade) ||
         (whole ? (dated.get(b.set) || '').localeCompare(dated.get(a.set) || '') || (age.get(a.set) ?? 0) - (age.get(b.set) ?? 0) : 0) || a.n - b.n);
     }
-    const promoDex = !!set && set.id === 'promo';
+    const promoDex = !!set && set.id === 'promo' && list.every(c => c.kind);
     if (promoDex) {
       const kr = k => PROMO_KINDS.findIndex(x => x[0] === k);
       list.sort((a, b) => kr(a.kind) - kr(b.kind) || a.subRank - b.subRank || a.sub.localeCompare(b.sub, 'ko') || a.n - b.n);
@@ -3762,7 +3818,12 @@ render();
       ['게임', c.game],
       ['일러스트', c.illus || '']
     ].filter(r => r[1]);
-    peek.querySelector('.peek-specs').innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(String(v))}${k === '카드 번호' ? pikaBadge(c) : ''}</dd></div>`).join('');
+    const specs = peek.querySelector('.peek-specs');
+    specs.innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(String(v))}${k === '카드 번호' ? pikaBadge(c) : ''}</dd></div>`).join('');
+    if (c.api && c.illus === undefined) EnTcg.illustrator(c.api).then(n => {
+      c.illus = n;
+      if (n && peekTile === tile) specs.insertAdjacentHTML('beforeend', `<div><dt>일러스트</dt><dd>${esc(n)}</dd></div>`);
+    }, () => {});
     peekWish.dataset.code = peekOwn.dataset.code = c.code;
     peekWish.dataset.set = peekOwn.dataset.set = c.set || '';
     paintWish(peekWish, c, isWished(c), false);

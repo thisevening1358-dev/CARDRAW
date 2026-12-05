@@ -5,13 +5,16 @@ window.CardFx = (() => {
   // what sits behind a card: gold for every MUR, black mist and lightning for Zekrom, white mist and embers for Reshiram,
   // ribbons of gold dust on black for the VSTAR Universe URs (set 506) only
   const auraHTML = c => c.grade === 'MUR' ? '<span class="mur-glow" aria-hidden="true"></span>'
-    : c.grade === 'BWR' && c.set === '797' ? '<span class="bwr-glow" aria-hidden="true"><canvas></canvas></span>'
-    : c.grade === 'BWR' && c.set === '796' ? '<span class="bwr-glow" data-fx="flare" aria-hidden="true"><canvas></canvas></span>'
+    // Korean Black Bolt / White Flare (797 / 796), and the English prints: Zekrom ex 172 and Reshiram ex 173 only (their
+    // other BWR, Victini, gets its own: red mist and bright yellow sparks)
+    : c.grade === 'BWR' && (c.set === '797' || (c.set === 'black-bolt' && c.code.startsWith('172/'))) ? '<span class="bwr-glow" aria-hidden="true"><canvas></canvas></span>'
+    : c.grade === 'BWR' && (c.set === '796' || (c.set === 'white-flare' && c.code.startsWith('173/'))) ? '<span class="bwr-glow" data-fx="flare" aria-hidden="true"><canvas></canvas></span>'
+    : c.grade === 'BWR' && ((c.set === 'black-bolt' && c.code.startsWith('171/')) || (c.set === 'white-flare' && c.code.startsWith('172/'))) ? '<span class="bwr-glow" data-fx="victini" aria-hidden="true"><canvas></canvas></span>'
     : c.grade === 'UR' && c.set === '506' ? '<span class="bwr-glow" data-fx="ur" aria-hidden="true"><canvas></canvas></span>'
     // Fusion Arts 119/100 Mew VMAX Blue Sky Stream 083/067 Rayquaza VMAX Skyscraping Perfect 083/067 Duraludon VMAX and the four Eevee Heroes VMAX special arts (089/091/093/095): red Gigantamax clouds
     : (c.set === '392' && c.code === '119/100') || (c.set === '379' && c.code === '083/067') || (c.set === '380' && c.code === '083/067') || (c.set === '376' && ['089/069','091/069','093/069','095/069'].includes(c.code)) ? '<span class="bwr-glow" data-fx="crimson" aria-hidden="true"><canvas></canvas></span>' : '';
 
-  /* --- Mist with lightning (Zekrom) or embers (Reshiram); gold-dust ribbons (UR) ---
+  /* --- Mist with lightning (Zekrom) or embers (Reshiram, and Victini in red and yellow); gold-dust ribbons (UR) ---
      One canvas, 1.5x the card, behind it. Soft lumpy smoke puffs are born along the card's edge, swell,
      drift outward and fade, so the halo billows and has no boundary. Drawn back to front:
      back smoke, faint blue glow at each bolt, the bolts, then a thinner front smoke that veils them.
@@ -52,9 +55,12 @@ window.CardFx = (() => {
     const ur = box.dataset.fx === 'ur';
     // crimson: solid red Gigantamax clouds drawn live around the card (see drawCrimson), no smoke
     const crimson = box.dataset.fx === 'crimson';
-    const fog = fogSet(flare ? '255,255,255' : '6,8,15'), under = flare ? fogSet('98,106,136') : null;
+    // Victini (English BWR): Reshiram's embers in bright yellow over a red mist with a deep red underside
+    const victini = box.dataset.fx === 'victini';
+    const fog = fogSet(flare ? '255,255,255' : victini ? '232,40,44' : '6,8,15');
+    const under = flare ? fogSet('98,106,136') : victini ? fogSet('120,8,18') : null;
     const gold = null;
-    const motes = flare;
+    const motes = flare || victini;
     const WHITE_BOOST = 1.5;
     let bolts = [], puffs = [], raf = 0, last = 0, nextBurst = 0, w = 0, h = 0;
     const fit = () => {
@@ -137,7 +143,7 @@ window.CardFx = (() => {
 
     /* embers (Reshiram): small sparks of fire that lift off the rim and flutter upward on a shifting breeze,
        cooling from pale gold through orange to red before they go out */
-    const EMBERS = ur ? 14 : 34;
+    const EMBERS = ur ? 14 : victini ? 44 : 34;
     let embers = [], breeze = 0;
     const newEmber = aged => {
       const cw = w * 2 / 3, p = fogPoint(), out = R(0, 0.09) * cw, life = ur ? R(1.8, 3.6) : R(1.1, 2.9);
@@ -166,17 +172,20 @@ window.CardFx = (() => {
       ctx.lineCap = 'round';
       for (const e of embers) {
         const t = e.age / e.life;
-        // embers cool from pale gold to red; UR motes stay gold, deepening to amber
+        // embers cool from pale gold to red; UR motes stay gold, deepening to amber; Victini's stay a vivid yellow,
+        // from near white to lemon, only warming a little as they go out
         const [r, g, b] = ur ? (t < 0.4 ? [255, 246 - t * 100, 200 - t * 270] : [255 - (t - 0.4) * 68, 206 - (t - 0.4) * 93, 92 - (t - 0.4) * 87])
+          : victini ? (t < 0.3 ? [255, 252 - t * 30, 200 - t * 560] : [255, 243 - (t - 0.3) * 60, 32 - (t - 0.3) * 30])
           : t < 0.35 ? [255, 240 - t * 200, 184 - t * 370] : [255 - (t - 0.35) * 40, 170 - (t - 0.35) * 150, 52 - (t - 0.35) * 40];
         const edge = Math.min(1, Math.min(e.x, w - e.x, e.y) / (w * 0.07));        // never clipped by the canvas edge
         ctx.globalAlpha = Math.min(1, t * 9) * Math.pow(1 - t, 0.7) * R(0.68, 1) * edge;
         ctx.strokeStyle = `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
-        ctx.shadowColor = ur ? '#ffbf3a' : '#ff7a1a'; ctx.shadowBlur = 5 * k;
-        ctx.lineWidth = e.size * k;
+        // Victini's yellow would vanish on the pale page: an amber halo and a slightly heavier stroke carry it
+        ctx.shadowColor = ur ? '#ffbf3a' : victini ? '#ff9800' : '#ff7a1a'; ctx.shadowBlur = (victini ? 7 : 5) * k;
+        ctx.lineWidth = e.size * k * (victini ? 2.1 : 1);
         ctx.beginPath();
         ctx.moveTo(e.x, e.y);
-        ctx.lineTo(e.x - e.vx * 0.05, e.y - e.vy * 0.05);
+        ctx.lineTo(e.x - e.vx * (victini ? 0.08 : 0.05), e.y - e.vy * (victini ? 0.08 : 0.05));
         ctx.stroke();
       }
       ctx.globalAlpha = 1; ctx.shadowBlur = 0;
