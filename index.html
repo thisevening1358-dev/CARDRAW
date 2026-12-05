@@ -305,9 +305,19 @@
   .hs-empty { margin-top: 10px; font-size: 14px; color: var(--ink-soft); }
   html.hs-lock { overflow: hidden; }
   @media (prefers-reduced-motion: reduce) { .hero-sheet { transition: none; } }
+  /* Phones: the logos run in one row that slides sideways, out to the screen's true edges (past the column's
+     padding), snapping each logo to the centre. The ends fade so the row reads as continuing; the chosen logo is
+     brought to the centre when picked. */
   @media (max-width: 640px) {
-    .pick-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px 10px; }
-    .pick-btn { width: 30vw; height: 58px; }
+    .pick-list {
+      display: flex; gap: 6px; margin: 32px -40px 0 -20px; padding: 12px calc(50vw - 59px) 6px;
+      overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 56px, #000 calc(100% - 56px), transparent);
+      mask-image: linear-gradient(90deg, transparent, #000 56px, #000 calc(100% - 56px), transparent);
+    }
+    .pick-list::-webkit-scrollbar { display: none; }
+    .pick-list li { flex: none; scroll-snap-align: center; }
+    .pick-btn { width: 118px; max-width: none; height: 58px; }
   }
 
   /* Sub-category: official booster packs of the chosen TCG, newest first, in one row */
@@ -932,7 +942,7 @@
 
   @media (max-width: 760px) {
     .peek { place-items: start center; overflow-y: auto; padding-top: 72px; }
-    .peek-stage { grid-template-columns: 1fr; gap: 44px; }
+    .peek-stage { grid-template-columns: 1fr; gap: 64px; }
     .peek-card { justify-self: center; width: min(300px, 78vw); }
     .peek-info { max-width: none; }
   }
@@ -3277,11 +3287,19 @@ render();
     img.onload = () => { b.appendChild(img); b.classList.add('has-logo'); };
     img.src = `assets/tcg/${b.dataset.game}.png`;
   });
+  // phones: slide the chosen logo to the middle of the row
+  function centerPick(smooth) {
+    if (!matchMedia('(max-width: 640px)').matches) return;
+    const li = pickList.querySelector('.pick-btn[aria-checked="true"]')?.parentElement;
+    if (li) pickList.scrollTo({ left: li.offsetLeft + li.offsetWidth / 2 - pickList.clientWidth / 2, behavior: smooth && !reduce ? 'smooth' : 'auto' });
+  }
+  requestAnimationFrame(() => centerPick(false));
   function choose(g, focus) {
     const changed = g !== current;
     current = g;
     store.set(GAME_KEY, g.id);
-    pickBtns.forEach(b => { const on = b.dataset.game === g.id; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); });
+    pickBtns.forEach(b => { const on = b.dataset.game === g.id; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus({ preventScroll: true }); });
+    centerPick(true);
     if (!changed) return;
     q.value = '';
     if (typeof setSearch === 'function') setSearch(false);
