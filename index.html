@@ -14,6 +14,11 @@
 <script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
 <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
 <style>
+  /* Never wider than the phone: whatever glows or slides past a side (card halos, foil, packs entering from the
+     edge) is cut at the screen's sides, so the page cannot pan sideways on any phone. clip, unlike hidden, keeps
+     sticky parts working; older browsers without it get hidden on the body. */
+  html, body { overflow-x: clip; }
+  @supports not (overflow: clip) { body { overflow-x: hidden; } }
   /*
     Chrome concept. Silver studio, twelve mirror-chrome cards at real TCG
     proportion (63 x 88). Three carry a thin-film iridescence, a nod to foils.
@@ -947,7 +952,7 @@
   }
 
   @media (max-width: 760px) {
-    .peek { place-items: start center; overflow-y: auto; padding-top: 72px; }
+    .peek { place-items: start center; overflow-y: auto; overflow-x: hidden; padding-top: 72px; }
     .peek-stage { grid-template-columns: 1fr; gap: 64px; }
     .peek-card { justify-self: center; width: min(300px, 78vw); }
     .peek-info { max-width: none; }

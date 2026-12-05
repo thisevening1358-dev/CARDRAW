@@ -9,6 +9,11 @@
 <script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
 <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
 <style>
+  /* Never wider than the phone: whatever glows or slides past a side (card halos, foil, packs entering from the
+     edge) is cut at the screen's sides, so the page cannot pan sideways on any phone. clip, unlike hidden, keeps
+     sticky parts working; older browsers without it get hidden on the body. */
+  html, body { overflow-x: clip; }
+  @supports not (overflow: clip) { body { overflow-x: hidden; } }
   /* My page: who (nickname, ID, a few numbers) beside a fan of showcase cards; then how far each pack is collected,
      owned cards by grade, the wishlist as a strip, and the account. Same studio, type and chrome as the dex:
      editorial type, hairlines instead of boxes, chrome only where something is "yours". */
@@ -390,7 +395,7 @@
   }
 </style>
 <link rel="stylesheet" href="card-fx.css?v=20261205d">
-<link rel="stylesheet" href="card-peek.css?v=20261206c">
+<link rel="stylesheet" href="card-peek.css?v=20261206d">
 <script src="card-fx.js?v=20261206a"></script>
 <script src="card-peek.js?v=20261206a"></script>
 </head>

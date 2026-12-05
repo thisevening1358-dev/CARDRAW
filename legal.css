@@ -1,3 +1,7 @@
+/* Never wider than the phone: anything past a side is cut at the screen's sides, so the page cannot pan sideways.
+   clip, unlike hidden, keeps sticky parts working; older browsers without it get hidden on the body. */
+html, body { overflow-x: clip; }
+@supports not (overflow: clip) { body { overflow-x: hidden; } }
 /* Policy pages (privacy.html, terms.html): a reading page in the dex's studio. Big title, a three-line summary,
    then numbered articles beside a sticky contents list that follows the reader. Plain type, hairlines, no panels. */
 :root {

@@ -8,6 +8,11 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2.0.5/fonts/variable/woff2/SUIT-Variable.css">
 <script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
 <style>
+  /* Never wider than the phone: whatever glows or slides past a side (card halos, foil, packs entering from the
+     edge) is cut at the screen's sides, so the page cannot pan sideways on any phone. clip, unlike hidden, keeps
+     sticky parts working; older browsers without it get hidden on the body. */
+  html, body { overflow-x: clip; }
+  @supports not (overflow: clip) { body { overflow-x: hidden; } }
   /* Sign in / sign up: ID, password, nickname. No email, no other personal data. Same studio, type and chrome
      as the dex. */
   :root {
