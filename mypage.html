@@ -506,7 +506,8 @@
     </div>
   </dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="auth.js"></script>
+<script src="games.js?v=20261206a"></script>
+<script src="auth.js?v=20261206b"></script>
 <script>
 (async () => {
   const A = window.CardrawAuth, main = document.getElementById('main');
@@ -540,7 +541,7 @@
   /* ---- numbers, packs, grades, wishlist strip: all from the lists in this browser (kept in step by auth.js) ---- */
   let showAll = false, stripCards = [];
   // the games, in the dex's order; packs and grades below show the chosen one
-  const GAMES = ['포켓몬 카드 게임', '포켓몬 카드 게임 영문판', '원피스 카드 게임', '디지몬 카드 게임', '바이스 슈발츠', '니벨 아레나', '유니온 아레나'];
+  const GAMES = (window.CARDRAW_GAMES || []).map(g => g.name);   // games.js: one list for every page
   let game = null;
   function render() {
     const owned = list('cardraw.owned'), wish = list('cardraw.wishlist');
@@ -945,6 +946,6 @@
 })();
 </script>
 <link rel="stylesheet" href="site-footer.css">
-<script src="site-footer.js"></script>
+<script src="site-footer.js?v=20261206a"></script>
 </body>
 </html>

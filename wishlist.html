@@ -76,6 +76,10 @@
   }
   .game small { font-size: 13px; font-weight: 600; letter-spacing: 0; margin-left: 6px; font-variant-numeric: tabular-nums; color: var(--ink-soft); }
   .game:hover { opacity: .6; }
+  .game.is-zero { opacity: .18; }
+  .game.is-zero:hover { opacity: .4; }
+  .none { margin-top: 48px; font-size: 15px; color: var(--ink-soft); }
+  .none a { color: var(--ink); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
   .game[aria-pressed="true"] { opacity: 1; }
   /* the picked game is lit like a chrome part: a dark satin metal fill (still reads as ink), and a highlight
      printed as a 2px checker dither, visible only inside a soft light band that drifts slowly across the word */
@@ -183,6 +187,7 @@
     .wl-row small { font-size: 13px; font-weight: 500; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
     .wl-row i { margin-left: auto; font-size: 18px; opacity: 0; transition: opacity .2s; }
     .wl-row[aria-pressed="true"] { font-weight: 800; }
+    .wl-row.is-zero:not([aria-pressed="true"]) { color: rgb(18 20 24 / .38); }
     .wl-row[aria-pressed="true"] i { opacity: 1; }
     .wl-body .packs { display: flex !important; margin-top: 0; }
     .wl-foot {
@@ -353,7 +358,8 @@
 <link rel="stylesheet" href="card-fx.css?v=20261205d">
 <script src="card-fx.js?v=20261206a"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="auth.js"></script>
+<script src="games.js?v=20261206a"></script>
+<script src="auth.js?v=20261206b"></script>
 </head>
 <body>
   <div class="wrap">
@@ -412,9 +418,10 @@
 (() => {
   const KEY = 'cardraw.wishlist';
   // older saves stored the game id ("pokemon") instead of its name; show them under the same name
-  const GAME_NAMES = { pokemon: '포켓몬 카드 게임', 'pokemon-en': '포켓몬 카드 게임 영문판', onepiece: '원피스 카드 게임', digimon: '디지몬 카드 게임', ws: '바이스 슈발츠', nibel: '니벨 아레나', unionarena: '유니온 아레나' };
-  const GAME_ORDER = Object.values(GAME_NAMES);
-  const gameOf = c => GAME_NAMES[c.game] || c.game;
+  // every game, in the dex's order, from auth.js (one list for the dex's companions); old saves' ids map to names
+  const A = window.CardrawAuth || {};
+  const GAME_ORDER = (window.CARDRAW_GAMES || []).map(g => g.name);   // games.js
+  const gameOf = c => (A.gameOf ? A.gameOf(c) : c.game) || c.game;
   const readRaw = () => { try { const v = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (_) { return []; } };
   // pack names straight from the dex's own pack list, so cards saved before packs were recorded still show
   // their pack's name even if the dex page has not been opened since (set id -> [name, date])
@@ -480,8 +487,10 @@
 
   function render() {
     const all = read();
-    const games = uniq(all.map(gameKey)).sort((a, b) => (GAME_ORDER.indexOf(a) + 1 || 99) - (GAME_ORDER.indexOf(b) + 1 || 99));
-    if (!games.includes(game)) { game = games[0] || null; pack = null; picked.clear(); }
+    // every game is listed, as on the dex, even with nothing saved yet (count 0); a saved game the list does not know
+    // comes after them. It opens on the first game that has cards.
+    const games = uniq([...GAME_ORDER, ...all.map(gameKey)]).sort((a, b) => (GAME_ORDER.indexOf(a) + 1 || 99) - (GAME_ORDER.indexOf(b) + 1 || 99));
+    if (!games.includes(game)) { game = games.find(g => all.some(c => gameKey(c) === g)) || null; pack = null; picked.clear(); }
     const inGame = all.filter(c => gameKey(c) === game);
     const packs = uniq(inGame.map(packName)).sort(packSort(inGame));
     if (pack && !packs.includes(pack)) pack = null;
@@ -491,7 +500,7 @@
 
     // top: games
     gamesEl.hidden = !all.length;
-    gamesEl.innerHTML = games.map(g => `<button class="game" type="button" data-game="${esc(g)}" aria-pressed="${game === g}"><span class="g-name" data-label="${esc(g)}">${esc(g)}</span><small>${all.filter(c => gameKey(c) === g).length}</small></button>`).join('');
+    gamesEl.innerHTML = games.map(g => { const n = all.filter(c => gameKey(c) === g).length; return `<button class="game${n ? '' : ' is-zero'}" type="button" data-game="${esc(g)}" aria-pressed="${game === g}"><span class="g-name" data-label="${esc(g)}">${esc(g)}</span><small>${n}</small></button>`; }).join('');
     // packs of that game, as text tabs
     catsEl.hidden = !all.length;
     catsEl.innerHTML = [[null, '전체', inGame.length], ...packs.map(k => [k, k, inGame.filter(c => packName(c) === k).length])]
@@ -505,6 +514,12 @@
     count.textContent = all.length ? `${list.length}장` : '';
     empty.hidden = all.length > 0;
     shown = [];
+    // a game with nothing saved yet: say so, and point to its dex
+    if (all.length && !inGame.length) {
+      box.innerHTML = `<p class="none">아직 담은 ${esc(game)} 카드가 없어요. <a href="./">도감에서 담아 보세요</a></p>`;
+      renderBar(all, games, inGame, packs, scope, cats, list);
+      return;
+    }
     box.innerHTML = uniq(list.map(packName)).sort(packSort(list)).map(k => {
       const inPack = list.filter(c => packName(c) === k);
       // the pack's name heads its group unless the tab above already names it
@@ -540,7 +555,7 @@
     const check = '<i class="ph-bold ph-check" aria-hidden="true"></i>';
     if (sheetKind === 'game') {
       sheet.querySelector('h2').textContent = '게임';
-      sheetBody.innerHTML = games.map(g => `<button class="wl-row" type="button" data-game="${esc(g)}" aria-pressed="${g === game}">${esc(g)}<small>${all.filter(c => gameKey(c) === g).length}</small>${check}</button>`).join('');
+      sheetBody.innerHTML = games.map(g => { const n = all.filter(c => gameKey(c) === g).length; return `<button class="wl-row${n ? '' : ' is-zero'}" type="button" data-game="${esc(g)}" aria-pressed="${g === game}">${esc(g)}<small>${n}</small>${check}</button>`; }).join('');
       sheetFoot.hidden = true;
     } else {
       sheet.querySelector('h2').textContent = '필터';
@@ -787,6 +802,6 @@
 })();
 </script>
 <link rel="stylesheet" href="site-footer.css">
-<script src="site-footer.js"></script>
+<script src="site-footer.js?v=20261206a"></script>
 </body>
 </html>

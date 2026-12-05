@@ -4,16 +4,8 @@
 // the page's own content.
 (() => {
   const CONTACT = 'hodu135890@gmail.com';
-  const RIGHTS = [
-    ['포켓몬 카드 게임', '©Pokémon. ©Nintendo/Creatures Inc./GAME FREAK inc.'],
-    ['원피스 카드 게임', '©Eiichiro Oda/Shueisha, Toei Animation'],
-    ['디지몬 카드 게임', '©Akiyoshi Hongo, Toei Animation · ©BANDAI'],
-    ['유니온 아레나', '©BANDAI'],
-    ['바이스 슈발츠', '©bushiroad All Rights Reserved.'],
-    ['니벨 아레나', '©GEMBLO COMPANY Inc.'],
-    ['명조 배틀', '©Kuro Games'],
-    ['나루토 카드 게임', '©Masashi Kishimoto/Shueisha, TV Tokyo, Pierrot · ©BANDAI']
-  ];
+  // each game's rights line, from games.js (one list for every page; load it before this file)
+  const RIGHTS = (window.CARDRAW_GAMES || []).filter(g => g.credit).map(g => [g.name, g.credit]);
   const here = location.pathname.split('/').pop();
   const link = (href, text, cls = '') =>
     `<a class="sf-link${cls}" href="${href}"${here === href ? ' aria-current="page"' : ''}>${text}</a>`;

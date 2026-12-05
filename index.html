@@ -1231,7 +1231,8 @@
 <script src="en-names.js?v=20261205e"></script>
 <script src="en-tcg.js?v=20261205h"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="auth.js"></script>
+<script src="games.js?v=20261206a"></script>
+<script src="auth.js?v=20261206b"></script>
 <script type="importmap">
 {
   "imports": {
@@ -2730,32 +2731,27 @@ render();
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // Sample catalogue for layout only. Names are real characters; codes and rarities are placeholders.
-  const GAMES = [
-    { id: 'pokemon', name: '포켓몬 카드 게임', en: 'Pokémon TCG', short: '포켓몬', prefix: 'PK', region: 'KR · JP', cards: [
+  // The games come from games.js (one list for every page; see there to add one). Here each gets its sample cards:
+  // layout only, names are real characters, codes and rarities placeholders. A game with none shows its logo only.
+  // Pokémon must stay first in games.js: the code below reaches its packs as GAMES[0].
+  const SAMPLE_CARDS = {
+    pokemon: [
       ['피카츄', 'R'], ['리자몽 ex', 'SAR'], ['뮤츠', 'SR'], ['이브이', 'C'], ['루카리오', 'R'], ['갸라도스 ex', 'SR'],
-      ['팬텀', 'U'], ['망나뇽', 'R'], ['레쿠쟈', 'UR'], ['님피아 ex', 'SAR'], ['꼬부기', 'C'], ['이상해씨', 'C']] },
-    // logo only for now: no cards yet (assets/tcg/pokemon-en.png replaces the monogram)
-    { id: 'pokemon-en', name: '포켓몬 카드 게임 영문판', en: 'Pokémon TCG (English)', short: '포켓몬 영문판', prefix: 'EN', region: 'EN', cards: [] },
-    { id: 'onepiece', name: '원피스 카드 게임', en: 'One Piece Card Game', short: '원피스', prefix: 'OP', cards: [
+      ['팬텀', 'U'], ['망나뇽', 'R'], ['레쿠쟈', 'UR'], ['님피아 ex', 'SAR'], ['꼬부기', 'C'], ['이상해씨', 'C']],
+    onepiece: [
       ['몽키 D. 루피', 'SEC'], ['롤로노아 조로', 'SR'], ['나미', 'R'], ['상디', 'SR'], ['트라팔가 로', 'SR'], ['포트거스 D. 에이스', 'SEC'],
-      ['샹크스', 'L'], ['니코 로빈', 'R'], ['보아 핸콕', 'SR'], ['토니토니 쵸파', 'UC'], ['우솝', 'C'], ['프랑키', 'UC']] },
-    { id: 'digimon', name: '디지몬 카드 게임', en: 'Digimon Card Game', short: '디지몬', prefix: 'DG', cards: [
+      ['샹크스', 'L'], ['니코 로빈', 'R'], ['보아 핸콕', 'SR'], ['토니토니 쵸파', 'UC'], ['우솝', 'C'], ['프랑키', 'UC']],
+    digimon: [
       ['아구몬', 'C'], ['가브몬', 'C'], ['워그레이몬', 'SR'], ['메탈가루루몬', 'SR'], ['오메가몬', 'SEC'], ['파닥몬', 'U'],
-      ['텐타몬', 'U'], ['길몬', 'R'], ['듀크몬', 'SEC'], ['브이몬', 'C'], ['엔젤몬', 'R'], ['에어로브이드라몬', 'SR']] },
-    { id: 'ws', name: '바이스 슈발츠', en: 'Weiß Schwarz', short: '바이스', prefix: 'WS', cards: [
+      ['텐타몬', 'U'], ['길몬', 'R'], ['듀크몬', 'SEC'], ['브이몬', 'C'], ['엔젤몬', 'R'], ['에어로브이드라몬', 'SR']],
+    ws: [
       ['하츠네 미쿠', 'SP'], ['키리토', 'RR'], ['아스나', 'SR'], ['렘', 'SP'], ['람', 'RR'], ['마키마', 'SSP'],
-      ['아냐 포저', 'RR'], ['고죠 사토루', 'SP'], ['프리렌', 'SSP'], ['호시노 루비', 'RR'], ['에밀리아', 'R'], ['미카사', 'U']] },
-    { id: 'nibel', name: '니벨 아레나', en: 'Nibel Arena', short: '니벨', prefix: 'NA', cards: [
+      ['아냐 포저', 'RR'], ['고죠 사토루', 'SP'], ['프리렌', 'SSP'], ['호시노 루비', 'RR'], ['에밀리아', 'R'], ['미카사', 'U']],
+    nibel: [
       ['레드 드래곤', 'UR'], ['은빛 기사', 'SR'], ['푸른 마녀', 'SR'], ['그림자 궁수', 'R'], ['바람의 정령', 'R'], ['대지의 수호자', 'U'],
-      ['얼음 여왕', 'UR'], ['폭풍 매', 'C'], ['붉은 사자', 'U'], ['달의 사제', 'SR'], ['검은 늑대', 'C'], ['빛의 성검', 'R']] },
-    // logo only for now: no cards yet (assets/tcg/unionarena.png replaces the monogram)
-    { id: 'unionarena', name: '유니온 아레나', en: 'Union Arena', short: '유니온 아레나', prefix: 'UA', cards: [] },
-    // logo only for now: no cards yet (assets/tcg/wuwa.png, assets/tcg/naruto.png replace the monograms).
-    // NARUTO CARD GAME is Bandai's, out in Korea in June 2027.
-    { id: 'wuwa', name: '명조 배틀', en: 'Wuthering Waves', short: '명조', prefix: 'WW', cards: [] },
-    { id: 'naruto', name: '나루토 카드 게임', en: 'NARUTO CARD GAME', short: '나루토', prefix: 'NR', cards: [] }
-  ];
+      ['얼음 여왕', 'UR'], ['폭풍 매', 'C'], ['붉은 사자', 'U'], ['달의 사제', 'SR'], ['검은 늑대', 'C'], ['빛의 성검', 'R']]
+  };
+  const GAMES = window.CARDRAW_GAMES.map(g => ({ ...g, cards: SAMPLE_CARDS[g.id] || [] }));
   // Sub-categories: official Korean releases (pokemoncard.co.kr product pages), newest first.
   // id = the official product page number; pack art lives at assets/sets/<game>/<id>.png
   GAMES[0].sets = [
@@ -4398,6 +4394,6 @@ render();
   })();
 </script>
 <link rel="stylesheet" href="site-footer.css">
-<script src="site-footer.js"></script>
+<script src="site-footer.js?v=20261206a"></script>
 </body>
 </html>
