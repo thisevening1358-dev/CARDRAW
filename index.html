@@ -322,6 +322,8 @@
     /* each button is as wide as its logo actually draws (--lw, measured on load), so the same gap shows between
        every pair of marks however wide or square they are */
     .pick-btn { width: var(--lw, 118px); max-width: none; height: 58px; }
+    /* the print region (KR·JP / EN) sits centred just above its logo, clear of the mark, not on its corner */
+    .pick-region { top: -9px; left: 50%; right: auto; translate: -50% 0; white-space: nowrap; }
   }
 
   /* Sub-category: official booster packs of the chosen TCG, newest first, in one row */
