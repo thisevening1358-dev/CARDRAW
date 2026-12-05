@@ -311,6 +311,33 @@
   .sp-card:not(.is-focus) .sp-name { opacity: .55; }
   .sp-card.is-focus .sp-name { font-size: 16px; font-weight: 800; }
   .sp-card:focus-visible .sp-face { outline: 2px solid var(--ink); outline-offset: 5px; }
+  .space-pos, .hint-touch { display: none; }
+  /* Phones: the chosen card stands large in the middle, the others wait half off the screen's edges, smaller and
+     further back, so the ring still reads. Swipe sideways to turn it, down to close; the room leans with the phone.
+     The arrows and a position count sit together at the bottom, in thumb reach. */
+  @media (max-width: 640px) {
+    .space { perspective: 1100px; perspective-origin: 50% 40%; }
+    .space-close { top: calc(12px + env(safe-area-inset-top)); right: 12px; }
+    .sp-card { top: 43%; }
+    .sp-card:not(.is-focus) .sp-name { opacity: 0; }
+    .sp-card.is-focus .sp-name { font-size: 17px; }
+    .sp-face { border-radius: 14px; }
+    .space-arrow {
+      top: auto; bottom: calc(62px + env(safe-area-inset-bottom)); margin-top: 0;
+      width: 48px; height: 48px; font-size: 24px; color: var(--ink);
+    }
+    .space-arrow.is-prev { left: calc(50% - 104px); }
+    .space-arrow.is-next { right: calc(50% - 104px); }
+    .space-pos {
+      display: block; position: absolute; left: 0; right: 0; bottom: calc(62px + env(safe-area-inset-bottom));
+      height: 48px; line-height: 48px; margin: 0; text-align: center; pointer-events: none;
+      font-size: 13px; font-weight: 650; color: var(--ink-soft); font-variant-numeric: tabular-nums;
+    }
+    .space-pos:empty { display: none; }
+    .space-hint { bottom: calc(26px + env(safe-area-inset-bottom)); }
+    .hint-wide { display: none; }
+    .hint-touch { display: inline; }
+  }
   @media (prefers-reduced-motion: reduce) {
     .sp-float, .sp-face::after { animation: none; }
     .sp-card, .space-scene { transition: opacity .2s; }
@@ -363,7 +390,7 @@
   }
 </style>
 <link rel="stylesheet" href="card-fx.css?v=20261205d">
-<link rel="stylesheet" href="card-peek.css">
+<link rel="stylesheet" href="card-peek.css?v=20261206b">
 <script src="card-fx.js?v=20261206a"></script>
 <script src="card-peek.js?v=20261206a"></script>
 </head>
@@ -457,7 +484,8 @@
     <div class="space-scene" id="space-scene"></div>
     <button class="space-arrow is-prev" type="button" id="space-prev" aria-label="이전 카드"><i class="ph-light ph-arrow-left" aria-hidden="true"></i></button>
     <button class="space-arrow is-next" type="button" id="space-next" aria-label="다음 카드"><i class="ph-light ph-arrow-right" aria-hidden="true"></i></button>
-    <p class="space-hint">카드를 누르면 앞으로 다가와요 · ← → 로 돌아보기</p>
+    <p class="space-pos" id="space-pos" aria-live="polite"></p>
+    <p class="space-hint"><span class="hint-wide">카드를 누르면 앞으로 다가와요 · ← → 로 돌아보기</span><span class="hint-touch">옆으로 밀어 돌아보기 · 아래로 내려 닫기</span></p>
   </div>
 
   <dialog class="pick" id="pick" aria-labelledby="pick-title">
@@ -638,10 +666,14 @@
   const showItems = () => (Array.isArray(profile.showcase) ? profile.showcase : get('cardraw.showcase', [])).slice(0, 5);
   // a ring seen from a little above: the focused card in front, the rest around the back, each a little off its spot
   const JITTER = [[0, 0, 0], [-14, 18, 3], [22, -16, -4], [-8, -24, 2.5], [16, 12, -3]];
+  const phone = () => matchMedia('(max-width: 640px)').matches;
   function layoutSpace() {
-    const n = spItems.length, vw = innerWidth, vh = innerHeight;
-    const w = Math.min(vw * (n > 1 ? .2 : .26), 280, vh * .5 * 63 / 88);
-    const rx = Math.min(vw * .34, 560), rz = Math.min(vw * .32, 460);
+    const n = spItems.length, vw = innerWidth, vh = innerHeight, ph = phone();
+    // phones: one big card in front (room left above for the close button, below for the controls); the ring runs
+    // wide so the cards behind sit half off either edge
+    const w = ph ? Math.min(vw * .64, 300, (vh - 250) * 63 / 88) : Math.min(vw * (n > 1 ? .2 : .26), 280, vh * .5 * 63 / 88);
+    const rx = ph ? vw * .5 : Math.min(vw * .34, 560), rz = ph ? 420 : Math.min(vw * .32, 460);
+    $('space-pos').textContent = n > 1 ? `${spFocus + 1} / ${n}` : '';
     scene.querySelectorAll('.sp-card').forEach(card => {
       const i = +card.dataset.i;
       const th = n > 1 ? ((i - spFocus) / n) * Math.PI * 2 : 0;
@@ -670,14 +702,20 @@
       </button>`).join('');
     layoutSpace();
     $('space-prev').hidden = $('space-next').hidden = spItems.length < 2;
+    space.style.translate = space.style.opacity = '';
     space.hidden = false; document.documentElement.classList.add('space-lock');
     void space.offsetWidth; space.classList.add('is-open');
+    // touch: the room leans with the phone (this runs inside the tap, so iOS can ask for the sensor)
+    window.CardFx?.gyro?.ask();
+    window.CardFx?.gyro?.start((x, y) => { scene.style.setProperty('--sy', `${(x * 9).toFixed(2)}deg`); scene.style.setProperty('--sx', `${(-y * 6).toFixed(2)}deg`); });
     scene.querySelector(`.sp-card[data-i="${spFocus}"]`)?.focus({ preventScroll: true });
   }
   function closeSpace() {
     if (space.hidden) return;
+    window.CardFx?.gyro?.stop();
     space.classList.remove('is-open'); document.documentElement.classList.remove('space-lock');
-    setTimeout(() => { if (!space.classList.contains('is-open')) space.hidden = true; }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500);
+    space.style.opacity = '';                      // a drag's offset stays while it fades, then clears
+    setTimeout(() => { if (!space.classList.contains('is-open')) { space.hidden = true; space.style.translate = ''; } }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500);
     spBack?.focus({ preventScroll: true });
   }
   const focusSpace = i => { spFocus = (i + spItems.length) % spItems.length; layoutSpace(); scene.querySelector(`.sp-card[data-i="${spFocus}"]`)?.focus({ preventScroll: true }); };
@@ -698,8 +736,39 @@
     else if (e.key === 'ArrowRight') { e.preventDefault(); focusSpace(spFocus + 1); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); focusSpace(spFocus - 1); }
   });
+  /* touch: swipe sideways to turn the ring a card; drag down to close (the room follows the finger and fades) */
+  {
+    let x0 = null, y0 = 0, t0 = 0, dx = 0, dy = 0, axis = '';
+    space.addEventListener('touchstart', e => {
+      if (e.touches.length > 1) { x0 = null; return; }
+      x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = performance.now(); dx = dy = 0; axis = '';
+    }, { passive: true });
+    space.addEventListener('touchmove', e => {
+      if (x0 == null) return;
+      dx = e.touches[0].clientX - x0; dy = e.touches[0].clientY - y0;
+      if (!axis && Math.hypot(dx, dy) > 8) axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+      if (e.cancelable) e.preventDefault();
+      if (axis === 'y' && dy > 0) {
+        space.style.transition = 'none';
+        space.style.translate = `0 ${dy * 0.5}px`;
+        space.style.opacity = String(Math.max(0.35, 1 - dy / 600));
+      }
+    }, { passive: false });
+    const end = () => {
+      if (x0 == null) return;
+      x0 = null;
+      const fast = performance.now() - t0 < 280;
+      space.style.transition = '';
+      if (axis === 'x' && (Math.abs(dx) > 48 || (fast && Math.abs(dx) > 20)) && spItems.length > 1) focusSpace(spFocus + (dx < 0 ? 1 : -1));
+      if (axis === 'y' && (dy > 120 || (fast && dy > 40))) { closeSpace(); return; }
+      space.style.translate = ''; space.style.opacity = '';
+    };
+    space.addEventListener('touchend', end);
+    space.addEventListener('touchcancel', end);
+  }
   // the room leans a little toward the pointer
   space.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     scene.style.setProperty('--sy', `${((e.clientX / innerWidth) - .5) * 10}deg`);
     scene.style.setProperty('--sx', `${-((e.clientY / innerHeight) - .5) * 6}deg`);

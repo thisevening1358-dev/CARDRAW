@@ -292,7 +292,8 @@
   .hero-sheet[hidden] { display: none; }
   .hero-sheet.is-open { translate: 0 0; }
   .hero-sheet.is-drag { transition: none; }
-  .hs-grip { display: block; width: 36px; height: 4px; margin: 0 auto 18px; border-radius: 4px; background: rgb(18 20 24 / .16); }
+  .hero-sheet.is-drag .hs-grip { background: rgb(18 20 24 / .3); }
+  .hs-grip { display: block; width: 36px; height: 4px; margin: 0 auto 18px; transition: background-color .2s; border-radius: 4px; background: rgb(18 20 24 / .16); }
   .hero-sheet .peek-grade { margin-bottom: 8px; }
   .hero-sheet h2 {
     font-size: 26px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.12;
@@ -931,7 +932,7 @@
 
   @media (max-width: 760px) {
     .peek { place-items: start center; overflow-y: auto; padding-top: 72px; }
-    .peek-stage { grid-template-columns: 1fr; gap: 28px; }
+    .peek-stage { grid-template-columns: 1fr; gap: 44px; }
     .peek-card { justify-self: center; width: min(300px, 78vw); }
     .peek-info { max-width: none; }
   }
@@ -2385,26 +2386,43 @@ function closeSheet() {
   sheet.style.translate = '';
   setTimeout(() => { if (!sheet.classList.contains('is-open')) sheet.hidden = true; }, reduce ? 0 : 520);
 }
-// drag the sheet down to close it (only from its top, so the facts can still scroll)
+/* Slide the sheet down to close the detail. Touch is read from touch events, not pointer events: the browser would
+   otherwise take the vertical drag as a scroll and cancel the pointer. A downward drag that starts while the facts are
+   scrolled to the top moves the sheet with the finger (the page does not scroll); past a third of its height, or on a
+   quick flick, it closes; otherwise it springs back. A mouse can drag it the same way. */
 {
-  let id = null, y0 = 0, dy = 0;
-  sheet.addEventListener('pointerdown', e => {
-    if (sheet.scrollTop > 0) return;
-    id = e.pointerId; y0 = e.clientY; dy = 0;
-  });
-  sheet.addEventListener('pointermove', e => {
-    if (e.pointerId !== id) return;
-    dy = Math.max(0, e.clientY - y0);
-    if (dy > 4) { sheet.classList.add('is-drag'); sheet.style.translate = `0 ${dy}px`; }
-  });
-  const end = e => {
-    if (e.pointerId !== id) return;
-    id = null;
-    sheet.classList.remove('is-drag');
-    if (dy > 80) closeDetail(); else sheet.style.translate = '';
+  let y0 = null, t0 = 0, dy = 0, moving = false;
+  const start = y => { if (sheet.scrollTop > 0) return; y0 = y; t0 = performance.now(); dy = 0; moving = false; };
+  const move = (y, ev) => {
+    if (y0 == null) return;
+    dy = y - y0;
+    if (!moving) {
+      if (dy < -6) { y0 = null; return; }                       // an upward drag scrolls the facts
+      if (dy < 6) return;
+      moving = true;
+      sheet.classList.add('is-drag');
+    }
+    if (ev.cancelable) ev.preventDefault();
+    // past the bottom it follows the finger 1:1; pulled upward it resists
+    sheet.style.translate = `0 ${dy > 0 ? dy : dy * 0.2}px`;
   };
-  sheet.addEventListener('pointerup', end);
-  sheet.addEventListener('pointercancel', end);
+  const end = () => {
+    if (y0 == null) return;
+    y0 = null;
+    if (!moving) return;
+    moving = false;
+    sheet.classList.remove('is-drag');
+    const v = dy / Math.max(1, performance.now() - t0);         // px per ms
+    if (dy > sheet.offsetHeight / 3 || (dy > 24 && v > 0.5)) closeDetail();
+    else sheet.style.translate = '';
+  };
+  sheet.addEventListener('touchstart', e => start(e.touches[0].clientY), { passive: true });
+  sheet.addEventListener('touchmove', e => move(e.touches[0].clientY, e), { passive: false });
+  sheet.addEventListener('touchend', end);
+  sheet.addEventListener('touchcancel', end);
+  sheet.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') { start(e.clientY); sheet.setPointerCapture?.(e.pointerId); } });
+  sheet.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') move(e.clientY, e); });
+  sheet.addEventListener('pointerup', e => { if (e.pointerType === 'mouse') end(); });
 }
 // a tap anywhere outside the sheet and the card closes it
 document.addEventListener('pointerdown', e => {
