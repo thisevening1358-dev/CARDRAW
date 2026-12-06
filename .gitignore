@@ -1,3 +1,5 @@
 # Scraped reference material: large and reproducible from the official site.
 # assets/ (logo, packs, card images) is tracked so the published site shows them.
 ref/
+# Python bytecode from the tools/ scripts
+__pycache__/

@@ -519,7 +519,11 @@
   const list = k => { const l = get(k, []); return Array.isArray(l) ? l : []; };
   const fmtDate = d => (d || '').slice(0, 10).replace(/-/g, '.');
   // the dex's grade order (GRADES in index.html)
+  // grade labels, rarest first (Pokémon); One Piece has its own order, the one its dex uses
   const GRADE_ORDER = ['RGB', 'FUR', 'MUR', 'BWR', 'HR', 'UR', 'SAR', 'MA', 'CSR', 'SR', 'AR', 'CHR', 'SSR', 'S', 'RRR', 'RR', 'K', 'ACE', 'R', 'U', 'C', '피카츄', '일반', '클래식', '에너지'];
+  const GRADE_ORDER_OP = ['SEC-P', 'SEC', 'SR-P', 'SR', 'SP', 'L-P', 'L', 'R-P', 'R', 'UC-P', 'UC', 'C-P', 'C', 'TR', 'P-P', 'P'];
+  // Digimon's own grade order (its GRADES in index.html): each parallel (-P) right above its grade
+  const GRADE_ORDER_DG = ['SEC-P', 'SEC', 'UR-P', 'UR', 'SR-P', 'SR', 'R-P', 'R', 'U-P', 'U', 'C-P', 'C', 'P-P', 'P'];
   const gradeId = c => [c.cat, c.rarity].find(g => g && GRADE_ORDER.includes(g)) || '';
   const thumb = c => c.image ? `<img src="${esc(c.image)}" alt="" loading="lazy" decoding="async">` : `<span class="blank">${esc(c.name)}</span>`;
   let profile = {};
@@ -593,8 +597,8 @@
         : `<p class="empty-line">도감을 한 번 열면 팩별 수집률이 계산돼요. <a href="./#sets">도감 열기</a></p>`;
       $('packs-sum').textContent = '';
     } else {
-      // folded: 8 rows, the packs being collected first, then the newest others
-      const shown = showAll ? [...started, ...rest] : [...started, ...rest].slice(0, 8);
+      // folded: 8 rows (4 on a phone), the packs being collected first, then the newest others
+      const shown = showAll ? [...started, ...rest] : [...started, ...rest].slice(0, matchMedia('(max-width: 640px)').matches ? 4 : 8);
       $('packs').innerHTML = shown.map(packRow).join('');
       const hidden = started.length + rest.length - shown.length;
       $('packs-more').innerHTML = (!started.length ? `<p class="empty-line">아직 보유 체크한 카드가 없어요. 도감에서 카드 옆 체크(✓)를 누르면 여기에 쌓여요.</p>` : '')
@@ -605,7 +609,8 @@
     // grades: every grade the dex has (not promos), in the dex's order
     const totals = new Map();
     (games[game] || []).filter(p => !p.promo).forEach(p => Object.entries(p.grades || {}).forEach(([g, n]) => totals.set(g, (totals.get(g) || 0) + n)));
-    const grades = [...totals.keys()].sort((a, b) => (GRADE_ORDER.indexOf(a) + 1 || 99) - (GRADE_ORDER.indexOf(b) + 1 || 99));
+    const order = game === '원피스 카드 게임' ? GRADE_ORDER_OP : game === '디지몬 카드 게임' ? GRADE_ORDER_DG : GRADE_ORDER;
+    const grades = [...totals.keys()].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
     $('grades').innerHTML = grades.length ? grades.map(g => {
       const n = ownGrade.get(g) || 0, t = totals.get(g);
       return `<li class="grade${n ? '' : ' is-zero'}"><small>${esc(g)}</small><b>${n}<em>/ ${t}</em></b><span class="bar" aria-hidden="true"><i style="--p:${(Math.min(1, n / t) * 100).toFixed(1)}%"></i></span></li>`;

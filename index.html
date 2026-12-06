@@ -968,6 +968,11 @@
   .grade-head span { font-size: 13px; color: var(--ink-soft); }
   .grade-head em { font-style: normal; font-size: 13px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
   .tile-rar { margin-left: 6px; font-weight: 700; color: var(--ink); }
+  /* Digimon parallel marks (tools/digimon_marks.py), drawn as printed on the card: two outline stars, SP in an outline box */
+  .rar-stars { display: inline-flex; gap: 1px; vertical-align: -1px; }
+  .rar-stars i { font-size: .92em; }
+  .rar-sp { display: inline-block; padding: 1px 3px 0; border: 1px solid currentColor; border-radius: 3px;
+    font-size: .72em; line-height: 1.1; letter-spacing: .04em; vertical-align: 1px; }
   /* promo dex: one quiet row per source under each kind header */
   .promo-sub {
     grid-column: 1 / -1;
@@ -1230,6 +1235,7 @@
 <script src="card-fx.js?v=20261206a"></script>
 <script src="en-names.js?v=20261205e"></script>
 <script src="en-tcg.js?v=20261206a"></script>
+<script src="onepiece-cards.js?v=20261206m"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="games.js?v=20261206a"></script>
 <script src="auth.js?v=20261206b"></script>
@@ -2386,10 +2392,12 @@ const sheetRows = e => [
   ['카드 번호', e.code], ['확장팩', e.setLabel || e.setName], ['출처', e.src], ['등급', e.rarity], ['게임', e.game]
 ].filter(r => r[1]);
 const escHTML = v => String(v).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+// a printed rarity as HTML: the Digimon ★★ / SP parallels (tools/digimon_marks.py) as marks, anything else as text
+const rarHTML = (v, game) => game === '디지몬 카드 게임' && v === '★★' ? '<span class="rar-stars" role="img" aria-label="별 두 개"><i class="ph-bold ph-star" aria-hidden="true"></i><i class="ph-bold ph-star" aria-hidden="true"></i></span>' : game === '디지몬 카드 게임' && v === 'SP' ? '<span class="rar-sp">SP</span>' : escHTML(v);
 function openSheet(i) {
   const e = wishlist[i];
   sheet.querySelector('.peek-grade').hidden = !e?.rarity;
-  sheet.querySelector('.peek-grade').innerHTML = e?.rarity ? `<b>${escHTML(e.rarity)}</b>${e.setLabel || e.setName ? `<span>${escHTML(e.setLabel || e.setName)}</span>` : ''}` : '';
+  sheet.querySelector('.peek-grade').innerHTML = e?.rarity ? `<b>${rarHTML(e.rarity, e.game)}</b>${e.setLabel || e.setName ? `<span>${escHTML(e.setLabel || e.setName)}</span>` : ''}` : '';
   sheet.querySelector('#hs-name').textContent = e ? (e.name || '') : (wishlist.length ? '빈 자리' : '위시리스트 비어 있음');
   sheet.querySelector('.peek-specs').innerHTML = e ? sheetRows(e).map(([k, v]) => `<div><dt>${k}</dt><dd>${escHTML(v)}</dd></div>`).join('') : '';
   sheet.querySelector('.hs-empty').hidden = !!e;
@@ -2818,6 +2826,55 @@ render();
     ...(EnTcg.promosOn() ? [{ id: 'promo', name: '프로모 카드', date: '', special: true }] : []),
     ...EN_CONFIG.sets.map(({ id, name, date, series }) => ({ id, name, date, ...(series ? { series } : {}) }))
   ];
+  /* One Piece: packs only for now (card lists not added yet). Japanese prints, from the product pages of
+     onepiece-cardgame.com (dates are the Japanese release). Korean names: the Korean official titles where the pack is
+     out in Korea (OPK-13~15, EBK-03~04, onepiece-cardgame.kr), otherwise translated. Pack art: the official pack image,
+     cropped to 220x446 at assets/sets/onepiece/<id>.png. 전체 and 프로모 use the same packs as Pokémon KR/JP.
+     Booster packs (OP) and extra boosters (EB) are two series: their own tabs, and a divider between them on the rail. */
+  GAMES.find(g => g.id === 'onepiece').sets = [
+    { id: 'promo', name: '프로모 카드', date: '', special: true },
+    { id: 'op18', name: '신의 지배', date: '2026-11-21', code: 'OP-18', series: 'op' },
+    { id: 'op17', name: '세계 최강의 전사', date: '2026-08-22', code: 'OP-17', series: 'op' },
+    { id: 'op16', name: '결전의 때', date: '2026-05-30', code: 'OP-16', series: 'op' },
+    { id: 'op15', name: '신의 섬 모험', date: '2026-02-28', code: 'OP-15', series: 'op' },
+    { id: 'op14', name: '창해의 칠걸', date: '2025-11-22', code: 'OP-14', series: 'op' },
+    { id: 'op13', name: '계승되는 의지', date: '2025-08-23', code: 'OP-13', series: 'op' },
+    { id: 'eb05', name: '원피스 히로인즈 에디션 vol.2', date: '2026-10-31', code: 'EB-05', series: 'eb' },
+    { id: 'eb04', name: '에그헤드 크라이시스', date: '2026-01-31', code: 'EB-04', series: 'eb' },
+    { id: 'eb03', name: '원피스 히로인즈 에디션', date: '2025-10-25', code: 'EB-03', series: 'eb' },
+    { id: 'eb02', name: '애니메이션 25주년 컬렉션', date: '2025-01-25', code: 'EB-02', series: 'eb' },
+    { id: 'eb01', name: '메모리얼 컬렉션', date: '2024-01-27', code: 'EB-01', series: 'eb' },
+    { id: 'prb02', name: '원피스 카드 더 베스트 vol.2', date: '2025-07-26', code: 'PRB-02', series: 'prb' },
+    { id: 'prb01', name: '원피스 카드 더 베스트', date: '2024-07-27', code: 'PRB-01', series: 'prb' }
+  ];
+  /* Digimon: packs only for now (card lists not added yet). Japanese prints, from the product pages of digimoncard.com
+     (dates are the Japanese release). Names: the Korean official titles where the pack is out in Korea (BTK-21~24,
+     EXK-04~11, digimoncard.co.kr), otherwise the Japanese title (in English, as Korea prints them). Pack art: the
+     official pack image (img_pkg.png), fitted to 220x446 at assets/sets/digimon/<id>.png. 전체 and 프로모 use the same
+     packs as the other games. Booster packs (BT), extra boosters (EX; EX-04~06 were sold as theme boosters) and the
+     advanced booster (AD) are three series. */
+  GAMES.find(g => g.id === 'digimon').sets = [
+    { id: 'promo', name: '프로모 카드', date: '', special: true },
+    { id: 'bt27', name: '이그니션 오브 X', date: '2026-12-05', code: 'BT-27', series: 'bt', upcoming: true },   // upcoming: not out yet (the user's call): '발매 예정', no card list
+    { id: 'bt26', name: '타임리스 본즈', date: '2026-08-29', code: 'BT-26', series: 'bt' },
+    { id: 'bt25', name: '듀얼 레볼루션', date: '2026-05-16', code: 'BT-25', series: 'bt' },
+    { id: 'bt24', name: '타임 스트레인저', date: '2026-01-17', code: 'BT-24', series: 'bt' },
+    { id: 'bt23', name: '해커즈 슬럼버', date: '2025-10-18', code: 'BT-23', series: 'bt' },
+    { id: 'bt22', name: '사이버 에덴', date: '2025-07-19', code: 'BT-22', series: 'bt' },
+    { id: 'bt21', name: '월드 컨버전스', date: '2025-04-19', code: 'BT-21', series: 'bt' },
+    { id: 'ex13', name: '시벌러스 XIII', date: '2026-10-03', code: 'EX-13', series: 'ex' },
+    { id: 'ex12', name: '디지털 월드 샴발라', date: '2026-07-04', code: 'EX-12', series: 'ex' },
+    { id: 'ex11', name: '던 오브 리버레이터', date: '2026-02-14', code: 'EX-11', series: 'ex' },
+    { id: 'ex10', name: '시니스터 오더', date: '2025-09-20', code: 'EX-10', series: 'ex' },
+    { id: 'ex09', name: '버서스 몬스터즈', date: '2025-06-26', code: 'EX-09', series: 'ex' },
+    { id: 'ex08', name: '체인 오브 리버레이션', date: '2024-11-29', code: 'EX-08', series: 'ex' },
+    { id: 'ex07', name: '디지몬 리버레이터', date: '2024-05-31', code: 'EX-07', series: 'ex' },
+    { id: 'ex06', name: '인퍼널 어센션', date: '2024-02-23', code: 'EX-06', series: 'ex' },
+    { id: 'ex05', name: '애니멀 콜로세움', date: '2023-08-25', code: 'EX-05', series: 'ex' },
+    { id: 'ex04', name: '얼터너티브 비잉', date: '2022-12-23', code: 'EX-04', series: 'ex' },
+    { id: 'ad01', name: '디지몬 제너레이션', date: '2026-03-28', code: 'AD-01', series: 'ad' }
+  ];
+
   // Real card lists, keyed by set id. Sets listed here no longer get placeholder cards.
   GAMES.forEach(g => {
     g.items = g.cards.map(([name, rarity], i) => ({
@@ -2873,8 +2930,66 @@ render();
     { id: 'ENMCD', label: '맥도날드', note: '맥도날드 해피밀 컬렉션' },
     { id: 'ENHW', label: '할로윈', note: '트릭 오어 트레이드 · 호박 스탬프' },
     { id: 'ENSTAMP', label: '스탬프', note: '이벤트 스탬프 프로모' },
-    { id: 'OLDP', label: '구 P', note: '이전 시리즈 프로모 (P · ADV-P · PCG-P · DP-P · BW-P · XY-P)' }
+    { id: 'OLDP', label: '구 P', note: '이전 시리즈 프로모 (P · ADV-P · PCG-P · DP-P · BW-P · XY-P)' },
+    // One Piece (onepiece-cards.js), in the order the user set: SEC-P > SEC > SR-P > SR > SP > L-P > L > R-P > R >
+    // UC-P > UC > C-P > C > TR. Each parallel (-P: the alternate-art prints, _p1/_p2) sits right above its grade.
+    // Own ids: SP, SR, R... already mean Pokémon grades here.
+    { id: 'OPSECP', label: 'SEC-P', note: '시크릿 레어 패러렐' },
+    { id: 'OPSEC', label: 'SEC', note: '시크릿 레어' },
+    { id: 'OPSRP', label: 'SR-P', note: '슈퍼 레어 패러렐' },
+    { id: 'OPSR', label: 'SR', note: '슈퍼 레어' },
+    { id: 'OPSP', label: 'SP', note: 'SP 카드' },
+    { id: 'OPLP', label: 'L-P', note: '리더 패러렐' },
+    { id: 'OPL', label: 'L', note: '리더' },
+    { id: 'OPRP', label: 'R-P', note: '레어 패러렐' },
+    { id: 'OPR', label: 'R', note: '레어' },
+    { id: 'OPUCP', label: 'UC-P', note: '언커먼 패러렐' },
+    { id: 'OPUC', label: 'UC', note: '언커먼' },
+    { id: 'OPCP', label: 'C-P', note: '커먼 패러렐' },
+    { id: 'OPC', label: 'C', note: '커먼' },
+    { id: 'OPTR', label: 'TR', note: '트레저 레어' },
+    { id: 'OPPROP', label: 'P-P', note: '프로모 카드 패러렐' },
+    { id: 'OPPRO', label: 'P', note: '프로모 카드' },
+    { id: 'OPPRV', label: '프로모판', note: '부스터·스타터 카드의 프로모 버전' },
+    // Digimon (data/digimon-cards.json, tools/digimon_sync.py), in the One Piece order: each parallel (-P, the
+    // alternate-art prints, _P1/_P2) sits right above its grade. UR (アルティメットレア, from BT-26) ranks between SR and SEC.
+    { id: 'DGSECP', label: 'SEC-P', note: '시크릿 레어 패러렐' },
+    { id: 'DGSEC', label: 'SEC', note: '시크릿 레어' },
+    { id: 'DGURP', label: 'UR-P', note: '얼티밋 레어 패러렐' },
+    { id: 'DGUR', label: 'UR', note: '얼티밋 레어' },
+    { id: 'DGSRP', label: 'SR-P', note: '슈퍼 레어 패러렐' },
+    { id: 'DGSR', label: 'SR', note: '슈퍼 레어' },
+    { id: 'DGRP', label: 'R-P', note: '레어 패러렐' },
+    { id: 'DGR', label: 'R', note: '레어' },
+    { id: 'DGUP', label: 'U-P', note: '언커먼 패러렐' },
+    { id: 'DGU', label: 'U', note: '언커먼' },
+    { id: 'DGCP', label: 'C-P', note: '커먼 패러렐' },
+    { id: 'DGC', label: 'C', note: '커먼' },
+    { id: 'DGPP', label: 'P-P', note: '프로모 카드 패러렐' },
+    { id: 'DGP', label: 'P', note: '프로모 카드' }
   ];
+  /* One Piece cards: Japanese prints from onepiece-cards.js (tools/onepiece_sync.py, punk-records dataset).
+     Rows [code, Korean name, grade, printed rarity, image id, Japanese name]; search finds either name. Within a grade, cards run in number order: the pack's own
+     cards first, then reprints from other packs, a parallel right after its base card. */
+  {
+    const OP = GAMES.find(g => g.id === 'onepiece');
+    const num = code => { const m = code.match(/^([A-Z]+)(\d*)-(\d+)(?: P(\d+))?$/) || [];
+      return { pre: (m[1] || '') + (m[2] || ''), no: +(m[3] || 0), par: +(m[4] || 0) }; };
+    // cards the user put first in their pack (within their grade): EB-05's SP magazine covers lead with Robin, then Nami
+    const OP_LEAD = { eb05: ['EB05-016 P2', 'OP01-016 P9'] };
+    Object.entries(window.OP_CARDS || {}).forEach(([set, rows]) => {
+      const own = set.toUpperCase();
+      const lead = OP_LEAD[set] || [];
+      const first = code => { const i = lead.indexOf(code); return i < 0 ? lead.length : i; };
+      const order = rows.map(r => ({ r, k: num(r[0]) }))
+        .sort((a, b) => first(a.r[0]) - first(b.r[0]) || (a.k.pre !== own) - (b.k.pre !== own) || a.k.pre.localeCompare(b.k.pre) || a.k.no - b.k.no || a.k.par - b.k.par);
+      // promo rows also say where the card came from: kind (PROMO_KINDS), source name, newest-first rank
+      order.forEach(({ r: [code, name, grade, rarity, img, jp, kind, sub, subRank] }, i) => OP.items.push({
+        name, jp, game: OP.name, short: OP.short, code, set, n: i + 1, grade, rarity, ...(kind ? { kind, sub, subRank, src: sub } : {}),
+        img: `assets/cards/onepiece/${img}.webp`
+      }));
+    });
+  }
   const m6aGrade = (n, name) =>
     n >= 169 ? 'NRG' : n >= 136 ? 'CLS' : n >= 134 ? 'FUR' : n >= 124 ? 'SAR' : n >= 104 ? 'AR'
     : /\sex$/i.test(name) ? 'RR' : name === '피카츄' ? 'PIKA' : 'REG';
@@ -2967,7 +3082,23 @@ render();
     ['en-bb', '빌드 & 배틀 박스', '프리릴리즈 · 스태프 프로모 포함'],
     ['en-event', '대회 · 이벤트', '월드 챔피언십, 대회 보상, 콜라보, 구매 캠페인'],
     ['en-mcd', '맥도날드 해피밀', '맥도날드 컬렉션 (해피밀 동봉)'],
-    ['en-halloween', '할로윈', '트릭 오어 트레이드 · 호박 스탬프']
+    ['en-halloween', '할로윈', '트릭 오어 트레이드 · 호박 스탬프'],
+    // One Piece promos (onepiece-cards.js, tools/onepiece_promo_src.py): how the official card list says each came out
+    ['op-pack', '프로모션 팩', '프로모션 팩 · 카드 세트 · 캠페인 팩'],
+    ['op-sbp', '스탠다드 배틀 팩', '스탠다드 배틀 참가 상품'],
+    ['op-league', '대회 특전', '플래그십 · 챔피언십 · 스탠다드 배틀 등'],
+    ['op-meet', '교류회', '교류회 개최 기념품'],
+    ['op-mag', '잡지 부록', '점프 · V점프 · 최강 점프 등'],
+    ['op-movie', '영화 특전', '『ONE PIECE FILM RED』 입장 특전'],
+    ['op-event', '이벤트', 'Fest · ONE PIECE DAY 방문 기념'],
+    ['op-product', '상품 특전', '공식 가이드 · 타이업 · 캠페인'],
+    // Digimon P- promos (data/digimon-cards.json, tools/digimon_sync.py): how the official card list says each came out
+    ['dg-pack', '프로모션 팩', '프로모션 팩 · 업데이트 팩 · 앙케트 팩'],
+    ['dg-league', '대회 특전', '테이머 배틀 팩 · 테이머 배틀 상'],
+    ['dg-meet', '교류회', '테이머 교류회 참가 기념품'],
+    ['dg-mag', '잡지 부록', 'V점프 · 최강 점프 · 단행본 · 카드 카탈로그'],
+    ['dg-event', '이벤트', 'DIGIMON CON'],
+    ['dg-product', '상품 특전', 'BOX 구입 특전 · 스타트 덱 · 캠페인 · 리미티드 카드 세트']
   ];
   const PROMO_FILMS = [
     [/루카리오/, '뮤와 파동의 용사 루카리오', 2005], [/쉐이미/, '기라티나와 하늘의 꽃다발 쉐이미', 2008],
@@ -3360,7 +3491,7 @@ render();
     setTimeout(renderSets, 240 + Math.min(old.length, 12) * 18);
   }
   /* series tabs: which run of packs the rail shows. Sets without a series belong to the current (MEGA) run. */
-  const SERIES = [['mega', '메가'], ['sv', '스칼렛&바이올렛'], ['swsh', '소드&실드']];
+  const SERIES = [['mega', '메가'], ['sv', '스칼렛&바이올렛'], ['swsh', '소드&실드'], ['op', '부스터 팩'], ['eb', '엑스트라 부스터'], ['prb', '프리미엄 부스터'], ['bt', '부스터 팩'], ['ex', '엑스트라 부스터'], ['ad', '어드밴스 부스터']];
   const seriesOf = s => s.series || 'mega';
   const setTabs = document.getElementById('set-tabs');
   let seriesFilter = 'all';
@@ -3470,7 +3601,7 @@ render();
           <span class="set-art">${current.logos ? chromeWord('PROMO') : '<img src="ui/pack-promo.webp" alt="" width="227" height="446" decoding="async" draggable="false">'}</span>
         </button></li>` : '';
       setList.innerHTML = allPack + promoPack + sets.map((s, i) => `
-        <li class="${(i ? seriesOf(s) !== seriesOf(sets[i - 1]) : allPack) ? 'series-start' : ''}" style="--d:${Math.min(i + 2, 11) * 55}ms"><button class="set-btn" type="button" role="radio" data-set="${s.id}" aria-checked="${currentSet === s.id}" aria-label="${s.name}, ${fmtDate(s.date)} 발매" title="${s.name}">
+        <li class="${(i ? seriesOf(s) !== seriesOf(sets[i - 1]) : allPack) ? 'series-start' : ''}" style="--d:${Math.min(i + 2, 11) * 55}ms"><button class="set-btn" type="button" role="radio" data-set="${s.id}" aria-checked="${currentSet === s.id}" aria-label="${s.name}, ${fmtDate(s.date)} ${s.upcoming ? '발매 예정' : '발매'}" title="${s.name}">
           <span class="set-art"><img src="assets/sets/${current.id}/${s.id}.png" alt="" ${current.logos ? '' : 'width="220" height="446" '}decoding="async" draggable="false" loading="${i < 12 ? 'eager' : 'lazy'}"></span>
         </button></li>`).join('');
       const btns = [...setList.querySelectorAll('.set-btn')];
@@ -3720,6 +3851,8 @@ render();
   const empty = document.getElementById('dex-empty');
   const emptyText = document.getElementById('dex-empty-text');
   const esc = s => s.replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  // the tile's printed rarity: the Digimon ★★ / SP parallels (tools/digimon_marks.py) as marks, anything else as text
+  const tileRar = (v, game) => game === '디지몬 카드 게임' && v === '★★' ? '<span class="rar-stars" role="img" aria-label="별 두 개"><i class="ph-bold ph-star" aria-hidden="true"></i><i class="ph-bold ph-star" aria-hidden="true"></i></span>' : game === '디지몬 카드 게임' && v === 'SP' ? '<span class="rar-sp">SP</span>' : esc(v);
   // what glows behind a card, and the canvas halos: shared with the wishlist (card-fx.js)
   const { auraHTML, startSparks } = CardFx;
 
@@ -3730,7 +3863,31 @@ render();
   /* EN dex: card lists come from the TCGdex API (en-tcg.js), one set at a time as the reader opens it (the whole dex
      asks for every set the series tab shows). enLoaded: set ids already in EN.items. */
   const enLoaded = new Set(), enLoading = new Map();
+  /* Digimon dex: one static file, data/digimon-cards.json (tools/digimon_sync.py, from the open-tcg-json dataset:
+     Japanese prints, archived from the official card list), read once when the Digimon dex first opens. A pack the
+     file has no cards for (not out yet) says its list is being prepared. Its id in the loader below: 'dg:all'. */
+  const DG = GAMES.find(g => g.id === 'digimon');
+  function dgLoad() {
+    return fetch('data/digimon-cards.json', { cache: 'no-cache' }).then(r => {
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error(`digimon-cards.json ${r.status}`);
+      return r.json();
+    }).then(data => {
+      const items = [];
+      const add = (set, cards) => cards.forEach((c, i) => items.push({
+        name: c.name, ...(c.jp ? { jp: c.jp } : {}), game: DG.name, short: DG.short, code: c.code, set, n: i + 1, grade: c.grade, rarity: c.rarity,
+        ...(c.kind ? { kind: c.kind, sub: c.sub, subRank: c.subRank, src: c.sub } : {}),
+        ...(c.img ? { img: c.img } : {})
+      }));
+      if (data) {
+        Object.entries(data.packs || {}).forEach(([set, p]) => { if (DG.sets.some(s => s.id === set)) add(set, p.cards || []); });
+        add('promo', data.promo || []);
+      }
+      DG.items = items;
+    });
+  }
   const enWanted = () => {
+    if (current === DG) return currentSet && !enLoaded.has('dg:all') ? ['dg:all'] : [];
     if (current !== EN || !currentSet) return [];
     const ids = currentSet !== ALL ? [currentSet] : EN.sets
       .filter(s => s.special ? seriesFilter === 'all' : seriesFilter === 'all' || seriesOf(s) === seriesFilter).map(s => s.id);
@@ -3738,6 +3895,10 @@ render();
   };
   const enLoad = ids => Promise.all(ids.map(id => {
     if (!enLoading.has(id)) {
+      if (id === 'dg:all') {
+        enLoading.set(id, dgLoad().then(() => enLoaded.add(id)).finally(() => enLoading.delete(id)));
+        return enLoading.get(id);
+      }
       const cfg = EN_CONFIG.sets.find(s => s.id === id);
       const p = (id === 'promo' ? EnTcg.loadPromos(EN) : EnTcg.loadSet(cfg, EN)).then(items => {
         EN.items = EN.items.filter(c => c.set !== id).concat(items);
@@ -3747,13 +3908,17 @@ render();
     }
     return enLoading.get(id);
   }));
+  // my page lists each pack's card count: once the page is idle, read the Digimon file too (one same-site request)
+  (window.requestIdleCallback || (f => setTimeout(f, 2500)))(() => {
+    if (!enLoaded.has('dg:all')) enLoad(['dg:all']).then(writeCatalog, () => {});
+  }, { timeout: 5000 });
   const retryBtn = document.getElementById('dex-retry'), errNote = document.getElementById('dex-err-note');
   // blank card faces in the grid while the lists load; an error leaves a message and a retry button instead
   function enPending(need, opts) {
     const set = (current.sets || []).find(s => s.id === currentSet);
     const seriesName = (SERIES.find(([k]) => k === seriesFilter) || [])[1];
     title.textContent = set ? set.name : seriesName ? `${seriesName} 전체 도감` : `${current.name} 전체 도감`;
-    meta.textContent = set && set.date ? `${fmtDate(set.date)} 발매 · 카드 목록을 불러오는 중…` : '카드 목록을 불러오는 중…';
+    meta.textContent = set && set.date ? `${fmtDate(set.date)} ${set.upcoming ? '발매 예정' : '발매'} · 카드 목록을 불러오는 중…` : '카드 목록을 불러오는 중…';
     dexEl.classList.toggle('is-all', currentSet === ALL);
     empty.hidden = true;
     if (moreObs) { moreObs.disconnect(); moreObs = null; }
@@ -3773,9 +3938,11 @@ render();
       if (!still()) return;
       grid.removeAttribute('aria-busy');
       grid.innerHTML = '';
-      meta.textContent = set && set.date ? `${fmtDate(set.date)} 발매` : '';
+      meta.textContent = set && set.date ? `${fmtDate(set.date)} ${set.upcoming ? '발매 예정' : '발매'}` : '';
       emptyText.textContent = '카드 목록을 불러오지 못했어요.';
-      errNote.textContent = navigator.onLine === false ? '인터넷 연결을 확인한 뒤 다시 불러와 주세요.' : '카드 정보 서버(TCGdex)가 응답하지 않아요. 잠시 뒤 다시 불러와 주세요.';
+      errNote.textContent = navigator.onLine === false ? '인터넷 연결을 확인한 뒤 다시 불러와 주세요.'
+        : current === DG ? '카드 목록 파일을 읽지 못했어요. 잠시 뒤 다시 불러와 주세요.'
+        : '카드 정보 서버(TCGdex)가 응답하지 않아요. 잠시 뒤 다시 불러와 주세요.';
       errNote.hidden = false;
       retryBtn.hidden = false;
       document.getElementById('dex-clear').style.display = 'none';
@@ -3798,15 +3965,18 @@ render();
     const promoIn = c => c.set === 'promo' && (seriesFilter === 'all' || c.series === seriesFilter);
     let list = current.items.filter(c =>
       (!set || c.set === set.id) && (!inScope || inScope.has(c.set) || promoIn(c)) &&
-      (!term || c.name.toLowerCase().includes(term) || c.code.toLowerCase().includes(term)));
+      (!term || c.name.toLowerCase().includes(term) || c.code.toLowerCase().includes(term) || (c.jp && c.jp.includes(term))));
     const seriesName = (SERIES.find(([k]) => k === seriesFilter) || [])[1];
     title.textContent = set ? set.name : whole ? (seriesName ? `${seriesName} 전체 도감` : `${current.name} 전체 도감`) : `${current.name} 도감`;
     const count = term ? `‘${q.value.trim()}’ 검색 결과 ${list.length}장` : `${list.length}장`;
     const unlisted = !!set && !term && !list.length;
-    meta.textContent = set && set.date ? (unlisted ? `${fmtDate(set.date)} 발매` : `${fmtDate(set.date)} 발매 · ${count}`) : count;
+    const rel = set && set.upcoming ? '발매 예정' : '발매';
+    meta.textContent = set && set.date ? (unlisted ? `${fmtDate(set.date)} ${rel}` : `${fmtDate(set.date)} ${rel} · ${count}`) : count;
     // beside a pack's total: its set code, then how many cards of each grade, in the list's order (not while searching).
     // Each count is a button that narrows the list to that grade; pressing it again shows every grade.
-    if (set && !unlisted && setCode(set.id)) meta.insertAdjacentHTML('beforeend', `<span class="meta-code">${setCode(set.id)}</span>`);
+    // a set's own printed code (One Piece: OP-14, EB-05) wins over the one worked out from its folder (Pokémon)
+    const code = set && (set.code || setCode(set.id));
+    if (set && !unlisted && code) meta.insertAdjacentHTML('beforeend', `<span class="meta-code">${code}</span>`);
     if ((set || whole) && !term && list.length && list.every(c => c.grade)) {
       // the promo dex filters by kind (movie bonuses, tournaments...) rather than by era code
       const byKind = !!set && set.id === 'promo' && list.every(c => c.kind);
@@ -3820,7 +3990,7 @@ render();
       if (gradeFilter) list = list.filter(c => key(c) === gradeFilter);
     }
     empty.hidden = list.length > 0;
-    emptyText.textContent = term ? `‘${q.value.trim()}’에 맞는 카드가 없어요.` : '이 확장팩의 카드 목록을 준비하고 있어요.';
+    emptyText.textContent = term ? `‘${q.value.trim()}’에 맞는 카드가 없어요.` : set && set.upcoming ? '출시 예정인 확장팩이에요. 출시되면 카드 목록을 채울게요.' : '이 확장팩의 카드 목록을 준비하고 있어요.';
     document.getElementById('dex-clear').style.display = term ? '' : 'none';
     // Graded sets: order by grade (rarest first), then by number, with a header per grade
     const graded = list.length && list.every(c => c.grade);
@@ -3866,7 +4036,7 @@ render();
           <div class="dcard-brand" aria-hidden="true">CARDRAW</div>
         </article>`}
         <div class="tile-row">
-          <span class="tile-code">${c.img ? `<span class="tile-name">${esc(c.name)}</span>` : ''}${whole && setCode(c.set) ? `<span class="tile-set">${setCode(c.set)}</span>` : ''}${c.code}${pikaBadge(c)}${c.img && c.rarity ? `<span class="tile-rar">${c.rarity}</span>` : ''}</span>
+          <span class="tile-code">${c.img ? `<span class="tile-name">${esc(c.name)}</span>` : ''}${whole && setCode(c.set) ? `<span class="tile-set">${setCode(c.set)}</span>` : ''}${c.code}${pikaBadge(c)}${c.img && c.rarity ? `<span class="tile-rar">${tileRar(c.rarity, c.game)}</span>` : ''}</span>
           <span class="tile-acts">
             <button class="wish own" type="button" data-kind="own" data-code="${c.code}" data-set="${c.set || ''}" aria-pressed="${isOwned(c)}" aria-label="${esc(c.name)} ${isOwned(c) ? '보유 중' : '보유 표시'}" title="보유"><i class="ph ph-check-circle h-off" aria-hidden="true"></i><span class="h-on own-on" aria-hidden="true"><i class="ph-fill ph-circle"></i><i class="ph-bold ph-check"></i></span></button>
             <button class="wish" type="button" data-code="${c.code}" data-set="${c.set || ''}" aria-pressed="${isWished(c)}" aria-label="${esc(c.name)} 위시리스트에 ${isWished(c) ? '담김' : '담기'}" title="위시리스트"><i class="ph ph-heart h-off" aria-hidden="true"></i><i class="ph-fill ph-heart h-on" aria-hidden="true"></i></button>

@@ -31,7 +31,7 @@
         ${RIGHTS.map(([g, r]) => `<div><dt>${g}</dt><dd>${r}</dd></div>`).join('')}
       </dl>
       <div class="sf-base">
-        <p>콜라보 카드의 원작 권리는 각 원작 권리자에게 있습니다. 일부 포켓몬 이름 데이터: PokeAPI · 영문판 카드 데이터: TCGdex</p>
+        <p>콜라보 카드의 원작 권리는 각 원작 권리자에게 있습니다. 일부 포켓몬 이름 데이터: PokeAPI · 영문판 카드 데이터: TCGdex · 디지몬 카드 데이터: <a href="https://github.com/jeffinitelyjeff/open-tcg-json" target="_blank" rel="noopener">open-tcg-json</a></p>
         <p>© ${new Date().getFullYear()} 카드로우 · <a href="mailto:${CONTACT}">${CONTACT}</a></p>
       </div>
     </div>`;

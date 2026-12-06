@@ -237,6 +237,11 @@
   .name { display: block; font-size: 13px; font-weight: 650; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .code { display: block; font-size: 12px; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
   .code b { font-weight: 700; color: var(--ink); margin-left: 6px; }
+  /* Digimon parallel marks (tools/digimon_marks.py), drawn as printed on the card: two outline stars, SP in an outline box */
+  .rar-stars { display: inline-flex; gap: 1px; vertical-align: -1px; }
+  .rar-stars i { font-size: .92em; }
+  .rar-sp { display: inline-block; padding: 1px 3px 0; border: 1px solid currentColor; border-radius: 3px;
+    font-size: .72em; line-height: 1.1; letter-spacing: .04em; vertical-align: 1px; }
   .unwish, .peek-wish {
     all: unset; flex: none; width: 36px; height: 36px; border-radius: 999px; display: grid; place-items: center; cursor: pointer;
     transition: background-color .2s, transform .15s;
@@ -439,6 +444,8 @@
   const read = () => readRaw().map(c => withPack({ ...c, game: gameOf(c) }));
   const write = l => { try { localStorage.setItem(KEY, JSON.stringify(l)); } catch (_) {} dispatchEvent(new CustomEvent('cardraw:wishlist')); };
   const esc = s => String(s ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  // a printed rarity: the Digimon ★★ / SP parallels as marks (as in the dex), anything else as text
+  const rarHTML = (v, game) => game === '디지몬 카드 게임' && v === '★★' ? '<span class="rar-stars" role="img" aria-label="별 두 개"><i class="ph-bold ph-star" aria-hidden="true"></i><i class="ph-bold ph-star" aria-hidden="true"></i></span>' : game === '디지몬 카드 게임' && v === 'SP' ? '<span class="rar-sp">SP</span>' : esc(v);
   const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -459,13 +466,19 @@
   };
   // the dex's grade order (GRADES in index.html); promo kinds come after every grade
   const GRADE_ORDER = ['RGB', 'FUR', 'MUR', 'BWR', 'HR', 'UR', 'SAR', 'MA', 'CSR', 'SR', 'AR', 'CHR', 'SSR', 'S', 'RRR', 'RR', 'K', 'ACE', 'R', 'U', 'C', '피카츄', '일반', '클래식', '에너지'];
+  // One Piece's own grade order (its GRADES in index.html): each parallel (-P) right above its grade, TR last
+  const GRADE_ORDER_OP = ['SEC-P', 'SEC', 'SR-P', 'SR', 'SP', 'L-P', 'L', 'R-P', 'R', 'UC-P', 'UC', 'C-P', 'C', 'TR', 'P-P', 'P'];
+  // Digimon's own grade order (its GRADES in index.html): each parallel (-P) right above its grade
+  const GRADE_ORDER_DG = ['SEC-P', 'SEC', 'UR-P', 'UR', 'SR-P', 'SR', 'R-P', 'R', 'U-P', 'U', 'C-P', 'C', 'P-P', 'P'];
   // the promo dex's kinds, in its order (PROMO_KINDS in index.html)
-  const PROMO_KIND_ORDER = ['영화 특전', '게임 구입 특전', '맥도날드 해피세트', '판초 시리즈', '마리오 피카츄', '놀이 피카츄', '지역 한정 피카츄', '주인공의 피카츄', '릴리에', '아트 콜라보', '25주년 프로모 카드 팩', '상품 특전', '대회 특전', '이벤트'];
+  const PROMO_KIND_ORDER = ['영화 특전', '게임 구입 특전', '맥도날드 해피세트', '판초 시리즈', '마리오 피카츄', '놀이 피카츄', '지역 한정 피카츄', '주인공의 피카츄', '릴리에', '아트 콜라보', '25주년 프로모 카드 팩', '상품 특전', '대회 특전', '이벤트', '프로모션 팩', '스탠다드 배틀 팩', '교류회', '잡지 부록'];
   const catSort = list => (a, b) => {
     // by label, so saves of any age agree: grades, then other rarities, then promo kinds, "기타" last
     const r = k => {
       if (k === '기타') return 9999;
-      const g = GRADE_ORDER.indexOf(k); if (g >= 0) return g;
+      const o = list.length && list.every(c => c.game === '원피스 카드 게임') ? GRADE_ORDER_OP
+        : list.length && list.every(c => c.game === '디지몬 카드 게임') ? GRADE_ORDER_DG : GRADE_ORDER;
+      const g = o.indexOf(k); if (g >= 0) return g;
       const p = PROMO_KIND_ORDER.indexOf(k); if (p >= 0) return 1000 + p;
       return list.some(c => catKey(c) === k && c.catRank >= 100 && c.catRank < 999) ? 1900 : 500;
     };
@@ -480,7 +493,7 @@
       <li class="tile is-in" style="--i:${d}" data-k="${k}">${aura(c)}
         <button class="card" type="button" aria-label="${esc(c.name)} 자세히 보기">${c.image ? `<img src="${esc(c.image)}" alt="" loading="${k < 18 ? 'eager' : 'lazy'}" decoding="async">` : `<span class="blank">${esc(c.name)}</span>`}</button>
         <div class="row">
-          <span class="meta"><span class="name">${esc(c.name)}</span><span class="code">${esc(c.code)}${c.rarity ? `<b>${esc(c.rarity)}</b>` : ''}</span></span>
+          <span class="meta"><span class="name">${esc(c.name)}</span><span class="code">${esc(c.code)}${c.rarity ? `<b>${rarHTML(c.rarity, c.game)}</b>` : ''}</span></span>
           <button class="unwish" type="button" aria-label="${esc(c.name)} 위시리스트에서 빼기" title="위시리스트에서 빼기"><i class="ph-fill ph-heart" aria-hidden="true"></i></button>
         </div>
       </li>`;
