@@ -65,6 +65,7 @@ MOVE = [
     (['BT11-086 P2', 'EX2-024 P2', 'EX6-057 P2'], 'before', 'BT10-092 P2'),  # PB-18: 메르바몬, 샤크라몬, 리리스몬 before 노유라
 ]
 # promo sources left out of the dex, the user's call (by their Korean name)
+DROP_KINDS = {'dg-meet', 'dg-league'}
 DROP = {'디지몬 리버레이터 프로모션 팩 Ver.1', '업데이트 팩 2023', '업데이트 팩', '스페셜 프로모션 팩 2022', '프로모션 팩',
         '스타트 덱 스페셜 엔트리 세트 【ST-11】', '스타트 덱 구입 캠페인 팩'}
 RANK_AT = {'プレミアムヒロインズセット【PB-18】': 194.5,   # just after ver.2 (P-195), its sequel
@@ -278,6 +279,9 @@ def rows_for(set_id, prints, ko, promo=False):
     rows = []
     for stem, c in prints:
         code = c['cardNo']
+        # promo cards (P-) the dataset lists in these packs are left to the promo dex, where they already are (as the user asked)
+        if not promo and PACKS.get(set_id) in ('BT-07',) and code.startswith('P-'):
+            continue
         par = re.search(r'_P(\d+)$', stem)
         rar = c.get('cardRarity') or 'P'
         assert rar in RARITY, f'unknown rarity {rar!r} on {stem}: add it to RARITY (and to GRADES in index.html)'
@@ -338,7 +342,10 @@ def main():
     have = {(c.get('入手情報') or [''])[0] for _, c in folder(PROMO) + extra}
     extra += [(stem, c) for cat, srcs in OFFICIAL_PROMO.items() for stem, c in official_list(cat)
               if (c.get('入手情報') or [''])[0] in srcs and (c.get('入手情報') or [''])[0] not in have]
-    kept = [(stem, c) for stem, c in folder(PROMO) + extra if ko_source((c.get('入手情報') or [''])[0]) not in DROP]
+    # tamer meetups and tournament prizes are left out altogether (as the user asked)
+    src = lambda c: (c.get('入手情報') or [''])[0]
+    kept = [(stem, c) for stem, c in folder(PROMO) + extra
+            if ko_source(src(c)) not in DROP and kind_of(src(c)) not in DROP_KINDS]
     promo = rows_for('promo', kept, ko, promo=True)
     print('promo', len(promo), 'sources', len({r['sub'] for r in promo}))
     if missing:
