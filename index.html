@@ -358,6 +358,13 @@
   .set-tab:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 4px; }
   .set-tab small { font-size: .82em; font-weight: 500; margin-left: 5px; opacity: .6; font-variant-numeric: tabular-nums; }
   @media (prefers-reduced-motion: reduce) { .set-tab, .set-tab::after { transition: none; } }
+  /* phones: one line that scrolls sideways (Weiss Schwarz has a tab per title) */
+  @media (max-width: 560px) {
+    .set-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
+      margin-inline: -20px; padding: 2px 20px 6px; scroll-padding-inline: 20px; }
+    .set-tabs::-webkit-scrollbar { display: none; }
+    .set-tab { flex: none; white-space: nowrap; }
+  }
   /* The rail runs to both screen edges; the first pack still lines up with the page column.
      Packs keep their size however many there are, and simply run off the edge to be scrolled. */
   .set-rail {
@@ -2937,7 +2944,8 @@ render();
     { id: 'ddd-bp', name: '단다단', date: '2025-03-28', series: 'wsbp', ip: 'dandadan' },
     { id: 'azl-bp2', name: '벽람항로 Vol.2', date: '2025-01-17', series: 'wsbp', ip: 'azurlane' },
     { id: 'lrc-pb', name: '리코리스 리코일', date: '2024-11-15', series: 'wspb', ip: 'lycoris' },
-    { id: 'cs-bp', name: '극장판 짱구는 못말려', date: '2024-07-26', series: 'wsbp', ip: 'shinchan' }
+    { id: 'cs-bp', name: '극장판 짱구는 못말려', date: '2024-07-26', series: 'wsbp', ip: 'shinchan' },
+    { id: 'sinchan-bp', name: '짱구는 못말려', date: '2014-04-18', series: 'wsbp', ip: 'shinchan' }
   ];
 
   // Real card lists, keyed by set id. Sets listed here no longer get placeholder cards.
@@ -3594,15 +3602,28 @@ render();
   const seriesOf = s => s.series || 'mega';
   // the rail's dividers: between titles (ip) where a game groups its packs by title, otherwise between series
   const groupOf = s => s.ip || seriesOf(s);
+  /* The tabs follow the same split: a game whose packs carry a title (Weiss Schwarz) gets one tab per title, in the
+     packs' order; the others one per series (SERIES). */
+  const IP_NAMES = {
+    nikke: '승리의 여신: 니케', frieren: '장송의 프리렌', oshinoko: '최애의 아이', rezero: 'Re:제로부터 시작하는 이세계 생활',
+    overlord: '오버로드', kanojo: '여친, 빌리겠습니다', bluearchive: '블루 아카이브', datealive: '데이트 어 라이브',
+    imas: '아이돌마스터', bangdream: 'BanG Dream!', kaiju8: '괴수 8호', toystory: '토이 스토리', makeine: '패배 히로인이 너무 많아!',
+    aogiri: '아오기리 고교', chiikawa: '치이카와', dandadan: '단다단', azurlane: '벽람항로', lycoris: '리코리스 리코일',
+    shinchan: '짱구는 못말려'
+  };
+  const tabOf = groupOf;
+  const tabLabel = k => IP_NAMES[k] || (SERIES.find(([x]) => x === k) || [])[1];
   const setTabs = document.getElementById('set-tabs');
   let seriesFilter = 'all';
   function renderTabs() {
     const sets = (current.sets || []).filter(s => !s.special);
-    const have = SERIES.filter(([k]) => sets.some(s => seriesOf(s) === k));
+    const have = sets.some(s => s.ip)
+      ? [...new Set(sets.map(tabOf))].map(k => [k, tabLabel(k) || k])
+      : SERIES.filter(([k]) => sets.some(s => seriesOf(s) === k));
     setTabs.hidden = have.length < 2;
     if (setTabs.hidden) { setTabs.innerHTML = ''; return; }
     setTabs.innerHTML = [['all', '전체'], ...have].map(([k, label]) =>
-      `<button class="set-tab" type="button" data-series="${k}" aria-pressed="${seriesFilter === k}">${label}<small>${k === 'all' ? sets.length : sets.filter(s => seriesOf(s) === k).length}</small></button>`).join('');
+      `<button class="set-tab" type="button" data-series="${k}" aria-pressed="${seriesFilter === k}">${label}<small>${k === 'all' ? sets.length : sets.filter(s => tabOf(s) === k).length}</small></button>`).join('');
   }
   setTabs.addEventListener('click', e => {
     const b = e.target.closest('.set-tab');
@@ -3687,7 +3708,7 @@ render();
   function renderSets() {
     const all = (current.sets || []).filter(s => !s.special);
     const promo = (current.sets || []).find(s => s.id === 'promo');
-    const sets = seriesFilter === 'all' ? all : all.filter(s => seriesOf(s) === seriesFilter);
+    const sets = seriesFilter === 'all' ? all : all.filter(s => tabOf(s) === seriesFilter);
     setList.classList.toggle('is-logos', !!current.logos);
     if (!sets.length) {
       setList.innerHTML = `<li style="grid-column: 1 / -1"><p class="sets-empty">${current.name} 확장팩 정보를 준비하고 있어요.</p></li>`;
@@ -4007,11 +4028,11 @@ render();
   const enWanted = () => {
     if (current === DG) return currentSet && !enLoaded.has('dg:all') ? ['dg:all'] : [];
     if (current === WS && currentSet) return (currentSet !== ALL ? [currentSet] : WS.sets
-      .filter(s => seriesFilter === 'all' || seriesOf(s) === seriesFilter).map(s => s.id))
+      .filter(s => seriesFilter === 'all' || tabOf(s) === seriesFilter).map(s => s.id))
       .map(id => 'ws:' + id).filter(id => !enLoaded.has(id));
     if (current !== EN || !currentSet) return [];
     const ids = currentSet !== ALL ? [currentSet] : EN.sets
-      .filter(s => s.special ? seriesFilter === 'all' : seriesFilter === 'all' || seriesOf(s) === seriesFilter).map(s => s.id);
+      .filter(s => s.special ? seriesFilter === 'all' : seriesFilter === 'all' || tabOf(s) === seriesFilter).map(s => s.id);
     return ids.filter(id => !enLoaded.has(id));
   };
   const enLoad = ids => Promise.all(ids.map(id => {
@@ -4043,7 +4064,7 @@ render();
   // blank card faces in the grid while the lists load; an error leaves a message and a retry button instead
   function enPending(need, opts) {
     const set = (current.sets || []).find(s => s.id === currentSet);
-    const seriesName = (SERIES.find(([k]) => k === seriesFilter) || [])[1];
+    const seriesName = tabLabel(seriesFilter);
     title.textContent = set ? set.name : seriesName ? `${seriesName} 전체 도감` : `${current.name} 전체 도감`;
     meta.textContent = set && set.date ? `${fmtDate(set.date)} ${set.upcoming ? '발매 예정' : '발매'} · 카드 목록을 불러오는 중…` : '카드 목록을 불러오는 중…';
     dexEl.classList.toggle('is-all', currentSet === ALL);
@@ -4088,12 +4109,12 @@ render();
     const whole = currentSet === ALL;
     dexEl.classList.toggle('is-all', whole);
     // the whole dex follows the series tab: every pack the rail is showing
-    const inScope = whole ? new Set((current.sets || []).filter(s => !s.special && (seriesFilter === 'all' || seriesOf(s) === seriesFilter)).map(s => s.id)) : null;
+    const inScope = whole ? new Set((current.sets || []).filter(s => !s.special && (seriesFilter === 'all' || tabOf(s) === seriesFilter)).map(s => s.id)) : null;
     const promoIn = c => c.set === 'promo' && (seriesFilter === 'all' || c.series === seriesFilter);
     let list = current.items.filter(c =>
       (!set || c.set === set.id) && (!inScope || inScope.has(c.set) || promoIn(c)) &&
       (!term || c.name.toLowerCase().includes(term) || c.code.toLowerCase().includes(term) || (c.jp && c.jp.includes(term))));
-    const seriesName = (SERIES.find(([k]) => k === seriesFilter) || [])[1];
+    const seriesName = tabLabel(seriesFilter);
     title.textContent = set ? set.name : whole ? (seriesName ? `${seriesName} 전체 도감` : `${current.name} 전체 도감`) : `${current.name} 도감`;
     const count = term ? `‘${q.value.trim()}’ 검색 결과 ${list.length}장` : `${list.length}장`;
     const unlisted = !!set && !term && !list.length;

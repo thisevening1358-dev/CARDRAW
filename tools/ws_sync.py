@@ -46,7 +46,7 @@ PACKS = {
     'dal-bp-vol3': ('ws', 529), 'pb-isc': ('ws', 528), 'pb-im765': ('ws', 522), 'pb-bd10th': ('ws', 526),
     'bd-mm-bp': ('ws', 506), 'kj8-bp': ('ws', 525), 'pxr-bp2': ('ws', 523), 'mki-bp': ('ws', 520), 'bp-aoh': ('ws', 517),
     'cikw-bp2': ('blau', 'CIKW/02B'), 'cikw-bp': ('blau', 'CIKW/01B'), 'ddd-bp': ('ws', 511), 'azl-bp2': ('ws', 499),
-    'lrc-pb': ('ws', 491), 'cs-bp': ('ws', 480),
+    'lrc-pb': ('ws', 491), 'cs-bp': ('ws', 480), 'sinchan-bp': ('ws', 114),
 }
 LEFT_OUT = {'PR'}   # box / carton bonus cards
 # grade ids are 'WS' + the printed rarity ('+' as 'P'), in index.html's GRADES (rarest first)
