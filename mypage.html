@@ -86,6 +86,10 @@
     box-shadow: 0 1px 0 rgb(255 255 255 / .9) inset, 0 0 0 1px rgb(18 20 24 / .06), 0 26px 40px -22px rgb(20 18 40 / .55), 0 8px 16px -10px rgb(20 18 40 / .35);
   }
   .fan-card .face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  /* landscape prints (card-fx.js marks them .is-wide): sideways in the hand and the spotlight, whole inside the small
+     upright thumbnails of the lists */
+  .fan-card .face.is-wide, .sp-face.is-wide { aspect-ratio: 88 / 63; }
+  .thumb.is-wide img { object-fit: contain; }
   .fan-card .face .blank { position: absolute; inset: 0; display: grid; place-items: center; padding: 10%; text-align: center; font-size: 9cqw; font-weight: 700; color: var(--ink-soft); background: linear-gradient(160deg, #fff, #eef1f6); }
   /* empty slots: dashed outlines waiting for a card */
   .fan-card.ghost .face { background: rgb(255 255 255 / .35); box-shadow: inset 0 0 0 1.5px rgb(18 20 24 / .16); }
@@ -395,8 +399,8 @@
   }
 </style>
 <link rel="stylesheet" href="card-fx.css?v=20261205d">
-<link rel="stylesheet" href="card-peek.css?v=20261206d">
-<script src="card-fx.js?v=20261206a"></script>
+<link rel="stylesheet" href="card-peek.css?v=20261209a">
+<script src="card-fx.js?v=20261209a"></script>
 <script src="card-peek.js?v=20261206a"></script>
 <script src="en-tcg.js?v=20261206a"></script>
 </head>
@@ -524,6 +528,8 @@
   const GRADE_ORDER_OP = ['SEC-P', 'SEC', 'SR-P', 'SR', 'SP', 'L-P', 'L', 'R-P', 'R', 'UC-P', 'UC', 'C-P', 'C', 'TR', 'P-P', 'P'];
   // Digimon's own grade order (its GRADES in index.html): each parallel (-P) right above its grade
   const GRADE_ORDER_DG = ['SEC-P', 'SEC', 'UR-P', 'UR', 'SR-P', 'SR', 'R-P', 'R', 'U-P', 'U', 'C-P', 'C', 'P-P', 'P'];
+  // Weiss Schwarz's order (its GRADES in index.html): the printed rarity, rarest first
+  const GRADE_ORDER_WS = ['AGR', 'SIR', 'SEC+', 'SEC', 'SSP', 'SP', 'OFR', 'MVR', 'OLR', 'BDR', 'BNP', 'WIR', 'LRP', 'BR', 'RRR+', 'RRR', 'HRR', 'SR', 'RR', 'HR', 'R', 'HU', 'U', 'HC', 'C', 'CR', 'CC', 'N'];
   const gradeId = c => [c.cat, c.rarity].find(g => g && GRADE_ORDER.includes(g)) || '';
   const thumb = c => c.image ? `<img src="${esc(c.image)}" alt="" loading="lazy" decoding="async">` : `<span class="blank">${esc(c.name)}</span>`;
   let profile = {};
@@ -609,7 +615,7 @@
     // grades: every grade the dex has (not promos), in the dex's order
     const totals = new Map();
     (games[game] || []).filter(p => !p.promo).forEach(p => Object.entries(p.grades || {}).forEach(([g, n]) => totals.set(g, (totals.get(g) || 0) + n)));
-    const order = game === '원피스 카드 게임' ? GRADE_ORDER_OP : game === '디지몬 카드 게임' ? GRADE_ORDER_DG : GRADE_ORDER;
+    const order = game === '원피스 카드 게임' ? GRADE_ORDER_OP : game === '디지몬 카드 게임' ? GRADE_ORDER_DG : game === '바이스 슈발츠' ? GRADE_ORDER_WS : GRADE_ORDER;
     const grades = [...totals.keys()].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
     $('grades').innerHTML = grades.length ? grades.map(g => {
       const n = ownGrade.get(g) || 0, t = totals.get(g);

@@ -663,6 +663,10 @@
   .dcard.has-img { background: #e9ebef; border-radius: 4.6cqw; }
   .dcard.has-img::before { content: none; }
   .dcard.has-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  /* Landscape prints (Weiss Schwarz climax cards and the like) keep their sideways shape in the column. The tile sits on
+     the row's floor, so in a row shared with upright cards the names under them stay on one line. */
+  .tile.is-wide { align-content: end; }
+  .tile.is-wide .dcard { aspect-ratio: 88 / 63; border-radius: 3.3cqw; }
   /* Grade header: spans the grid row, quiet label + count, one hairline above */
   .grade-head {
     grid-column: 1 / -1;
@@ -891,6 +895,9 @@
     cursor: default;
   }
   .peek-card .dcard::after { content: none; }
+  /* a landscape print opens sideways: as wide as an upright card is tall, inside the same viewport bounds */
+  .peek-card.is-wide { width: min(560px, 100%, calc((100dvh - 120px) * 88 / 63)); }
+  .peek-card.is-wide .dcard { aspect-ratio: 88 / 63; border-radius: 3.3cqw; }
 
   /* RGB detail: the sheet is a plain detail like any other card's, the RGB note kept to a still ink fringe on the
      text (yellow left, cyan right, as on the vault mark) and a one-time tear as the card arrives. The tear runs on the
@@ -955,6 +962,7 @@
     .peek { place-items: start center; overflow-y: auto; overflow-x: hidden; padding-top: 72px; }
     .peek-stage { grid-template-columns: 1fr; gap: 64px; }
     .peek-card { justify-self: center; width: min(300px, 78vw); }
+    .peek-card.is-wide { width: min(420px, 92vw); }
     .peek-info { max-width: none; }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -1232,7 +1240,7 @@
   }
 </style>
 <link rel="stylesheet" href="card-fx.css?v=20261205d">
-<script src="card-fx.js?v=20261206a"></script>
+<script src="card-fx.js?v=20261209a"></script>
 <script src="en-names.js?v=20261205e"></script>
 <script src="en-tcg.js?v=20261206a"></script>
 <script src="onepiece-cards.js?v=20261206m"></script>
@@ -3023,7 +3031,37 @@ render();
     { id: 'DGCP', label: 'C-P', note: '커먼 패러렐' },
     { id: 'DGC', label: 'C', note: '커먼' },
     { id: 'DGPP', label: 'P-P', note: '프로모 카드 패러렐' },
-    { id: 'DGP', label: 'P', note: '프로모 카드' }
+    { id: 'DGP', label: 'P', note: '프로모 카드' },
+    // Weiss Schwarz (data/ws/<pack>.json, tools/ws_sync.py): the printed rarity, rarest first. A title's own rarity
+    // (OFR, MVR, BNP...) is the pack's special parallel; SR is the foil print of an R/U/C; CR/CC are the climax cards.
+    { id: 'WSAGR', label: 'AGR', note: '오토그래프 레어' },
+    { id: 'WSSIR', label: 'SIR', note: '시리얼 레어' },
+    { id: 'WSSECP', label: 'SEC+', note: '시크릿 플러스' },
+    { id: 'WSSEC', label: 'SEC', note: '시크릿' },
+    { id: 'WSSSP', label: 'SSP', note: '슈퍼 스페셜' },
+    { id: 'WSSP', label: 'SP', note: '스페셜' },
+    { id: 'WSOFR', label: 'OFR', note: '오버프레임 레어' },
+    { id: 'WSMVR', label: 'MVR', note: '무비 레어' },
+    { id: 'WSOLR', label: 'OLR', note: '오버로드 레어' },
+    { id: 'WSBDR', label: 'BDR', note: '뱅드림 레어' },
+    { id: 'WSBNP', label: 'BNP', note: '브랜뉴 패럴렐' },
+    { id: 'WSWIR', label: 'WIR', note: '윙 레어' },
+    { id: 'WSLRP', label: 'LRP', note: '리코리코 패럴렐' },
+    { id: 'WSBR', label: 'BR', note: '블라우 레어' },
+    { id: 'WSRRRP', label: 'RRR+', note: '트리플 레어 플러스' },
+    { id: 'WSRRR', label: 'RRR', note: '트리플 레어' },
+    { id: 'WSHRR', label: 'HRR', note: '홀로 더블 레어' },
+    { id: 'WSSR', label: 'SR', note: '슈퍼 레어' },
+    { id: 'WSRR', label: 'RR', note: '더블 레어' },
+    { id: 'WSHR', label: 'HR', note: '홀로 레어' },
+    { id: 'WSR', label: 'R', note: '레어' },
+    { id: 'WSHU', label: 'HU', note: '홀로 언커먼' },
+    { id: 'WSU', label: 'U', note: '언커먼' },
+    { id: 'WSHC', label: 'HC', note: '홀로 커먼' },
+    { id: 'WSC', label: 'C', note: '커먼' },
+    { id: 'WSCR', label: 'CR', note: '클라이맥스 레어' },
+    { id: 'WSCC', label: 'CC', note: '클라이맥스 커먼' },
+    { id: 'WSN', label: 'N', note: '노멀' }
   ];
   /* One Piece cards: Japanese prints from onepiece-cards.js (tools/onepiece_sync.py, punk-records dataset).
      Rows [code, Korean name, grade, printed rarity, image id, Japanese name]; search finds either name. Within a grade, cards run in number order: the pack's own
@@ -3452,6 +3490,8 @@ render();
         const its = g.items.filter(x => x.set === s.id);
         if (!its.length) {
           const old = (prev[g.name] || []).find(p => p.id === s.id);
+          const wi = g.id === 'ws' && wsIndex && wsIndex[s.id];
+          if (wi) return { id: s.id, name: s.name, date: s.date || '', total: wi.total, grades: wi.grades, promo: false };
           if (old) return old;
           // an English pack the dex has not opened yet: its card count alone (grades come once it is opened)
           return enCounts[s.id] ? { id: s.id, name: s.name, date: s.date || '', total: enCounts[s.id], grades: {}, promo: s.id === 'promo' } : null;
@@ -3472,6 +3512,8 @@ render();
   // idle, ask each unopened pack for its card count (one small request, cached a week; the promo list is one request
   // per promo set) and add them to the summary, so my page shows every English pack.
   const enCounts = {};
+  // Weiss Schwarz packs not opened in this visit: their counts from data/ws/index.json (card count per rarity)
+  let wsIndex = null;
   writeCatalog();
   (window.requestIdleCallback || (f => setTimeout(f, 2500)))(() => {
     const have = new Set(((store.get('cardraw.catalog', {}) || {}).games?.[EN.name] || []).map(p => p.id));
@@ -3945,8 +3987,28 @@ render();
       DG.items = items;
     });
   }
+  /* Weiss Schwarz dex: one file per pack, data/ws/<pack>.json (tools/ws_sync.py, from the official card lists:
+     Japanese prints, Korean names in tools/ws_ko.json), read when that pack opens (the whole dex reads every pack the
+     series tab shows). A pack with no file yet says its list is being prepared. Its ids in the loader: 'ws:<pack>'. */
+  const WS = GAMES.find(g => g.id === 'ws');
+  WS.items = [];
+  function wsLoad(set) {
+    return fetch(`data/ws/${set}.json`, { cache: 'no-cache' }).then(r => {
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error(`ws/${set}.json ${r.status}`);
+      return r.json();
+    }).then(data => {
+      const items = ((data && data.cards) || []).map((c, i) => ({
+        name: c.name, jp: c.jp, game: WS.name, short: WS.short, code: c.code, set, n: i + 1, grade: c.grade, rarity: c.rarity, img: c.img, wide: !!c.wide
+      }));
+      WS.items = WS.items.filter(c => c.set !== set).concat(items);
+    });
+  }
   const enWanted = () => {
     if (current === DG) return currentSet && !enLoaded.has('dg:all') ? ['dg:all'] : [];
+    if (current === WS && currentSet) return (currentSet !== ALL ? [currentSet] : WS.sets
+      .filter(s => seriesFilter === 'all' || seriesOf(s) === seriesFilter).map(s => s.id))
+      .map(id => 'ws:' + id).filter(id => !enLoaded.has(id));
     if (current !== EN || !currentSet) return [];
     const ids = currentSet !== ALL ? [currentSet] : EN.sets
       .filter(s => s.special ? seriesFilter === 'all' : seriesFilter === 'all' || seriesOf(s) === seriesFilter).map(s => s.id);
@@ -3956,6 +4018,10 @@ render();
     if (!enLoading.has(id)) {
       if (id === 'dg:all') {
         enLoading.set(id, dgLoad().then(() => enLoaded.add(id)).finally(() => enLoading.delete(id)));
+        return enLoading.get(id);
+      }
+      if (id.startsWith('ws:')) {
+        enLoading.set(id, wsLoad(id.slice(3)).then(() => enLoaded.add(id)).finally(() => enLoading.delete(id)));
         return enLoading.get(id);
       }
       const cfg = EN_CONFIG.sets.find(s => s.id === id);
@@ -3970,6 +4036,8 @@ render();
   // my page lists each pack's card count: once the page is idle, read the Digimon file too (one same-site request)
   (window.requestIdleCallback || (f => setTimeout(f, 2500)))(() => {
     if (!enLoaded.has('dg:all')) enLoad(['dg:all']).then(writeCatalog, () => {});
+    fetch('data/ws/index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)
+      .then(d => { if (d) { wsIndex = d; writeCatalog(); } }, () => {});
   }, { timeout: 5000 });
   const retryBtn = document.getElementById('dex-retry'), errNote = document.getElementById('dex-err-note');
   // blank card faces in the grid while the lists load; an error leaves a message and a retry button instead
@@ -4000,7 +4068,7 @@ render();
       meta.textContent = set && set.date ? `${fmtDate(set.date)} ${set.upcoming ? '발매 예정' : '발매'}` : '';
       emptyText.textContent = '카드 목록을 불러오지 못했어요.';
       errNote.textContent = navigator.onLine === false ? '인터넷 연결을 확인한 뒤 다시 불러와 주세요.'
-        : current === DG ? '카드 목록 파일을 읽지 못했어요. 잠시 뒤 다시 불러와 주세요.'
+        : current === DG || current === WS ? '카드 목록 파일을 읽지 못했어요. 잠시 뒤 다시 불러와 주세요.'
         : '카드 정보 서버(TCGdex)가 응답하지 않아요. 잠시 뒤 다시 불러와 주세요.';
       errNote.hidden = false;
       retryBtn.hidden = false;
@@ -4082,10 +4150,10 @@ render();
       return `<li class="grade-head"><h3><b>${g.label}</b><span>${g.note}</span></h3><em>${n}장</em></li>`;
     };
     const tileHTML = (c, i) => `
-      <li class="tile" style="--i:${Math.min(i, 40)}" data-code="${esc(c.code)}" data-set="${c.set || ''}">${auraHTML(c)}
+      <li class="tile${c.wide ? ' is-wide' : ''}" style="--i:${Math.min(i, 40)}" data-code="${esc(c.code)}" data-set="${c.set || ''}">${auraHTML(c)}
         ${c.img ? `
         <article class="dcard has-img" tabindex="0" role="button" aria-haspopup="dialog" aria-label="${esc(c.name)} ${c.code} 자세히 보기">
-          <img src="${c.img}" alt="${esc(c.name)} 카드" width="400" height="559" loading="${i < 18 ? 'eager' : 'lazy'}" decoding="async">
+          <img src="${c.img}" alt="${esc(c.name)} 카드" width="${c.wide ? 560 : 400}" height="${c.wide ? 400 : 559}" loading="${i < 18 ? 'eager' : 'lazy'}" decoding="async">
         </article>` : `
         <article class="dcard" tabindex="0" role="button" aria-haspopup="dialog" aria-label="${esc(c.name)} 자세히 보기">
           <div class="dcard-top"><span class="dcard-game">${current.short}</span><span class="dcard-rar">${c.rarity}</span></div>
@@ -4350,6 +4418,7 @@ render();
     peekCard.insertAdjacentHTML('afterbegin', auraHTML(c));
     peekCard.querySelectorAll('.bwr-glow').forEach(startSparks);
     peekCard.classList.toggle('is-rgb', c.grade === 'RGB');
+    peekCard.classList.toggle('is-wide', !!c.wide);
     // RGB cards: the whole sheet runs on a bad signal. Re-adding the class replays the glitch-in.
     peek.classList.remove('is-rgb');
     if (c.grade === 'RGB') { void peek.offsetWidth; peek.classList.add('is-rgb'); }

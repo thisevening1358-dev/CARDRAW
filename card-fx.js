@@ -2,6 +2,18 @@
 // (auraHTML, then startSparks on each .bwr-glow) and the detail view's foil layers (FOIL_HTML).
 window.CardFx = (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Landscape prints (Weiss Schwarz climax cards and the like): the saved cards on the wishlist and my page carry only
+  // an image path, so the frame learns its shape from the image itself. Each card image marks its frame, and the tile
+  // or detail card around it, .is-wide when it is wider than tall (and unmarks it when a detail swaps to an upright one).
+  document.addEventListener('load', e => {
+    const img = e.target;
+    if (img.tagName !== 'IMG') return;
+    const frame = img.closest('.card, .dcard, .face, .sp-face, .thumb');
+    if (!frame) return;
+    const wide = img.naturalWidth > img.naturalHeight;
+    frame.classList.toggle('is-wide', wide);
+    frame.closest('.tile, .peek-card')?.classList.toggle('is-wide', wide);
+  }, true);
   // what sits behind a card: gold for every MUR, black mist and lightning for Zekrom, white mist and embers for Reshiram,
   // ribbons of gold dust on black for the VSTAR Universe URs (set 506) only
   // plus a hidden mark on the English Van Gogh Pikachu (SVP 085), which bursts into brush strokes when tossed

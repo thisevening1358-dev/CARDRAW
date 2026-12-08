@@ -227,9 +227,24 @@
     background: #fff; box-shadow: 0 1px 0 rgb(255 255 255 / .8) inset, 0 12px 24px -12px rgb(20 18 40 / .35), 0 2px 6px rgb(20 18 40 / .12);
     transition: transform .35s cubic-bezier(.16, 1, .3, 1), box-shadow .35s;
   }
-  .card:hover { transform: translateY(-3px); box-shadow: 0 1px 0 rgb(255 255 255 / .8) inset, 0 20px 32px -14px rgb(20 18 40 / .42), 0 3px 8px rgb(20 18 40 / .12); }
+  /* hover, as the dex's tiles (index.html .tile:hover .dcard): the card lifts with a slight lean to the left and one
+     metal sheen passes across the print */
+  .card { transition: transform .5s cubic-bezier(.16, 1, .3, 1), box-shadow .5s cubic-bezier(.16, 1, .3, 1); }
+  .card::after {
+    content: ""; position: absolute; inset: -20%;
+    background: linear-gradient(115deg, transparent 38%, rgb(255 255 255 / .75) 47%, rgb(150 176 255 / .35) 52%, transparent 60%);
+    transform: translateX(-70%);
+    pointer-events: none;
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .card:hover { transform: translateY(-6px) rotate(-.6deg); box-shadow: 0 1px 0 rgb(255 255 255 / .9) inset, 0 0 0 1px rgb(18 20 24 / .06), 0 22px 36px -14px rgb(20 18 40 / .45); }
+    .card:hover::after { transform: translateX(70%); transition: transform .9s cubic-bezier(.16, 1, .3, 1); }
+  }
   .card:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
   .card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  /* landscape prints keep their sideways shape; the tile sits on the row's floor so the names stay on one line */
+  .tile.is-wide { align-content: end; }
+  .card.is-wide { aspect-ratio: 88 / 63; border-radius: 3.3cqw; }
   .blank { position: absolute; inset: 0; display: grid; place-items: center; padding: 14px; text-align: center;
     font-weight: 700; color: var(--ink-soft); background: linear-gradient(160deg, #fff, #eef1f6); }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -244,8 +259,10 @@
     font-size: .72em; line-height: 1.1; letter-spacing: .04em; vertical-align: 1px; }
   .unwish, .peek-wish {
     all: unset; flex: none; width: 36px; height: 36px; border-radius: 999px; display: grid; place-items: center; cursor: pointer;
+    perspective: 240px;
     transition: background-color .2s, transform .15s;
   }
+  .unwish i, .peek-wish i { grid-area: 1 / 1; }
   .unwish:hover, .peek-wish:hover { background: rgb(18 20 24 / .06); }
   .unwish:active, .peek-wish:active { transform: scale(.92); }
   .unwish:focus-visible, .peek-wish:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
@@ -307,6 +324,8 @@
     box-shadow: 0 1px 0 rgb(255 255 255 / .9) inset, 0 0 0 1px rgb(18 20 24 / .06), 0 40px 70px -30px rgb(20 18 40 / .5), 0 12px 24px -16px rgb(20 18 40 / .35);
   }
   .peek-card .dcard img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .peek-card.is-wide { width: min(560px, 100%, calc((100dvh - 120px) * 88 / 63)); }
+  .peek-card.is-wide .dcard { aspect-ratio: 88 / 63; border-radius: 3.3cqw; }
   .peek-info { max-width: 400px; }
   .peek-grade { display: flex; align-items: baseline; gap: 10px; margin-bottom: 14px; }
   .peek-grade[hidden] { display: none; }
@@ -324,6 +343,27 @@
   .peek-wish i { font-size: 23px; line-height: 1; }
   .peek-wish .h-off { color: var(--ink); }
   .peek-wish[aria-pressed="true"] .h-off, .peek-wish[aria-pressed="false"] .h-on { display: none; }
+  /* The dex's heart motion (index.html .wish.pop / .unpop): filled, the chrome heart spins in; cleared, it turns away
+     and shrinks out while the outline settles back in. On a wishlist tile only the spin-out plays, then the card leaves. */
+  .peek-wish.pop .h-on { animation: heartPop .7s cubic-bezier(.2, 1.35, .3, 1) both; transform-style: preserve-3d; }
+  .peek-wish.unpop .h-on, .unwish.unpop i { display: block; animation: heartOut .42s cubic-bezier(.5, 0, .75, 0) both; }
+  .peek-wish.unpop .h-off { animation: outlineIn .38s cubic-bezier(.16, 1, .3, 1) .26s both; }
+  @keyframes heartPop {
+    0%   { transform: rotateY(-200deg) scale(.35); }
+    55%  { transform: rotateY(18deg) scale(1.22); }
+    80%  { transform: rotateY(-6deg) scale(.96); }
+    100% { transform: none; }
+  }
+  @keyframes heartOut {
+    0%   { transform: none; opacity: 1; }
+    35%  { transform: rotateY(-25deg) scale(1.12); opacity: 1; }
+    100% { transform: rotateY(160deg) scale(.2); opacity: 0; }
+  }
+  @keyframes outlineIn { 0% { transform: scale(.5); opacity: 0; } 100% { transform: none; opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) {
+    .peek-wish.pop .h-on, .peek-wish.unpop .h-on, .peek-wish.unpop .h-off, .unwish.unpop i { animation: none; }
+    .peek-wish.unpop .h-on { display: none; }
+  }
   .peek-nav { display: flex; align-items: center; gap: 6px; margin-top: clamp(28px, 4vw, 48px); margin-left: -10px; }
   .peek-nav button {
     all: unset; box-sizing: border-box; cursor: pointer;
@@ -352,6 +392,7 @@
     .peek { place-items: start center; overflow-y: auto; overflow-x: hidden; padding-top: 72px; }
     .peek-stage { grid-template-columns: 1fr; gap: 64px; }
     .peek-card { justify-self: center; width: min(300px, 78vw); }
+    .peek-card.is-wide { width: min(420px, 92vw); }
     .peek-info { max-width: none; }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -361,7 +402,7 @@
   }
 </style>
 <link rel="stylesheet" href="card-fx.css?v=20261205d">
-<script src="card-fx.js?v=20261206a"></script>
+<script src="card-fx.js?v=20261209a"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="games.js?v=20261206a"></script>
 <script src="auth.js?v=20261206b"></script>
@@ -470,6 +511,8 @@
   const GRADE_ORDER_OP = ['SEC-P', 'SEC', 'SR-P', 'SR', 'SP', 'L-P', 'L', 'R-P', 'R', 'UC-P', 'UC', 'C-P', 'C', 'TR', 'P-P', 'P'];
   // Digimon's own grade order (its GRADES in index.html): each parallel (-P) right above its grade
   const GRADE_ORDER_DG = ['SEC-P', 'SEC', 'UR-P', 'UR', 'SR-P', 'SR', 'R-P', 'R', 'U-P', 'U', 'C-P', 'C', 'P-P', 'P'];
+  // Weiss Schwarz's order (its GRADES in index.html): the printed rarity, rarest first
+  const GRADE_ORDER_WS = ['AGR', 'SIR', 'SEC+', 'SEC', 'SSP', 'SP', 'OFR', 'MVR', 'OLR', 'BDR', 'BNP', 'WIR', 'LRP', 'BR', 'RRR+', 'RRR', 'HRR', 'SR', 'RR', 'HR', 'R', 'HU', 'U', 'HC', 'C', 'CR', 'CC', 'N'];
   // the promo dex's kinds, in its order (PROMO_KINDS in index.html)
   const PROMO_KIND_ORDER = ['영화 특전', '게임 구입 특전', '맥도날드 해피세트', '판초 시리즈', '마리오 피카츄', '놀이 피카츄', '지역 한정 피카츄', '주인공의 피카츄', '릴리에', '아트 콜라보', '25주년 프로모 카드 팩', '상품 특전', '대회 특전', '이벤트', '프로모션 팩', '스탠다드 배틀 팩', '교류회', '잡지 부록'];
   const catSort = list => (a, b) => {
@@ -477,7 +520,8 @@
     const r = k => {
       if (k === '기타') return 9999;
       const o = list.length && list.every(c => c.game === '원피스 카드 게임') ? GRADE_ORDER_OP
-        : list.length && list.every(c => c.game === '디지몬 카드 게임') ? GRADE_ORDER_DG : GRADE_ORDER;
+        : list.length && list.every(c => c.game === '디지몬 카드 게임') ? GRADE_ORDER_DG
+        : list.length && list.every(c => c.game === '바이스 슈발츠') ? GRADE_ORDER_WS : GRADE_ORDER;
       const g = o.indexOf(k); if (g >= 0) return g;
       const p = PROMO_KIND_ORDER.indexOf(k); if (p >= 0) return 1000 + p;
       return list.some(c => catKey(c) === k && c.catRank >= 100 && c.catRank < 999) ? 1900 : 500;
@@ -648,8 +692,11 @@
     if (!e.target.closest('.unwish')) return;
     const done = () => { write(readRaw().filter(w => !same(w, c))); render(); };
     if (reduce()) return done();
-    // a timer, not animationend: the end event is not guaranteed (background tabs, throttled frames)
-    li.classList.add('is-out'); setTimeout(done, 380);
+    // the heart spins out as in the dex, then the card leaves. Timers, not animationend: the end event is not
+    // guaranteed (background tabs, throttled frames)
+    if (li.classList.contains('is-out') || e.target.closest('.unwish').classList.contains('unpop')) return;
+    e.target.closest('.unwish').classList.add('unpop');
+    setTimeout(() => { li.classList.add('is-out'); setTimeout(done, 380); }, 300);
   });
   gamesEl.addEventListener('click', e => {
     const b = e.target.closest('.game'); if (!b) return;
@@ -708,6 +755,7 @@
     peek.querySelector('.peek-specs').innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
     const on = isSaved(c);
     peekWish.setAttribute('aria-pressed', on);
+    peekWish.classList.remove('pop', 'unpop');   // a step to the next card shows its heart still
     peekWish.setAttribute('aria-label', on ? '위시리스트에서 빼기' : '위시리스트에 다시 담기');
     peek.querySelector('.peek-pos').textContent = `${i + 1} / ${peekList.length}`;
     peek.querySelector('.peek-prev').disabled = i <= 0;
@@ -758,6 +806,11 @@
       if (isSaved(c)) write(l.filter(w => !same(w, c)));
       else { const { game, ...rest } = c; write([...l, { ...rest, game }]); }
       render(); fillPeek(peekAt);
+      // the dex's heart motion (paintWish in index.html): spin in when filled, spin out when cleared
+      const on = peekWish.getAttribute('aria-pressed') === 'true';
+      peekWish.classList.remove('pop', 'unpop'); void peekWish.offsetWidth;
+      peekWish.classList.add(on ? 'pop' : 'unpop');
+      clearTimeout(peekWish._t); peekWish._t = setTimeout(() => peekWish.classList.remove('pop', 'unpop'), 700);
     }
   });
   document.addEventListener('keydown', e => {
