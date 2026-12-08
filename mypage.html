@@ -512,7 +512,7 @@
   </dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="games.js?v=20261206a"></script>
-<script src="auth.js?v=20261206b"></script>
+<script src="auth.js?v=20261209a"></script>
 <script>
 (async () => {
   const A = window.CardrawAuth, main = document.getElementById('main');
@@ -952,6 +952,8 @@
   // the detail view's heart can change the wishlist: keep the strip and the numbers in step
   addEventListener('cardraw:wishlist', e => { if (!(e.detail && e.detail.fromSync)) render(); });
 
+  // a showcase card whose name was corrected since it was picked (auth.js freshen)
+  addEventListener('cardraw:showcase', e => { if (Array.isArray(profile.showcase)) profile.showcase = e.detail.list; renderFan(); });
   // lists arriving from the account (other devices) redraw the page
   ['cardraw:owned', 'cardraw:wishlist'].forEach(ev => addEventListener(ev, e => { if (e.detail && e.detail.fromSync) render(); }));
   render();

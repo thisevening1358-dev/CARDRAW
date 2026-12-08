@@ -159,9 +159,9 @@
     const L = new Map(read(Ls).map(c => [keyOf(c), c]));
     const R = new Map(rows.map(r => [[r.game, r.set_id, r.code].join('|'), r.data]));
     const B = new Set(store.get(Ls.base, []));
-    const out = new Map(), add = [], drop = [];
+    const out = new Map(), add = [], drop = [], renamed = [];
     for (const [k, c] of L) {
-      if (R.has(k)) out.set(k, c);
+      if (R.has(k)) { out.set(k, c); if (R.get(k) && R.get(k).name !== c.name) renamed.push(c); }   // a corrected name (freshen)
       else if (!B.has(k)) { out.set(k, c); add.push(c); }        // new here: send it up
     }                                                             // (in B, gone from R: removed elsewhere)
     for (const [k, c] of R) {
@@ -174,6 +174,11 @@
         kind: Ls.kind, game: gameOf(c), set_id: c.set || '', code: c.code, data: { ...c, game: gameOf(c) }
       })), { onConflict: 'user_id,kind,game,set_id,code', ignoreDuplicates: true });
       if (e) return;
+    }
+    if (renamed.length) {
+      await sb.from('user_cards').upsert(renamed.map(c => ({
+        kind: Ls.kind, game: gameOf(c), set_id: c.set || '', code: c.code, data: { ...c, game: gameOf(c) }
+      })), { onConflict: 'user_id,kind,game,set_id,code' });
     }
     for (const k of drop) {
       const [game, set_id, code] = k.split('|');
@@ -194,10 +199,65 @@
       for (const L of LISTS) await syncList(L);
     })().catch(() => {}).finally(() => {
       running = null;
-      if (again) { again = false; sync(); }
+      if (again) { again = false; sync(); } else freshen().catch(() => {});
     });
     return running;
   }
+  /* Saved cards keep a copy of the name they were saved with, so a name corrected in the dex later (a Weiss Schwarz
+     translation, say) would stay old on the wishlist, my page and the account. Each page load reads the current names
+     for the games whose card lists are files, fixes the saved copies (both lists and the showcase), shows them again
+     and sends them up with the next sync. Pokémon and One Piece lists live in the dex's scripts; they are left as saved. */
+  const NAME_SOURCES = {
+    '바이스 슈발츠': {
+      sets: true,   // one file per pack
+      load: set => fetch(`data/ws/${encodeURIComponent(set)}.json`, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)
+        .then(d => ({ [set]: (d && d.cards) || [] }))
+    },
+    '디지몬 카드 게임': {
+      load: () => fetch('data/digimon-cards.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)
+        .then(d => d ? { ...Object.fromEntries(Object.entries(d.packs || {}).map(([k, p]) => [k, p.cards || []])), promo: d.promo || [] } : {})
+    }
+  };
+  async function freshen() {
+    const showcase = store.get(SHOWCASE, []);
+    const lists = LISTS.map(L => read(L));
+    const all = [...lists.flat(), ...(Array.isArray(showcase) ? showcase : [])];
+    const names = {};   // game -> set -> code -> name
+    const jobs = new Map();
+    for (const c of all) {
+      const g = gameOf(c), src = NAME_SOURCES[g];
+      if (!src || !c.set) continue;
+      const id = src.sets ? `${g}|${c.set}` : g;
+      if (!jobs.has(id)) jobs.set(id, src.load(c.set).then(m => {
+        const at = names[g] || (names[g] = {});
+        for (const [set, cards] of Object.entries(m)) at[set] = Object.fromEntries(cards.map(x => [x.code, x.name]));
+      }).catch(() => {}));
+    }
+    if (!jobs.size) return;
+    await Promise.all(jobs.values());
+    const fix = c => { const n = names[gameOf(c)]?.[c.set]?.[c.code]; return n && n !== c.name ? { ...c, name: n } : c; };
+    LISTS.forEach((L, i) => {
+      const next = lists[i].map(fix);
+      if (next.some((c, j) => c !== lists[i][j])) { store.set(L.key, next); announce(L); soon(); }
+    });
+    if (Array.isArray(showcase)) {
+      const next = showcase.map(fix);
+      if (next.some((c, j) => c !== showcase[j])) {
+        store.set(SHOWCASE, next);
+        dispatchEvent(new CustomEvent('cardraw:showcase', { detail: { list: next } }));
+      }
+    }
+    // the showcase kept on the account (what my page shows signed in)
+    const p = sb && await profile().catch(() => null);
+    if (p && Array.isArray(p.showcase)) {
+      const next = p.showcase.map(fix);
+      if (next.some((c, j) => c !== p.showcase[j])) {
+        await updateShowcase(next).catch(() => {});
+        dispatchEvent(new CustomEvent('cardraw:showcase', { detail: { list: next } }));
+      }
+    }
+  }
+
   // local changes (the dex's buttons, the wishlist page, my page) go up shortly after; other tabs' changes too
   let timer = 0;
   const soon = () => { clearTimeout(timer); timer = setTimeout(sync, 400); };
@@ -206,6 +266,7 @@
   // and down again when the visitor comes back to the tab
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') soon(); });
   sync();
+  if (!sb) freshen().catch(() => {});   // with an account, freshen runs as each sync ends
 
   window.CardrawAuth = {
     session, profile, signUp, signIn, signOut, updateNickname, nextNicknameChange, updateShowcase, changePassword, sync,
