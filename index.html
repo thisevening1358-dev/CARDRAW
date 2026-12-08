@@ -213,27 +213,29 @@
   /* TCG pick: the official logos alone, centred, spread edge to edge of the content column */
   .pick { padding: clamp(96px, 14vh, 160px) 0 clamp(40px, 6vh, 72px); }
   .pick .h2 { font-size: clamp(18px, 1.8vw, 24px); font-weight: 650; letter-spacing: -0.02em; color: var(--ink-soft); text-align: center; }
-  /* nine logos share the column evenly; a narrower screen wraps them to a second centred row */
+  /* the logos sit 50px apart, mark to mark, centred; a narrower screen wraps them to a second centred row.
+     Each button is as wide as its logo draws (--r: the mark's width over height, transparent edges trimmed on load),
+     at most --capw wide and --lh tall */
   .pick-list {
     list-style: none;
     margin-top: 44px;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+    display: flex; flex-wrap: wrap; justify-content: center;
     align-items: center;
-    gap: 20px 12px;
+    gap: 20px 50px;
+    --lh: calc((clamp(52px, 5.6vw, 72px) - 24px) * 1.26);
+    --capw: calc(var(--lh) * 2.27);
   }
-  .pick-list li { min-width: 0; display: flex; justify-content: center; }
+  .pick-list li { flex: none; display: flex; justify-content: center; }
   .pick-btn {
     all: unset;
     box-sizing: border-box;
     position: relative;
     display: grid;
     place-items: center;
-    /* one optical box per logo so wide and tall marks read the same size */
-    width: 100%;
-    max-width: 156px;
-    height: clamp(52px, 5.6vw, 72px);
-    padding: 6px 4px 18px;
+    /* as wide as the logo draws: wide marks stop at --capw, the rest are --lh tall */
+    width: min(var(--capw), calc(var(--lh) * var(--r, 2)));
+    height: calc(var(--lh) + 24px);
+    padding: 6px 0 18px;
     cursor: pointer;
     filter: grayscale(1) contrast(1.1);
     opacity: .5;
@@ -255,7 +257,7 @@
   .pick-btn[aria-checked="true"]::after { transform: scaleX(1); }
   .pick-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 8px; }
   .pick-mono { font-size: clamp(18px, 2vw, 24px); font-weight: 800; letter-spacing: -0.03em; color: var(--ink); }
-  .pick-logo { position: absolute; inset: 6px 4px 18px; width: calc(100% - 8px); height: calc(100% - 24px); object-fit: contain; }
+  .pick-logo { position: absolute; inset: 6px 0 18px; width: 100%; height: calc(100% - 24px); object-fit: contain; }
   .pick-btn.has-logo .pick-mono { display: none; }
   /* print region (KR / EN) for games sold in more than one language: a small chrome tab at the logo's top right,
      light chrome without the dark horizon band so the letters stay legible */
@@ -317,7 +319,7 @@
      brought to the centre when picked. */
   @media (max-width: 640px) {
     .pick-list {
-      display: flex; gap: 22px; margin: 32px -40px 0 -20px; padding: 12px calc(50vw - 30px) 6px;
+      display: flex; flex-wrap: nowrap; justify-content: flex-start; gap: 22px; margin: 32px -40px 0 -20px; padding: 12px calc(50vw - 30px) 6px;
       overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
       -webkit-mask-image: linear-gradient(90deg, transparent, #000 56px, #000 calc(100% - 56px), transparent);
       mask-image: linear-gradient(90deg, transparent, #000 56px, #000 calc(100% - 56px), transparent);
@@ -326,7 +328,8 @@
     .pick-list li { flex: none; scroll-snap-align: center; }
     /* each button is as wide as its logo actually draws (--lw, measured on load), so the same gap shows between
        every pair of marks however wide or square they are */
-    .pick-btn { width: var(--lw, 118px); max-width: none; height: 58px; }
+    .pick-btn { width: var(--lw, 118px); max-width: none; height: 58px; padding: 6px 4px 18px; }
+    .pick-logo { inset: 6px 4px 18px; width: calc(100% - 8px); }
     /* the print region (KR·JP / EN) sits centred just above its logo, clear of the mark, not on its corner */
     .pick-region { top: -9px; left: 50%; right: auto; translate: -50% 0; white-space: nowrap; }
   }
@@ -2832,10 +2835,9 @@ render();
     { id: '380', name: '마천퍼펙트', date: '2021-09-08', series: 'swsh' },
     { id: '376', name: '이브이 히어로즈', date: '2021-08-11', series: 'swsh' }
   ];
-  // English releases, newest first, from EN_CONFIG (en-tcg.js). The rail shows each set's logo
-  // (assets/sets/pokemon-en/<id>.png) instead of pack art; the cards load from the TCGdex API when a set is opened.
+  // English releases, newest first, from EN_CONFIG (en-tcg.js). Pack art: single-pack images the user supplied, at
+  // full height, 446px tall with the sides kept (assets/sets/pokemon-en/<id>.png); the cards load from the TCGdex API when a set is opened.
   const EN = GAMES.find(g => g.id === 'pokemon-en');
-  EN.logos = true;
   EN.sets = [
     ...(EnTcg.promosOn() ? [{ id: 'promo', name: '프로모 카드', date: '', special: true }] : []),
     ...EN_CONFIG.sets.map(({ id, name, date, series }) => ({ id, name, date, ...(series ? { series } : {}) }))
@@ -3543,14 +3545,44 @@ render();
       <span class="pick-region" aria-hidden="true">${g.region}</span>` : ''}
     </button></li>`).join('');
   const pickBtns = [...pickList.querySelectorAll('.pick-btn')];
+  const phoneMq = matchMedia('(max-width: 640px)');
   pickBtns.forEach(b => {
     const img = new Image();
     img.className = 'pick-logo';
     img.alt = '';
     img.onload = () => {
+      if (b.classList.contains('has-logo')) return;
+      const w = img.naturalWidth, h = img.naturalHeight;
+      // phones: the logo's drawn width in the row's box (34px tall, at most 110px wide), plus the button's side padding
+      b.style.setProperty('--lw', `${Math.round(Math.min(110, 34 * w / h)) + 8}px`);
+      // wider screens: the file's transparent edges trimmed, so the 50px between logos is measured mark to mark
+      const full = { src: img.src, r: w / h };
+      let trim = full;
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const x = c.getContext('2d');
+      x.drawImage(img, 0, 0);
+      let l = w, r = -1, t = h, btm = -1;
+      try {
+        const d = x.getImageData(0, 0, w, h).data;
+        for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) if (d[(y * w + i) * 4 + 3] > 20) {
+          if (i < l) l = i; if (i > r) r = i; if (y < t) t = y; if (y > btm) btm = y;
+        }
+      } catch { r = -1; }
+      if (r >= 0 && (l > 0 || t > 0 || r < w - 1 || btm < h - 1)) {
+        const cw = r - l + 1, ch = btm - t + 1, o = document.createElement('canvas');
+        o.width = cw; o.height = ch;
+        o.getContext('2d').drawImage(c, l, t, cw, ch, 0, 0, cw, ch);
+        trim = { src: o.toDataURL(), r: cw / ch };
+      }
+      const show = () => {
+        const v = phoneMq.matches ? full : trim;
+        if (img.src !== v.src) img.src = v.src;
+        b.style.setProperty('--r', v.r.toFixed(4));
+      };
+      phoneMq.addEventListener('change', show);
       b.appendChild(img); b.classList.add('has-logo');
-      // the logo's drawn width in the phone row's box (34px tall, at most 110px wide), plus the button's side padding
-      b.style.setProperty('--lw', `${Math.round(Math.min(110, 34 * img.naturalWidth / img.naturalHeight)) + 8}px`);
+      show();
       centerPick(false);
     };
     img.src = `assets/tcg/${b.dataset.game}.png`;
@@ -3724,7 +3756,7 @@ render();
         </button></li>` : '';
       setList.innerHTML = allPack + promoPack + sets.map((s, i) => `
         <li class="${(i ? groupOf(s) !== groupOf(sets[i - 1]) : allPack) ? 'series-start' : ''}" style="--d:${Math.min(i + 2, 11) * 55}ms"><button class="set-btn" type="button" role="radio" data-set="${s.id}" aria-checked="${currentSet === s.id}" aria-label="${s.name}, ${fmtDate(s.date)} ${s.upcoming ? '발매 예정' : '발매'}" title="${s.name}">
-          <span class="set-art"><img src="assets/sets/${current.id}/${s.id}.png" alt="" ${current.logos ? '' : 'width="220" height="446" '}decoding="async" draggable="false" loading="${i < 12 ? 'eager' : 'lazy'}"></span>
+          <span class="set-art"><img src="assets/sets/${current.id}/${s.id}.png?v=20261209d" alt="" ${current.logos ? '' : 'width="220" height="446" '}decoding="async" draggable="false" loading="${i < 12 ? 'eager' : 'lazy'}"></span>
         </button></li>`).join('');
       const btns = [...setList.querySelectorAll('.set-btn')];
       btns.forEach((b, i) => {

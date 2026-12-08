@@ -2,8 +2,8 @@
    Korean and Japanese dex data stay local in index.html; only this tab goes to the network.
 
    EN_CONFIG is the one place to edit:
-   - sets: the expansions shown on the EN rail, newest first. id is the site's own id (the rail logo is
-     assets/sets/pokemon-en/<id>.png); tcgdex is the TCGdex set id (https://api.tcgdex.net/v2/en/sets lists them);
+   - sets: the expansions shown on the EN rail, newest first. id is the site's own id (the rail image is
+     assets/sets/pokemon-en/<id>.png, the pack art); tcgdex is the TCGdex set id (https://api.tcgdex.net/v2/en/sets lists them);
      code is the printed set code; name is the Korean title the dex shows, en the English one; series 'sv' puts a set under the Scarlet & Violet tab (no series: MEGA).
    - promos: the promo pack, one entry per Black Star promo set, newest first. Which cards it shows is
      EN_PROMO_WHITELIST below; name is what the card's detail calls its set, grade its section in the dex (GRADES in
