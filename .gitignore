@@ -1,5 +1,9 @@
 # Scraped reference material: large and reproducible from the official site.
-# assets/ (logo, packs, card images) is tracked so the published site shows them.
+# assets/ (logo, pack art, game marks) is tracked; card images (assets/cards/) are not: they are large and are to be
+# served from image storage (Cloudflare R2) once the site has its domain. One Piece and Digimon images come back with
+# tools/*_sync.py; the Pokemon ones have no script: keep the local copy (git history up to fbc9251 also has them).
 ref/
 # Python bytecode from the tools/ scripts
 __pycache__/
+# Card images: kept locally, not in git (see above)
+assets/cards/

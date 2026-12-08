@@ -6,6 +6,8 @@
 Source: https://github.com/jeffinitelyjeff/open-tcg-json (MIT), dataSources/mainSite/DCG/JP: one JSON file per print,
 archived from the official card list (digimoncard.com/cardlist). No API key: the script keeps a sparse git clone of just
 that folder in ref/open-tcg-json/ (ignored by git) and pulls it on each run (--offline: use it as it is).
+A pack the dataset does not have yet but the official card list does (JP_LIST below, a stopgap until the dataset
+catches up) is read from that list instead, one page per pack, kept in ref/digimoncard-jp/ (--refresh-jp: read it again).
 Korean names: the Korean official card list (digimoncard.co.kr/cardlist), read page by page into ref/digimoncard-kr/
 (--refresh-kr: read it again), then tools/digimon_ko.json for cards not out in Korea (see its _note).
 Card data and images (c)Akiyoshi Hongo, Toei Animation, Bandai.
@@ -23,6 +25,8 @@ REPO_URL = 'https://github.com/jeffinitelyjeff/open-tcg-json.git'
 REPO = ROOT / 'ref' / 'open-tcg-json'
 JP = 'dataSources/mainSite/DCG/JP'
 IMG = 'https://digimoncard.com/images/cardlist/card/{}.png'
+JP_PAGE = 'https://digimoncard.com/cardlist/?search=true&category={}'
+JP_CACHE = ROOT / 'ref' / 'digimoncard-jp'
 KR_LIST = 'https://digimoncard.co.kr/cardlist'
 KR_PAGE = 'https://digimoncard.co.kr/index.php?mid=cardlist&category={}&page={}'
 KR_CACHE = ROOT / 'ref' / 'digimoncard-kr'
@@ -37,10 +41,38 @@ UA = {'User-Agent': 'Mozilla/5.0 (cardraw dex sync)'}
 # dex set id -> the dataset's folder (the pack's printed code). A pack the dataset does not have yet stays empty.
 PACKS = {
     'bt27': 'BT-27', 'bt26': 'BT-26', 'bt25': 'BT-25', 'bt24': 'BT-24', 'bt23': 'BT-23', 'bt22': 'BT-22', 'bt21': 'BT-21',
+    'bt20': 'BT-20', 'bt19': 'BT-19', 'bt18': 'BT-18', 'bt17': 'BT-17', 'bt16': 'BT-16', 'bt15': 'BT-15', 'bt14': 'BT-14', 'bt13': 'BT-13', 'bt12': 'BT-12', 'bt11': 'BT-11', 'bt10': 'BT-10', 'bt09': 'BT-09', 'bt08': 'BT-08', 'bt07': 'BT-07', 'bt06': 'BT-06', 'bt05': 'BT-05', 'bt04': 'BT-04',
     'ex13': 'EX-13', 'ex12': 'EX-12', 'ex11': 'EX-11', 'ex10': 'EX-10', 'ex09': 'EX-09', 'ex08': 'EX-08', 'ex07': 'EX-07',
-    'ex06': 'EX-06', 'ex05': 'EX-05', 'ex04': 'EX-04', 'ad01': 'AD-01',
+    'ex06': 'EX-06', 'ex05': 'EX-05', 'ex04': 'EX-04', 'ex03': 'EX-03', 'ex02': 'EX-02', 'ex01': 'EX-01', 'ad01': 'AD-01',
 }
+# packs out on the official card list (its category id) but not in the dataset yet: read from the list until they are
+JP_LIST = {'BT-27': 503042, 'EX-13': 503041}
 PROMO = 'プロモーションカード'   # the P- numbered promos
+# products in other dataset folders whose prints (reprints of pack cards, numbered after their pack) join the promo dex
+EXTRA_PROMO = {'プレミアムバンダイ・イベント物販': ('プレミアムヒロインズセット【PB-18】', 'PREMIUM HEROINES SET ver.2【PB-23】',
+                                         'SPECIAL COLLECTION Ver.1', 'SPECIAL COLLECTION Ver.2',
+                                         'メモリアルコレクション01', 'メモリアルコレクション02', 'メモリアルコレクション03',
+                                         "WORLD TAMER'S BOX ver.1", "TAMER'S SELECTION BOX ver.CHAMPIONSHIP 2024",
+                                         'TAMER’S EVOLUTION BOX -RISE OF DIGIMON-【PB-21】', "TAMER'S EVOLUTION BOX2【PB-06】",
+                                         'DIGIMONLIBERATOR DEBUGGERS SET【PB-22】')}
+# products the dataset does not have yet, read off the official card list (its category id) until it does
+OFFICIAL_PROMO = {503902: ('TAMER’S EVOLUTION CARD SET -NEXUS OF DIGIMON-【PB-24】',)}
+# where a source goes when its P- numbers do not tell (as if its newest card were P-<n>): one with no P- card, or one
+# that reprints old P- cards (Memorial Collection 03: P-035...). Approximate, by when each came out.
+# cards moved within their source, the user's call: (cards, 'before' | 'after', the card they go next to)
+MOVE = [
+    (['BT13-057 P1', 'BT8-082 P2', 'EX5-025 P2'], 'after', 'EX6-074 P2'),    # PB-23: 로제몬, 오파니몬, 디아나몬 after 미카구라 미레이
+    (['BT11-086 P2', 'EX2-024 P2', 'EX6-057 P2'], 'before', 'BT10-092 P2'),  # PB-18: 메르바몬, 샤크라몬, 리리스몬 before 노유라
+]
+# promo sources left out of the dex, the user's call (by their Korean name)
+DROP = {'디지몬 리버레이터 프로모션 팩 Ver.1', '업데이트 팩 2023', '업데이트 팩', '스페셜 프로모션 팩 2022', '프로모션 팩',
+        '스타트 덱 스페셜 엔트리 세트 【ST-11】', '스타트 덱 구입 캠페인 팩'}
+RANK_AT = {'プレミアムヒロインズセット【PB-18】': 194.5,   # just after ver.2 (P-195), its sequel
+           'SPECIAL COLLECTION Ver.2': 194.4, 'SPECIAL COLLECTION Ver.1': 194.3,   # then these two, newest first
+           "WORLD TAMER'S BOX ver.1": 185, "TAMER'S SELECTION BOX ver.CHAMPIONSHIP 2024": 170,
+           'TAMER’S EVOLUTION BOX -RISE OF DIGIMON-【PB-21】': 160, 'メモリアルコレクション03': 70,
+           'TAMER’S EVOLUTION CARD SET -NEXUS OF DIGIMON-【PB-24】': 226, 'DIGIMONLIBERATOR DEBUGGERS SET【PB-22】': 175,
+           'メモリアルコレクション02': 55, "TAMER'S EVOLUTION BOX2【PB-06】": 50, 'メモリアルコレクション01': 45}
 # printed rarity -> grade id (UR: アルティメットレア, from BT-26, between SR and SEC) (the DG grades in index.html's GRADES); a parallel (cardParallel パラレル, a file
 # ending _P1, _P2...) gets its grade + 'P' (DGSECP: SEC-P)
 RARITY = {'SEC': 'DGSEC', 'UR': 'DGUR', 'SR': 'DGSR', 'R': 'DGR', 'U': 'DGU', 'C': 'DGC', 'P': 'DGP'}
@@ -63,6 +95,19 @@ WHOLE = {
     'デジモンリベレイター プロモーションパック Ver.1': '디지몬 리버레이터 프로모션 팩 Ver.1',
     'デジヴァイスCOLOR 特典カード': '디지바이스 COLOR 특전 카드',
     'デジモンストーリー タイムストレンジャー プロモーションパック': '디지몬 스토리 타임 스트레인저 프로모션 팩',
+    'プレミアムヒロインズセット【PB-18】': '프리미엄 히로인즈 세트【PB-18】',
+    'PREMIUM HEROINES SET ver.2【PB-23】': '프리미엄 히로인즈 세트 ver.2【PB-23】',
+    'SPECIAL COLLECTION Ver.1': '스페셜 컬렉션 Ver.1',
+    'SPECIAL COLLECTION Ver.2': '스페셜 컬렉션 Ver.2',
+    'メモリアルコレクション01': '메모리얼 컬렉션 01',
+    'メモリアルコレクション02': '메모리얼 컬렉션 02',
+    'メモリアルコレクション03': '메모리얼 컬렉션 03',
+    "WORLD TAMER'S BOX ver.1": '월드 테이머즈 박스 ver.1',
+    "TAMER'S SELECTION BOX ver.CHAMPIONSHIP 2024": '테이머즈 셀렉션 박스 ver.CHAMPIONSHIP 2024',
+    'TAMER’S EVOLUTION BOX -RISE OF DIGIMON-【PB-21】': '테이머즈 에볼루션 박스 -RISE OF DIGIMON-【PB-21】',
+    "TAMER'S EVOLUTION BOX2【PB-06】": '테이머즈 에볼루션 박스 2【PB-06】',
+    'DIGIMONLIBERATOR DEBUGGERS SET【PB-22】': '디지몬 리버레이터 디버거즈 세트【PB-22】',
+    'TAMER’S EVOLUTION CARD SET -NEXUS OF DIGIMON-【PB-24】': '테이머즈 에볼루션 카드 세트 -NEXUS OF DIGIMON-【PB-24】',
 }
 RULES = [
     (r'^テイマーバトルパック(\d+)$', r'테이머 배틀 팩 \1'),
@@ -89,7 +134,7 @@ def ko_source(src):
                 ko = re.sub(pat, rep, src)
                 break
     assert ko and not re.search(r'[぀-ヿ一-鿿]', ko), f'no Korean for promo source {src!r}: add it to WHOLE'
-    return ko
+    return re.sub(r'(?<=\S)([【\[])', r' \1', ko)   # a space before a bracket: TIME STRANGER 【BT-24】
 
 
 def kind_of(src):
@@ -122,11 +167,38 @@ def sync_repo():
         git('pull', '-q', '--depth', '1', cwd=REPO)
 
 
+def official(name):
+    """A pack's prints read off the official card list, in the dataset's shape: [(file stem, card fields)]."""
+    return official_list(JP_LIST[name])
+
+
+def official_list(category):
+    """Every print on one official card list category page, in the dataset's shape: [(file stem, card fields)]."""
+    page = JP_CACHE / f'{category}.html'
+    if not page.exists() or '--refresh-jp' in sys.argv:
+        JP_CACHE.mkdir(parents=True, exist_ok=True)
+        page.write_bytes(get(JP_PAGE.format(category)))
+        time.sleep(1)
+    t = page.read_text(encoding='utf-8')
+    text = lambda h: re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', h))).strip()
+    prints = []
+    for stem, blk in re.findall(r'<div class="popupCol" id="([^"]+)">(.*?)(?=<div class="popupCol" id=|</ul>\s*</div>\s*<div class="pagingCol)', t, re.S):
+        field = lambda cls: text(re.search(rf'<li class="{cls}">(.*?)</li>', blk, re.S)[1])
+        if 'TOKEN' in stem:   # tokens (no rarity) are not in the dataset either
+            continue
+        src = re.search(r'入手情報</dt>\s*<dd class="cardInfoData">(.*?)<ul', blk, re.S)
+        prints.append((stem, {'cardNo': field('cardNo'), 'cardRarity': field('cardRarity'),
+                              'cardTitle': text(re.search(r'<div class="cardTitle">(.*?)</div>', blk, re.S)[1]),
+                              '入手情報': [text(src[1])] if src else []}))
+    assert prints, f'no cards read off the official list, category {category}'
+    return sorted(prints)
+
+
 def folder(name):
     """Every print in one dataset folder: [(file stem, card JSON)]. None: no such folder (the pack is not out yet)."""
     d = REPO / JP / name
     if not d.is_dir():
-        return None
+        return official(name) if name in JP_LIST else None
     return [(p.stem, json.loads(p.read_text(encoding='utf-8'))) for p in sorted(d.glob('*.json'))]
 
 
@@ -210,6 +282,9 @@ def rows_for(set_id, prints, ko, promo=False):
         rar = c.get('cardRarity') or 'P'
         assert rar in RARITY, f'unknown rarity {rar!r} on {stem}: add it to RARITY (and to GRADES in index.html)'
         parallel = bool(par) or c.get('cardParallel') == 'パラレル'
+        # in these packs a promo parallel (EX-10: P-115 P1) is shown as a plain promo card, P not P-P (as the user asked)
+        if rar == 'P' and not promo and PACKS.get(set_id) in ('EX-07', 'EX-10', 'AD-01'):
+            parallel = False
         # a dual card's two names come with a run of spaces between them ("ロゼモン：バーストモード          アギシャンレーヴル")
         jp = re.split(r'\s{2,}', c['cardTitle'].strip())[0]   # a dual card: its first name, as the Korean name
         row = {'code': f'{code} P{par[1]}' if par else code, 'name': ko(code, c['cardTitle']), 'jp': jp,
@@ -217,21 +292,32 @@ def rows_for(set_id, prints, ko, promo=False):
                'img': f'assets/cards/digimon/{stem}.webp', 'print': stem}
         if promo:
             src = (c.get('入手情報') or [''])[0]
-            row.update(kind=kind_of(src), sub=ko_source(src))
+            row.update(kind=kind_of(src), sub=ko_source(src), src=src)
         rows.append(row)
     # the pack's own cards first, then reprints from other packs; number order, a parallel right after its card
     base = lambda r: num(r['code'].split(' ')[0])
     rows.sort(key=lambda r: (base(r)[0] != own, base(r), r['code']))
+    if promo:
+        for moved, where, anchor in MOVE:
+            picked = [r for r in rows if r['code'] in moved]
+            assert len(picked) == len(moved), f'MOVE: {moved} not all in the promo list'
+            rows = [r for r in rows if r['code'] not in moved]
+            i = next(k for k, r in enumerate(rows) if r['code'] == anchor) + (where == 'after')
+            rows[i:i] = sorted(picked, key=lambda r: moved.index(r['code']))
     codes = [r['code'] for r in rows]
     assert len(codes) == len(set(codes)), f'{set_id}: one code twice'   # the wishlist and owned marks key on set + code
     if promo:
         # sources newest first: the one with the highest P- number leads
         top = {}
         for r in rows:
-            top[r['sub']] = max(top.get(r['sub'], 0), base(r)[1])
+            if base(r)[0] == 'P':   # only P- numbers tell the order (a reprint keeps its pack's number)
+                top[r['sub']] = max(top.get(r['sub'], 0), base(r)[1])
+        for r in rows:
+            top[r['sub']] = RANK_AT[r['src']] if r['src'] in RANK_AT else top.get(r['sub'], 0)
         order = sorted(top, key=lambda s: -top[s])
         for r in rows:
             r['subRank'] = order.index(r['sub'])
+            del r['src']
     return rows
 
 
@@ -247,13 +333,20 @@ def main():
             continue
         packs[set_id] = {'code': name, 'cards': rows_for(set_id, prints, ko)}
         print(set_id, len(packs[set_id]['cards']))
-    promo = rows_for('promo', folder(PROMO), ko, promo=True)
+    extra = [(stem, c) for name, srcs in EXTRA_PROMO.items() for stem, c in folder(name)
+             if (c.get('入手情報') or [''])[0] in srcs]
+    have = {(c.get('入手情報') or [''])[0] for _, c in folder(PROMO) + extra}
+    extra += [(stem, c) for cat, srcs in OFFICIAL_PROMO.items() for stem, c in official_list(cat)
+              if (c.get('入手情報') or [''])[0] in srcs and (c.get('入手情報') or [''])[0] not in have]
+    kept = [(stem, c) for stem, c in folder(PROMO) + extra if ko_source((c.get('入手情報') or [''])[0]) not in DROP]
+    promo = rows_for('promo', kept, ko, promo=True)
     print('promo', len(promo), 'sources', len({r['sub'] for r in promo}))
     if missing:
         print('not in the dataset yet (left empty):', ', '.join(missing))
     OUT_JSON.parent.mkdir(parents=True, exist_ok=True)
     OUT_JSON.write_text(json.dumps({
-        'v': 1, 'source': 'open-tcg-json (github.com/jeffinitelyjeff/open-tcg-json), dataSources/mainSite/DCG/JP',
+        'v': 1, 'source': 'open-tcg-json (github.com/jeffinitelyjeff/open-tcg-json), dataSources/mainSite/DCG/JP'
+                          + ''.join(f'; {n}: digimoncard.com/cardlist' for n in JP_LIST if not (REPO / JP / n).is_dir()),
         'note': 'generated by tools/digimon_sync.py: do not edit by hand', 'packs': packs, 'promo': promo,
     }, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8', newline='\n')
     stems = sorted({r['print'] for p in packs.values() for r in p['cards']} | {r['print'] for r in promo})

@@ -2848,20 +2848,37 @@ render();
     { id: 'prb01', name: '원피스 카드 더 베스트', date: '2024-07-27', code: 'PRB-01', series: 'prb' }
   ];
   /* Digimon: packs only for now (card lists not added yet). Japanese prints, from the product pages of digimoncard.com
-     (dates are the Japanese release). Names: the Korean official titles where the pack is out in Korea (BTK-21~24,
-     EXK-04~11, digimoncard.co.kr), otherwise the Japanese title (in English, as Korea prints them). Pack art: the
+     (dates are the Japanese release). Names: the Korean official titles where the pack is out in Korea (BTK-04~24,
+     EXK-01~11, digimoncard.co.kr), otherwise the Japanese title (in English, as Korea prints them). Pack art: the
      official pack image (img_pkg.png), fitted to 220x446 at assets/sets/digimon/<id>.png. 전체 and 프로모 use the same
      packs as the other games. Booster packs (BT), extra boosters (EX; EX-04~06 were sold as theme boosters) and the
      advanced booster (AD) are three series. */
   GAMES.find(g => g.id === 'digimon').sets = [
     { id: 'promo', name: '프로모 카드', date: '', special: true },
-    { id: 'bt27', name: '이그니션 오브 X', date: '2026-12-05', code: 'BT-27', series: 'bt', upcoming: true },   // upcoming: not out yet (the user's call): '발매 예정', no card list
+    { id: 'bt27', name: '이그니션 오브 X', date: '2026-12-05', code: 'BT-27', series: 'bt' },
     { id: 'bt26', name: '타임리스 본즈', date: '2026-08-29', code: 'BT-26', series: 'bt' },
     { id: 'bt25', name: '듀얼 레볼루션', date: '2026-05-16', code: 'BT-25', series: 'bt' },
     { id: 'bt24', name: '타임 스트레인저', date: '2026-01-17', code: 'BT-24', series: 'bt' },
     { id: 'bt23', name: '해커즈 슬럼버', date: '2025-10-18', code: 'BT-23', series: 'bt' },
     { id: 'bt22', name: '사이버 에덴', date: '2025-07-19', code: 'BT-22', series: 'bt' },
     { id: 'bt21', name: '월드 컨버전스', date: '2025-04-19', code: 'BT-21', series: 'bt' },
+    { id: 'bt20', name: '오버 더 X', date: '2025-01-31', code: 'BT-20', series: 'bt' },
+    { id: 'bt19', name: '크로스 에볼루션', date: '2024-09-27', code: 'BT-19', series: 'bt' },
+    { id: 'bt18', name: '엘리멘트 석세서', date: '2024-06-28', code: 'BT-18', series: 'bt' },
+    { id: 'bt17', name: '시크릿 크라이시스', date: '2024-03-29', code: 'BT-17', series: 'bt' },
+    { id: 'bt16', name: '비기닝 옵저버', date: '2023-12-22', code: 'BT-16', series: 'bt' },
+    { id: 'bt15', name: '익시드 아포칼립스', date: '2023-09-29', code: 'BT-15', series: 'bt' },
+    { id: 'bt14', name: '블라스트 에이스', date: '2023-06-30', code: 'BT-14', series: 'bt' },
+    { id: 'bt13', name: 'VS 로얄 나이츠', date: '2023-02-24', code: 'BT-13', series: 'bt' },
+    { id: 'bt12', name: '어크로스 타임', date: '2022-11-25', code: 'BT-12', series: 'bt' },
+    { id: 'bt11', name: '디멘셔널 페이즈', date: '2022-09-30', code: 'BT-11', series: 'bt' },
+    { id: 'bt10', name: '크로스 인카운터', date: '2022-05-27', code: 'BT-10', series: 'bt' },
+    { id: 'bt09', name: 'X레코드', date: '2022-02-25', code: 'BT-09', series: 'bt' },
+    { id: 'bt08', name: '뉴 히어로', date: '2021-11-26', code: 'BT-08', series: 'bt' },
+    { id: 'bt07', name: '넥스트 어드벤처', date: '2021-08-27', code: 'BT-07', series: 'bt' },
+    { id: 'bt06', name: '더블 다이아몬드', date: '2021-05-28', code: 'BT-06', series: 'bt' },
+    { id: 'bt05', name: '배틀 오브 오메가', date: '2021-02-26', code: 'BT-05', series: 'bt' },
+    { id: 'bt04', name: '그레이트 레전드', date: '2020-12-18', code: 'BT-04', series: 'bt' },
     { id: 'ex13', name: '시벌러스 XIII', date: '2026-10-03', code: 'EX-13', series: 'ex' },
     { id: 'ex12', name: '디지털 월드 샴발라', date: '2026-07-04', code: 'EX-12', series: 'ex' },
     { id: 'ex11', name: '던 오브 리버레이터', date: '2026-02-14', code: 'EX-11', series: 'ex' },
@@ -2872,6 +2889,9 @@ render();
     { id: 'ex06', name: '인퍼널 어센션', date: '2024-02-23', code: 'EX-06', series: 'ex' },
     { id: 'ex05', name: '애니멀 콜로세움', date: '2023-08-25', code: 'EX-05', series: 'ex' },
     { id: 'ex04', name: '얼터너티브 비잉', date: '2022-12-23', code: 'EX-04', series: 'ex' },
+    { id: 'ex03', name: '드래곤즈 로어', date: '2022-07-29', code: 'EX-03', series: 'ex' },
+    { id: 'ex02', name: '디지털 해저드', date: '2021-12-24', code: 'EX-02', series: 'ex' },
+    { id: 'ex01', name: '클래식 컬렉션', date: '2021-07-30', code: 'EX-01', series: 'ex' },
     { id: 'ad01', name: '디지몬 제너레이션', date: '2026-03-28', code: 'AD-01', series: 'ad' }
   ];
 
@@ -3094,11 +3114,11 @@ render();
     ['op-product', '상품 특전', '공식 가이드 · 타이업 · 캠페인'],
     // Digimon P- promos (data/digimon-cards.json, tools/digimon_sync.py): how the official card list says each came out
     ['dg-pack', '프로모션 팩', '프로모션 팩 · 업데이트 팩 · 앙케트 팩'],
+    ['dg-product', '상품 특전', 'BOX 구입 특전 · 스타트 덱 · 캠페인 · 리미티드 카드 세트'],
     ['dg-league', '대회 특전', '테이머 배틀 팩 · 테이머 배틀 상'],
     ['dg-meet', '교류회', '테이머 교류회 참가 기념품'],
     ['dg-mag', '잡지 부록', 'V점프 · 최강 점프 · 단행본 · 카드 카탈로그'],
-    ['dg-event', '이벤트', 'DIGIMON CON'],
-    ['dg-product', '상품 특전', 'BOX 구입 특전 · 스타트 덱 · 캠페인 · 리미티드 카드 세트']
+    ['dg-event', '이벤트', 'DIGIMON CON']
   ];
   const PROMO_FILMS = [
     [/루카리오/, '뮤와 파동의 용사 루카리오', 2005], [/쉐이미/, '기라티나와 하늘의 꽃다발 쉐이미', 2008],
