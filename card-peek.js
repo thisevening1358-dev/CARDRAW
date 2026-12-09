@@ -5,7 +5,7 @@
 (() => {
   const WISH = 'cardraw.wishlist';
   const GRADE_IDS = ['RGB', 'FUR', 'MUR', 'BWR', 'HR', 'UR', 'SAR', 'MA', 'CSR', 'SR', 'AR', 'CHR', 'SSR', 'S', 'RRR', 'RR', 'K', 'ACE', 'R', 'U', 'C'];
-  const GAME_NAMES = { pokemon: '포켓몬 카드 게임', 'pokemon-en': '포켓몬 카드 게임 영문판', onepiece: '원피스 카드 게임', digimon: '디지몬 카드 게임', ws: '바이스 슈발츠', nibel: '니벨 아레나', unionarena: '유니온 아레나' };
+  const GAME_NAMES = { pokemon: '포켓몬 카드 게임', 'pokemon-en': '포켓몬 카드 게임 영문판', onepiece: '원피스 카드 게임', digimon: '디지몬 카드 게임', ws: '바이스 슈발츠', nibel: '니벨 아레나', unionarena: '유니온 아레나', wuwa: '명조 배틀', naruto: '나루토 카드 게임' };
   const esc = s => String(s ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
   const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -115,7 +115,11 @@
     gEl.innerHTML = label ? `<b>${esc(label)}</b>${note ? `<span>${esc(note)}</span>` : ''}` : '';
     gEl.hidden = !label;
     const n = el.querySelector('.cp-name'); n.textContent = c.name; fitName(n);
-    const rows = [['카드 번호', c.code], ['확장팩', c.setLabel || (c.set === 'promo' && c.cat) || c.setName || ''], ['출처', c.src || ''], ['발매일', fmtDate(c.setDate)], ['게임', gameOf(c)], ['일러스트', c.illus || '']].filter(r => r[1]);
+    // a card not on sale yet (Naruto): where and when it was shown, in place of its pack and release date
+    const rows = (c.revealed
+      ? [['카드 번호', c.code], ['출처', c.src || ''], ['공개일', fmtDate(c.revealed)], ['게임', gameOf(c)]]
+      : [['카드 번호', c.code], ['확장팩', c.setLabel || (c.set === 'promo' && c.cat) || c.setName || ''], ['출처', c.src || ''], ['발매일', fmtDate(c.setDate)], ['게임', gameOf(c)], ['일러스트', c.illus || '']]
+    ).filter(r => r[1]);
     el.querySelector('.peek-specs').innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
     paintWish(c);
     el.querySelector('.peek-pos').textContent = `${i + 1} / ${list.length}`;

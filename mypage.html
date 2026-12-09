@@ -592,7 +592,7 @@
       return p.total && n >= p.total;
     }).length, 0);
     const packRow = r => `<li class="pack${r.n >= r.total ? ' is-done' : ''}${r.n ? '' : ' is-zero'}">
-        <a href="./#pack=${encodeURIComponent(r.id)}" title="${esc(r.name)} 도감 열기"><span class="p-name">${esc(r.name)}</span><span class="p-date">${r.date ? fmtDate(r.date) : '프로모'}</span></a>
+        <a href="./#pack=${encodeURIComponent(r.id)}" title="${esc(r.name)} 도감 열기"><span class="p-name">${esc(r.name)}</span><span class="p-date">${r.date ? fmtDate(r.date) : r.id === 'reveal' ? '발매 전' : '프로모'}</span></a>
         <span class="p-num"><b>${Math.round(r.rate * 100)}%</b>${r.n} / ${r.total}</span>
         <span class="bar" aria-hidden="true"><i style="--p:${(r.rate * 100).toFixed(1)}%"></i></span>
       </li>`;

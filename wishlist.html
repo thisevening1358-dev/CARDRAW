@@ -64,59 +64,76 @@
     filter: var(--bevel);
   }
 
-  /* Three levels of category:
-     games (the top: large type, the unpicked ones fade back), packs (text tabs with an underline),
-     grades or promo kinds (chips, pick any number) */
-  .games { margin-top: clamp(32px, 5vh, 52px); display: flex; align-items: baseline; gap: 6px 30px; flex-wrap: wrap; }
+  /* Three levels of category, drawn as the dex draws them (index.html):
+     games: the official logos, grey and faded until picked, the picked one in colour with the short black marker
+     (.pick-btn); packs: plain words with an underline (.set-tab); grades or promo kinds: a quiet run of label +
+     number after 전체, the picked ones marked, the rest stepping back (.meta-grade; pick any number here) */
+  .games {
+    margin-top: clamp(32px, 5vh, 52px); display: flex; flex-wrap: wrap; align-items: center; gap: 20px 50px;
+    --lh: calc((clamp(52px, 5.6vw, 72px) - 24px) * 1.26);   /* the dex's logo row (.pick-list), same size and gaps */
+    --capw: calc(var(--lh) * 2.27);
+  }
   .games[hidden], .cats[hidden], .packs[hidden] { display: none; }
   .game {
-    all: unset; cursor: pointer; padding: 4px 0;
-    font-size: clamp(19px, 1.7vw, 23px); font-weight: 800; letter-spacing: -0.03em;
-    color: var(--ink); opacity: .32; transition: opacity .25s;
+    all: unset; box-sizing: border-box; position: relative; display: grid; place-items: center; cursor: pointer;
+    width: min(var(--capw), calc(var(--lh) * var(--r, 2))); height: calc(var(--lh) + 24px); padding: 6px 0 18px;
+    filter: grayscale(1) contrast(1.1); opacity: .5;
+    transition: filter .45s cubic-bezier(.16, 1, .3, 1), opacity .45s cubic-bezier(.16, 1, .3, 1), transform .5s cubic-bezier(.16, 1, .3, 1);
   }
-  .game small { font-size: 13px; font-weight: 600; letter-spacing: 0; margin-left: 6px; font-variant-numeric: tabular-nums; color: var(--ink-soft); }
-  .game:hover { opacity: .6; }
-  .game.is-zero { opacity: .18; }
-  .game.is-zero:hover { opacity: .4; }
+  .game:hover { opacity: .75; filter: grayscale(.4); }
+  .game.is-zero { opacity: .25; }
+  .game.is-zero:hover { opacity: .5; }
+  .game[aria-pressed="true"] { opacity: 1; filter: none; transform: translateY(-3px); }
+  .game::after {
+    content: ""; position: absolute; left: 50%; bottom: 0; width: 28px; height: 2px; border-radius: 1px; margin-left: -14px;
+    background: var(--ink); transform: scaleX(0); transition: transform .5s cubic-bezier(.16, 1, .3, 1);
+  }
+  .game[aria-pressed="true"]::after { transform: scaleX(1); }
+  .g-logo { position: absolute; inset: 6px 0 18px; width: 100%; height: calc(100% - 24px); object-fit: contain; }
+  .g-mono { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); white-space: nowrap; }
+  .game.has-logo .g-mono { display: none; }
+  .g-region {
+    position: absolute; z-index: 1; top: -4px; right: 0; padding: 2px 6px; border-radius: 999px;
+    font-size: 10px; font-weight: 800; letter-spacing: .06em; line-height: 1.2; color: var(--ink);
+    background: linear-gradient(180deg, #ffffff 0%, #e6ecf8 42%, #a9b5da 58%, #eef2fb 100%);
+    box-shadow: inset 0 .5px 0 rgb(255 255 255 / .95), inset 0 -.5px 0 rgb(30 40 90 / .35), 0 0 0 .5px rgb(18 20 24 / .35), 0 1.5px 2px -0.5px rgb(20 16 40 / .4);
+  }
   .none { margin-top: 48px; font-size: 15px; color: var(--ink-soft); }
   .none a { color: var(--ink); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
-  .game[aria-pressed="true"] { opacity: 1; }
-  /* the picked game is lit like a chrome part: a dark satin metal fill (still reads as ink), and a highlight
-     printed as a 2px checker dither, visible only inside a soft light band that drifts slowly across the word */
-  .g-name { position: relative; display: inline-block; }
-  .game[aria-pressed="true"] .g-name {
-    background: linear-gradient(170deg, #4a5368 0%, #121418 36%, #0b0c10 50%, #5d667d 63%, #1a1d24 80%, #3a4153 100%);
-    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent;
-  }
-  .g-name::after {
-    content: attr(data-label); position: absolute; inset: 0; pointer-events: none;
-    background: repeating-conic-gradient(#ffffff 0 25%, transparent 0 50%) 0 0 / 2px 2px;
-    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent;
-    --band: linear-gradient(100deg, transparent calc(var(--sweep) - 24%), rgb(0 0 0 / .55) calc(var(--sweep) - 12%), #000 calc(var(--sweep) - 5%), #000 calc(var(--sweep) + 5%), rgb(0 0 0 / .55) calc(var(--sweep) + 12%), transparent calc(var(--sweep) + 24%));
-    -webkit-mask-image: var(--band); mask-image: var(--band);
-    opacity: 0; transition: opacity .4s ease;
-  }
-  /* registered, so the band's position can be animated (mask-position itself does not animate on text-clipped layers) */
-  @property --sweep { syntax: "<percentage>"; inherits: false; initial-value: 60%; }
-  .game[aria-pressed="true"] .g-name::after { opacity: 1; animation: ditherSweep 3.2s cubic-bezier(.45, 0, .55, 1) infinite; }
-  @keyframes ditherSweep {
-    0%, 10% { --sweep: -20%; }
-    70%, 100% { --sweep: 120%; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .game[aria-pressed="true"] .g-name::after { animation: none; --sweep: 60%; }
-  }
-  .cats { margin-top: 18px; display: flex; align-items: baseline; gap: 4px 22px; flex-wrap: wrap; border-bottom: 1px solid rgb(18 20 24 / .1); }
+  .cats { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 6px clamp(18px, 2vw, 30px); padding-bottom: 12px; border-bottom: 1px solid rgb(18 20 24 / .1); }   /* the line parts the packs from the grades below */
   .cat {
-    all: unset; cursor: pointer; position: relative; padding: 8px 0 14px;
-    font-size: 15px; font-weight: 700; letter-spacing: -0.01em; color: var(--ink-soft); transition: color .2s;
+    all: unset; box-sizing: border-box; cursor: pointer; position: relative; padding: 10px 0 9px; min-height: 40px;
+    font-size: clamp(13px, 1vw, 15px); font-weight: 650; letter-spacing: -0.01em;
+    color: var(--ink-soft); opacity: .7; transition: color .3s ease, opacity .3s ease;
   }
-  .cat small, .pack small { font-weight: 500; margin-left: 5px; opacity: .6; font-variant-numeric: tabular-nums; }
-  .cat:hover { color: var(--ink); }
-  .cat[aria-pressed="true"] { color: var(--ink); }
-  .cat::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--ink); transform: scaleX(0); transform-origin: left; transition: transform .35s cubic-bezier(.16, 1, .3, 1); }
+  .cat small { font-size: .82em; font-weight: 500; margin-left: 5px; opacity: .6; font-variant-numeric: tabular-nums; }
+  .cat:hover { opacity: 1; }
+  .cat[aria-pressed="true"] { color: var(--ink); opacity: 1; }
+  .cat::after {
+    content: ""; position: absolute; left: 0; bottom: 3px; width: 100%; height: 2px; border-radius: 1px;
+    background: var(--ink); transform: scaleX(0); transform-origin: left; transition: transform .45s cubic-bezier(.16, 1, .3, 1);
+  }
   .cat[aria-pressed="true"]::after { transform: scaleX(1); }
+  .grades { margin-top: 16px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; font-size: 13px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+  .grades[hidden] { display: none; }
+  .grade {
+    all: unset; box-sizing: border-box; position: relative; cursor: pointer; white-space: nowrap;
+    padding: 5px 0; color: var(--ink-soft); transition: opacity .2s ease;
+  }
+  .grade b { font-weight: 720; color: var(--ink); margin-right: 4px; letter-spacing: -0.01em; }
+  .grade.is-all { padding-right: 14px; margin-right: 0; border-right: 1px solid rgb(18 20 24 / .16); }
+  .grades.is-filtered .grade:not([aria-pressed="true"]) { opacity: .42; }
+  .grade:hover { opacity: 1 !important; }
+  .grade::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1.5px; border-radius: 1px;
+    background: var(--ink); transform: scaleX(0); transform-origin: left; transition: transform .35s cubic-bezier(.16, 1, .3, 1);
+  }
+  .grade.is-all::after { right: 14px; }
+  .grade[aria-pressed="true"]::after { transform: scaleX(1); }
+  @media (prefers-reduced-motion: reduce) { .game, .game::after, .cat, .cat::after, .grade, .grade::after { transition: none; } }
+  /* the phone sheet's grade chips */
   .packs { margin-top: 16px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .pack small { font-weight: 500; margin-left: 5px; opacity: .6; font-variant-numeric: tabular-nums; }
   .pack {
     all: unset; cursor: pointer; padding: 7px 13px; border-radius: 999px;
     font-size: 13px; font-weight: 600; color: var(--ink-soft);
@@ -126,14 +143,16 @@
   .pack:hover { color: var(--ink); box-shadow: inset 0 0 0 1px rgb(18 20 24 / .32); }
   .pack:active { transform: scale(.97); }
   .pack[aria-pressed="true"] { background: var(--ink); color: var(--studio-hi); box-shadow: none; }
-  .game:focus-visible, .cat:focus-visible, .pack:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 999px; }
+  .pack:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 999px; }
+  .game:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 8px; }
+  .cat:focus-visible, .grade:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 4px; }
 
   /* Phones: the three rows of categories fold into one line, the game and a filter button, with the picked filters
      as chips under it; each button raises a frosted sheet from the bottom (the hero detail's sheet), dragged down,
      tapped outside or Escape to close. Wider screens keep the rows above. */
   .wl-bar, .wl-chips, .wl-sheet[hidden] { display: none; }
   @media (max-width: 640px) {
-    .games, .cats, .packs { display: none !important; }
+    .games, .cats, .grades { display: none !important; }
     .wl-bar { display: flex; gap: 8px; margin-top: 28px; }
     .wl-bar[hidden] { display: none; }
     .wl-pick {
@@ -417,7 +436,7 @@
       <div class="title"><i class="ph-fill ph-heart" aria-hidden="true"></i><h1>위시리스트</h1><span class="count" id="count"></span></div>
       <div class="games" id="games" role="group" aria-label="게임별로 보기" hidden></div>
       <div class="cats" id="cats" role="group" aria-label="카드팩별로 보기" hidden></div>
-      <div class="packs" id="grades" role="group" aria-label="등급별로 보기" hidden></div>
+      <div class="grades" id="grades" role="group" aria-label="등급별로 보기" hidden></div>
       <div class="wl-bar" id="wl-bar" hidden>
         <button class="wl-pick is-game" type="button" data-sheet="game" aria-haspopup="dialog"></button>
         <button class="wl-pick" type="button" data-sheet="filter" aria-haspopup="dialog"></button>
@@ -467,6 +486,41 @@
   // every game, in the dex's order, from auth.js (one list for the dex's companions); old saves' ids map to names
   const A = window.CardrawAuth || {};
   const GAME_ORDER = (window.CARDRAW_GAMES || []).map(g => g.name);   // games.js
+  const GAME_INFO = Object.fromEntries((window.CARDRAW_GAMES || []).map(g => [g.name, g]));
+  /* the game row shows each game's official logo (assets/tcg/<id>.png), as the dex's logo row does: read once,
+     its transparent edges trimmed so the gaps run mark to mark, kept here and put in each time the row is drawn */
+  const LOGOS = {};
+  (window.CARDRAW_GAMES || []).forEach(g => {
+    const img = new Image();
+    img.onload = () => {
+      const w = img.naturalWidth, h = img.naturalHeight;
+      let v = { src: img.src, r: w / h };
+      try {
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+        const d = x.getImageData(0, 0, w, h).data;
+        let l = w, r = -1, t = h, b = -1;
+        for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) if (d[(y * w + i) * 4 + 3] > 20) { if (i < l) l = i; if (i > r) r = i; if (y < t) t = y; if (y > b) b = y; }
+        if (r >= 0) {
+          const o = document.createElement('canvas'); o.width = r - l + 1; o.height = b - t + 1;
+          o.getContext('2d').drawImage(c, l, t, o.width, o.height, 0, 0, o.width, o.height);
+          v = { src: o.toDataURL(), r: o.width / o.height };
+        }
+      } catch (_) {}
+      LOGOS[g.name] = v;
+      dressLogos();
+    };
+    img.src = `assets/tcg/${g.id}.png`;
+  });
+  function dressLogos() {
+    gamesEl.querySelectorAll('.game:not(.has-logo)').forEach(b => {
+      const v = LOGOS[b.dataset.game]; if (!v) return;
+      const i = document.createElement('img');
+      i.className = 'g-logo'; i.alt = ''; i.src = v.src; i.draggable = false;
+      b.style.setProperty('--r', v.r.toFixed(4));
+      b.appendChild(i); b.classList.add('has-logo');
+    });
+  }
   const gameOf = c => (A.gameOf ? A.gameOf(c) : c.game) || c.game;
   const readRaw = () => { try { const v = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (_) { return []; } };
   // pack names straight from the dex's own pack list, so cards saved before packs were recorded still show
@@ -557,15 +611,21 @@
 
     // top: games
     gamesEl.hidden = !all.length;
-    gamesEl.innerHTML = games.map(g => { const n = all.filter(c => gameKey(c) === g).length; return `<button class="game${n ? '' : ' is-zero'}" type="button" data-game="${esc(g)}" aria-pressed="${game === g}"><span class="g-name" data-label="${esc(g)}">${esc(g)}</span><small>${n}</small></button>`; }).join('');
+    gamesEl.innerHTML = games.map(g => {
+      const n = all.filter(c => gameKey(c) === g).length, info = GAME_INFO[g];
+      return `<button class="game${n ? '' : ' is-zero'}" type="button" data-game="${esc(g)}" aria-pressed="${game === g}" aria-label="${esc(g)} ${n}장" title="${esc(g)} ${n}장">`
+        + `<span class="g-mono" aria-hidden="true">${esc(info ? info.short : g)}</span>${info && info.region ? `<span class="g-region" aria-hidden="true">${esc(info.region)}</span>` : ''}</button>`;
+    }).join('');
+    dressLogos();
     // packs of that game, as text tabs
     catsEl.hidden = !all.length;
     catsEl.innerHTML = [[null, '전체', inGame.length], ...packs.map(k => [k, k, inGame.filter(c => packName(c) === k).length])]
       .map(([k, label, n]) => `<button class="cat" type="button" data-pack="${esc(k ?? '')}" aria-pressed="${pack === k}">${esc(label)}<small>${n}</small></button>`).join('');
     // grades (promos: their kinds) of what is in view
     gradeBar.hidden = cats.length < 2;
-    gradeBar.innerHTML = gradeBar.hidden ? '' : [`<button class="pack" type="button" data-cat="" aria-pressed="${!picked.size}">전체</button>`,
-      ...cats.map(k => `<button class="pack" type="button" data-cat="${esc(k)}" aria-pressed="${picked.has(k)}">${esc(k)}<small>${scope.filter(c => catKey(c) === k).length}</small></button>`)].join('');
+    gradeBar.classList.toggle('is-filtered', picked.size > 0);
+    gradeBar.innerHTML = gradeBar.hidden ? '' : [`<button class="grade is-all" type="button" data-cat="" aria-pressed="${!picked.size}"><b>전체</b>${scope.length}</button>`,
+      ...cats.map(k => `<button class="grade" type="button" data-cat="${esc(k)}" aria-pressed="${picked.has(k)}"><b>${esc(k)}</b>${scope.filter(c => catKey(c) === k).length}</button>`)].join('');
 
     const list = picked.size ? scope.filter(c => picked.has(catKey(c))) : scope;
     count.textContent = all.length ? `${list.length}장` : '';
@@ -707,7 +767,7 @@
     pack = b.dataset.pack || null; picked.clear(); render();
   });
   gradeBar.addEventListener('click', e => {
-    const b = e.target.closest('.pack'); if (!b) return;
+    const b = e.target.closest('.grade'); if (!b) return;
     const k = b.dataset.cat;
     if (!k) picked.clear(); else if (picked.has(k)) picked.delete(k); else picked.add(k);
     render();
@@ -743,7 +803,13 @@
     const nameEl = peek.querySelector('#peek-name');
     nameEl.textContent = c.name;
     fitPeekName(nameEl);
-    const rows = [
+    // a card not on sale yet (Naruto) gives where and when it was shown instead of its pack and release date
+    const rows = (c.revealed ? [
+      ['카드 번호', c.code],
+      ['출처', c.src || ''],
+      ['공개일', fmtDate(c.revealed)],
+      ['게임', c.game]
+    ] : [
       ['카드 번호', c.code],
       // a promo names its group (게임 구입 특전, 맥도날드 해피세트...) instead of the pack
       ['확장팩', c.setLabel || (c.set === 'promo' && c.cat) || c.setName || ''],
@@ -751,7 +817,7 @@
       ['발매일', fmtDate(c.setDate)],
       ['게임', c.game],
       ['일러스트', c.illus || '']
-    ].filter(r => r[1]);
+    ]).filter(r => r[1]);
     peek.querySelector('.peek-specs').innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
     const on = isSaved(c);
     peekWish.setAttribute('aria-pressed', on);

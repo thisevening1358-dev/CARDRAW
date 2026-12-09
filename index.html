@@ -2928,6 +2928,22 @@ render();
     { id: 'bt06', name: '골든 타마고', date: '2026-02-11', code: 'BT06', ip: 'browndust2' },
     { id: 'bt04', name: '혹한의 날들', date: '2025-08-29', code: 'BT04', ip: 'epicseven' }
   ];
+  /* Wuthering Waves: Battle (명조: 배틀, UCP): the Korean booster packs from the official site (wwcg.ucp-jp.com/kr; dates
+     as its product list gives them). Starter decks are left out, as for every game. Cards: data/wuwa-cards.json
+     (tools/wuwa_sync.py, the official Korean card search). Pack art: the single pack from the product image, fitted
+     to 446 high at assets/sets/wuwa/<id>.png. */
+  GAMES.find(g => g.id === 'wuwa').sets = [
+    { id: 'promo', name: '프로모 카드', date: '', special: true },
+    { id: 'bp01', name: '부스터 팩 제1탄', date: '2026-06-24', code: 'BP01' }
+  ];
+  /* NARUTO CARD GAME (Bandai): not out yet (Korea, June 2027), so no packs: one list of the cards shown so far,
+     data/naruto-cards.json (tools/naruto_build.py, from the images the user saved), grouped by the event that
+     showed them. direct: the dex opens on it at once, no pack rail. Each card carries its source and the date it
+     was shown (revealed), which the detail view gives in place of the pack and its release date. */
+  GAMES.find(g => g.id === 'naruto').sets = [
+    { id: 'reveal', name: '선공개 카드', date: '', special: true, byKind: true }
+  ];
+  GAMES.find(g => g.id === 'naruto').direct = 'reveal';
 
   /* Union Arena (Bandai): packs only for now (card lists not added yet). Not out in Korean, so these are the Japanese
      products from unionarena-tcg.com/jp/products (dates are the Japanese release; id = the official page slug, _ as
@@ -3169,7 +3185,18 @@ render();
     { id: 'UAR', label: 'R', note: '레어' },
     { id: 'UAU', label: 'U', note: '언커먼' },
     { id: 'UAC', label: 'C', note: '커먼' },
-    { id: 'UAAP', label: 'AP', note: '액션 포인트 카드' }
+    { id: 'UAAP', label: 'AP', note: '액션 포인트 카드' },
+    // Wuthering Waves: Battle (data/wuwa-cards.json, tools/wuwa_sync.py): the printed stars (shown as outline stars ☆), more is rarer; PR marks promos
+    { id: 'WWPR4', label: 'PR☆☆☆☆', note: '프로모 ☆☆☆☆' },
+    { id: 'WWPR3', label: 'PR☆☆☆', note: '프로모 ☆☆☆' },
+    { id: 'WWPR2', label: 'PR☆☆', note: '프로모 ☆☆' },
+    { id: 'WW5', label: '☆☆☆☆☆', note: '5성' },
+    { id: 'WW4', label: '☆☆☆☆', note: '4성' },
+    { id: 'WW3', label: '☆☆☆', note: '3성' },
+    { id: 'WW2', label: '☆☆', note: '2성' },
+    { id: 'WW1', label: '☆', note: '1성' },
+    // NARUTO CARD GAME (data/naruto-cards.json): the one rarity shown so far
+    { id: 'NRCR', label: '코믹 레어', note: '' }
   ];
   /* One Piece cards: Japanese prints from onepiece-cards.js (tools/onepiece_sync.py, punk-records dataset).
      Rows [code, Korean name, grade, printed rarity, image id, Japanese name]; search finds either name. Within a grade, cards run in number order: the pack's own
@@ -3307,7 +3334,17 @@ render();
     ['na-pack', '프로모션 팩', '프로모 카드만 든 팩'],
     ['na-product', '상품 특전', '부스터 팩 · 스타터 덱 · 컬렉션 박스 · 매트 · 바인더 세트'],
     ['na-league', '대회 특전', 'KCS 시즌 · 레벨업 리그 · 시리얼 넘버 카드'],
-    ['na-event', '이벤트', 'AGF 2025']
+    ['na-event', '이벤트', 'AGF 2025'],
+    // Wuthering Waves: Battle promos (data/wuwa-cards.json, tools/wuwa_sync.py): where the official card search says each came from
+    ['ww-pack', '프로모션 팩', 'TP01'],
+    ['ww-product', '상품 특전', '비기너즈 컬렉션 기프트 박스'],
+    ['ww-league', '대회 특전', '매장 대회 · 테마 대회 우승'],
+    ['ww-booster', '부스터 팩 프로모', '부스터 팩 제1탄'],
+    // NARUTO CARD GAME (data/naruto-cards.json, tools/naruto_build.py): where each card was first shown, newest first
+    ['nr-nycc', '뉴욕 코믹콘 2026', '2026.10.10 공개'],
+    ['nr-gencon', 'Gen Con 2026', '2026.07.30 공개'],
+    ['nr-rule', '공식 사이트 룰 소개', '2026.07.29 공개'],
+    ['nr-trailer', 'First Look 트레일러', '2026.07.29 공개']
   ];
   const PROMO_FILMS = [
     [/루카리오/, '뮤와 파동의 용사 루카리오', 2005], [/쉐이미/, '기라티나와 하늘의 꽃다발 쉐이미', 2008],
@@ -3554,7 +3591,7 @@ render();
   addPrintedSet(S6A, '376', 's6a');
   let currentSet = null;
   const ALL = '__all';        // currentSet value for the whole dex
-  let gradeFilter = null;   // one grade picked from the counts beside a pack's total; null shows every grade
+  const gradeFilter = new Set();   // grades picked from the counts beside a pack's total, any number of them; none shows every grade
 
   const KEY = 'cardraw.wishlist', GAME_KEY = 'cardraw.game';
   const store = {
@@ -3573,7 +3610,7 @@ render();
     const it = g?.items?.find(x => x.code === c.code && (!c.set || x.set === c.set)) || c;
     const gr = GRADES.find(x => x.id === it.grade);
     // what the wishlist's detail view shows, so it needs no dex data
-    const facts = { gradeLabel: gr ? gr.label : (it.rarity || ''), gradeNote: gr ? gr.note : '', illus: it.illus || '', src: it.src || '', ...(it.setLabel ? { setLabel: it.setLabel } : {}) };
+    const facts = { gradeLabel: gr ? gr.label : (it.rarity || ''), gradeNote: gr ? gr.note : '', illus: it.illus || '', src: it.src || '', ...(it.setLabel ? { setLabel: it.setLabel } : {}), ...(it.revealed ? { revealed: it.revealed } : {}) };
     if (it.kind) { const r = PROMO_KINDS.findIndex(k => k[0] === it.kind); return r < 0 ? facts : { ...facts, cat: PROMO_KINDS[r][1], catRank: 100 + r }; }
     const r = GRADES.indexOf(gr);
     return r < 0 ? (it.rarity ? { ...facts, cat: it.rarity, catRank: 999 } : facts) : { ...facts, cat: gr.label, catRank: r };
@@ -3723,7 +3760,7 @@ render();
     q.value = '';
     if (typeof setSearch === 'function') setSearch(false);
     currentSet = null;
-    gradeFilter = null;
+    gradeFilter.clear();
     seriesFilter = 'all';
     showDex(false);
     renderTabs();
@@ -3791,7 +3828,7 @@ render();
     seriesFilter = b.dataset.series;
     setTabs.querySelectorAll('.set-tab').forEach(t => t.setAttribute('aria-pressed', t === b));
     swapSets();
-    if (currentSet === ALL) { gradeFilter = null; renderDex(); }
+    if (currentSet === ALL) { gradeFilter.clear(); renderDex(); }
   });
   /* ALL / PROMO on the logo rail: a chrome wordmark in the hero card back's finish, drawn as SVG.
      Face: the hero chrome bands (ice-white top, oxblood-black horizon, cobalt underside) as on the scroll ticks;
@@ -3866,6 +3903,13 @@ render();
     if (document.fonts && document.fonts.load) document.fonts.load("86px 'Russo One'").then(go, go); else go();
   }
   function renderSets() {
+    // a game with no packs yet (Naruto) has no rail: its one list opens straight away, fading in (no pack flight)
+    setsEl.hidden = !!current.direct;
+    if (current.direct) {
+      setList.innerHTML = '';
+      if (currentSet !== current.direct) pickSet(current.direct, false, false);
+      return;
+    }
     const all = (current.sets || []).filter(s => !s.special);
     const promo = (current.sets || []).find(s => s.id === 'promo');
     const sets = seriesFilter === 'all' ? all : all.filter(s => tabOf(s) === seriesFilter);
@@ -3873,7 +3917,8 @@ render();
     if (!sets.length) {
       setList.innerHTML = `<li style="grid-column: 1 / -1"><p class="sets-empty">${current.name} 확장팩 정보를 준비하고 있어요.</p></li>`;
     } else {
-      const allPack = sets.length > 1 ? `
+      // 전체: wherever there is more than one pack to pick from (a single pack with its promos counts)
+      const allPack = sets.length > 1 || promo && seriesFilter === 'all' ? `
         <li style="--d:0ms"><button class="set-btn set-btn-all" type="button" role="radio" data-set="${ALL}" aria-checked="${currentSet === ALL}" aria-label="전체 카드 보기" title="전체">
           <span class="set-art">${current.logos ? chromeWord('ALL') : '<img src="ui/pack-all.webp" alt="" width="227" height="446" decoding="async" draggable="false">'}</span>
         </button></li>` : '';
@@ -3883,8 +3928,8 @@ render();
           <span class="set-art">${current.logos ? chromeWord('PROMO') : '<img src="ui/pack-promo.webp" alt="" width="227" height="446" decoding="async" draggable="false">'}</span>
         </button></li>` : '';
       setList.innerHTML = allPack + promoPack + sets.map((s, i) => `
-        <li class="${(i ? groupOf(s) !== groupOf(sets[i - 1]) : allPack) ? 'series-start' : ''}" style="--d:${Math.min(i + 2, 11) * 55}ms"><button class="set-btn" type="button" role="radio" data-set="${s.id}" aria-checked="${currentSet === s.id}" aria-label="${s.name}, ${fmtDate(s.date)} ${s.upcoming ? '발매 예정' : '발매'}" title="${s.name}">
-          <span class="set-art"><img src="assets/sets/${current.id}/${s.id}.png?v=20261209e" alt="" ${current.logos ? '' : 'width="220" height="446" '}decoding="async" draggable="false" loading="${i < 12 ? 'eager' : 'lazy'}"></span>
+        <li class="${(i ? groupOf(s) !== groupOf(sets[i - 1]) : allPack || promoPack) ? 'series-start' : ''}" style="--d:${Math.min(i + 2, 11) * 55}ms"><button class="set-btn" type="button" role="radio" data-set="${s.id}" aria-checked="${currentSet === s.id}" aria-label="${s.name}, ${fmtDate(s.date)} ${s.upcoming ? '발매 예정' : '발매'}" title="${s.name}">
+          <span class="set-art"><img src="assets/sets/${current.id}/${s.id}.png?v=20261210a" alt="" ${current.logos ? '' : 'width="220" height="446" '}decoding="async" draggable="false" loading="${i < 12 ? 'eager' : 'lazy'}"></span>
         </button></li>`).join('');
       const btns = [...setList.querySelectorAll('.set-btn')];
       btns.forEach((b, i) => {
@@ -3957,7 +4002,7 @@ render();
   // The dex opens only once a pack is chosen; a click also carries the reader down to it
   function pickSet(id, focus, travel) {
     if (opening) cancelOpen(); // a new pick drops the pack still opening and goes straight to this one
-    if (id !== currentSet) gradeFilter = null;
+    if (id !== currentSet) gradeFilter.clear();
     currentSet = id;
     setList.querySelectorAll('.set-btn').forEach(b => {
       const on = b.dataset.set === id;
@@ -4054,7 +4099,14 @@ render();
     const tw = first.w, th = first.h;
     const T = (x, y, s) => `translate(${x - tw / 2}px, ${y - th / 2}px) scale(${s})`;
 
+    // the pack as drawn: an image box can be wider than its picture (object-fit on the phone rail), so fit the
+    // picture's own shape into the box, or the cards would start out sized to the empty box
     const pk = pageRect(art);
+    if (art.naturalWidth && art.naturalHeight) {
+      const k = Math.min(pk.w / art.naturalWidth, pk.h / art.naturalHeight);
+      const w = art.naturalWidth * k, h = art.naturalHeight * k;
+      pk.x += (pk.w - w) / 2; pk.y += (pk.h - h) / 2; pk.w = w; pk.h = h;
+    }
     const ox = pk.x + pk.w / 2, oy = pk.y + pk.h * 0.4;
     const s0 = Math.max(0.2, (pk.w * 0.7) / tw);
     const stack = flying.map((_, i) => ({ x: ox + i * 1.5, y: pk.y - th * s0 * 0.15 - i * 2.5, s: s0 * 1.08 }));
@@ -4188,6 +4240,46 @@ render();
       NA.items = items;
     });
   }
+  /* Wuthering Waves: Battle dex: the same, one static file, data/wuwa-cards.json (tools/wuwa_sync.py, from the official
+     Korean card search at wwcg.ucp-jp.com/kr). Its id in the loader: 'ww:all'. */
+  const WW = GAMES.find(g => g.id === 'wuwa');
+  WW.items = [];
+  function wwLoad() {
+    return fetch('data/wuwa-cards.json', { cache: 'no-cache' }).then(r => {
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error(`wuwa-cards.json ${r.status}`);
+      return r.json();
+    }).then(data => {
+      const items = [];
+      const add = (set, cards) => cards.forEach((c, i) => items.push({
+        name: c.name, game: WW.name, short: WW.short, code: c.code, set, n: i + 1, grade: c.grade, rarity: c.rarity,
+        ...(c.kind ? { kind: c.kind, sub: c.sub, subRank: c.subRank, src: c.sub } : {}),
+        ...(c.img ? { img: c.img } : {})
+      }));
+      if (data) Object.entries(data.packs || {}).forEach(([set, cards]) => { if (WW.sets.some(s => s.id === set)) add(set, cards); });
+      WW.items = items;
+    });
+  }
+  /* NARUTO CARD GAME dex: one static file, data/naruto-cards.json (tools/naruto_build.py). Its id in the loader:
+     'nr:all'. Cards keep where and when they were shown (src, revealed) for the detail view. */
+  const NR = GAMES.find(g => g.id === 'naruto');
+  NR.items = [];
+  function nrLoad() {
+    return fetch('data/naruto-cards.json', { cache: 'no-cache' }).then(r => {
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error(`naruto-cards.json ${r.status}`);
+      return r.json();
+    }).then(data => {
+      const items = [];
+      if (data) Object.entries(data.packs || {}).forEach(([set, cards]) => {
+        if (NR.sets.some(s => s.id === set)) cards.forEach((c, i) => items.push({
+          name: c.name, game: NR.name, short: NR.short, code: c.code, set, n: i + 1, grade: c.grade, rarity: c.rarity,
+          kind: c.kind, sub: c.sub, subRank: c.subRank, src: c.sub, revealed: c.revealed, ...(c.img ? { img: c.img } : {})
+        }));
+      });
+      NR.items = items;
+    });
+  }
   /* Weiss Schwarz dex: one file per pack, data/ws/<pack>.json (tools/ws_sync.py, from the official card lists:
      Japanese prints, Korean names in tools/ws_ko.json), read when that pack opens (the whole dex reads every pack the
      series tab shows). A pack with no file yet says its list is being prepared. Its ids in the loader: 'ws:<pack>'. */
@@ -4224,6 +4316,8 @@ render();
   const enWanted = () => {
     if (current === DG) return currentSet && !enLoaded.has('dg:all') ? ['dg:all'] : [];
     if (current === NA) return currentSet && !enLoaded.has('na:all') ? ['na:all'] : [];
+    if (current === WW) return currentSet && !enLoaded.has('ww:all') ? ['ww:all'] : [];
+    if (current === NR) return currentSet && !enLoaded.has('nr:all') ? ['nr:all'] : [];
     if (current === WS && currentSet) return (currentSet !== ALL ? [currentSet] : WS.sets
       .filter(s => seriesFilter === 'all' || tabOf(s) === seriesFilter).map(s => s.id))
       .map(id => 'ws:' + id).filter(id => !enLoaded.has(id));
@@ -4239,6 +4333,14 @@ render();
     if (!enLoading.has(id)) {
       if (id === 'na:all') {
         enLoading.set(id, naLoad().then(() => enLoaded.add(id)).finally(() => enLoading.delete(id)));
+        return enLoading.get(id);
+      }
+      if (id === 'ww:all') {
+        enLoading.set(id, wwLoad().then(() => enLoaded.add(id)).finally(() => enLoading.delete(id)));
+        return enLoading.get(id);
+      }
+      if (id === 'nr:all') {
+        enLoading.set(id, nrLoad().then(() => enLoaded.add(id)).finally(() => enLoading.delete(id)));
         return enLoading.get(id);
       }
       if (id === 'dg:all') {
@@ -4266,6 +4368,8 @@ render();
   (window.requestIdleCallback || (f => setTimeout(f, 2500)))(() => {
     if (!enLoaded.has('dg:all')) enLoad(['dg:all']).then(writeCatalog, () => {});
     if (!enLoaded.has('na:all')) enLoad(['na:all']).then(writeCatalog, () => {});
+    if (!enLoaded.has('ww:all')) enLoad(['ww:all']).then(writeCatalog, () => {});
+    if (!enLoaded.has('nr:all')) enLoad(['nr:all']).then(writeCatalog, () => {});
     fetch('data/ws/index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)
       .then(d => { if (d) { wsIndex = d; writeCatalog(); } }, () => {});
     fetch('data/ua/index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)
@@ -4300,7 +4404,7 @@ render();
       meta.textContent = set && set.date ? `${fmtDate(set.date)} ${set.upcoming ? '발매 예정' : '발매'}` : '';
       emptyText.textContent = '카드 목록을 불러오지 못했어요.';
       errNote.textContent = navigator.onLine === false ? '인터넷 연결을 확인한 뒤 다시 불러와 주세요.'
-        : current === DG || current === WS || current === NA || current === UAG ? '카드 목록 파일을 읽지 못했어요. 잠시 뒤 다시 불러와 주세요.'
+        : current === DG || current === WS || current === NA || current === WW || current === NR || current === UAG ? '카드 목록 파일을 읽지 못했어요. 잠시 뒤 다시 불러와 주세요.'
         : '카드 정보 서버(TCGdex)가 응답하지 않아요. 잠시 뒤 다시 불러와 주세요.';
       errNote.hidden = false;
       retryBtn.hidden = false;
@@ -4338,15 +4442,15 @@ render();
     if (set && !unlisted && code) meta.insertAdjacentHTML('beforeend', `<span class="meta-code">${code}</span>`);
     if ((set || whole) && !term && list.length && list.every(c => c.grade)) {
       // the promo dex filters by kind (movie bonuses, tournaments...) rather than by era code
-      const byKind = !!set && set.id === 'promo' && list.every(c => c.kind);
+      const byKind = !!set && (set.id === 'promo' || set.byKind) && list.every(c => c.kind);
       const key = c => byKind ? c.kind : c.grade;
       const per = byKind
         ? PROMO_KINDS.map(([id, label, note]) => [{ id, label, note }, list.filter(c => c.kind === id).length]).filter(([, n]) => n)
         : GRADES.map(g => [g, list.filter(c => c.grade === g.id).length]).filter(([, n]) => n);
-      if (gradeFilter && !per.some(([g]) => g.id === gradeFilter)) gradeFilter = null;
-      meta.insertAdjacentHTML('beforeend', `<span class="meta-grades${gradeFilter ? ' is-filtered' : ''}" role="group" aria-label="${byKind ? '종류별로' : '등급별로'} 보기">${per.map(([g, n]) =>
-        `<button class="meta-grade" type="button" data-grade="${g.id}" aria-pressed="${gradeFilter === g.id}" title="${byKind ? g.label : g.note}만 보기"><b>${g.label}</b>${n}</button>`).join('')}</span>`);
-      if (gradeFilter) list = list.filter(c => key(c) === gradeFilter);
+      [...gradeFilter].forEach(id => { if (!per.some(([g]) => g.id === id)) gradeFilter.delete(id); });
+      meta.insertAdjacentHTML('beforeend', `<span class="meta-grades${gradeFilter.size ? ' is-filtered' : ''}" role="group" aria-label="${byKind ? '종류별로' : '등급별로'} 보기">${per.map(([g, n]) =>
+        `<button class="meta-grade" type="button" data-grade="${g.id}" aria-pressed="${gradeFilter.has(g.id)}" title="${byKind ? g.label : g.note}만 보기"><b>${g.label}</b>${n}</button>`).join('')}</span>`);
+      if (gradeFilter.size) list = list.filter(c => gradeFilter.has(key(c)));
     }
     empty.hidden = list.length > 0;
     emptyText.textContent = term ? `‘${q.value.trim()}’에 맞는 카드가 없어요.` : set && set.upcoming ? '출시 예정인 확장팩이에요. 출시되면 카드 목록을 채울게요.' : '이 확장팩의 카드 목록을 준비하고 있어요.';
@@ -4361,7 +4465,7 @@ render();
       list.sort((a, b) => rank(a.grade) - rank(b.grade) ||
         (whole ? (dated.get(b.set) || '').localeCompare(dated.get(a.set) || '') || (age.get(a.set) ?? 0) - (age.get(b.set) ?? 0) : 0) || a.n - b.n);
     }
-    const promoDex = !!set && set.id === 'promo' && list.every(c => c.kind);
+    const promoDex = !!set && (set.id === 'promo' || set.byKind) && list.every(c => c.kind);
     if (promoDex) {
       const kr = k => PROMO_KINDS.findIndex(x => x[0] === k);
       list.sort((a, b) => kr(a.kind) - kr(b.kind) || a.subRank - b.subRank || (a.subKey || a.sub).localeCompare(b.subKey || b.sub, 'ko') || a.n - b.n);
@@ -4689,7 +4793,13 @@ render();
     const nameEl = peek.querySelector('#peek-name');
     nameEl.textContent = c.name;
     fitPeekName(nameEl);
-    const rows = [
+    // a card not on sale yet (Naruto) gives where and when it was shown instead of its pack and release date
+    const rows = (c.revealed ? [
+      ['카드 번호', c.code],
+      ['출처', c.src || ''],
+      ['공개일', fmtDate(c.revealed)],
+      ['게임', c.game]
+    ] : [
       ['카드 번호', c.code],
       // a promo names its group (게임 구입 특전, 맥도날드 해피세트...) instead of the pack
       ['확장팩', c.setLabel ? c.setLabel : c.kind ? (PROMO_KINDS.find(k => k[0] === c.kind) || [, set ? set.name : ''])[1] : set ? set.name : ''],
@@ -4697,7 +4807,7 @@ render();
       ['발매일', set ? fmtDate(set.date) : ''],
       ['게임', c.game],
       ['일러스트', c.illus || '']
-    ].filter(r => r[1]);
+    ]).filter(r => r[1]);
     const specs = peek.querySelector('.peek-specs');
     specs.innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(String(v))}${k === '카드 번호' ? pikaBadge(c) : ''}</dd></div>`).join('');
     if (c.api && c.illus === undefined) EnTcg.illustrator(c.api).then(n => {
@@ -4825,7 +4935,7 @@ render();
     const b = e.target.closest('.meta-grade');
     if (!b) return;
     const id = b.dataset.grade;
-    gradeFilter = gradeFilter === id ? null : id;
+    if (gradeFilter.has(id)) gradeFilter.delete(id); else gradeFilter.add(id);   // pick any number, as the wishlist does
     renderDex();
     meta.querySelector(`.meta-grade[data-grade="${id}"]`)?.focus({ preventScroll: true });
   });

@@ -225,6 +225,14 @@
     '니벨 아레나': {
       load: () => fetch('data/nibel-cards.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)
         .then(d => (d && d.packs) || {})
+    },
+    '명조 배틀': {
+      load: () => fetch('data/wuwa-cards.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)
+        .then(d => (d && d.packs) || {})
+    },
+    '나루토 카드 게임': {
+      load: () => fetch('data/naruto-cards.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)
+        .then(d => (d && d.packs) || {})
     }
   };
   async function freshen() {
