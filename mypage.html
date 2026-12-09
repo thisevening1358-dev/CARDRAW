@@ -100,6 +100,8 @@
   section.block { margin-top: clamp(72px, 10vh, 120px); }
   .block-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
   .block-head h2 { font-size: clamp(22px, 2.2vw, 28px); font-weight: 800; letter-spacing: -0.035em; }
+  /* the game picked in the pack tabs above, set small beside the grades title */
+  .h-game { margin-left: 10px; font-size: 14px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink-soft); vertical-align: baseline; }
   .block-head p { font-size: 13px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
   .more {
     all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: var(--ink);
@@ -437,7 +439,7 @@
       </section>
 
       <section class="block" aria-labelledby="h-grades">
-        <div class="block-head"><h2 id="h-grades">등급별 보유</h2><p>보유 / 도감 전체</p></div>
+        <div class="block-head"><h2 id="h-grades">등급별 보유<small class="h-game" id="grades-game"></small></h2><p>보유 / 도감 전체</p></div>
         <ul class="grades" id="grades"></ul>
       </section>
 
@@ -617,6 +619,7 @@
     (games[game] || []).filter(p => !p.promo).forEach(p => Object.entries(p.grades || {}).forEach(([g, n]) => totals.set(g, (totals.get(g) || 0) + n)));
     const order = game === '원피스 카드 게임' ? GRADE_ORDER_OP : game === '디지몬 카드 게임' ? GRADE_ORDER_DG : game === '바이스 슈발츠' ? GRADE_ORDER_WS : GRADE_ORDER;
     const grades = [...totals.keys()].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
+    $('grades-game').textContent = game || '';
     $('grades').innerHTML = grades.length ? grades.map(g => {
       const n = ownGrade.get(g) || 0, t = totals.get(g);
       return `<li class="grade${n ? '' : ' is-zero'}"><small>${esc(g)}</small><b>${n}<em>/ ${t}</em></b><span class="bar" aria-hidden="true"><i style="--p:${(Math.min(1, n / t) * 100).toFixed(1)}%"></i></span></li>`;
