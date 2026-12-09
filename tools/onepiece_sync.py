@@ -11,7 +11,7 @@ Writes onepiece-cards.js (window.OP_CARDS: set id -> rows) and assets/cards/onep
 The official images cannot be shown from another site (Cross-Origin-Resource-Policy: same-site), so they are kept here.
 To add a pack: add it to PACKS below and to the One Piece sets in index.html, add its pack art, then rerun.
 """
-import io, json, re, sys, time, unicodedata, urllib.request
+import html, io, json, re, sys, time, unicodedata, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -121,6 +121,54 @@ MEET_KEEP = {'교류회 2025년 11월 개최 기념품', '교류회 2025년 7월
 MAG_DROP = ('최강 점프 7월호 부록', 'V점프 7월 특대호 부록')   # all years
 
 
+# English-only promo products (the user asked for them): their cards are on the US official list of other products'
+# cards, not in the Japanese data. Product (as the official list names it) -> [Korean source name, rank (set again by rerank()), code tag].
+# Their images are the English prints, saved as en-<card id> so they never clash with a Japanese print of the same id.
+EN_OTHER = 'https://en.onepiece-cardgame.com/cardlist/?series=569801'
+EN_IMG = 'https://en.onepiece-cardgame.com/images/cardlist/card/{}.png'
+EN_EXTRA = {
+    'Illustration Box Vol.9': ['일러스트 박스 Vol.9 (영문판)', -3, 'IB-09'],
+    'Illustration Box Vol.10': ['일러스트 박스 Vol.10 (영문판)', -2, 'IB-10'],
+    'Gift Collection -ONE PIECE Heroines- [GC-2026]': ['히로인즈 2 기프트 컬렉션 (영문판)', -1, 'GC-2026'],
+}
+
+
+def en_extra(out):
+    """promo rows for EN_EXTRA's cards: [code, Korean name, grade, rarity, image id, Japanese name, kind, source, rank]"""
+    page = get(EN_OTHER).decode('utf-8', 'replace')
+    by_code = {r[0]: r for rows in out.values() for r in rows}
+    rows = []
+    for b in page.split('<dl class="modalCol"')[1:]:
+        got = re.search(r'Information Obtained</h3>(.*?)<div', b, re.S)
+        src = html.unescape(re.sub(r'<[^>]+>', '', got.group(1))).strip() if got else ''
+        if src not in EN_EXTRA:
+            continue
+        cid = re.search(r'id="([^"]+)"', b).group(1)
+        base, rar = re.findall(r'<span>(.*?)</span>', re.search(r'<div class="infoCol">(.*?)</div>', b, re.S).group(1))[:2]
+        # names: the card's Japanese print in the dex, else the Korean official name by number (no Japanese name then)
+        same = by_code.get(base) or [base, KO['override'].get(base) or KO['by_code'].get(base), '', '', '', '']
+        assert same[1], f'{cid}: no Korean name for {base}: add it to "override" in tools/onepiece_ko.json'
+        ko, rank, tag = EN_EXTRA[src]
+        rows.append([f'{base} {tag}', same[1], 'OPPRO' if base.startswith('P-') else 'OPPRV', rar, f'en-{cid}', same[5],
+                     'op-product', ko, rank])
+    found = {r[7] for r in rows}
+    assert len(found) == len(EN_EXTRA), f'products missing on the US list: {set(v[0] for v in EN_EXTRA.values()) - found}'
+    return rows
+
+
+# Promo products in no official card list, from images the user saved (assets/cards/onepiece/<image id>.webp, 400px
+# wide, made once from their files). Rows as en_extra() makes them.
+#   SPC-01 (Super Premium Collection Vol.1, Asia only, ASIA-stamped Japanese prints): two promo Nami cards and two metal
+#   Nami cards (OP08-106 and OP11-054 print "not for use in play"); rarity is each card's own. The last field (rank)
+#   is set again by onepiece_promo_src.rerank().
+USER_EXTRA = [
+    ['ST29-008 SPC-01', '나미', 'OPPRV', 'C', 'spc01-ST29-008', 'ナミ', 'op-product', 'SPC-01 슈퍼 프리미엄 컬렉션 Vol.1 (아시아 한정)', 0],
+    ['OP11-041 SPC-01', '나미', 'OPPRV', 'L', 'spc01-OP11-041', 'ナミ', 'op-product', 'SPC-01 슈퍼 프리미엄 컬렉션 Vol.1 (아시아 한정)', 0],
+    ['OP08-106 SPC-01', '나미', 'OPPRV', 'SR', 'spc01-OP08-106', 'ナミ', 'op-product', 'SPC-01 슈퍼 프리미엄 컬렉션 Vol.1 (아시아 한정)', 0],
+    ['OP11-054 SPC-01', '나미', 'OPPRV', 'SR', 'spc01-OP11-054', 'ナミ', 'op-product', 'SPC-01 슈퍼 프리미엄 컬렉션 Vol.1 (아시아 한정)', 0],
+]
+
+
 def promo_dropped(r):
     kind, sub = r[6], r[7]
     return kind == 'op-sbp' or (kind == 'op-meet' and sub not in MEET_KEEP) or sub.startswith(MAG_DROP)
@@ -141,6 +189,13 @@ def main():
     for r in out['promo']:
         r.extend(src[r[4]])
     out['promo'] = [r for r in out['promo'] if not promo_dropped(r)]
+    extra = en_extra(out)
+    out['promo'] += extra
+    for r in USER_EXTRA:
+        assert (OUT_IMG / f'{r[4]}.webp').exists(), f"{r[4]}: image missing (made once from the user's own file)"
+    out['promo'] += [list(r) for r in USER_EXTRA]
+    print('promo, English-only products', len(extra))
+    onepiece_promo_src.rerank(out['promo'])   # dated with the rest (DATED in tools/onepiece_promo_src.py)
     body = ',\n'.join(f'  {k}: [\n' + ',\n'.join('    ' + json.dumps(r, ensure_ascii=False) for r in v) + '\n  ]'
                       for k, v in out.items())
     OUT_JS.write_text(
@@ -156,13 +211,15 @@ def main():
         return
     from PIL import Image
     OUT_IMG.mkdir(parents=True, exist_ok=True)
+    ids.update(r[4] for r in extra)
     todo = sorted(i for i in ids if not (OUT_IMG / f'{i}.webp').exists())
     print('to fetch', len(todo))
     failed = []
 
     def one(cid):
         try:
-            im = Image.open(io.BytesIO(get(IMG.format(cid)))).convert('RGB')
+            url = EN_IMG.format(cid[3:]) if cid.startswith('en-') else IMG.format(cid)
+            im = Image.open(io.BytesIO(get(url))).convert('RGB')
             im = im.resize((400, round(im.height * 400 / im.width)), Image.LANCZOS)
             im.save(OUT_IMG / f'{cid}.webp', 'WEBP', quality=82, method=6)
         except Exception as e:

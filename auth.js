@@ -216,6 +216,15 @@
     '디지몬 카드 게임': {
       load: () => fetch('data/digimon-cards.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)
         .then(d => d ? { ...Object.fromEntries(Object.entries(d.packs || {}).map(([k, p]) => [k, p.cards || []])), promo: d.promo || [] } : {})
+    },
+    '유니온 아레나': {
+      sets: true,   // one file per pack
+      load: set => fetch(`data/ua/${encodeURIComponent(set)}.json`, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)
+        .then(d => ({ [set]: (d && d.cards) || [] }))
+    },
+    '니벨 아레나': {
+      load: () => fetch('data/nibel-cards.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)
+        .then(d => (d && d.packs) || {})
     }
   };
   async function freshen() {

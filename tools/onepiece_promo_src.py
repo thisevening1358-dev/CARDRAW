@@ -80,8 +80,54 @@ def kind(s):
     return 'op-product'
 
 
+# Release dates for sources whose name gives none (or no year), so they sort by date with the rest.
+# Estimates, not official dates: from the highest P- number among their cards (P- numbers go out in release order;
+# dated magazines pin them: P-41 2023.8, P-66 2024.3, P-81 2024.8, P-108 2025.8, P-121 2026.3) and the newest set
+# they reprint. Products added from other lists (tools/onepiece_sync.py EN_EXTRA, USER_EXTRA): retailer release dates.
+DATED = {
+    '스탠다드 배틀 9월 우승 기념품': (2022, 9), '스탠다드 배틀 12월 우승 기념품': (2022, 12),
+    '스탠다드 배틀 3월 우승 기념품': (2023, 3), '스탠다드 배틀 6월 우승 기념품': (2023, 6),
+    '이글이글 열매 쟁탈전 상위 기념품': (2024, 12),
+    '챔피언십 25-26 Season 1 지역 결승 대회 베스트 32 기념품': (2025, 10),
+    '챔피언십 25-26 Season 2 결승 대회 베스트 32 기념품': (2026, 3),
+    '챔피언십 25-26 Season 2 결승 토너먼트 상위 기념품': (2026, 3),
+    '챔피언십 25-26 Season 2 지역 결승 대회 진출 기념품': (2026, 3),
+    "ONE PIECE DAY'23 방문 특전": (2023, 7), "ONE PIECE DAY'24 방문 특전": (2024, 7),
+    'BANDAI CARD GAMES Fest 23-24 World Tour TOUR FINAL in JAPAN 방문 기념품': (2024, 2),
+    'BANDAI CARD GAMES Fest 24-25 World Tour 방문 기념품': (2024, 9),
+    'BANDAI CARD GAMES Fest 25-26 도쿄 방문 기념품': (2025, 10),
+    'V점프 10월 특대호 응모자 전원 서비스': (2023, 8),
+    'ONE PIECE magazine 특집 주간 소년 점프와 ONE PIECE 020 부록': (2025, 2),
+    'ONE PIECE magazine 별책 Focus on "ONE PIECE FAN LETTER" 부록': (2025, 5),
+    '『ONE PIECE 학원』 10권 부록': (2025, 6),
+    '『ONE PIECE FILM RED』 2탄 입장 특전 튜토리얼 덱': (2022, 8),
+    '『ONE PIECE FILM RED』 입장 특전 피날레 세트': (2022, 11),
+    '『ONE PIECE FILM RED』 입장 특전 앙코르 팩': (2023, 11),
+    'ONE PIECE CARD GAME 1st ANNIVERSARY COMPLETE GUIDE 한정 특전 카드': (2023, 7),
+    'ONE PIECE CARD GAME 2nd ANNIVERSARY COMPLETE GUIDE 한정 특전 카드': (2024, 7),
+    'ONE PIECE CARD GAME 3rd ANNIVERSARY COMPLETE GUIDE 부록': (2025, 7),
+    '세븐일레븐 타이업 캠페인 오리지널 카드': (2023, 7),
+    'ONE PIECE 카드 게임 SOUND LOADER Volume.1 특전 카드': (2023, 12),
+    'ONE PIECE 카드 게임 SOUND LOADER Volume.2 특전 카드': (2024, 3),
+    '시리얼 넘버 루피 겟 캠페인': (2024, 3), '시리얼 넘버 나미 겟 캠페인': (2024, 6),
+    '『MONSTERS 일백삼정 비룡시극』 세트 BOX 특전': (2024, 5),
+    'ONE PIECE ODYSSEY 디럭스 에디션': (2024, 7),
+    '모스버거 타이업 캠페인 오리지널 카드': (2024, 8),
+    '「프로모션 카드 세트 2025」 겟 캠페인': (2025, 7),
+    '이치방쿠지 ONE PIECE CARD GAME 구입 특전': (2025, 10),
+    'SPC-01 슈퍼 프리미엄 컬렉션 Vol.1 (아시아 한정)': (2026, 11, 13),
+    '히로인즈 2 기프트 컬렉션 (영문판)': (2026, 11, 20),
+    '일러스트 박스 Vol.9 (영문판)': (2026, 12, 4), '일러스트 박스 Vol.10 (영문판)': (2026, 12, 4),
+}
+
+
 def when(ko):
     """(year, month, day, volume) for newest-first order; 0 where the name gives none"""
+    v = re.search(r'(?:Vol|vol|Volume|Season|WAVE)\.? ?(\d+)', ko)
+    v = int(v.group(1)) if v else 0
+    if ko in DATED:
+        y, m, dd = (DATED[ko] + (0,))[:3]
+        return (y, m, dd, v)
     d = re.search(r'\((\d{4})\.(\d+)\.(\d+) 발매\)', ko)
     if d:
         y, m, dd = map(int, d.groups())
@@ -90,8 +136,7 @@ def when(ko):
         y = int(y.group(1)) if y else 0
         m = re.search(r'(\d+)(?:~\d+)?월', ko)
         m, dd = (int(m.group(1)) if m else 0), 0
-    v = re.search(r'(?:Vol|vol|Volume|Season|WAVE)\.? ?(\d+)', ko)
-    return (y, m, dd, int(v.group(1)) if v else 0)
+    return (y, m, dd, v)
 
 
 # sources the user put together: the card shows under the second one
@@ -108,18 +153,32 @@ def sources(raw):
     assert not bad, f'promo sources left in Japanese, add them to WHOLE in tools/onepiece_promo_src.py: {bad}'
     # packs (프로모션 팩, 스탠다드 배틀 팩) print no date: the main series by volume ("2022" and "2022 Vol.2" were its
     # Vol.1 and 2), then the EX series, then the rest; a dated one (카드 세트 2026) still goes by its year
-    def key(s):
-        ko = names[s]
-        if kind(s) not in ('op-pack', 'op-sbp'):
-            return (when(ko), ko)
-        y, m, d, v = when(ko)
-        if re.search(r' 2022( |$)', ko):
-            y, v = 0, v or 1
-        line = 1 if ' EX ' in ko else 2 if re.search(r'(프로모션|스탠다드 배틀) 팩 (Vol|2022)', ko) else 0
-        return ((y, line, v, m, d), ko)
-    order = sorted(names, key=key, reverse=True)
-    rank = {s: i for i, s in enumerate(order)}
-    return {cid: [kind(s), names[s], rank[s]] for cid, s in raw.items()}
+    rank = ranks({names[s]: kind(s) for s in names})
+    return {cid: [kind(s), names[s], rank[names[s]]] for cid, s in raw.items()}
+
+
+def order_key(ko, k):
+    """newest-first sort key of a Korean source name of kind k"""
+    if k not in ('op-pack', 'op-sbp'):
+        return (when(ko), ko)
+    y, m, d, v = when(ko)
+    if re.search(r' 2022( |$)', ko):
+        y, v = 0, v or 1
+    line = 1 if ' EX ' in ko else 2 if re.search(r'(프로모션|스탠다드 배틀) 팩 (Vol|2022)', ko) else 0
+    return ((y, line, v, m, d), ko)
+
+
+def ranks(kinds):
+    """kinds: Korean source name -> kind. Returns name -> rank, 0 the newest."""
+    order = sorted(kinds, key=lambda ko: order_key(ko, kinds[ko]), reverse=True)
+    return {ko: i for i, ko in enumerate(order)}
+
+
+def rerank(rows):
+    """promo rows [..., kind, source, rank]: rank again with every source in (sources added after sources())"""
+    rank = ranks({r[7]: r[6] for r in rows})
+    for r in rows:
+        r[8] = rank[r[7]]
 
 
 def fetch(get):
