@@ -502,6 +502,8 @@
     .pick-games button:active, .pick-reset:active:not(:disabled) { color: var(--brand); }
     .btn.ghost:active { color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); }
   }
+  /* phones: the back link's text sits on the 20px margin; its pill padding hangs outside */
+  @media (max-width: 768px) { .back { margin-right: -12px; } }
 </style>
 <link rel="stylesheet" href="card-fx.css?v=20261205d">
 <link rel="stylesheet" href="card-peek.css?v=20261209a">

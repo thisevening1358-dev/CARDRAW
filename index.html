@@ -185,7 +185,7 @@
   .no-webgl .fallback { display: grid; }
 
   @media (max-width: 768px) {
-    .site-header { height: 60px; }
+    .site-header { height: 60px; padding: 0 20px; }   /* the logo's glyphs start on the 20px page margin */
     .wordmark-logo { height: 40px; }
   }
 
@@ -1278,6 +1278,8 @@
     .set-tab:active, .meta-grade:active, .meta-grade:active b, .search-btn:active, .peek-close:active,
     .peek-nav button:active:not(:disabled), .qnav-toggle:active { color: var(--brand); }
   }
+  /* phones: the quick menu's glyph block ends on the 20px page margin (44px hit area, 9px inset) */
+  @media (max-width: 768px) { .qnav { right: 10px; } }
 </style>
 <link rel="stylesheet" href="card-fx.css?v=20261205d">
 <script src="card-fx.js?v=20261209a"></script>

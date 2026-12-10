@@ -94,3 +94,6 @@ header.top { height: 72px; display: flex; align-items: center; justify-content: 
   .gist div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--line-soft); }
 }
 @media (prefers-reduced-motion: reduce) { .toc a, .back, .contact { transition: none; } }
+
+/* phones: the back link's text sits on the 20px margin; its pill padding hangs outside */
+  @media (max-width: 768px) { .back { margin-right: -12px; } }
