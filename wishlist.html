@@ -20,7 +20,7 @@
     --studio-hi: #f3f5f9;
     --studio-mid: #e1e5ec;
     --studio-lo: #c5cbd7;
-    --ink: #121418;
+    --ink: #121418; --brand: #4c5fd7;
     --ink-soft: #5d626c;
     --chrome: linear-gradient(165deg, #ffffff 0%, #d6e1ff 20%, #8a9ad0 34%, #1c1219 48%, #0c070a 52%, #f4f8ff 56%, #9fb3ec 70%, #2a2337 88%, #c6d4ff 100%);
     --bevel: drop-shadow(0 .6px 0 rgb(255 255 255 / .95)) drop-shadow(0 1px 0 #2a2337) drop-shadow(0 1px 0 #1c1520) drop-shadow(0 3px 3px rgb(20 16 40 / .35));
@@ -39,8 +39,10 @@
   }
   ::selection { background: var(--ink); color: var(--studio-hi); }
 
-  .wrap { max-width: 1680px; margin: 0 auto; padding: 0 clamp(20px, 5vw, 88px) 120px; }
-  .sf { --sf-pad: clamp(20px, 5vw, 88px); }   /* footer on this page's column */
+  /* page column on the style guide grid, same as the dex (index.html .wrap): 1680 max, 48–88 side margins;
+     phones 20 left / 40 right */
+  .wrap { max-width: 1680px; margin: 0 auto; padding: 0 clamp(48px, 5vw, 88px) 120px; }
+  @media (max-width: 768px) { .wrap { padding-left: 20px; padding-right: 40px; } }
   header { height: 72px; display: flex; align-items: center; justify-content: space-between; }
   .wordmark { display: inline-flex; border-radius: 4px; }
   .wordmark img { height: 46px; width: auto; margin-left: -6px; display: block;
@@ -130,6 +132,9 @@
   }
   .grade.is-all::after { right: 14px; }
   .grade[aria-pressed="true"]::after { transform: scaleX(1); }
+  /* a picked grade (not "전체") wears the brand colour: label, count and marker */
+  .grade:not(.is-all)[aria-pressed="true"], .grade:not(.is-all)[aria-pressed="true"] b { color: var(--brand); }
+  .grade:not(.is-all)[aria-pressed="true"]::after { background: var(--brand); }
   @media (prefers-reduced-motion: reduce) { .game, .game::after, .cat, .cat::after, .grade, .grade::after { transition: none; } }
   /* the phone sheet's grade chips */
   .packs { margin-top: 16px; display: flex; gap: 8px; flex-wrap: wrap; }
@@ -143,6 +148,8 @@
   .pack:hover { color: var(--ink); box-shadow: inset 0 0 0 1px rgb(18 20 24 / .32); }
   .pack:active { transform: scale(.97); }
   .pack[aria-pressed="true"] { background: var(--ink); color: var(--studio-hi); box-shadow: none; }
+  /* phone sheet: a picked grade chip (not "전체") in the brand colour */
+  .pack[data-cat]:not([data-cat=""])[aria-pressed="true"] { background: var(--brand); }
   .pack:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 999px; }
   .game:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 8px; }
   .cat:focus-visible, .grade:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 4px; }
@@ -418,6 +425,35 @@
     .tile, .tile.is-out { animation: none; }
     .peek, .peek-card, .peek-info > *, .peek-card .dcard, .card { transition: none; translate: none; }
     .peek-card .dcard { transform: none; }
+  }
+  /* hover: every text or icon button takes the brand colour while the pointer is on it (only on real hover devices) */
+  @media (hover: hover) {
+    .back:hover, .cat:hover, .grade:hover, .grade:hover b,
+    .unwish:hover, .peek-wish:hover, .peek-close:hover, .peek-nav button:hover:not(:disabled) { color: var(--brand); }
+    .grade:hover::after { background: var(--brand); }
+    /* a bar under a hovered button follows its colour */
+    .cat:hover::after, .game:hover::after { background: var(--brand); }
+    .pack:not([aria-pressed="true"]):hover { color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); }
+  }
+  /* the brand colour fades in and out instead of snapping (hover and picked); existing transitions kept */
+  @media (prefers-reduced-motion: no-preference) {
+    .grade { transition: opacity .2s ease, color .3s ease; }
+    .grade b { transition: color .3s ease; }
+    .grade::after { transition: transform .35s cubic-bezier(.16, 1, .3, 1), background-color .3s ease; }
+    .cat::after { transition: transform .45s cubic-bezier(.16, 1, .3, 1), background-color .3s ease; }
+    .game::after { transition: transform .5s cubic-bezier(.16, 1, .3, 1), background-color .3s ease; }
+    .back { transition: background-color .2s, color .3s ease; }
+    .pack { transition: background-color .3s ease, color .3s ease, box-shadow .3s ease, transform .15s; }
+    .unwish, .peek-wish, .peek-close { transition: background-color .2s, color .3s ease, transform .15s; }
+    .peek-nav button { transition: background-color .2s, color .3s ease, opacity .2s, transform .15s; }
+  }
+  /* touch screens have no hover, so the brand colour lands on what is picked instead, and on a button while it is pressed */
+  @media (hover: none) {
+    .cat[aria-pressed="true"], .wl-row[aria-pressed="true"], .wl-row[aria-pressed="true"] i { color: var(--brand); }
+    .cat[aria-pressed="true"]::after, .game[aria-pressed="true"]::after { background: var(--brand); }
+    .back:active, .cat:active, .grade:active, .grade:active b, .wl-row:active, .unwish:active,
+    .peek-close:active, .peek-nav button:active:not(:disabled) { color: var(--brand); }
+    .pack:not([aria-pressed="true"]):active { color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); }
   }
 </style>
 <link rel="stylesheet" href="card-fx.css?v=20261205d">

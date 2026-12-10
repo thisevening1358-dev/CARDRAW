@@ -17,7 +17,7 @@
      as the dex. */
   :root {
     --studio-hi: #f3f5f9; --studio-mid: #e1e5ec;
-    --ink: #121418; --ink-soft: #5d626c; --line: rgb(18 20 24 / .12);
+    --ink: #121418; --ink-soft: #5d626c; --brand: #4c5fd7; --line: rgb(18 20 24 / .12);
     --danger: #b3261e;
     color-scheme: light;
   }
@@ -115,6 +115,26 @@
   .note p { display: flex; gap: 8px; font-size: 13px; color: var(--ink-soft); line-height: 1.55; }
   .note i { font-size: 16px; color: var(--ink); flex: none; margin-top: 1px; }
   @media (prefers-reduced-motion: reduce) { .tab::after, .submit, .field input, .box, .box i, .keep-hint { transition: none; } }
+  /* hover: every text or icon button takes the brand colour while the pointer is on it (only on real hover devices) */
+  @media (hover: hover) {
+    .back:hover, .tab:hover, .check:hover, .check.agree a:hover { color: var(--brand); }
+    .check:hover .box { border-color: var(--brand); }
+    .tab:hover::after { background: var(--brand); }
+  }
+  /* the brand colour fades in and out instead of snapping; existing transitions kept */
+  @media (prefers-reduced-motion: no-preference) {
+    .back { transition: background-color .2s, color .3s ease; }
+    .tab, .check, .check.agree a { transition: color .3s ease; }
+    .tab::after { transition: transform .35s cubic-bezier(.16, 1, .3, 1), background-color .3s ease; }
+    .box { transition: background-color .22s, border-color .3s ease, transform .15s; }
+  }
+  /* touch screens have no hover, so the brand colour lands on what is picked instead, and on a button while it is pressed */
+  @media (hover: none) {
+    .tab[aria-selected="true"] { color: var(--brand); }
+    .tab[aria-selected="true"]::after { background: var(--brand); }
+    .back:active, .tab:active, .check:active, .check.agree a:active { color: var(--brand); }
+    .check:active .box { border-color: var(--brand); }
+  }
 </style>
 </head>
 <body>
