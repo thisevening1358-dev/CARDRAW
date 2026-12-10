@@ -319,7 +319,7 @@
      brought to the centre when picked. */
   @media (max-width: 640px) {
     .pick-list {
-      display: flex; flex-wrap: nowrap; justify-content: flex-start; gap: 22px; margin: 32px -40px 0 -20px; padding: 12px calc(50vw - 30px) 6px;
+      display: flex; flex-wrap: nowrap; justify-content: flex-start; gap: 22px; margin: 32px -20px 0; padding: 12px calc(50vw - 30px) 6px;
       overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
       -webkit-mask-image: linear-gradient(90deg, transparent, #000 56px, #000 calc(100% - 56px), transparent);
       mask-image: linear-gradient(90deg, transparent, #000 56px, #000 calc(100% - 56px), transparent);
@@ -399,7 +399,7 @@
   .set-list.is-dragging { cursor: grabbing; user-select: none; }
   .set-list.is-dragging .set-btn { cursor: grabbing; }
   @media (max-width: 768px) {
-    .set-rail { --gut: 20px; --pack: 30vw; margin-left: -20px; margin-right: -40px; }
+    .set-rail { --gut: 20px; --pack: 30vw; margin-left: -20px; margin-right: -20px; }
     .set-list { scroll-snap-type: x mandatory; scroll-padding-left: var(--gut); }
   }
   .set-list::-webkit-scrollbar { display: none; }
@@ -1242,9 +1242,8 @@
     filter: blur(.3px);
   }
   @media (max-width: 768px) {
-    .ticks { width: 20px; height: min(44vh, 320px); }
-    .tick { --tw: 7px; height: 3.5px; }
-    .wrap { padding-left: 20px; padding-right: 40px; } /* keep content clear of the ticks */
+    .ticks { display: none; }   /* phones scroll by thumb; the tick rail is gone, so both margins are 20 */
+    .wrap { padding-left: 20px; padding-right: 20px; }
   }
 
   @media (prefers-reduced-motion: reduce) {
