@@ -140,7 +140,7 @@
 /* coin toss (CardFx.bindToss): the card in a detail view says it can be clicked */
 .peek-card[data-toss] .dcard { cursor: pointer; }
 
-/* Van Gogh burst (CardFx, SVP 085): a short-lived canvas behind the detail's card and text. While it runs the stage
+/* Van Gogh burst (CardFx, SVP 085): a canvas fixed behind the detail's card and text, kept until the detail closes. While it runs the stage
    is lifted over it, and the close button over the stage */
 .vg-burst { position: absolute; z-index: 0; pointer-events: none; }
 .is-vg > .peek-stage { position: relative; z-index: 1; }
@@ -264,3 +264,7 @@
   100% { opacity: .92; transform: rotate(var(--r)) scale(1); }
 }
 .fx-stamp.is-still .fx-postmark { animation: none; opacity: .92; transform: rotate(var(--r)); }
+
+/* Munch 「절규」: the card's sky and fjord painted in oils behind the detail, at reduced strength */
+.fx-munch { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; transition: opacity .5s ease; }
+.fx-munch canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: .42; }

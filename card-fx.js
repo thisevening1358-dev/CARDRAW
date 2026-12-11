@@ -1249,6 +1249,174 @@ window.CardFx = (() => {
     }, delay);
   }
 
+  /* --- Munch 「절규」 (286-290 SM-P, the Munch exhibition 2018 promos): the detail's background is painted in, one loaded
+     oil stroke at a time, into the card's own picture: the banded orange and red sky, the blue fjord coiling under it,
+     the dark hills on the left and the bridge with its railing running down to the bottom left. Each stroke is laid like
+     impasto: a soft shadow under it, a run of bristles in slightly different paint that splay out and close up at the
+     ends, a lit ridge on the side facing the light and a dark one on the other, so the paint stands up off the page.
+     Once it is all down, the picture keeps rippling slowly, strip by strip, as the painting does. Painted at reduced
+     strength with a soft clearing behind the facts. Reduced motion: the whole picture at once, still. */
+  const MUNCH_CARDS = { promo: ['286/SM-P 일본판', '287/SM-P 일본판', '288/SM-P 일본판', '289/SM-P 일본판', '290/SM-P 일본판'] };
+  const hasMunch = (code, set) => set ? (MUNCH_CARDS[set] || []).includes(code) : Object.values(MUNCH_CARDS).some(l => l.includes(code));
+  const MUNCH = {   // paints picked off the cards
+    sky: [[246, 200, 84], [240, 150, 52], [226, 94, 44], [200, 58, 42], [236, 124, 48], [248, 182, 72], [230, 104, 46], [244, 208, 116]],
+    fjord: [[36, 60, 136], [30, 88, 142], [58, 114, 160], [82, 74, 140], [44, 70, 122], [72, 132, 152]],
+    land: [[50, 72, 58], [70, 96, 62], [36, 50, 70], [90, 82, 50]],
+    bridge: [[160, 104, 58], [198, 134, 72], [136, 84, 46], [178, 120, 64]],
+    rail: [[92, 56, 34], [68, 42, 30]]
+  };
+  let munch = null;
+  function munchStop() {
+    if (!munch) return;
+    const o = munch; munch = null;
+    clearTimeout(o.t); cancelAnimationFrame(o.raf);
+    if (!o.el) return;
+    o.el.style.opacity = '0';
+    setTimeout(() => o.el.remove(), 500);
+  }
+  function munchFor(peek, card, code, set, delay) {
+    munchStop();
+    if (!hasMunch(code, set || '') || !card) return;
+    const fig = card.closest('.peek-card') || card;
+    const o = munch = { t: 0, raf: 0, el: null };
+    o.t = setTimeout(() => {
+      if (munch !== o || peek.hidden) return;
+      const W = innerWidth, H = innerHeight, small = W < 700, s = small ? .72 : 1;
+      const k = Math.min(devicePixelRatio || 1, small ? 1.5 : 1.25), M = 12;   // M: spare paint each side for the ripple
+      const layer = o.el = document.createElement('div');
+      layer.className = 'fx-munch'; layer.setAttribute('aria-hidden', 'true');
+      const view = document.createElement('canvas');
+      view.width = Math.round(W * k); view.height = Math.round(H * k);
+      layer.appendChild(view); peek.appendChild(layer);
+      const paint = document.createElement('canvas');
+      paint.width = Math.round((W + M * 2) * k); paint.height = view.height;
+      const px = paint.getContext('2d'), vx = view.getContext('2d');
+      px.setTransform(k, 0, 0, k, M * k, 0); px.lineCap = 'butt'; px.lineJoin = 'round';   // butt: a stroke laid in stretches must not overlap itself at the joins
+      const info = (fig.closest('.peek-stage') || peek).querySelector('.peek-info');
+      const seed = R(0, 6.28), pick = l => l[(Math.random() * l.length) | 0];
+
+      // the picture as a field: which part a spot is in, and which way the paint runs there
+      const deck = Math.atan2(.52 * H, W);
+      const field = (x, y) => {
+        const u = x / W, v = y / H, rail = .62 + .52 * u;
+        const hz = .46 + .05 * Math.sin(u * 5.2 + seed) + .03 * Math.sin(u * 13 + seed * 2);
+        if (v > rail + .016) return ['bridge', deck];
+        if (v > rail - .016) return ['rail', deck];
+        if (v > hz) {
+          if (u < .3 + .08 * Math.sin(v * 9 + seed)) return ['land', 1.1 * Math.sin(u * 9 + v * 7 + seed)];
+          return ['fjord', .95 * Math.sin(3.1 * u + 4.6 * v + seed) + .55 * Math.cos(6.2 * v - 2.4 * u)];
+        }
+        return ['sky', Math.atan(.45 * Math.cos(7.54 * u + 5 * v + seed) * H / W)];   // bands y = v + .06·sin(7.54u + 5v)
+      };
+      const band = (list, b) => list[((Math.floor(b) % list.length) + list.length) % list.length];
+      const inkAt = (kind, x, y) => {
+        const u = x / W, v = y / H;
+        if (kind === 'sky') return band(MUNCH.sky, (v + .06 * Math.sin(7.54 * u + 5 * v + seed) + .015 * Math.sin(u * 31)) * 16);
+        if (kind === 'fjord') return band(MUNCH.fjord, (u * 2.2 + v * 5 + .3 * Math.sin(u * 8 + v * 6 + seed)) * 3);
+        return pick(MUNCH[kind]);
+      };
+      const make = (x, y, under) => {
+        const [kind, a0] = field(x, y), base = inkAt(kind, x, y), straight = kind === 'rail' || kind === 'bridge';
+        const w = (under ? 2.2 : 1) * s * (kind === 'rail' ? R(7, 10) : kind === 'sky' ? R(13, 22) : R(11, 19));
+        const L = (under ? 1.3 : 1) * s * (kind === 'rail' ? R(160, 280) : kind === 'sky' || kind === 'bridge' ? R(80, 190) : R(45, 110));
+        const step = 5 * s, n = Math.max(4, Math.round(L / step)), pts = [], wob = R(0, 6);
+        let cx = x - Math.cos(a0) * L / 2, cy = y - Math.sin(a0) * L / 2;
+        for (let i = 0; i <= n; i++) {          // walk the field, so a stroke bends with the picture
+          const a = (straight ? a0 : field(cx, cy)[1]) + .07 * Math.sin(i * .6 + wob);
+          pts.push([cx, cy, a]);
+          cx += Math.cos(a) * step; cy += Math.sin(a) * step;
+        }
+        const B = under ? 6 : small ? 7 : 10, br = [];
+        for (let j = 0; j < B; j++) {           // bristles: mostly the stroke's paint, now and then a streak of a neighbour
+          const c = Math.random() < .22 ? pick(MUNCH[kind === 'rail' ? 'bridge' : kind]) : base, f = R(.84, 1.12);
+          br.push({ off: (j / (B - 1) - .5) * w, c: `rgb(${c.map(v => Math.min(255, v * f) | 0)})`, end: R(.72, 1), lw: w / B * R(1.5, 2.3) });
+        }
+        return { pts, br, w, i: 0, under };
+      };
+
+      // laying one stretch of a stroke; the bristles splay out after the start and close up again at the end
+      const LX = -.7, LY = -.7;                  // light from the top left
+      const seg = (st, i0, i1) => {
+        const P = st.pts, n = P.length - 1;
+        const at = (i, off) => {
+          const p = P[i], t = i / n, f = Math.min(1, t * 6, (1 - t) * 4) ** .6 * .9 + .1;
+          return [p[0] - Math.sin(p[2]) * off * f, p[1] + Math.cos(p[2]) * off * f];
+        };
+        const line = (off, dx, dy, to) => {
+          px.beginPath();
+          for (let i = i0; i <= to; i++) { const q = at(i, off); i === i0 ? px.moveTo(q[0] + dx, q[1] + dy) : px.lineTo(q[0] + dx, q[1] + dy); }
+          px.stroke();
+        };
+        px.strokeStyle = 'rgba(70,30,20,.2)'; px.lineWidth = st.w * .9;
+        line(0, 1.5 * s, 2 * s, i1);
+        for (const b of st.br) {
+          const e = Math.floor(b.end * n);
+          if (i0 >= e) continue;
+          px.strokeStyle = b.c; px.lineWidth = b.lw;
+          line(b.off, 0, 0, Math.min(i1, e));
+        }
+        if (st.under) return;
+        const p = P[i0], side = (-Math.sin(p[2]) * LX + Math.cos(p[2]) * LY) > 0 ? 1 : -1;
+        px.lineWidth = .9 * s;
+        px.strokeStyle = 'rgba(255,246,225,.55)'; line(side * st.w * .42, 0, 0, i1);
+        px.strokeStyle = 'rgba(60,24,16,.3)'; line(-side * st.w * .46, 0, 0, i1);
+        px.lineWidth = .7 * s;
+        px.strokeStyle = 'rgba(255,240,215,.22)'; line(side * st.w * .12, 0, 0, i1);
+      };
+
+      // the order of work: a broad underpainting first, then the strokes top down (loosely), the railing last
+      const cw = small ? 30 : 40, ch = small ? 22 : 30, under = [], top = [], rails = [];
+      for (let y = -10; y < H + 20; y += ch * 1.5) for (let x = -M; x < W + M; x += cw * 1.7) under.push([make(x + R(-10, 10) * s, y + R(-8, 8) * s, true), y / H + R(0, .3)]);
+      for (let y = 0; y < H + 10; y += ch) for (let x = -M; x < W + M; x += cw) top.push([make(x + R(-.5, .5) * cw, y + R(-.5, .5) * ch, false), y / H + R(0, .4)]);
+      for (let x = -M; x < W * .76; x += W * .13) rails.push(make(x + R(0, 40), (.62 + .52 * x / W) * H, false));
+      const order = l => l.sort((a, b) => a[1] - b[1]).map(e => e[0]);
+      const queue = [...order(under), ...order(top), ...rails];
+
+      const show = now => {
+        const t = now / 1000, amp = (reduce ? 0 : 2.2) * s, sh = Math.max(1, Math.round(4 * k));
+        vx.setTransform(1, 0, 0, 1, 0, 0);
+        vx.globalCompositeOperation = 'source-over';
+        vx.clearRect(0, 0, view.width, view.height);
+        for (let y = 0; y < view.height; y += sh) {        // the ripple: each thin strip slides a little, in a slow wave
+          const yy = y / k, dx = amp * (Math.sin(yy * .013 + t * .8) + .5 * Math.sin(yy * .037 - t * 1.25));
+          vx.drawImage(paint, Math.round((M + dx) * k), y, view.width, sh, 0, y, view.width, sh);
+        }
+        const b = info && info.getBoundingClientRect();
+        if (b && b.width) {                                // a soft clearing behind the facts
+          const cx = (b.left + b.right) / 2, cy = (b.top + b.bottom) / 2;
+          vx.setTransform(k, 0, 0, k, 0, 0);
+          vx.globalCompositeOperation = 'destination-out';
+          vx.translate(cx, cy); vx.scale(b.width / 2 + 70, b.height / 2 + 60);
+          const g = vx.createRadialGradient(0, 0, 0, 0, 0, 1);
+          g.addColorStop(0, 'rgba(0,0,0,.62)'); g.addColorStop(.62, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+          vx.fillStyle = g; vx.beginPath(); vx.arc(0, 0, 1, 0, Math.PI * 2); vx.fill();
+          vx.globalCompositeOperation = 'source-over';
+        }
+      };
+      if (reduce) { for (const st of queue) seg(st, 0, st.pts.length - 1); show(0); return; }
+
+      const live = [], rate = queue.length / ((small ? 4.8 : 6.2) * 60);
+      let qi = 0, acc = 0, last = 0;
+      const tick = now => {
+        if (munch !== o) return;
+        o.raf = requestAnimationFrame(tick);
+        if (document.hidden) return;
+        if (qi < queue.length || live.length) {
+          acc += rate;
+          while (acc >= 1 && qi < queue.length) { live.push(queue[qi++]); acc -= 1; }
+          if (!live.length && qi < queue.length) live.push(queue[qi++]);
+          for (let m = live.length - 1; m >= 0; m--) {
+            const st = live[m], n = st.pts.length - 1, i1 = Math.min(n, st.i + 3);
+            seg(st, st.i, i1); st.i = i1;
+            if (i1 >= n) live.splice(m, 1);
+          }
+        } else if (now - last < 33) return;   // once painted, the ripple only needs about 30 frames a second
+        last = now; show(now);
+      };
+      o.raf = requestAnimationFrame(tick);
+    }, delay);
+  }
+
   /* --- Coin toss: click the card in a detail view and it hops a little while it spins twice side over side ---
      One smooth motion: the spin eases in and out over the whole flight (no hang at the top), the hop is a low arc,
      and a slight squash on landing springs back. Runs on the figure, so the halo behind the card goes with it, and
@@ -1278,11 +1446,18 @@ window.CardFx = (() => {
   }
   /* --- Van Gogh burst (the English promo "Pikachu with Grey Felt Hat", SVP 085): as the card is tossed, the painting
      behind it spills out around the card in short thick impasto strokes, laid down by a rippling wavefront that runs
-     outward to every edge of the screen through a Starry Night flow field (swirls scattered over the screen, yellow
-     halos round the "stars", blues between), then each fine stroke dries away behind the front. Drawn on a short-lived canvas inside the detail layer,
-     under the card and its text, so the card's toss does not carry it round. Reduced motion: nothing. */
+     outward to every edge of the screen through a Starry Night flow field: swirls scattered over the screen with their
+     blues laid in rings, stars and a moon ringed in concentric gold halos, a dark cypress rising on the left and dark
+     hills along the bottom; each stroke carries a second bristle a shade off. Each stroke settles and stays: the painting
+     remains until the detail closes or moves on (vgStop). Runs as the detail opens on the card (CardFx.vgFor), or on a
+     toss if it is not up yet. Drawn on a canvas fixed inside the detail layer, under the card and its text, so the
+     card's toss does not carry it round. Reduced motion: nothing. */
   const VG_BLUES = [['#13276a', .3], ['#24489a', .28], ['#4a78bf', .2], ['#8db4dc', .1], ['#c9dceb', .05], ['#2f6f78', .07]];
   const VG_GOLD = ['#f6cc2c', '#f0b43a', '#fbe38a', '#d98f22'];
+  const VG_SWIRL = ['#13276a', '#2a5aa8', '#6f9fd6', '#c9dceb', '#4a78bf', '#24489a'];   // a swirl's rings, in order
+  const VG_CYPRESS = ['#1b3326', '#2c4a2e', '#47552a', '#5c4426', '#22302a'];
+  const VG_HILLS = ['#1d2f5e', '#2f4a7a', '#3e5f6a', '#56708f'];
+  const pickL = l => l[(Math.random() * l.length) | 0];
   const pickW = list => { let r = Math.random(); for (const [c, w] of list) if ((r -= w) <= 0) return c; return list[0][0]; };
   const shade = (hex, k) => {             // darken (k < 0) or lighten (k > 0) a hex colour
     const n = parseInt(hex.slice(1), 16), f = v => Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k);
@@ -1292,13 +1467,13 @@ window.CardFx = (() => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const host = fig.closest('.peek, .cp') || fig.parentElement;
     if (host.querySelector(':scope > .vg-burst')) return;
-    const r = fig.getBoundingClientRect(), hr = host.getBoundingClientRect();
+    const r = fig.getBoundingClientRect(), hr = { left: 0, top: 0 };   // the canvas is fixed to the screen
     // the whole visible layer is the canvas: the painting spills out to every edge of the screen
-    const W = host.clientWidth, H = host.clientHeight;
+    const W = innerWidth, H = innerHeight;
     const cx = r.left - hr.left + r.width / 2, cy = r.top - hr.top + r.height / 2, a = r.width / 2, b = r.height / 2;
     const cvs = document.createElement('canvas');
     cvs.className = 'vg-burst'; cvs.setAttribute('aria-hidden', 'true');
-    cvs.style.cssText = `left:${host.scrollLeft}px;top:${host.scrollTop}px;width:${W}px;height:${H}px`;
+    cvs.style.cssText = `position:fixed;left:0;top:0;width:${W}px;height:${H}px`;   // stays put while a phone scrolls the detail
     const d = Math.min(window.devicePixelRatio || 1, 2);
     cvs.width = Math.round(W * d); cvs.height = Math.round(H * d);
     const ctx = cvs.getContext('2d'); ctx.setTransform(d, 0, 0, d, 0, 0);
@@ -1315,6 +1490,15 @@ window.CardFx = (() => {
       if (Math.abs(x - cx) < a * 1.1 && Math.abs(y - cy) < b * 1.05) continue;
       VORT.push({ x, y, spin: Math.random() < 0.5 ? -1 : 1, star: Math.random() < 0.34, R: cell * (0.32 + Math.random() * 0.22) });
     }
+    // the moon, top right, ringed in orange gold (it does not stir the flow)
+    VORT.push({ x: W * 0.87, y: Math.max(H * 0.13, 80), spin: 0, star: true, moon: true, R: Math.min(W, H) * 0.17 });
+    // the cypress: a tall dark flame rising from the bottom left, its strokes running upward
+    const cyp = { x: Math.max(W * 0.07, cx - a * 1.8), top: H * 0.16, w: Math.min(W * 0.075, 95) };
+    const inCypress = (x, y) => {
+      if (y < cyp.top) return false;
+      const t = (y - cyp.top) / (H - cyp.top), sway = Math.sin(y * 0.012) * cyp.w * 0.25;
+      return Math.abs(x - cyp.x - sway) < cyp.w * Math.pow(t, 0.55) * (1 + 0.22 * Math.sin(y * 0.045));
+    };
     const flow = (x, y) => {
       const dx = x - cx, dy = y - cy, dl = Math.hypot(dx, dy) || 1;
       let fx = dx / dl * 0.22, fy = dy / dl * 0.22;            // a gentle push outward from the card
@@ -1328,47 +1512,68 @@ window.CardFx = (() => {
     const round = (x, y) => Math.pow(Math.pow(Math.abs(x - cx) / a, 2.6) + Math.pow(Math.abs(y - cy) / b, 2.6), 1 / 2.6);
     const reach = Math.max(round(0, 0), round(W, 0), round(0, H), round(W, H));   // the farthest corner
     // fine strokes on a jittered grid: even, dense coverage like brushwork, not random clumps
-    const strokes = [], g = 11 * k;
+    const strokes = [], g = 10 * k;
+    // the facts stay readable: strokes over them are laid thin
+    const ib = host.querySelector('.peek-info, .cp-info')?.getBoundingClientRect();
+    const quiet = ib && ib.width ? { l: ib.left - hr.left - 24, t: ib.top - hr.top - 20, r: ib.right - hr.left + 24, b: ib.bottom - hr.top + 20 } : null;
     for (let y = g / 2; y < H; y += g) for (let x = g / 2; x < W; x += g) {
       const px = x + (Math.random() - 0.5) * g, py = y + (Math.random() - 0.5) * g;
       if (Math.max(Math.abs(px - cx) / a, Math.abs(py - cy) / b) < 0.94) continue;   // under the card: never seen
-      if (Math.random() < 0.12) continue;                                             // a little bare canvas between
-      const star = VORT.find(v => v.star && Math.hypot(px - v.x, py - v.y) < v.R * 0.55);
-      const col = star ? VG_GOLD[(Math.random() * VG_GOLD.length) | 0] : pickW(VG_BLUES);
-      const ang = flow(px, py) + (Math.random() - 0.5) * 0.22;
-      // the stroke bends the way the flow turns a stroke-length ahead, so strokes trace the swirls
-      const turn = flow(px + Math.cos(ang) * 9 * k, py + Math.sin(ang) * 9 * k) - ang;
-      const bendFlow = Math.atan2(Math.sin(turn), Math.cos(turn));
+      if (Math.random() < 0.08) continue;                                             // a little bare canvas between
+      let col, ang, bend = (Math.random() - 0.5) * 0.5, len = (5 + Math.random() * 7) * k;
+      const star = VORT.find(v => v.star && Math.hypot(px - v.x, py - v.y) < v.R * (v.moon ? 0.75 : 0.68));
+      if (inCypress(px, py)) {
+        col = pickL(VG_CYPRESS); len = (8 + Math.random() * 8) * k;
+        ang = -Math.PI / 2 + 0.35 * Math.sin(py * 0.03 + px * 0.05) + (Math.random() - 0.5) * 0.5;
+      } else if (py > H * 0.86 + Math.sin(px * 0.01) * H * 0.03) {                   // dark hills along the bottom
+        col = pickL(VG_HILLS); ang = 0.25 * Math.sin(px * 0.008) + (Math.random() - 0.5) * 0.3;
+      } else if (star) {
+        // the halos: strokes laid round the star in rings, a pale dabbed core, rings of gold, a cool outer ring
+        const dx = px - star.x, dy = py - star.y, q = Math.hypot(dx, dy) / (star.R * (star.moon ? 0.75 : 0.68));
+        ang = Math.atan2(dy, dx) + Math.PI / 2 + (Math.random() - 0.5) * 0.3;
+        bend = -0.35 + (Math.random() - 0.5) * 0.2;
+        if (q < 0.28) { col = star.moon ? '#f7c948' : pickL(['#fff6cf', '#fbe38a']); if (!star.moon) ang = Math.random() * Math.PI * 2; len *= 0.7; }
+        else if (q < 0.82) col = VG_GOLD[(Math.floor(q * 6) + (star.moon ? 1 : 0)) % VG_GOLD.length];
+        else col = pickL(['#dce9f2', '#c9dceb', '#fbe38a']);
+      } else {
+        ang = flow(px, py) + (Math.random() - 0.5) * 0.22;
+        // the stroke bends the way the flow turns a stroke-length ahead, so strokes trace the swirls
+        const turn = flow(px + Math.cos(ang) * 9 * k, py + Math.sin(ang) * 9 * k) - ang;
+        bend = Math.max(-0.8, Math.min(0.8, Math.atan2(Math.sin(turn), Math.cos(turn)) * 1.6)) + (Math.random() - 0.5) * 0.15;
+        // near a swirl the blues run in rings (dark, mid, light, pale, mid), as in the painting
+        const v = VORT.find(v => !v.star && Math.hypot(px - v.x, py - v.y) < v.R * 1.25);
+        col = v ? VG_SWIRL[Math.floor(Math.hypot(px - v.x, py - v.y) / (v.R * 0.2)) % VG_SWIRL.length] : pickW(VG_BLUES);
+      }
       const dn = round(px, py);
       strokes.push({
         x: px, y: py, dn, th: Math.atan2(py - cy, px - cx), ang, col, dark: shade(col, -0.38), light: shade(col, 0.5),
-        len: (4.5 + Math.random() * 6) * k, w: (1.1 + Math.random() * 1.1) * k,
-        bend: Math.max(-0.8, Math.min(0.8, bendFlow * 1.6)) + (Math.random() - 0.5) * 0.15,
+        col2: shade(col, Math.random() < 0.5 ? -0.22 : 0.28),      // a second bristle, a shade off, beside the first
+        len: len * 1.15, w: (2.2 + Math.random() * 1.5) * k, bend,
+        mute: quiet && px > quiet.l && px < quiet.r && py > quiet.t && py < quiet.b ? 0.22 : 1,
         drift: (2 + Math.random() * 4) * k, born: -1, hi: Math.random() < 0.6
       });
     }
-    const FRONT = 2.1, LIFE = 1.15, END = FRONT + LIFE + 0.1;
+    const FRONT = 2.6, LIFE = 1.8, END = FRONT + LIFE + 0.1;
     const ease = t => 1 - Math.pow(1 - t, 2.4);
     let t0 = 0;
     const frame = now => {
       if (!t0) t0 = now;
       const t = (now - t0) / 1000;
-      if (t > END || !cvs.isConnected) { cvs.remove(); host.classList.remove('is-vg'); return; }
-      requestAnimationFrame(frame);
+      if (!cvs.isConnected) return;
+      if (t <= END) requestAnimationFrame(frame);        // after that the painting stays, still, until the detail closes (vgStop)
       ctx.clearRect(0, 0, W, H);
       ctx.lineCap = 'round';
-      const front = 0.94 + (reach - 0.94) * ease(Math.min(1, t / FRONT));
+      const front = 0.94 + (reach + 0.15 - 0.94) * ease(Math.min(1, t / FRONT));   // past the far corner, so every stroke gets laid
       for (const s2 of strokes) {
         // the wavefront ripples: two waves of different length run round it, so it never reads as a clean ring
         if (s2.born < 0 && s2.dn <= front + 0.07 * Math.sin(s2.th * 6 + t * 7) + 0.04 * Math.sin(s2.th * 13 - t * 9)) s2.born = t;
         if (s2.born < 0) continue;
         const age = t - s2.born;
-        if (age > LIFE) continue;
         const paint = Math.min(1, age / 0.14);                       // laid down along its length, not popped in
-        const alpha = Math.min(1, age / 0.07) * (age > LIFE * 0.4 ? 1 - (age - LIFE * 0.4) / (LIFE * 0.6) : 1)
-          * (0.88 - 0.4 * Math.min(1, (s2.dn - 1) / (reach - 1)));    // fainter far from the card
+        const alpha = Math.min(1, age / 0.07)
+          * (0.92 - 0.34 * Math.min(1, (s2.dn - 1) / (reach - 1))) * s2.mute;    // fainter far from the card
         if (alpha <= 0.01) continue;
-        const go = s2.drift * age / LIFE, ca = Math.cos(s2.ang), sa = Math.sin(s2.ang);
+        const go = s2.drift * ease(Math.min(1, age / LIFE)), ca = Math.cos(s2.ang), sa = Math.sin(s2.ang);
         const sx = s2.x + ca * go, sy = s2.y + sa * go, L = s2.len * paint;
         const ex = sx + ca * L, ey = sy + sa * L;
         const mx = sx + ca * L / 2 - sa * s2.bend * L * 0.5, my = sy + sa * L / 2 + ca * s2.bend * L * 0.5;
@@ -1376,11 +1581,25 @@ window.CardFx = (() => {
         // impasto: a shadow under the ridge, the paint, and on most strokes a wet highlight along it
         ctx.globalAlpha = alpha * 0.3; ctx.strokeStyle = s2.dark; ctx.lineWidth = s2.w; path(0.5 * k, 0.6 * k); ctx.stroke();
         ctx.globalAlpha = alpha; ctx.strokeStyle = s2.col; ctx.lineWidth = s2.w; path(0, 0); ctx.stroke();
+        ctx.strokeStyle = s2.col2; ctx.lineWidth = s2.w * 0.45; path(-sa * s2.w * 0.3, ca * s2.w * 0.3); ctx.stroke();
         if (s2.hi) { ctx.globalAlpha = alpha * 0.5; ctx.strokeStyle = s2.light; ctx.lineWidth = s2.w * 0.35; path(-0.3 * k, -0.35 * k); ctx.stroke(); }
       }
       ctx.globalAlpha = 1;
     };
     requestAnimationFrame(frame);
+  }
+
+  // ... and the same burst as soon as the detail opens on that card (toss it to see it again)
+  let vgT = 0;
+  function vgStop() {
+    clearTimeout(vgT);
+    document.querySelectorAll('.vg-burst').forEach(c => { c.parentElement && c.parentElement.classList.remove('is-vg'); c.remove(); });
+  }
+  function vgFor(peek, card, code, set, delay) {
+    vgStop();
+    if (!card || !(code === 'SVP 085' && set === 'promo')) return;
+    const fig = card.closest('.peek-card') || card;
+    vgT = setTimeout(() => { if (!peek.hidden) vanGogh(fig); }, delay);
   }
 
   // the figure stays for the life of the detail view (only its contents change), so bind it once
@@ -1436,5 +1655,5 @@ window.CardFx = (() => {
     };
   })();
 
-  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, starsFor, starsStop, stampFor, stampStop, toss, bindToss, gyro };
+  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, starsFor, starsStop, stampFor, stampStop, munchFor, munchStop, vgFor, vgStop, toss, bindToss, gyro };
 })();

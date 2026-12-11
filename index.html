@@ -1282,8 +1282,8 @@
   /* phones: the quick menu's glyph block ends on the 20px page margin (44px hit area, 9px inset) */
   @media (max-width: 768px) { .qnav { right: 10px; } }
 </style>
-<link rel="stylesheet" href="card-fx.css?v=20261211o">
-<script src="card-fx.js?v=20261211z"></script>
+<link rel="stylesheet" href="card-fx.css?v=20261212c">
+<script src="card-fx.js?v=20261212f"></script>
 <script src="en-names.js?v=20261205e"></script>
 <script src="en-tcg.js?v=20261206a"></script>
 <script src="onepiece-cards.js?v=20261209c"></script>
@@ -4868,6 +4868,10 @@ render();
     CardFx.starsFor(peek, face, c.code, c.set, peek.hidden ? 420 : 200);
     // Pokémon stamp box (226/227 S-P promos): washi paper and a red postmark behind the card
     CardFx.stampFor(peek, face, c.code, c.set, peek.hidden ? 360 : 160);
+    // Munch 「절규」 (286-290 SM-P promos): the card's swirling sky and fjord painted in, stroke by stroke, in oils
+    CardFx.munchFor(peek, face, c.code, c.set, peek.hidden ? 360 : 160);
+    // Van Gogh Pikachu (SVP 085): the Starry Night brush burst as the detail opens, not only on a toss
+    CardFx.vgFor(peek, face, c.code, c.set, peek.hidden ? 480 : 260);
     return true;
   }
 
@@ -4883,7 +4887,7 @@ render();
     peek.querySelector('.peek-close').focus({ preventScroll: true });
   }
   function closePeek() {
-    CardFx.shroomStop(); CardFx.orbsStop(); CardFx.muralStop(); CardFx.sunStop(); CardFx.starsStop(); CardFx.stampStop();
+    CardFx.shroomStop(); CardFx.orbsStop(); CardFx.muralStop(); CardFx.sunStop(); CardFx.starsStop(); CardFx.stampStop(); CardFx.munchStop(); CardFx.vgStop();
     if (peek.hidden) return;
     CardFx.gyro.stop();
     peek.classList.remove('is-open');

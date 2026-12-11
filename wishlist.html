@@ -459,8 +459,8 @@
   /* phones: the back link's text sits on the 20px margin; its pill padding hangs outside */
   @media (max-width: 768px) { .back { margin-right: -12px; } }
 </style>
-<link rel="stylesheet" href="card-fx.css?v=20261211o">
-<script src="card-fx.js?v=20261211z"></script>
+<link rel="stylesheet" href="card-fx.css?v=20261212c">
+<script src="card-fx.js?v=20261212f"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="games.js?v=20261206a"></script>
 <script src="auth.js?v=20261209c"></script>
@@ -845,6 +845,10 @@
     CardFx.starsFor(peek, peekCard.querySelector('.dcard'), c.code, c.set, peek.hidden ? 420 : 200);
     // Pokémon stamp box (226/227 S-P promos): washi paper and a red postmark behind the card
     CardFx.stampFor(peek, peekCard.querySelector('.dcard'), c.code, c.set, peek.hidden ? 360 : 160);
+    // Munch 「절규」 (286-290 SM-P promos): the card's swirling sky and fjord painted in, stroke by stroke, in oils
+    CardFx.munchFor(peek, peekCard.querySelector('.dcard'), c.code, c.set, peek.hidden ? 360 : 160);
+    // Van Gogh Pikachu (SVP 085): the Starry Night brush burst as the detail opens, not only on a toss
+    CardFx.vgFor(peek, peekCard.querySelector('.dcard'), c.code, c.set, peek.hidden ? 480 : 260);
     const label = c.gradeLabel || c.rarity || '', note = c.gradeNote || '';
     const gradeEl = peek.querySelector('.peek-grade');
     gradeEl.innerHTML = label ? `<b>${esc(label)}</b>${note ? `<span>${esc(note)}</span>` : ''}` : '';
@@ -889,7 +893,7 @@
     startGlint();
   }
   function closePeek() {
-    CardFx.shroomStop(); CardFx.orbsStop(); CardFx.muralStop(); CardFx.sunStop(); CardFx.starsStop(); CardFx.stampStop();
+    CardFx.shroomStop(); CardFx.orbsStop(); CardFx.muralStop(); CardFx.sunStop(); CardFx.starsStop(); CardFx.stampStop(); CardFx.munchStop(); CardFx.vgStop();
     if (peek.hidden) return;
     CardFx.gyro.stop();
     peek.classList.remove('is-open');
