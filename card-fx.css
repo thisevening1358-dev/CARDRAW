@@ -284,6 +284,8 @@
 .fx-quote.is-v { writing-mode: vertical-rl; line-height: 1.5; }
 .fx-quote span { opacity: 0; }
 .fx-quote.is-on span { animation: fx-carve .7s cubic-bezier(.2, .7, .3, 1) var(--d) forwards; }
+/* Japanese has no spaces, so keep-all would only break at punctuation; let it wrap between letters, kinsoku kept */
+.fx-quote:lang(ja) { word-break: normal; line-break: strict; }
 @keyframes fx-carve {
   0%   { opacity: 0; filter: blur(4px); color: var(--flash, #22a88c); }
   35%  { opacity: 1; filter: blur(0);   color: var(--flash, #22a88c); }

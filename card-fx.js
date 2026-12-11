@@ -1498,7 +1498,7 @@ window.CardFx = (() => {
 
   /* --- Quotes (OP18-031 P2, the Nico Robin manga-panel parallel): her lines are carved into the detail's background one
      letter at a time, at random spots and sizes clear of the card and the facts, each in Korean, Japanese or English
-     at random (Japanese now and then set vertically, as in the manga). Lines come thick and fast. Each letter flashes the card's teal as the chisel
+     at random (5 : 2.5 : 2.5) (Japanese now and then set vertically, as in the manga). Lines come thick and fast. Each letter flashes the card's teal as the chisel
      bites, then settles into soft ink pressed into the page; a finished line holds, then fades, and another starts.
      Up to seven lines at a time (four on a phone). One fixed layer under the detail's stage. Reduced motion: a few whole lines, still. */
   const ROBIN = [
@@ -1539,11 +1539,29 @@ window.CardFx = (() => {
     { ko: "덤벼라!!! 이것들아!!! 쓰러뜨릴 수 있겠냐!!?? 나는 '빅 맘'이라고!!!!!", ja: "かかって来い!!! 小僧共!!! 倒せるもんなら倒してみろ!!?? あたしゃ『ビッグ・マム』だよ!!!!!", en: "Come at me!!! You brats!!! Do you really think you can take me down!!?? I am 'Big Mom'!!!!!" },
     { ko: "맘~마 맘마~!", ja: "マ〜ママママ〜！", en: "Ma~mamamama~!" }
   ];
-  // Edward Newgate (OP17-005 P2), Shanks (OP17-022 P2) and Big Mom (OP17-112 P2) carve the same way, each in their own
-  // flash instead of Robin's teal: blood red for Whitebeard, Shanks's hair red, Big Mom's candy pink
+  const KAIDO = [
+    { ko: "무슨 왕이 된다고···············? 애송아······!!!", ja: "何の王になるって···············？ 小僧······！！！", en: "King of what did you say...............? You brat......!!!" },
+    { ko: "본격적으로 해적질에 나선다!! 우리는 드디어!! '원피스'를 차지하러 간다!!!", ja: "本格的に海賊をやるぞ！！ おれ達は遂に！！ 『ひとつなぎの大秘宝（ワンピース）』を奪りに行く！！！", en: "It's time we got serious about being pirates!! At long last, we're going to claim the 'One Piece'!!!" },
+    { ko: "'코즈키'는 끝났다. '와노쿠니'를 토대로 '신 오니가시마'는 해적들의 '요새'가 된다······!!! 시작하자. '폭력의 세계'를!!!", ja: "『光月』は終わった。『ワノ国』を土台に『新鬼ヶ島』は海賊達の『要塞』になる······！！！ 始めようぜ。『暴力の世』を！！！", en: "The 'Kozuki' are finished. Built upon 'Wano Country', 'New Onigashima' will become a 'fortress' for pirates......!!! Let us begin... the 'World of Violence'!!!" },
+    { ko: "우정이란 겉치레!! 모두가 너를 두려워하지!!! 사람은 힘으로 지배해라!! 너는 귀신의 아이다!!! 인간과 친해질 수 없어!!! 그게 네 운명이다. 야마토!!!", ja: "友情など上辺だけ！！ 誰もが貴様を恐れている！！！ 人は力で支配しろ！！ 貴様は鬼の子だ！！！ 人間と仲良くなどできねェ！！！ それが貴様の運命だ、ヤマト！！！", en: "Friendship is nothing but a facade!! Everyone fears you!!! Rule people through sheer force!! You are the child of an oni!!! You can never get along with humans!!! That is your destiny, Yamato!!!" },
+    { ko: "밀짚모자···!! 살아 있었나···!! 고맙구나. 아까는 웬 멍청이 때문에 미안했다···!! 그걸로 이긴 셈 치고 싶지 않았다.", ja: "麦わら···！！ 生きてたか···！！ ありがてェ。さっきはどこの馬鹿のせいか悪かったな···！！ あれで勝ったつもりにはなりたくねェ。", en: "Straw Hat...!! You're alive...!! Thank goodness. Sorry about whatever idiot interfered earlier...!! I had no intention of claiming victory like that." },
+    { ko: "패기만이!!! 모든 것을 능가한다!!!", ja: "覇気だけが！！！ 全てを凌駕する！！！", en: "Haki alone!!! Transcends everything!!!" },
+    { ko: "'귀족'으로 태어난 게 다인!! 평화에 찌든 권력자들을 전장으로 끌어내려라!!! 그것이 '평등'과 '자유'다!!! '전쟁'만이 인간의 가치를 정한다!!!", ja: "『貴族』に生まれただけの！！ 平和ボケした権力者共を戦場に引きずり下ろせ！！！ それが『平等』と『自由』だ！！！ 『戦争』だけが人間の価値を決める！！！", en: "Drag those peace-drunk people in power, whose only merit is being born 'nobles', down onto the battlefield!!! That is true 'equality' and 'freedom'!!! 'War' alone determines a human's worth!!!" }
+  ];
+  const AKAINU = [
+    { ko: "'악'은 그 가능성부터 뿌리를 뽑아야 해!!", ja: "『悪』はその可能性から根絶やしにせにゃならん！！", en: "'Evil' must be eradicated down to its very possibility!!" },
+    { ko: "우리 해병은 등에 세계의 정의를 짊어지고 해적과 싸우는 거다. 그 등을 적에게 보이고 도망치는 녀석은 해병이 아니다. 그런 녀석은 단순한 쓰레기다.", ja: "わしら海兵は背中に世界の正義を背負って海賊と戦うもんじゃ。その背中を敵に見せて逃げる奴は海兵じゃねェ。そんな奴はただのゴミじゃ。", en: "We Marines fight pirates carrying the justice of the world upon our backs. Anyone who shows that back to the enemy and flees is no Marine. Such a person is nothing more than trash." },
+    { ko: "자연계라고 해서 방심한 거 아닌가? 넌 단지 '불', 난 그 '불'마저 삼켜버리는 '마그마'다!!", ja: "自然系（ロギア）じゃとて油断したんじゃないか？ お前はただの『火』、わしはその『火』すら焼き尽くす『マグマ』じゃ！！", en: "Did you let your guard down just because you're a Logia? You are merely 'fire', whereas I am 'magma' that consumes even that 'fire'!!" },
+    { ko: "해적이라는 '악'을 용납치 마라!!", ja: "海賊という『悪』を許すな！！", en: "Do not tolerate the 'evil' known as pirates!!" },
+    { ko: "미안하군...! 형제여...!", ja: "すまんのう…！ 兄弟…！", en: "Forgive me...! My brother...!" }
+  ];
+  // Edward Newgate (OP17-005 P2), Shanks (OP17-022 P2), Big Mom (OP17-112 P2), Kaido (OP17-062 P2) and Akainu (OP16-065
+  // P2) carve the same way, each in their own flash instead of Robin's teal: blood red for Whitebeard, Shanks's hair red,
+  // Big Mom's candy pink, Kaido's dragon violet, Akainu's magma red
   const QUOTE_CARDS = {
     op18: { 'OP18-031 P2': { lines: ROBIN, flash: '#22a88c' } },
-    op17: { 'OP17-005 P2': { lines: WHITEBEARD, flash: '#c81e2c' }, 'OP17-022 P2': { lines: SHANKS, flash: '#d8262e' }, 'OP17-112 P2': { lines: BIGMOM, flash: '#ec4f9a' } },
+    op16: { 'OP16-065 P2': { lines: AKAINU, flash: '#d0301c' } },
+    op17: { 'OP17-005 P2': { lines: WHITEBEARD, flash: '#c81e2c' }, 'OP17-022 P2': { lines: SHANKS, flash: '#d8262e' }, 'OP17-112 P2': { lines: BIGMOM, flash: '#ec4f9a' }, 'OP17-062 P2': { lines: KAIDO, flash: '#8a3fd1' } },
   };
   const quotesOf = (code, set) => set ? (QUOTE_CARDS[set] || {})[code] : Object.values(QUOTE_CARDS).map(m => m[code]).find(Boolean);
   let quotes = null;
@@ -1569,14 +1587,22 @@ window.CardFx = (() => {
       layer.setAttribute('aria-hidden', 'true');
       peek.appendChild(layer);
       const info = (fig.closest('.peek-stage') || peek).querySelector('.peek-info');
-      const small = innerWidth < 700, most = small ? 4 : 7, LANGS = ['ko', 'ja', 'en'];
+      const small = innerWidth < 700, most = small ? 4 : 7, LANGS = ['ko', 'ja', 'en'], LANG_W = { ko: 5, ja: 2.5, en: 2.5 };
       const hits = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
       const write = () => {
         const W = innerWidth, H = innerHeight;
         const busy = new Set(o.live.map(q => q.key));        // a line never shows twice at once in the same language
-        const free = lines.flatMap((_, i) => LANGS.map(lang => [i, lang])).filter(([i, lang]) => !busy.has(i + lang));
-        if (!free.length) return;
-        const [i, lang] = free[(Math.random() * free.length) | 0], text = lines[i][lang];
+        // the language first, weighted Korean 5 : Japanese 2.5 : English 2.5 (among languages with a line still free),
+        // then one of its free lines
+        const open = LANGS.filter(lang => lines.some((_, i) => !busy.has(i + lang)));
+        if (!open.length) return;
+        let roll = Math.random() * open.reduce((n, lang) => n + LANG_W[lang], 0), lang = open[open.length - 1];
+        for (const l of open) if ((roll -= LANG_W[l]) < 0) { lang = l; break; }
+        // a line that found no room is retried in the same language (a few times), so the long Korean lines are not
+        // quietly traded for shorter ones and the mix on screen keeps to the weights
+        if (o.retry && open.includes(o.retry.lang) && o.retry.n < 4) lang = o.retry.lang; else o.retry = null;
+        const free = lines.map((_, i) => i).filter(i => !busy.has(i + lang));
+        const i = free[(Math.random() * free.length) | 0], text = lines[i][lang];
         const el = document.createElement('p');
         el.className = 'fx-quote' + (lang === 'ja' && Math.random() < .5 ? ' is-v' : '');
         el.lang = lang;
@@ -1608,7 +1634,8 @@ window.CardFx = (() => {
             if (!keep.some(r => hits(b, r))) { box = b; el.style.left = `${x.toFixed(0)}px`; el.style.top = `${y.toFixed(0)}px`; break; }
           }
         }
-        if (!box) { el.remove(); return; }
+        if (!box) { el.remove(); o.retry = { lang, n: o.retry ? o.retry.n + 1 : 1 }; return; }
+        o.retry = null;
         el.style.visibility = '';
         const q = { key: i + lang, box, el };
         o.live.push(q);
