@@ -272,7 +272,7 @@
 .fx-munch canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: .42; }
 
 /* Nico Robin quotes (CardFx.quotesFor, OP18-031 P2): lines carved letter by letter into the background. Each letter
-   flashes the card's teal as it is cut, then settles into black ink with a pressed-in edge */
+   flashes the card's colour (--flash: Robin's teal, Whitebeard's red) as it is cut, then settles into black ink with a pressed-in edge */
 .fx-quotes { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; transition: opacity .5s ease; }
 .fx-quote {
   --ink: rgb(14 14 16 / .86);
@@ -285,8 +285,8 @@
 .fx-quote span { opacity: 0; }
 .fx-quote.is-on span { animation: fx-carve .7s cubic-bezier(.2, .7, .3, 1) var(--d) forwards; }
 @keyframes fx-carve {
-  0%   { opacity: 0; filter: blur(4px); color: #22a88c; }
-  35%  { opacity: 1; filter: blur(0);   color: #22a88c; }
+  0%   { opacity: 0; filter: blur(4px); color: var(--flash, #22a88c); }
+  35%  { opacity: 1; filter: blur(0);   color: var(--flash, #22a88c); }
   100% { opacity: 1; filter: blur(0);   color: var(--ink); }
 }
 .fx-quote.is-off { opacity: 0; filter: blur(2px); }

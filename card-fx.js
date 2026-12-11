@@ -1508,7 +1508,43 @@ window.CardFx = (() => {
     { ko: '데레시시시시... 데레시시시시...!', ja: 'デレシシシシ… デレシシシシ…！', en: 'Dereshishishishi... Dereshishishishi...!' },
     { ko: '살아온 거... 칭찬해 줬음해!', ja: '生き抜いてきたこと… 褒めてほしい!', en: 'I want you to praise me... for surviving all this time!' }
   ];
-  const QUOTE_CARDS = { op18: { 'OP18-031 P2': ROBIN } };
+  const WHITEBEARD = [
+    { ko: "무엇이 두렵겠나!!! 난 '흰 수염'이다!", ja: "何が怖ェんだ!!! おれは『白ひげ』だ！", en: "What is there to fear?! I am 'Whitebeard'!!" },
+    { ko: "나의 사랑하는 아들은, 무사하겠지·········!", ja: "愛する息子は、無事なんだろうな·········！", en: "My beloved son... is safe, isn't he......?!" },
+    { ko: "더 날뛰고 싶다면 이 바다에서 내 이름을 업고 원껏 날뛰어 봐라·········! 내 아들이 돼라!", ja: "もっと暴れてェならこの海でおれの名を背負って好きに暴れてみろ·········！おれの息子になれ！", en: "If you still want to run wild, then carry my name on your back and go crazy on these seas......! Become my son!" },
+    { ko: "못난 아들을, ──그래도 사랑하겠다···.", ja: "バカな息子を、──それでも愛そう···。", en: "Even a foolish son... I will still love him..." },
+    { ko: "난 시대의 잔당이다·········! 새로운 시대에 내가 올라탈 배는 없다···!", ja: "おれは時代の残党だ·········！新時代におれの乗る船はねェ···！", en: "I am a remnant of a bygone era......! There is no ship for me to board in the new age...!" },
+    { ko: "참으로... 기나긴 여행이었어...", ja: "実に… 長い旅だった…", en: "It truly was... a long journey..." },
+    { ko: "내가 아버지라서 행복했나······?", ja: "おれが父親で幸せだったか······？", en: "Were you happy... having me as a father......?" },
+    { ko: "'원피스'는 실재한다!!!", ja: "『ひとつなぎの大秘宝（ワンピース）』は実在する！！！", en: "The 'One Piece' does exist!!!" },
+    { ko: "너희들에게선 전부를 얻었다. 감사한다. 잘 있거라, 아들들아····!", ja: "お前達からは全部もらった。感謝する。さらばだ、息子達····！", en: "I received everything from you all. Thank you. Farewell, my sons....!" },
+    { ko: "···어렸을 때부터··· 원했던 게 있지. 가족.", ja: "···ガキの頃から··· 欲しかったものがある。家族。", en: "...Ever since I was a kid... there was one thing I wanted. A family." }
+  ];
+  const SHANKS = [
+    { ko: "어이 산적, 일단 총을 뽑았으면 목숨을 걸어라. 이건 위협용 도구가 아니란 얘기다···.", ja: "おい山賊、ピストルを抜いたからには命を懸けろよ。これは威しの道具じゃねェって言ってんだ···。", en: "Hey bandit, once you draw a pistol, put your life on the line. I'm telling you, these aren't tools for making threats..." },
+    { ko: "어떤 이유가 있더라도···!!! 내 친구를 괴롭히는 녀석은 용서 않는다!!", ja: "どんな理由があろうと···！！！おれは友達を傷つける奴は許さない！！", en: "No matter what the reason may be...!! I won't forgive anyone who hurts my friends!!" },
+    { ko: "괜찮아. 팔 하나쯤이야···. 무사해서 다행이다.", ja: "安いもんだ。腕の一本くらい···。無事でよかった。", en: "It's nothing. Just an arm... I'm just glad you're safe." },
+    { ko: "이 모자를 네게 맡기마. 나의 소중한 모자다.", ja: "この帽子をお前に預ける。おれの大切な帽子だ。", en: "I'm leaving this hat with you. It's my prized possession." },
+    { ko: "이거 말이오. ···새로운 시대에 선사하고 왔지···.", ja: "これか。···新しい時代に懸けてきた···。", en: "This? ...I bet it on the new era..." },
+    { ko: "이 전쟁을 끝내러 왔다.", ja: "この戦争を終わらせに来た。", en: "I've come to put an end to this war." },
+    { ko: "젊은 해병. 네가 목숨을 걸고 만들어낸 '용기 있는 몇 초'는··· 좋든 나쁘든, 방금 세계의 운명을 크게 바꾸었다!!", ja: "若い海兵。お前が命を懸けて生み出した『勇気ある数秒』は··· 良くも悪くも、今世界の運命を大きく変えた！！", en: "Young Marine. The 'few seconds of courage' you created by risking your life... for better or for worse, just drastically changed the fate of the world!!" },
+    { ko: "이봐, 베크. 슬슬 뺏으러 가볼까. '원피스'.", ja: "おいベック。そろそろ奪りに行こうか。『ひとつなぎの大秘宝（ワンピース）』。", en: "Hey, Beck. Isn't it about time we went to claim it? The 'One Piece'." },
+    { ko: "그렇게 무섭나? '신시대'가!!!", ja: "そんなに怖ェか？『新時代』が！！！", en: "Does it frighten you that much?! The 'New Era'?!" },
+    { ko: "이 녀석은 내 딸이다. 우리들의 소중한 가족이다. 그걸 빼앗을 셈이라면, 죽을 각오로 와라!!!", ja: "こいつはおれの娘だ。おれ達の大切な家族だ。それを奪うってんなら、死ぬ気で来い！！！", en: "She is my daughter. She's our precious family. If you intend to take her away, come at us prepared to die!!!" }
+  ];
+  const BIGMOM = [
+    { ko: "내 꿈은......!! 온 세계의 온갖 인종이 '가족'이 되어 같은 눈높이에서 식탁에 둘러앉는 것...!!", ja: "あたしの夢は……!! 世界中のあらゆる人種が『家族』になって、同じ目線で食卓を囲む事…!!", en: "My dream is......!! For every single race in the entire world to become 'family' and sit around the dining table at the exact same eye level...!!" },
+    { ko: "달콤한 과자를 갖고 와!!! 그러면 약속해줄게!! '평화'와!!! '꿈의 나라'를!!!", ja: "甘いお菓子を持って来い!!! そしたら約束してやるよ!! 『平和』と!!! 『夢の国』を!!!", en: "Bring me sweet treats!!! And then I'll promise you!! 'Peace' and!!! 'A land of dreams'!!!" },
+    { ko: "어디 뺏어봐라!!! '사황'의 자리를!!!", ja: "奪ってみろ!!! 『四皇』の座を!!!", en: "Try and take it from me!!! The seat of the 'Four Emperors'!!!" },
+    { ko: "덤벼라!!! 이것들아!!! 쓰러뜨릴 수 있겠냐!!?? 나는 '빅 맘'이라고!!!!!", ja: "かかって来い!!! 小僧共!!! 倒せるもんなら倒してみろ!!?? あたしゃ『ビッグ・マム』だよ!!!!!", en: "Come at me!!! You brats!!! Do you really think you can take me down!!?? I am 'Big Mom'!!!!!" },
+    { ko: "맘~마 맘마~!", ja: "マ〜ママママ〜！", en: "Ma~mamamama~!" }
+  ];
+  // Edward Newgate (OP17-005 P2), Shanks (OP17-022 P2) and Big Mom (OP17-112 P2) carve the same way, each in their own
+  // flash instead of Robin's teal: blood red for Whitebeard, Shanks's hair red, Big Mom's candy pink
+  const QUOTE_CARDS = {
+    op18: { 'OP18-031 P2': { lines: ROBIN, flash: '#22a88c' } },
+    op17: { 'OP17-005 P2': { lines: WHITEBEARD, flash: '#c81e2c' }, 'OP17-022 P2': { lines: SHANKS, flash: '#d8262e' }, 'OP17-112 P2': { lines: BIGMOM, flash: '#ec4f9a' } },
+  };
   const quotesOf = (code, set) => set ? (QUOTE_CARDS[set] || {})[code] : Object.values(QUOTE_CARDS).map(m => m[code]).find(Boolean);
   let quotes = null;
   function quotesStop() {
@@ -1521,7 +1557,7 @@ window.CardFx = (() => {
   }
   function quotesFor(peek, card, code, set, delay) {
     quotesStop();
-    const lines = quotesOf(code, set || '');
+    const q = quotesOf(code, set || ''), lines = q && q.lines;
     if (!lines || !card) return;
     const fig = card.closest('.peek-card') || card;
     const o = quotes = { t: 0, n: 0, el: null, live: [] };
@@ -1529,6 +1565,7 @@ window.CardFx = (() => {
       if (quotes !== o || peek.hidden) return;
       const layer = o.el = document.createElement('div');
       layer.className = 'fx-quotes' + (reduce ? ' is-still' : '');
+      layer.style.setProperty('--flash', q.flash);
       layer.setAttribute('aria-hidden', 'true');
       peek.appendChild(layer);
       const info = (fig.closest('.peek-stage') || peek).querySelector('.peek-info');
@@ -1554,7 +1591,8 @@ window.CardFx = (() => {
         el.style.visibility = 'hidden';
         layer.appendChild(el);
         // a spot clear of the card, the facts and the lines already up; shrink the line if nothing fits
-        const keep = [fig, info, peek.querySelector('.peek-close, .cp-close')].filter(Boolean).map(e => e.getBoundingClientRect()).filter(r => r.width)
+        const keep = [fig, info, peek.querySelector('.peek-close, .cp-close'), document.getElementById('ticks')].filter(Boolean)   // ticks: the dex's index rail on the right edge
+          .map(e => e.getBoundingClientRect()).filter(r => r.width)
           .map(r => ({ l: r.left - 18, t: r.top - 18, r: r.right + 18, b: r.bottom + 18 }))
           .concat(o.live.map(q => q.box));
         let size = small ? R(13, 24) : R(16, 40), box = null;
