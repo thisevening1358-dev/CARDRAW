@@ -268,3 +268,24 @@
 /* Munch 「절규」: the card's sky and fjord painted in oils behind the detail, at reduced strength */
 .fx-munch { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; transition: opacity .5s ease; }
 .fx-munch canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: .42; }
+
+/* Nico Robin quotes (CardFx.quotesFor, OP18-031 P2): lines carved letter by letter into the background. Each letter
+   flashes the card's teal as it is cut, then settles into black ink with a pressed-in edge */
+.fx-quotes { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; transition: opacity .5s ease; }
+.fx-quote {
+  --ink: rgb(14 14 16 / .86);
+  position: absolute; margin: 0; font-weight: 700; line-height: 1.35; letter-spacing: .01em;
+  word-break: keep-all; overflow-wrap: break-word; color: var(--ink);
+  text-shadow: 0 1px 0 rgb(255 255 255 / .85), 0 -1px 0 rgb(20 30 40 / .14);
+  transition: opacity 1.2s ease, filter 1.2s ease;
+}
+.fx-quote.is-v { writing-mode: vertical-rl; line-height: 1.5; }
+.fx-quote span { opacity: 0; }
+.fx-quote.is-on span { animation: fx-carve .7s cubic-bezier(.2, .7, .3, 1) var(--d) forwards; }
+@keyframes fx-carve {
+  0%   { opacity: 0; filter: blur(4px); color: #22a88c; }
+  35%  { opacity: 1; filter: blur(0);   color: #22a88c; }
+  100% { opacity: 1; filter: blur(0);   color: var(--ink); }
+}
+.fx-quote.is-off { opacity: 0; filter: blur(2px); }
+.fx-quotes.is-still .fx-quote span { opacity: 1; }

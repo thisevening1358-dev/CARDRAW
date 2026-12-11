@@ -1417,6 +1417,103 @@ window.CardFx = (() => {
     }, delay);
   }
 
+  /* --- Quotes (OP18-031 P2, the Nico Robin manga-panel parallel): her lines are carved into the detail's background one
+     letter at a time, at random spots and sizes clear of the card and the facts, each in Korean, Japanese or English
+     at random (Japanese now and then set vertically, as in the manga). Lines come thick and fast. Each letter flashes the card's teal as the chisel
+     bites, then settles into soft ink pressed into the page; a finished line holds, then fades, and another starts.
+     Up to seven lines at a time (four on a phone). One fixed layer under the detail's stage. Reduced motion: a few whole lines, still. */
+  const ROBIN = [
+    { ko: '살고 싶어!! 나도 너희들과 함께 바다로 데려가 줘!!', ja: '生きたいっ!!!! 私も一緒に海へ連れてって!!', en: 'I want to live!! Take me out to sea with you!!' },
+    { ko: '역사는 반복되지만, 사람은 과거로 돌아갈 수 없어.', ja: '歴史は繰り返すけれど、人は過去には戻れない', en: 'History may always repeat itself, but humans cannot go back into the past.' },
+    { ko: '인간으로서 부끄러워.', ja: '人として恥ずかしいわ', en: "It's embarrassing as a human being." },
+    { ko: '데레시시시시... 데레시시시시...!', ja: 'デレシシシシ… デレシシシシ…！', en: 'Dereshishishishi... Dereshishishishi...!' },
+    { ko: '살아온 거... 칭찬해 줬음해!', ja: '生き抜いてきたこと… 褒めてほしい!', en: 'I want you to praise me... for surviving all this time!' }
+  ];
+  const QUOTE_CARDS = { op18: { 'OP18-031 P2': ROBIN } };
+  const quotesOf = (code, set) => set ? (QUOTE_CARDS[set] || {})[code] : Object.values(QUOTE_CARDS).map(m => m[code]).find(Boolean);
+  let quotes = null;
+  function quotesStop() {
+    if (!quotes) return;
+    const o = quotes; quotes = null;
+    clearTimeout(o.t); clearTimeout(o.n);
+    if (!o.el) return;
+    o.el.style.opacity = '0';
+    setTimeout(() => o.el.remove(), 500);
+  }
+  function quotesFor(peek, card, code, set, delay) {
+    quotesStop();
+    const lines = quotesOf(code, set || '');
+    if (!lines || !card) return;
+    const fig = card.closest('.peek-card') || card;
+    const o = quotes = { t: 0, n: 0, el: null, live: [] };
+    o.t = setTimeout(() => {
+      if (quotes !== o || peek.hidden) return;
+      const layer = o.el = document.createElement('div');
+      layer.className = 'fx-quotes' + (reduce ? ' is-still' : '');
+      layer.setAttribute('aria-hidden', 'true');
+      peek.appendChild(layer);
+      const info = (fig.closest('.peek-stage') || peek).querySelector('.peek-info');
+      const small = innerWidth < 700, most = small ? 4 : 7, LANGS = ['ko', 'ja', 'en'];
+      const hits = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
+      const write = () => {
+        const W = innerWidth, H = innerHeight;
+        const busy = new Set(o.live.map(q => q.key));        // a line never shows twice at once in the same language
+        const free = lines.flatMap((_, i) => LANGS.map(lang => [i, lang])).filter(([i, lang]) => !busy.has(i + lang));
+        if (!free.length) return;
+        const [i, lang] = free[(Math.random() * free.length) | 0], text = lines[i][lang];
+        const el = document.createElement('p');
+        el.className = 'fx-quote' + (lang === 'ja' && Math.random() < .5 ? ' is-v' : '');
+        el.lang = lang;
+        const step = lang === 'en' ? 32 : lang === 'ja' ? 75 : 58;   // ms per letter
+        const chars = Array.from(text);
+        chars.forEach((ch, n) => {
+          if (ch === ' ') { el.appendChild(document.createTextNode(' ')); return; }
+          const s = document.createElement('span');
+          s.textContent = ch; s.style.setProperty('--d', `${n * step}ms`);
+          el.appendChild(s);
+        });
+        el.style.visibility = 'hidden';
+        layer.appendChild(el);
+        // a spot clear of the card, the facts and the lines already up; shrink the line if nothing fits
+        const keep = [fig, info, peek.querySelector('.peek-close, .cp-close')].filter(Boolean).map(e => e.getBoundingClientRect()).filter(r => r.width)
+          .map(r => ({ l: r.left - 18, t: r.top - 18, r: r.right + 18, b: r.bottom + 18 }))
+          .concat(o.live.map(q => q.box));
+        let size = small ? R(13, 24) : R(16, 40), box = null;
+        for (const floor = small ? 12 : 15; size >= floor && !box; size *= .82) {   // never smaller than reads
+          el.style.fontSize = `${size.toFixed(1)}px`;
+          if (el.classList.contains('is-v')) el.style.maxHeight = `${Math.min(H * .62, size * 15)}px`;
+          else el.style.maxWidth = `${Math.min(W * .42, size * (lang === 'en' ? 22 : 15))}px`;
+          const w = el.offsetWidth, h = el.offsetHeight;
+          for (let k = 0; k < 40; k++) {
+            const x = R(14, Math.max(15, W - w - 14)), y = R(14, Math.max(15, H - h - 14));
+            const b = { l: x - 10, t: y - 10, r: x + w + 10, b: y + h + 10 };
+            if (x + w > W - 8 || y + h > H - 8) continue;
+            if (!keep.some(r => hits(b, r))) { box = b; el.style.left = `${x.toFixed(0)}px`; el.style.top = `${y.toFixed(0)}px`; break; }
+          }
+        }
+        if (!box) { el.remove(); return; }
+        el.style.visibility = '';
+        const q = { key: i + lang, box, el };
+        o.live.push(q);
+        if (reduce) return;
+        requestAnimationFrame(() => el.classList.add('is-on'));
+        const done = chars.length * step + 700;                  // carved, then held, then let go
+        setTimeout(() => {
+          if (quotes !== o) return;
+          el.classList.add('is-off');
+          setTimeout(() => { el.remove(); o.live = o.live.filter(x => x !== q); }, 1300);
+        }, done + R(2400, 3400));
+      };
+      if (reduce) { for (let k = 0; k < most; k++) write(); return; }
+      const next = () => {
+        if (quotes !== o) return;
+        if (!document.hidden && o.live.length < most) write();
+        o.n = setTimeout(next, R(450, 950));
+      };
+      next();
+    }, delay);
+  }
+
   /* --- Coin toss: click the card in a detail view and it hops a little while it spins twice side over side ---
      One smooth motion: the spin eases in and out over the whole flight (no hang at the top), the hop is a low arc,
      and a slight squash on landing springs back. Runs on the figure, so the halo behind the card goes with it, and
@@ -1655,5 +1752,5 @@ window.CardFx = (() => {
     };
   })();
 
-  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, starsFor, starsStop, stampFor, stampStop, munchFor, munchStop, vgFor, vgStop, toss, bindToss, gyro };
+  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, starsFor, starsStop, stampFor, stampStop, munchFor, munchStop, vgFor, vgStop, quotesFor, quotesStop, toss, bindToss, gyro };
 })();
