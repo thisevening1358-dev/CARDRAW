@@ -1282,8 +1282,8 @@
   /* phones: the quick menu's glyph block ends on the 20px page margin (44px hit area, 9px inset) */
   @media (max-width: 768px) { .qnav { right: 10px; } }
 </style>
-<link rel="stylesheet" href="card-fx.css?v=20261211e">
-<script src="card-fx.js?v=20261211l"></script>
+<link rel="stylesheet" href="card-fx.css?v=20261211j">
+<script src="card-fx.js?v=20261211p"></script>
 <script src="en-names.js?v=20261205e"></script>
 <script src="en-tcg.js?v=20261206a"></script>
 <script src="onepiece-cards.js?v=20261209c"></script>
@@ -4862,6 +4862,8 @@ render();
     CardFx.orbsFor(peek, face, c.code, c.set, peek.hidden ? 520 : 280);
     // Ancient Mew (No.151 promo): a gold glyph wall carves itself in behind the card
     CardFx.muralFor(peek, face, c.code, c.set, peek.hidden ? 420 : 200);
+    // Arceus V (029/SV-P promo): warm daylight slants in from the top right
+    CardFx.sunFor(peek, face, c.code, c.set, peek.hidden ? 360 : 160);
     return true;
   }
 
@@ -4877,7 +4879,7 @@ render();
     peek.querySelector('.peek-close').focus({ preventScroll: true });
   }
   function closePeek() {
-    CardFx.shroomStop(); CardFx.orbsStop(); CardFx.muralStop();
+    CardFx.shroomStop(); CardFx.orbsStop(); CardFx.muralStop(); CardFx.sunStop();
     if (peek.hidden) return;
     CardFx.gyro.stop();
     peek.classList.remove('is-open');

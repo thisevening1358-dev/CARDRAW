@@ -1031,6 +1031,57 @@ window.CardFx = (() => {
     }), delay);
   }
 
+  /* --- Arceus V sunlight (the 「아르세우스 초극의 시공으로」 theatre gift 029/SV-P, and the 267/S-P and SWSH204 Arceus V promos): white daylight pours down from just
+     above the top of the screen, toward its right. From that point a bundle of rays falls steeply and fans out toward the
+     lower left: a few broad, hazy shafts and many thin bright streaks, near white at the source and thinning to a cream
+     haze as they fall. Each ray breathes brighter and dimmer and sways a hair, out of step with the others; a few specks
+     of dust drift and catch the light. All CSS (opacity and transform only). One fixed layer under the detail's stage.
+     Reduced motion: the light, still. */
+  // the Arceus V promos: 029/SV-P (Korean), 267/S-P (Japanese print in the Korean/Japanese dex), SWSH204 (English)
+  const SUN_CARDS = { promo: ['029/SV-P', '267/S-P 일본판', 'SWSH204'] };
+  const hasSun = (code, set) => set ? (SUN_CARDS[set] || []).includes(code) : Object.values(SUN_CARDS).some(l => l.includes(code));
+  let sun = null;
+  function sunStop() {
+    if (!sun) return;
+    const o = sun; sun = null;
+    clearTimeout(o.t);
+    if (!o.el) return;
+    o.el.classList.remove('is-on');
+    setTimeout(() => o.el.remove(), 900);
+  }
+  function sunFor(peek, card, code, set, delay) {
+    sunStop();
+    if (!hasSun(code, set || '') || !card) return;
+    const o = sun = { t: 0, el: null };
+    o.t = setTimeout(() => {
+      if (sun !== o || peek.hidden) return;
+      const layer = o.el = document.createElement('div');
+      layer.className = 'fx-sun'; layer.setAttribute('aria-hidden', 'true');
+      const W = innerWidth, H = innerHeight, sx = W * (W > H ? .74 : .8), sy = -Math.max(W, H) * .08;
+      layer.style.setProperty('--sx', sx.toFixed(0) + 'px'); layer.style.setProperty('--sy', sy.toFixed(0) + 'px');
+      // rays: angle off the vertical toward the lower left (deg), width (vmax), strength, blur (px)
+      const ray = (a, w, k, b, cls) =>
+        `<i class="fx-sun-ray${cls}" style="--a:${a.toFixed(1)}deg;--w:${w.toFixed(2)}vmax;--k:${k.toFixed(2)};--b:${b}px;--p:${R(5, 10).toFixed(1)}s;--d:${R(-10, 0).toFixed(1)}s"></i>`;
+      let rays = '';
+      for (const [a, w, k] of [[4, 34, .5], [17, 42, .42], [30, 30, .34]]) rays += ray(a + R(-2, 2), w * R(.9, 1.1), k, 26, ' is-haze');
+      for (let i = 0; i < 14; i++) {
+        const a = -6 + i * 3.4 + R(-1.4, 1.4);
+        rays += ray(a, R(1.2, 6.5), R(.6, 1) * (1 - Math.abs(a - 14) / 70), Math.round(R(2, 7)), '');
+      }
+      // dust in the light: scattered down the fan
+      let motes = '';
+      for (let i = 0; i < 18; i++) {
+        const a = R(-4, 36) * Math.PI / 180, d = Math.max(W, H) * R(.18, .85);
+        const x = sx - Math.sin(a) * d, y = sy + Math.cos(a) * d;
+        if (x < 0 || x > W || y < 0 || y > H) continue;
+        motes += `<b class="fx-sun-mote" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;--z:${R(1.4, 3).toFixed(1)}px;--p:${R(9, 16).toFixed(1)}s;--d:${R(-16, 0).toFixed(1)}s;--dx:${R(-22, 22).toFixed(0)}px;--dy:${R(14, 40).toFixed(0)}px"></b>`;
+      }
+      layer.innerHTML = `<div class="fx-sun-src" style="left:${sx.toFixed(0)}px;top:${sy.toFixed(0)}px"><i class="fx-sun-glow"></i>${rays}</div>${motes}`;
+      peek.appendChild(layer);
+      requestAnimationFrame(() => requestAnimationFrame(() => layer.classList.add('is-on')));
+    }, delay);
+  }
+
   /* --- Coin toss: click the card in a detail view and it hops a little while it spins twice side over side ---
      One smooth motion: the spin eases in and out over the whole flight (no hang at the top), the hop is a low arc,
      and a slight squash on landing springs back. Runs on the figure, so the halo behind the card goes with it, and
@@ -1218,5 +1269,5 @@ window.CardFx = (() => {
     };
   })();
 
-  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, toss, bindToss, gyro };
+  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, toss, bindToss, gyro };
 })();
