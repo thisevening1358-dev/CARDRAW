@@ -459,8 +459,8 @@
   /* phones: the back link's text sits on the 20px margin; its pill padding hangs outside */
   @media (max-width: 768px) { .back { margin-right: -12px; } }
 </style>
-<link rel="stylesheet" href="card-fx.css?v=20261211c">
-<script src="card-fx.js?v=20261211e"></script>
+<link rel="stylesheet" href="card-fx.css?v=20261211e">
+<script src="card-fx.js?v=20261211l"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="games.js?v=20261206a"></script>
 <script src="auth.js?v=20261209c"></script>
@@ -837,6 +837,8 @@
     CardFx.shroomFor(peek, peekCard.querySelector('.dcard'), c.name, peek.hidden ? 820 : 280);
     // 30th CELEBRATION Futuristic Rares (CardFx.orbsFor lists them): type-energy orbs appear one by one round the background
     CardFx.orbsFor(peek, peekCard.querySelector('.dcard'), c.code, c.set, peek.hidden ? 520 : 280);
+    // Ancient Mew (No.151 promo): a gold glyph wall carves itself in behind the card
+    CardFx.muralFor(peek, peekCard.querySelector('.dcard'), c.code, c.set, peek.hidden ? 420 : 200);
     const label = c.gradeLabel || c.rarity || '', note = c.gradeNote || '';
     const gradeEl = peek.querySelector('.peek-grade');
     gradeEl.innerHTML = label ? `<b>${esc(label)}</b>${note ? `<span>${esc(note)}</span>` : ''}` : '';
@@ -881,7 +883,7 @@
     startGlint();
   }
   function closePeek() {
-    CardFx.shroomStop(); CardFx.orbsStop();
+    CardFx.shroomStop(); CardFx.orbsStop(); CardFx.muralStop();
     if (peek.hidden) return;
     CardFx.gyro.stop();
     peek.classList.remove('is-open');

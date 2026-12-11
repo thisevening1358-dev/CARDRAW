@@ -24,7 +24,8 @@ window.CardFx = (() => {
     // other BWR, Victini, gets its own: red mist and bright yellow sparks)
     : c.grade === 'BWR' && (c.set === '797' || (c.set === 'black-bolt' && c.code.startsWith('172/'))) ? '<span class="bwr-glow" aria-hidden="true"><canvas></canvas></span>'
     : c.grade === 'BWR' && (c.set === '796' || (c.set === 'white-flare' && c.code.startsWith('173/'))) ? '<span class="bwr-glow" data-fx="flare" aria-hidden="true"><canvas></canvas></span>'
-    : c.grade === 'BWR' && ((c.set === 'black-bolt' && c.code.startsWith('171/')) || (c.set === 'white-flare' && c.code.startsWith('172/'))) ? '<span class="bwr-glow" data-fx="victini" aria-hidden="true"><canvas></canvas></span>'
+    // ... and the Korean/Japanese Victini promo 202/SV-P (the BWR tournament prize) wears Victini's too
+    : (c.grade === 'BWR' && ((c.set === 'black-bolt' && c.code.startsWith('171/')) || (c.set === 'white-flare' && c.code.startsWith('172/')))) || (c.set === 'promo' && c.code === '202/SV-P') ? '<span class="bwr-glow" data-fx="victini" aria-hidden="true"><canvas></canvas></span>'
     : c.grade === 'UR' && c.set === '506' ? '<span class="bwr-glow" data-fx="ur" aria-hidden="true"><canvas></canvas></span>'
     // Fusion Arts 119/100 Mew VMAX Blue Sky Stream 083/067 Rayquaza VMAX Skyscraping Perfect 083/067 Duraludon VMAX and the four Eevee Heroes VMAX special arts (089/091/093/095): red Gigantamax clouds
     : (c.set === '392' && c.code === '119/100') || (c.set === '379' && c.code === '083/067') || (c.set === '380' && c.code === '083/067') || (c.set === '376' && ['089/069','091/069','093/069','095/069'].includes(c.code)) ? '<span class="bwr-glow" data-fx="crimson" aria-hidden="true"><canvas></canvas></span>' : '';
@@ -774,6 +775,262 @@ window.CardFx = (() => {
     }, delay);
   }
 
+  /* --- Ancient Mew mural (the 「뮤츠의 역습 EVOLUTION」 theatre gift, No.151): a gold glyph wall is carved into the
+     background at half strength, one character at a time. Carving starts at a few random spots and spreads; each glyph
+     (a connected run of ink in the art) starts when the spreading front reaches it, a little early or late, and is cut
+     from the side the front came from. A glyph first shows as a soft blur, then settles sharp through a fine grain, each
+     grain of the stone opening at its own moment. Once carved, tiny flecks of gold glint on the lines and letters. One
+     fixed layer under the detail's stage. Reduced motion: the finished wall, still, no glints. */
+  const MURAL_CARDS = { promo: ['No.151'] };
+  const hasMural = (code, set) => set ? (MURAL_CARDS[set] || []).includes(code) : Object.values(MURAL_CARDS).some(l => l.includes(code));
+  // carving spots; seconds for the front to cross what is on screen; seconds one grain takes from blur to sharp
+  const MURAL_SEEDS = 6, MURAL_SPREAD = 9, MURAL_CUT = 1.2;
+  let mural = null;
+  function muralStop() {
+    if (!mural) return;
+    const o = mural; mural = null;
+    clearTimeout(o.t); cancelAnimationFrame(o.raf); if (o.fit) removeEventListener('resize', o.fit);
+    if (!o.el) return;
+    o.el.style.opacity = '0';
+    setTimeout(() => o.el.remove(), 400);
+  }
+  function muralFor(peek, card, code, set, delay) {
+    muralStop();
+    if (!hasMural(code, set || '') || !card) return;
+    const fig = card.closest('.peek-card') || card;
+    const o = mural = { t: 0, raf: 0, el: null, fit: null };
+    const small = innerWidth < 900, img = new Image();
+    img.decoding = 'async';
+    img.src = small ? 'assets/fx/mural/mural-s.webp' : 'assets/fx/mural/mural.webp';
+    o.t = setTimeout(() => (img.decode ? img.decode() : Promise.resolve()).catch(() => {}).then(() => {
+      if (mural !== o || peek.hidden || !img.naturalWidth) return;
+      const layer = o.el = document.createElement('div');
+      layer.className = 'fx-mural'; layer.setAttribute('aria-hidden', 'true');
+      const wall = document.createElement('canvas'), glint = document.createElement('canvas');
+      wall.className = 'fx-mural-wall';
+      layer.append(wall, glint);
+      peek.appendChild(layer);
+      const wx = wall.getContext('2d'), gx = glint.getContext('2d');
+      const iw = img.naturalWidth, ih = img.naturalHeight;
+      // the facts beside (or under) the card: the wall thins out behind them so the text stays easy to read
+      const info = (fig.closest('.peek-stage') || peek).querySelector('.peek-info');
+      let box = null;
+      const readBox = () => {
+        const b = info && info.getBoundingClientRect(), nb = b && b.width ? { l: b.left, t: b.top, r: b.right, b: b.bottom } : null;
+        const moved = !box !== !nb || (nb && (Math.abs(nb.l - box.l) > 1 || Math.abs(nb.t - box.t) > 1 || Math.abs(nb.b - box.b) > 1));
+        box = nb; return moved;
+      };
+      readBox();
+
+      // the art at map scale: how much ink each spot holds, then every glyph as one connected run of ink
+      const MW = small ? 560 : 820, MH = Math.round(MW * ih / iw), N = MW * MH;
+      const mc = document.createElement('canvas'); mc.width = MW; mc.height = MH;
+      const mx = mc.getContext('2d', { willReadFrequently: true });
+      mx.drawImage(img, 0, 0, MW, MH);
+      const px = mx.getImageData(0, 0, MW, MH).data, ink = new Uint8Array(N), solid = new Uint8Array(N), spots = [];
+      for (let i = 0; i < N; i++) { ink[i] = px[i * 4 + 3]; if (ink[i] > 170) spots.push(i); }
+      // a spot counts as part of a glyph if it or a neighbour is solid ink: closes hairline breaks inside one letter
+      for (let i = 0; i < N; i++) if (ink[i] > 110) {
+        const x = i % MW; solid[i] = 1;
+        if (x > 0) solid[i - 1] = 1; if (x < MW - 1) solid[i + 1] = 1;
+        if (i >= MW) solid[i - MW] = 1; if (i < N - MW) solid[i + MW] = 1;
+      }
+      const lab = new Int32Array(N).fill(-1), queue = new Int32Array(N), glyphs = [];
+      for (let i = 0; i < N; i++) if (solid[i] && lab[i] < 0) {
+        const g = glyphs.length; let h = 0, tl = 0, x0 = MW, y0 = MH, x1 = 0, y1 = 0;
+        queue[tl++] = i; lab[i] = g;
+        while (h < tl) {
+          const j = queue[h++], x = j % MW, y = (j / MW) | 0;
+          if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            const xx = x + dx, yy = y + dy;
+            if (xx < 0 || yy < 0 || xx >= MW || yy >= MH) continue;
+            const k = yy * MW + xx;
+            if (solid[k] && lab[k] < 0) { lab[k] = g; queue[tl++] = k; }
+          }
+        }
+        glyphs.push({ x0, y0, x1, y1 });
+      }
+
+      let W = 0, H = 0, dpr = 1, s = 1, ox = 0, oy = 0;
+      const soft = document.createElement('canvas'), sx = soft.getContext('2d');
+      // the art covers the screen (cropped, never stretched)
+      const fit = () => {
+        W = layer.clientWidth; H = layer.clientHeight; dpr = Math.min(1.5, devicePixelRatio || 1);
+        for (const c of [wall, glint, soft]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+        s = Math.max(W / iw, H / ih); ox = (W - iw * s) / 2; oy = (H - ih * s) / 2;
+      };
+      fit();
+      const toScreen = i => [ox + ((i % MW) + Math.random()) / MW * iw * s, oy + (((i / MW) | 0) + Math.random()) / MH * ih * s];
+
+      // the carving spots, spread over the part of the art that is on screen (map units)
+      const vl = Math.max(0, -ox / (iw * s) * MW), vr = Math.min(MW, (W - ox) / (iw * s) * MW);
+      const vt = Math.max(0, -oy / (ih * s) * MH), vb = Math.min(MH, (H - oy) / (ih * s) * MH);
+      const vel = Math.hypot(vr - vl, vb - vt) / MURAL_SPREAD;   // map units a second
+      const seeds = [];
+      for (let i = 0; i < MURAL_SEEDS; i++) {
+        let best = null, bestGap = -1;
+        for (let k = 0; k < 24; k++) {
+          const p = [vl + (vr - vl) * R(.06, .94), vt + (vb - vt) * R(.08, .92)];
+          const gap = seeds.reduce((g, q) => Math.min(g, Math.hypot(p[0] - q.x, p[1] - q.y)), Infinity);
+          if (gap > bestGap) { bestGap = gap; best = p; }
+        }
+        seeds.push({ x: best[0], y: best[1], at: i * .4 + R(0, .25) });
+      }
+      // each glyph: the moment the front reaches it, the point it is entered from, then a short cut across it
+      for (const g of glyphs) {
+        let tt = Infinity;
+        for (const sd of seeds) {
+          const ex = Math.max(g.x0, Math.min(sd.x, g.x1)), ey = Math.max(g.y0, Math.min(sd.y, g.y1));
+          const at = sd.at + Math.hypot(ex - sd.x, ey - sd.y) / vel;
+          if (at < tt) { tt = at; g.ex = ex; g.ey = ey; }
+        }
+        g.start = tt + R(-.2, .7);
+      }
+      // the moment each grain starts to show (a little grain-to-grain scatter is what makes it read as cut stone)
+      const T = new Float32Array(N), cutVel = vel * 2.4;
+      let end = 0;
+      for (let i = 0; i < N; i++) {
+        const x = i % MW, y = (i / MW) | 0, grain = Math.random() * .34;
+        let at;
+        if (lab[i] >= 0) { const g = glyphs[lab[i]]; at = g.start + Math.hypot(x - g.ex, y - g.ey) / cutVel; }
+        else {                                       // the faint stone between glyphs follows the front, a beat behind
+          at = Infinity;
+          for (const sd of seeds) at = Math.min(at, sd.at + Math.hypot(x - sd.x, y - sd.y) / vel);
+          at += .5;
+        }
+        T[i] = at + grain;
+        if (x >= vl && x < vr && y >= vt && y < vb && T[i] > end) end = T[i];
+      }
+      end += MURAL_CUT;
+
+      // two masks at map scale: sharp (late in each grain's cut) and soft (the blur that comes first)
+      const mSharp = document.createElement('canvas'), mSoft = document.createElement('canvas');
+      mSharp.width = mSoft.width = MW; mSharp.height = mSoft.height = MH;
+      const msx = mSharp.getContext('2d'), mfx = mSoft.getContext('2d');
+      const dSharp = msx.createImageData(MW, MH), dSoft = mfx.createImageData(MW, MH);
+      // a blurred copy of the art: drawn small and scaled back up
+      const blur = document.createElement('canvas');
+      blur.width = Math.max(1, Math.round(iw / 7)); blur.height = Math.max(1, Math.round(ih / 7));
+      blur.getContext('2d').drawImage(img, 0, 0, blur.width, blur.height);
+      let shown = -1;
+      const drawWall = t => {
+        wx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        wx.globalCompositeOperation = 'source-over';
+        wx.clearRect(0, 0, W, H);
+        if (t >= end) wx.drawImage(img, ox, oy, iw * s, ih * s);
+        else {
+          const A = dSharp.data, B = dSoft.data;
+          for (let i = 0, j = 3; i < N; i++, j += 4) {
+            const p = (t - T[i]) / MURAL_CUT;
+            if (p <= 0) { A[j] = 0; B[j] = 0; }
+            else if (p >= 1) { A[j] = 255; B[j] = 0; }
+            else { const a = p < .38 ? 0 : (p - .38) / .62; A[j] = a * a * (3 - 2 * a) * 255; B[j] = Math.sin(Math.PI * p) * 175; }
+          }
+          msx.putImageData(dSharp, 0, 0); mfx.putImageData(dSoft, 0, 0);
+          // sharp: the art kept where its grains have settled (mask unsmoothed, so the settling reads as grain)
+          wx.imageSmoothingEnabled = false;
+          wx.drawImage(mSharp, ox, oy, iw * s, ih * s);
+          wx.imageSmoothingEnabled = true;
+          wx.globalCompositeOperation = 'source-in';
+          wx.drawImage(img, ox, oy, iw * s, ih * s);
+          // soft: the blurred art where grains are mid-cut, laid in under the sharp
+          sx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          sx.globalCompositeOperation = 'source-over';
+          sx.clearRect(0, 0, W, H);
+          sx.drawImage(mSoft, ox, oy, iw * s, ih * s);
+          sx.globalCompositeOperation = 'source-in';
+          sx.drawImage(blur, ox, oy, iw * s, ih * s);
+          wx.globalCompositeOperation = 'destination-over';
+          wx.drawImage(soft, 0, 0, W, H);
+        }
+        if (box) {                                   // a soft oval veil cut out of the wall behind the facts
+          const cx = (box.l + box.r) / 2, cy = (box.t + box.b) / 2, rx = (box.r - box.l) / 2 + 70, ry = (box.b - box.t) / 2 + 60;
+          wx.globalCompositeOperation = 'destination-out';
+          wx.save(); wx.translate(cx, cy); wx.scale(rx, ry);
+          const g = wx.createRadialGradient(0, 0, 0, 0, 0, 1);
+          g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(.62, 'rgba(0,0,0,.48)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+          wx.fillStyle = g; wx.beginPath(); wx.arc(0, 0, 1, 0, Math.PI * 2); wx.fill();
+          wx.restore();
+        }
+        wx.globalCompositeOperation = 'source-over';
+        shown = t;
+      };
+      const quiet = (x, y) => box && x > box.l - 24 && x < box.r + 24 && y > box.t - 20 && y < box.b + 20;
+      let clock = 0;
+      o.fit = () => { fit(); readBox(); drawWall(reduce ? Infinity : clock); };
+      addEventListener('resize', o.fit);
+      if (reduce) { drawWall(Infinity); return; }
+
+      // one soft gold fleck, drawn once and stamped
+      const fleck = document.createElement('canvas'); fleck.width = fleck.height = 32;
+      { const c = fleck.getContext('2d'), g = c.createRadialGradient(16, 16, 0, 16, 16, 16);
+        g.addColorStop(0, 'rgba(255,254,246,1)'); g.addColorStop(.3, 'rgba(255,240,190,1)');
+        g.addColorStop(.55, 'rgba(240,186,84,.35)'); g.addColorStop(1, 'rgba(232,176,72,0)');
+        c.fillStyle = g; c.fillRect(0, 0, 32, 32); }
+      const flecks = [], want = () => Math.round(Math.max(120, Math.min(420, W * H / 3600)));
+      const glints = () => {
+        gx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        gx.clearRect(0, 0, W, H);
+        gx.globalCompositeOperation = 'lighter';
+        for (const f of flecks) {
+          const k = f.age / f.life, e = f.dust ? (1 - k) * (1 - k) : Math.pow(Math.sin(Math.PI * k), 2);
+          const tw = f.dust ? 1 : .75 + .25 * Math.sin(f.age * f.flick);
+          gx.globalAlpha = Math.max(0, e * tw * f.peak);
+          const z = f.size * (f.dust ? 1 : .6 + .4 * e);
+          gx.drawImage(fleck, f.x - z, f.y - z, z * 2, z * 2);
+          if (f.star && e > .4) {                   // the odd bright one throws a tiny four-point glint
+            gx.globalAlpha = (e - .4) / .6 * .8 * f.peak;
+            gx.fillStyle = '#fff4d6';
+            const L = z * 3;
+            gx.fillRect(f.x - L, f.y - .4, L * 2, .8); gx.fillRect(f.x - .4, f.y - L, .8, L * 2);
+          }
+        }
+        gx.globalAlpha = 1;
+      };
+      let last = 0;
+      const tick = now => {
+        o.raf = requestAnimationFrame(tick);
+        if (!last) { last = now; return; }
+        const dt = Math.min(.1, (now - last) / 1000); last = now; clock += dt;
+        const t = clock, cutting = t < end;
+        // phones scroll the facts under the fixed wall: follow them
+        if (readBox() && !cutting) drawWall(Infinity);
+        if (cutting) drawWall(t);
+        else if (shown !== Infinity) drawWall(Infinity);
+        const onScreen = (x, y) => x >= 0 && y >= 0 && x <= W && y <= H && !quiet(x, y);
+        // a fine grit lifts off the glyphs being cut
+        if (cutting) for (let k = 0; k < 50 && spots.length; k++) {
+          const i = spots[(Math.random() * spots.length) | 0], p = (t - T[i]) / MURAL_CUT;
+          if (p < .15 || p > .7) continue;
+          const [x, y] = toScreen(i);
+          if (!onScreen(x, y) || Math.random() > .35) continue;
+          const a = R(0, Math.PI * 2);
+          flecks.push({ x, y, vx: Math.cos(a) * R(3, 10), vy: Math.sin(a) * R(3, 10) - R(2, 8), size: R(1, 2), life: R(.4, .8), age: 0, peak: R(.5, .85), dust: true });
+        }
+        // the standing glints: keep a fine scatter alive on carved lines and letters
+        let live = 0;
+        for (const f of flecks) if (!f.dust) live++;
+        for (let k = 0; k < 12 && live < want() && spots.length; k++) {
+          const i = spots[(Math.random() * spots.length) | 0];
+          if (t < T[i] + MURAL_CUT) continue;
+          const [x, y] = toScreen(i);
+          if (!onScreen(x, y)) continue;
+          flecks.push({ x, y, vx: 0, vy: 0, size: R(1.6, 3.4), life: R(.8, 2.2), age: 0, peak: R(.8, 1), flick: R(14, 30), star: Math.random() < .2, dust: false });
+          live++;
+        }
+        for (let i = flecks.length - 1; i >= 0; i--) {
+          const f = flecks[i];
+          f.age += dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= .94; f.vy *= .94;
+          if (f.age >= f.life) flecks.splice(i, 1);
+        }
+        glints();
+      };
+      drawWall(0);
+      o.raf = requestAnimationFrame(tick);
+    }), delay);
+  }
+
   /* --- Coin toss: click the card in a detail view and it hops a little while it spins twice side over side ---
      One smooth motion: the spin eases in and out over the whole flight (no hang at the top), the hop is a low arc,
      and a slight squash on landing springs back. Runs on the figure, so the halo behind the card goes with it, and
@@ -961,5 +1218,5 @@ window.CardFx = (() => {
     };
   })();
 
-  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, toss, bindToss, gyro };
+  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, toss, bindToss, gyro };
 })();
