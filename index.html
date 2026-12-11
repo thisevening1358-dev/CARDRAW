@@ -1272,17 +1272,18 @@
     .wish { transition: background-color .2s, color .3s ease, transform .15s; }
   }
   /* touch screens have no hover, so the brand colour lands on what is picked instead, and on a button while it is pressed */
-  @media (hover: none) {
-    .set-tab[aria-pressed="true"] { color: var(--brand); }
-    .set-tab[aria-pressed="true"]::after, .pick-btn[aria-checked="true"]::after, .set-btn[aria-checked="true"]::after { background: var(--brand); }
+  /* selected state wears the brand on every device (web and touch alike) */
+  .set-tab[aria-pressed="true"] { color: var(--brand); }
+  .set-tab[aria-pressed="true"]::after, .pick-btn[aria-checked="true"]::after, .set-btn[aria-checked="true"]::after { background: var(--brand); }
+  @media (hover: none) {   /* touch: the press itself flashes the brand */
     .set-tab:active, .meta-grade:active, .meta-grade:active b, .search-btn:active, .peek-close:active,
     .peek-nav button:active:not(:disabled), .qnav-toggle:active { color: var(--brand); }
   }
   /* phones: the quick menu's glyph block ends on the 20px page margin (44px hit area, 9px inset) */
   @media (max-width: 768px) { .qnav { right: 10px; } }
 </style>
-<link rel="stylesheet" href="card-fx.css?v=20261205d">
-<script src="card-fx.js?v=20261209a"></script>
+<link rel="stylesheet" href="card-fx.css?v=20261211c">
+<script src="card-fx.js?v=20261211e"></script>
 <script src="en-names.js?v=20261205e"></script>
 <script src="en-tcg.js?v=20261206a"></script>
 <script src="onepiece-cards.js?v=20261209c"></script>
@@ -4857,6 +4858,8 @@ render();
     peekTile = tile;
     // Mario / Luigi Pikachu: a mushroom pops out once the card has landed (open) or faded in (step)
     CardFx.shroomFor(peek, face, c.name, peek.hidden ? 820 : 280);
+    // 30th CELEBRATION Futuristic Rares (CardFx.orbsFor lists them): type-energy orbs appear one by one round the background
+    CardFx.orbsFor(peek, face, c.code, c.set, peek.hidden ? 520 : 280);
     return true;
   }
 
@@ -4872,7 +4875,7 @@ render();
     peek.querySelector('.peek-close').focus({ preventScroll: true });
   }
   function closePeek() {
-    CardFx.shroomStop();
+    CardFx.shroomStop(); CardFx.orbsStop();
     if (peek.hidden) return;
     CardFx.gyro.stop();
     peek.classList.remove('is-open');

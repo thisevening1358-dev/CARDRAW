@@ -495,9 +495,10 @@
     .btn { transition: transform .15s, opacity .2s, color .3s ease, box-shadow .3s ease; }
   }
   /* touch screens have no hover, so the brand colour lands on what is picked instead, and on a button while it is pressed */
-  @media (hover: none) {
-    .gtab[aria-selected="true"], .pick-games button[aria-pressed="true"] { color: var(--brand); }
-    .gtab-ink, .pick-games button[aria-pressed="true"]::after { background: var(--brand); }
+  /* selected state wears the brand on every device (web and touch alike) */
+  .gtab[aria-selected="true"], .pick-games button[aria-pressed="true"] { color: var(--brand); }
+  .gtab-ink, .pick-games button[aria-pressed="true"]::after { background: var(--brand); }
+  @media (hover: none) {   /* touch: the press itself flashes the brand */
     .back:active, .more:active, .gtab:active, .pack a:active .p-name, .space-close:active, .space-arrow:active,
     .pick-games button:active, .pick-reset:active:not(:disabled) { color: var(--brand); }
     .btn.ghost:active { color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); }
@@ -505,10 +506,10 @@
   /* phones: the back link's text sits on the 20px margin; its pill padding hangs outside */
   @media (max-width: 768px) { .back { margin-right: -12px; } }
 </style>
-<link rel="stylesheet" href="card-fx.css?v=20261205d">
+<link rel="stylesheet" href="card-fx.css?v=20261211c">
 <link rel="stylesheet" href="card-peek.css?v=20261209a">
-<script src="card-fx.js?v=20261209a"></script>
-<script src="card-peek.js?v=20261206a"></script>
+<script src="card-fx.js?v=20261211e"></script>
+<script src="card-peek.js?v=20261211b"></script>
 <script src="en-tcg.js?v=20261206a"></script>
 </head>
 <body>

@@ -448,9 +448,10 @@
     .peek-nav button { transition: background-color .2s, color .3s ease, opacity .2s, transform .15s; }
   }
   /* touch screens have no hover, so the brand colour lands on what is picked instead, and on a button while it is pressed */
-  @media (hover: none) {
-    .cat[aria-pressed="true"], .wl-row[aria-pressed="true"], .wl-row[aria-pressed="true"] i { color: var(--brand); }
-    .cat[aria-pressed="true"]::after, .game[aria-pressed="true"]::after { background: var(--brand); }
+  /* selected state wears the brand on every device (web and touch alike) */
+  .cat[aria-pressed="true"], .wl-row[aria-pressed="true"], .wl-row[aria-pressed="true"] i { color: var(--brand); }
+  .cat[aria-pressed="true"]::after, .game[aria-pressed="true"]::after { background: var(--brand); }
+  @media (hover: none) {   /* touch: the press itself flashes the brand */
     .back:active, .cat:active, .grade:active, .grade:active b, .wl-row:active, .unwish:active,
     .peek-close:active, .peek-nav button:active:not(:disabled) { color: var(--brand); }
     .pack:not([aria-pressed="true"]):active { color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); }
@@ -458,8 +459,8 @@
   /* phones: the back link's text sits on the 20px margin; its pill padding hangs outside */
   @media (max-width: 768px) { .back { margin-right: -12px; } }
 </style>
-<link rel="stylesheet" href="card-fx.css?v=20261205d">
-<script src="card-fx.js?v=20261209a"></script>
+<link rel="stylesheet" href="card-fx.css?v=20261211c">
+<script src="card-fx.js?v=20261211e"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="games.js?v=20261206a"></script>
 <script src="auth.js?v=20261209c"></script>
@@ -834,6 +835,8 @@
     peekCard.querySelectorAll('.bwr-glow').forEach(CardFx.startSparks);
     // Mario / Luigi Pikachu: a mushroom pops out once the card has landed (open) or faded in (step)
     CardFx.shroomFor(peek, peekCard.querySelector('.dcard'), c.name, peek.hidden ? 820 : 280);
+    // 30th CELEBRATION Futuristic Rares (CardFx.orbsFor lists them): type-energy orbs appear one by one round the background
+    CardFx.orbsFor(peek, peekCard.querySelector('.dcard'), c.code, c.set, peek.hidden ? 520 : 280);
     const label = c.gradeLabel || c.rarity || '', note = c.gradeNote || '';
     const gradeEl = peek.querySelector('.peek-grade');
     gradeEl.innerHTML = label ? `<b>${esc(label)}</b>${note ? `<span>${esc(note)}</span>` : ''}` : '';
@@ -878,7 +881,7 @@
     startGlint();
   }
   function closePeek() {
-    CardFx.shroomStop();
+    CardFx.shroomStop(); CardFx.orbsStop();
     if (peek.hidden) return;
     CardFx.gyro.stop();
     peek.classList.remove('is-open');

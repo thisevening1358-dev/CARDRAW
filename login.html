@@ -129,9 +129,10 @@
     .box { transition: background-color .22s, border-color .3s ease, transform .15s; }
   }
   /* touch screens have no hover, so the brand colour lands on what is picked instead, and on a button while it is pressed */
-  @media (hover: none) {
-    .tab[aria-selected="true"] { color: var(--brand); }
-    .tab[aria-selected="true"]::after { background: var(--brand); }
+  /* selected state wears the brand on every device (web and touch alike) */
+  .tab[aria-selected="true"] { color: var(--brand); }
+  .tab[aria-selected="true"]::after { background: var(--brand); }
+  @media (hover: none) {   /* touch: the press itself flashes the brand */
     .back:active, .tab:active, .check:active, .check.agree a:active { color: var(--brand); }
     .check:active .box { border-color: var(--brand); }
   }

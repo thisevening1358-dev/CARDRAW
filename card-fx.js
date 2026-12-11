@@ -641,6 +641,139 @@ window.CardFx = (() => {
     }, delay);
   }
 
+  /* --- Futuristic orbs (the 30th CELEBRATION Futuristic Rares: the FUTURISTIC BOX Pikachu ex promos 085/086 M-P and
+     the set's 134/135 in Korean and Japanese; the English MEP 107/109 promos and 157/158 of 30th Celebration): eight
+     type-energy spheres materialise one at a time, a fifth of a second apart and in random order, each at a random clear spot of
+     the background: transparent at first, then slowly solid. They float weightless round the screen, keep inside the
+     viewport, glance off each other and off the card (elastic, a little lossy) and never quite stop. One fixed layer
+     under the detail's stage, so they pass behind the card and the facts; each sphere slightly soft. Reduced motion:
+     none. */
+  const ORB_TYPES = ['electric', 'fire', 'water', 'grass', 'fighting', 'ghost', 'steel', 'normal'];
+  const ORB_SRC = t => `assets/fx/futuristic/${t}.webp`;
+  // set id -> card codes with the effect (Korean/Japanese promos and 30th CELEBRATION, English promos and 30th Celebration)
+  const ORB_CARDS = { promo: ['085/M-P', '086/M-P', 'MEP 107', 'MEP 109'], '960': ['134/103', '135/103'], '30th': ['157/128', '158/128'] };
+  // a saved card with no set on it falls back to its code alone
+  const hasOrbs = (code, set) => set ? (ORB_CARDS[set] || []).includes(code) : Object.values(ORB_CARDS).some(l => l.includes(code));
+  const ORB_EVERY = .2, ORB_FADE = 1.4;            // seconds between births; seconds to fade in
+  let orbs = null;
+  function orbsStop() {
+    if (!orbs) return;
+    const o = orbs; orbs = null;
+    clearTimeout(o.t); cancelAnimationFrame(o.raf);
+    if (!o.el) return;
+    o.el.style.opacity = '0';                      // fade with the detail rather than vanish
+    setTimeout(() => o.el.remove(), 400);
+  }
+  // card: the detail view's .dcard; delay: wait for the card to land (opening) or fade in (stepping)
+  function orbsFor(peek, card, code, set, delay) {
+    orbsStop();
+    if (!hasOrbs(code, set || '') || reduce || !card) return;
+    const fig = card.closest('.peek-card') || card;
+    const o = orbs = { t: 0, raf: 0, el: null };
+    o.t = setTimeout(() => {
+      if (orbs !== o || peek.hidden) return;
+      const layer = o.el = document.createElement('div');
+      layer.className = 'fx-orbs'; layer.setAttribute('aria-hidden', 'true');
+      peek.appendChild(layer);
+      const cr = fig.getBoundingClientRect();
+      // phones: the card nearly fills the width, so the spheres are sized to the gutters beside it
+      const gutter = Math.min(cr.left, innerWidth - cr.right), wide = Math.max(52, Math.min(120, cr.width * 0.26));
+      const narrow = gutter < wide * 1.3, base = narrow ? Math.max(39, gutter * 1.04) : wide;
+      const order = ORB_TYPES.slice().sort(() => Math.random() - .5);
+      const list = order.map((t, i) => {
+        const size = base * (narrow ? R(.88, 1.08) : R(.82, 1.14)), r = size / 2;
+        const el = document.createElement('span');
+        el.className = 'fx-orb';
+        el.style.width = el.style.height = size.toFixed(1) + 'px';
+        el.innerHTML = `<img src="${ORB_SRC(t)}" alt="" decoding="async" draggable="false">`;
+        layer.appendChild(el);
+        const a = R(0, Math.PI * 2), sp = R(34, 62);
+        return { el, r, m: r * r, x: 0, y: 0, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+                 cruise: sp, rot: R(0, 360), spin: R(-24, 24), wob: R(0, 6.28), at: i * ORB_EVERY, live: false, age: 0 };
+      });
+      // a random spot on the background, clear of the card and of the spheres already there
+      const place = (b, W, H, box) => {
+        let best = null, bestGap = -Infinity;
+        for (let k = 0; k < 40; k++) {
+          const x = R(b.r, W - b.r), y = R(b.r, H - b.r);
+          const qx = Math.max(box.left, Math.min(x, box.right)), qy = Math.max(box.top, Math.min(y, box.bottom));
+          let gap = Math.hypot(x - qx, y - qy) - b.r - 8;
+          for (const c of list) if (c.live) gap = Math.min(gap, Math.hypot(x - c.x, y - c.y) - b.r - c.r - 8);
+          if (gap > bestGap) { bestGap = gap; best = [x, y]; }
+          if (gap > 0) break;
+        }
+        [b.x, b.y] = best; b.live = true;
+      };
+      const show = b => {
+        const k = Math.min(1, b.age / ORB_FADE), e = k * k * (3 - 2 * k);
+        b.el.style.opacity = e.toFixed(3);
+        b.el.style.transform = `translate(${(b.x - b.r).toFixed(1)}px, ${(b.y - b.r).toFixed(1)}px) rotate(${b.rot.toFixed(1)}deg) scale(${(.86 + .14 * e).toFixed(3)})`;
+      };
+      let last = 0, clock = 0, box = cr, boxAt = 0;
+      const tick = now => {
+        o.raf = requestAnimationFrame(tick);
+        if (!last) { last = now; return; }
+        // real time, cut into short fixed steps so a slow frame neither slows the drift nor lets a sphere skip through
+        // the card; capped only for a tab coming back from the background
+        const span = Math.min(.25, (now - last) / 1000); last = now;
+        // the card moves (toss, tilt, scrolling on phones): re-read it a few times a second
+        if (now - boxAt > 120) { box = fig.getBoundingClientRect(); boxAt = now; }
+        const W = layer.clientWidth, H = layer.clientHeight, n = Math.ceil(span / (1 / 120));
+        for (const b of list) if (!b.live && clock + span >= b.at) place(b, W, H, box);
+        for (let k = 0; k < n; k++) step(span / n, W, H);
+        for (const b of list) if (b.live) show(b);
+      };
+      const step = (dt, W, H) => {
+        clock += dt;
+        for (const b of list) {
+          if (!b.live) continue;
+          b.age += dt;
+          // weightless drift: any knock bleeds back toward a slow cruise, and the heading wanders a touch
+          const sp = Math.hypot(b.vx, b.vy) || 1, want = b.cruise + (sp - b.cruise) * Math.exp(-dt * 1.1);
+          const turn = Math.sin(clock * .7 + b.wob) * .18 * dt, c = Math.cos(turn), s = Math.sin(turn);
+          const nx = (b.vx * c - b.vy * s) / sp * want, ny = (b.vx * s + b.vy * c) / sp * want;
+          b.vx = nx; b.vy = ny;
+          b.x += b.vx * dt; b.y += b.vy * dt; b.rot += b.spin * dt;
+          // the screen's edges
+          if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx) * .9; }
+          else if (b.x > W - b.r) { b.x = W - b.r; b.vx = -Math.abs(b.vx) * .9; }
+          if (b.y < b.r) { b.y = b.r; b.vy = Math.abs(b.vy) * .9; }
+          else if (b.y > H - b.r) { b.y = H - b.r; b.vy = -Math.abs(b.vy) * .9; }
+          // the card
+          const qx = Math.max(box.left, Math.min(b.x, box.right)), qy = Math.max(box.top, Math.min(b.y, box.bottom));
+          let dx = b.x - qx, dy = b.y - qy, d = Math.hypot(dx, dy);
+          if (d < b.r) {
+            if (d === 0) {                         // inside the card: out by the nearest side that has room for it
+              const room = [box.left, W - box.right, box.top, H - box.bottom].map(v => v >= b.r * 2);
+              const e = [b.x - box.left, box.right - b.x, b.y - box.top, box.bottom - b.y].map((v, i) => room[i] ? v : Infinity);
+              const k = e.indexOf(Math.min(...e));
+              dx = [-1, 1, 0, 0][k]; dy = [0, 0, -1, 1][k]; d = 1;
+              b.x = [box.left - b.r, box.right + b.r, b.x, b.x][k]; b.y = [b.y, b.y, box.top - b.r, box.bottom + b.r][k];
+            } else { b.x = qx + dx / d * b.r; b.y = qy + dy / d * b.r; }
+            const ux = dx / d, uy = dy / d, vn = b.vx * ux + b.vy * uy;
+            if (vn < 0) { b.vx -= 1.9 * vn * ux; b.vy -= 1.9 * vn * uy; b.spin += vn * .08; }
+          }
+        }
+        // sphere on sphere: an elastic knock weighted by size
+        for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+          const a = list[i], b = list[j];
+          if (!a.live || !b.live) continue;
+          const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), min = a.r + b.r;
+          if (d >= min || d === 0) continue;
+          const ux = dx / d, uy = dy / d, over = min - d, ta = b.m / (a.m + b.m), tb = a.m / (a.m + b.m);
+          a.x -= ux * over * ta; a.y -= uy * over * ta; b.x += ux * over * tb; b.y += uy * over * tb;
+          const rel = (b.vx - a.vx) * ux + (b.vy - a.vy) * uy;
+          if (rel >= 0) continue;
+          const jmp = -1.9 * rel / (1 / a.m + 1 / b.m);
+          a.vx -= jmp / a.m * ux; a.vy -= jmp / a.m * uy; b.vx += jmp / b.m * ux; b.vy += jmp / b.m * uy;
+          a.spin -= rel * .05; b.spin += rel * .05;
+        }
+        for (const b of list) b.spin *= Math.exp(-dt * .4);
+      };
+      o.raf = requestAnimationFrame(tick);
+    }, delay);
+  }
+
   /* --- Coin toss: click the card in a detail view and it hops a little while it spins twice side over side ---
      One smooth motion: the spin eases in and out over the whole flight (no hang at the top), the hop is a low arc,
      and a slight squash on landing springs back. Runs on the figure, so the halo behind the card goes with it, and
@@ -828,5 +961,5 @@ window.CardFx = (() => {
     };
   })();
 
-  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, toss, bindToss, gyro };
+  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, toss, bindToss, gyro };
 })();
