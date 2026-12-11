@@ -119,6 +119,7 @@
       FX.quotesFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 420 : 200);   // Nico Robin quotes
       FX.gunkoFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 380 : 180);   // Gunko magic circle
       FX.skyFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 360 : 160);   // Luffy's clouds
+      FX.weddingFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 320 : 140);   // Wedding Nami veil
     }
     const label = c.gradeLabel || c.cat || c.rarity || '', note = c.gradeNote || '';
     const gEl = el.querySelector('.peek-grade');
@@ -151,7 +152,7 @@
   }
   function close() {
     if (!el || el.hidden) return;
-    window.CardFx?.shroomStop(); window.CardFx?.orbsStop?.(); window.CardFx?.muralStop?.(); window.CardFx?.sunStop?.(); window.CardFx?.starsStop?.(); window.CardFx?.stampStop?.(); window.CardFx?.munchStop?.(); window.CardFx?.vgStop?.(); window.CardFx?.quotesStop?.(); window.CardFx?.gunkoStop?.(); window.CardFx?.skyStop?.();
+    window.CardFx?.shroomStop(); window.CardFx?.orbsStop?.(); window.CardFx?.muralStop?.(); window.CardFx?.sunStop?.(); window.CardFx?.starsStop?.(); window.CardFx?.stampStop?.(); window.CardFx?.munchStop?.(); window.CardFx?.vgStop?.(); window.CardFx?.quotesStop?.(); window.CardFx?.gunkoStop?.(); window.CardFx?.skyStop?.(); window.CardFx?.weddingStop?.();
     window.CardFx?.gyro?.stop();
     el.classList.remove('is-open');
     document.documentElement.classList.remove('cp-lock');

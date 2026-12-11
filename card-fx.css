@@ -315,3 +315,8 @@
 .fx-skyc { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0; transition: opacity .6s ease; }
 .fx-skyc.is-on { opacity: 1; }
 .fx-skyc canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* Wedding Nami (CardFx.weddingFor, OP15-086 P1): the veil and petals, one fixed canvas under the detail's stage */
+.fx-wed { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0; transition: opacity .9s ease; }
+.fx-wed.is-on { opacity: 1; }
+.fx-wed canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }

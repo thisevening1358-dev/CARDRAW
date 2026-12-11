@@ -1555,12 +1555,77 @@ window.CardFx = (() => {
     { ko: "해적이라는 '악'을 용납치 마라!!", ja: "海賊という『悪』を許すな！！", en: "Do not tolerate the 'evil' known as pirates!!" },
     { ko: "미안하군...! 형제여...!", ja: "すまんのう…！ 兄弟…！", en: "Forgive me...! My brother...!" }
   ];
-  // Edward Newgate (OP17-005 P2), Shanks (OP17-022 P2), Big Mom (OP17-112 P2), Kaido (OP17-062 P2) and Akainu (OP16-065
-  // P2) carve the same way, each in their own flash instead of Robin's teal: blood red for Whitebeard, Shanks's hair red,
-  // Big Mom's candy pink, Kaido's dragon violet, Akainu's magma red
+  const KIZARU = [
+    { ko: "속도는··· '중량', 빛의 속도로 차인 적은 있나.", ja: "速度は···『重さ』、光の速度で蹴られたことはあるかい。", en: "Speed is... 'weight'. Have you ever been kicked at the speed of light?" },
+    { ko: "무섭구만~", ja: "怖いね〜", en: "Scary~" },
+    { ko: "좀 더 짙은 선글라스를 끼고 올 걸 그랬어.", ja: "もっと濃いサングラスをかけてくるべきだったな。", en: "I should have worn darker sunglasses today." },
+    { ko: "상처라면 있지···. 깊은 상처가··· ──이제 좀 쉬게 해줘···.", ja: "傷ならあるさ···。深い傷が··· ──もう休ませてくれ···。", en: "If you mean wounds, I have them... Deep ones... ──Just let me rest already..." },
+    { ko: "의심할 여유가 있거든!! 네놈 눈깔로 직접 보러 와라, 망할 애새끼야!!!", ja: "疑う暇があるなら！！ てめェの目で直接見に来い、クソガキが！！！", en: "If you've got time to doubt me!! Come see it with your own damn eyes, you little brat!!!" },
+    { ko: "잘 가십시오! 제파 선생님!", ja: "さらばです！ ゼファー先生！", en: "Farewell! Sensei Zephyr!" }
+  ];
+  const KUZAN = [
+    { ko: "···어라라?", ja: "···あらら？", en: "...Arara?" },
+    { ko: "내 해병으로서의 모토는 '한껏 해이해진 정의'다.", ja: "おれの海兵としてのモットーは『ダラけきった正義』だ。", en: "My motto as a Marine is 'Lazy Justice'." },
+    { ko: "철저한 정의는··· 때로 사람을 광기로 몰아세우지. ···널 이 섬에서 구해주기로 했다···. 사우로가 지킨 '씨앗'은 과연 무엇으로 자라날까···.", ja: "徹底的な正義は··· 時として人を狂気に走らせる。···お前をこの島から逃がしてやることにした···。サウロが守った『種』は一体何に育つのか···。", en: "Thorough justice... can sometimes drive a man to madness. ...I've decided to let you escape from this island... What will the 'seed' Saul protected grow up to become, I wonder..." },
+    { ko: "가프 씨. 당신의 그런 점을 무척 좋아하니까 나도 지금 하고 싶은 대로 하는 거야!!", ja: "ガープさん。あんたのそういう所が大好きなもんで、おれも今好きなようにやってるんですよ！！", en: "Garp-san. Because I love that exact side of you so much, I'm doing whatever I want right now too!!" },
+    { ko: "성가신 적을 키우고 말았네요.", ja: "厄介な敵を育てちまったもんですね。", en: "Looks like we've raised quite a troublesome enemy." },
+    { ko: "울지 마라! 자신의 신념을 관철한 사나이의 최후다. 훌륭한 인생을 살다 간 거야. 멋지지 않나?", ja: "泣くな！ 自分の信念を貫き通した男の最期だ。立派な人生を生きて逝ったんだ。カッコいいじゃねェか？", en: "Don't cry! This is the end of a man who stayed true to his convictions. He lived a magnificent life. Isn't that cool?" }
+  ];
+  const ENEL = [
+    { ko: "내가 신이다.", ja: "おれが神だ。", en: "I am God." },
+    { ko: "절대로 이길 수 없다고 전 인류가 포기한 '천재(天災)', 그 자체가 바로 나다.", ja: "決して勝てぬと全人類が諦めた『天災』、そのものがおれだ。", en: "I am the very 'natural disaster' itself, which all of humanity has given up on ever defeating." },
+    { ko: "──사람은··· '신'을 두려워하는 게 아니다···. '공포'가 바로 '신'인 거야.", ja: "──人は···『神』を恐れるのではない···。『恐怖』こそが『神』なのだ。", en: "──People... do not fear 'God'... 'Fear' itself is 'God'." },
+    { ko: "해적왕? 그건 어느 나라의 왕이지...?", ja: "海賊王？ それはどこの国の王だ…？", en: "King of the Pirates? Which country is that the king of...?" },
+    { ko: "자아, 가자. '맥심'. 밤하늘에 눈이 부시도록 떠있는 저 신의 세계로···. '페어리 바스'로!!!!", ja: "さあ、行こう。『マクシム』。夜空に眩く浮かぶあの神の世界へ···。『限りない大地（フェアリーヴァース）』へ！！！！", en: "Come now, let us go, 'Maxim'. To that dazzling world of God floating in the night sky... To 'Fairy Vearth'!!!!" }
+  ];
+  // Edward Newgate (OP17-005 P2), Shanks (OP17-022 P2), Big Mom (OP17-112 P2), Kaido (OP17-062 P2), Akainu (OP16-065 P2),
+  const MIHAWK = [
+    { ko: "「부드러움」이 없는 검에 강함이 있을 리 없지.", ja: "『柔らかさ』のない剣に強さなどあるものか。", en: "There can be no true strength in a sword that lacks 'gentleness'." },
+    { ko: "난 토끼를 사냥하는 데 전력을 쏟아붓는 멍청한 짐승과는 다르다.", ja: "おれは兎を狩るのに全力を出す愚かな獣とは違う。", en: "I am not like those foolish beasts who go all out just to hunt a rabbit." },
+    { ko: "안타깝게도 이것보다 작은 검은 갖고 있지 않아서 말이야.", ja: "生憎これより小さい刃物を持ち合わせていなくてな。", en: "Unfortunately, I don't happen to carry any blade smaller than this." },
+    { ko: "기억해 두마. 오랜만에 만난 강한 상대··· 그리고 검사로서 예의를 갖추어 세계 최강의 이 흑도로 끝장을 내주마.", ja: "覚えておこう。久しぶりに出会った強者··· そして剣士としての礼儀をもって、世界最強のこの黒刀で沈めてやろう。", en: "I will remember you. A strong opponent I haven't encountered in a long time... And out of courtesy as a swordsman, I shall finish you with this, the world's strongest black blade." },
+    { ko: "이 최강의 자리에서 널 기다려 주마!! 사납게 날뛰는 자신의 정신을 가다듬어 이 검을 뛰어넘어 봐라!!! 이 나를 밟고 올라서 봐라!! 롤로노아!!!", ja: "この最強の座で待っていてやる！！ 猛る己の心を整え、この剣を超えてみろ！！！ このおれを超えてみよ！！ ロロノア！！！", en: "I will wait for you at this pinnacle of the strongest!! Temper that wildly raging spirit of yours, and surpass this sword!!! Surpass me!! Roronoa!!!" }
+  ];
+  const SABO = [
+    { ko: "에이스, 루피···!!! 우리는 꼭 바다로 나가자!! 이 나라를 뛰쳐나가, 자유로워지자!!!", ja: "エース、ルフィ···！！！ おれ達は必ず海へ出よう！！ この国を飛び出して、自由になろう！！！", en: "Ace, Luffy...!!! Let's definitely set out to sea!! Let's break out of this country and become free!!!" },
+    { ko: "난··· 귀족으로 태어난 게 부끄러워!!!", ja: "おれは··· 貴族に生まれて恥ずかしい！！！", en: "I'm... ashamed of being born a noble!!!" },
+    { ko: "장남 둘에 동생 하나. 이상하지만 이 인연은 우리의 보물이지. 루피 녀석은 아직 한참 약하고 울보지만, 우리의 동생이야. 잘 부탁한다.", ja: "長男二人に弟一人。奇妙だがこの絆はおれ達の宝だ。ルフィの奴はまだ全然弱くて泣き虫だけど、おれ達の弟だ。よろしく頼む。", en: "Two eldest brothers and one little brother. It's strange, but this bond is our treasure. Luffy is still way too weak and a crybaby, but he's our little brother. Please take care of him." },
+    { ko: "──··· 그 녀석의 의지는 우리가 이어갈 거야!!!", ja: "──··· あいつの意志はおれ達が継いでいくんだ！！！", en: "──... We are the ones who will carry on his will!!!" },
+    { ko: "에이스! 잘 받을게. 네 기술···!!! ‘불주먹’!!!", ja: "エース！ もらうぞ。お前の技···！！！ 『火拳』！！！", en: "Ace! I'll gladly inherit it. Your signature move...!!! 'Fire Fist'!!!" },
+    { ko: "‘혁명군’으로서 이 길은 내주지 않아!! ······아니, 말이 틀렸군······!! 형으로서다···!!", ja: "『革命軍』としてこの道は通さねェ！！ ······いや、言い間違えた······！！ 兄としてだ···！！", en: "As a member of the 'Revolutionary Army', I won't let you pass!! ......No, I misspoke......!! As his big brother...!!" },
+    { ko: "고맙다! 루피! 살아있어 줘서 기뻐!!!", ja: "ありがとう！ ルフィ！ 生きててくれて嬉しい！！！", en: "Thank you, Luffy! I'm so glad you're alive!!!" }
+  ];
+  const ACE = [
+    { ko: "못난 동생을 둬서... 형은 늘 걱정이다. 너희도 이 녀석 때문에 고생이 많겠지만 잘 부탁한다.", ja: "出来の悪い弟を持つと… 兄貴は心配なんだ。お前らもこいつにゃ手がかかるだろうが、よろしく頼む。", en: "Having a hopeless little brother... always keeps a big brother worried. I know he's a handful for you guys too, so please take good care of him." },
+    { ko: "··· '힘' 에 굴복하면 사내로 태어난 의미가 없지! 난 결코 인생에 '후회' 는 남기지 않는다···!!! ···알았나, 머저리.", ja: "···『力』に屈したら男に生まれた意味がねェだろう！ おれは決して人生に『くい』は残さない···！！！ ···わかったか、バカ。", en: "...If you yield to 'power', there's no point in being born a man! I will never leave any 'regrets' in my life...!!! ...Got it, you idiot?" },
+    { ko: "···난 흰 수염을 왕으로 만든다.", ja: "···おれは白ひげを王にする。", en: "...I'm going to make Whitebeard the King." },
+    { ko: "잘 들어, 루피. 우리는 꼭 후회 없이 사는 거다!!! 언젠가 반드시 바다로 나가서!! 뜻대로 살자!! 누구보다도 자유롭게!!!", ja: "いいかルフィ。おれ達は必ずくいのねェように生きるんだ！！！ いつか必ず海へ出て！！ 思い通りに生きよう！！ 誰よりも自由に！！！", en: "Listen well, Luffy. We're definitely going to live without a single regret!!! Someday, we'll set out to sea for sure!! Let's live just the way we want!! Freer than anyone else!!!" },
+    { ko: "취소해라···!! 방금 그 말······!! '흰 수염' 은 시대를 만든 대해적이다!!! 이 시대의 이름이!! '흰 수염' 이다!!!", ja: "取り消せよ···！！ 今の言葉······！！ 『白ひげ』は時代を作った大海賊だ！！！ この時代の名が！！ 『白ひげ』だ！！！", en: "Take that back...!! What you just said......!! 'Whitebeard' is a great pirate who created an era!!! The name of this era!! Is 'Whitebeard'!!!" },
+    { ko: "악마의 피를 이어받은 나를······!! 사랑해줘서 ······고마워!!!", ja: "鬼の血を引くこのおれを······！！ 愛してくれて ······ありがとう！！！", en: "For loving someone like me, who carries the blood of a demon......!! Thank you...!!!" },
+    { ko: "너희들 그거 알아? 술잔을 나누면 '형제'가 될 수 있어. 해적이 될 때, 같은 배의 동료로 못 될 지도 모르지만, 우리 셋은 '형제'란 끈으로 이어져!! 어디서 뭘 하든 이 끈은 끊어지지 않아!! 오늘부터 우리는 형제다!!", ja: "お前ら知ってるか？ 盃を交わすと『兄弟』になれるんだ。海賊になる時、同じ船の仲間になれねェかもしれねェけど、おれ達三人は『兄弟』の絆で結ばれる！！ どこで何をやろうとこの絆は切れねェ！！ 今日からおれ達は兄弟だ！！", en: "Do you guys know? When you exchange sake cups, you can become 'brothers'. When we become pirates, we might not end up crewmates on the same ship, but the three of us will be tied together by the bond of 'brotherhood'!! No matter where we are or what we do, this bond will never break!! From today on, we are brothers!!" }
+  ];
+  const LUFFY = [
+    { ko: "해적왕이···!! 될 테다!!", ja: "海賊王に···！！ おれはなる！！", en: "I'm going to become...!! King of the Pirates!!" },
+    { ko: "나는「고무고무」 열매를 먹은 고무인간이다!!", ja: "おれは『ゴムゴムの実』を食ったゴム人間だ！！", en: "I'm a rubber man who ate the 'Gum-Gum Fruit'!!" },
+    { ko: "네놈은 대체 동료를 뭘로 보고 있는 거냐!!!", ja: "てめェは一体仲間を何だと思ってんだ！！！", en: "What the hell do you think crewmates even are, you bastard!!!" },
+    { ko: "나미!!! 넌 내 동료다!!!", ja: "ナミ！！！ お前は俺の仲間だ！！！", en: "Nami!!! You are my crewmate!!!" },
+    { ko: "봐라. 꺾이지 않아. 이게 도대체 어디의 누구의 해적기인지는 모르지만··· 이건 생명을 맹세한. . . . . . 깃발이니까 농담으로 세울 수 있는 게 아니라고!! 너 같은 녀석이 헤실거리며 꺾어도 되는 깃발이 아냐!!!!", ja: "ほらな、折れない。どこの誰の海賊旗かは知らねェけど··· これは命を誓う······旗だから冗談で立ってる訳じゃねェんだぞ！！ お前なんかがヘラヘラ笑ってへし折っていい旗じゃねェんだ！！！！", en: "See? It doesn't break. I don't know whose pirate flag this is... but this is a flag you swear your life upon...... so it's not raised as some kind of joke!! It's not a flag that someone like you gets to snap in half with a stupid grin on your face!!!!" },
+    { ko: "좋아! 이제부턴 무슨 일이 일어나도 왼팔의 이게 동료의 표시다.", ja: "よし！ これから何が起こっても左腕のこれが仲間の印だ。", en: "Alright! From now on, no matter what happens, this mark on our left arms is the symbol of our camaraderie." },
+    { ko: "로빈, 아직 네 입에선 듣지 못했어. '살고 싶다'고!!! 말해!!!!", ja: "ロビン、まだお前の口から聞いてねェ。『生きたい』って！！！ 言え！！！！", en: "Robin, I haven't heard it from your own mouth yet. Say you want to live!!! Say it!!!!" },
+    { ko: "동료가 있어!!!! 조로오!! 나미!!! 우솝!! 상디이!! 쵸파!! 로빈!! 프랑키!! 브룩!!! 나한테는··· 동료가 있어!!", ja: "仲間がいるよ！！！！ ゾロォ！！ ナミ！！！ ウソップ！！ サンジィ！！ チョッパー！！ ロビン！！ フランキー！！ ブルック！！！ おれには··· 仲間がいる！！", en: "I still have my crewmates!!!! Zoro!! Nami!!! Usopp!! Sanji!! Chopper!! Robin!! Franky!! Brook!!! I still... have my crew!!" },
+    { ko: "느려.", ja: "遅い。", en: "Too slow." },
+    { ko: "상디, ──네가 없으면···!! 난 해적왕이 될 수 없어!!!!", ja: "サンジ、──お前がいねェと···！！ おれは海賊王になれねェ！！！！", en: "Sanji, ──without you...!! I can't become King of the Pirates!!!!" }
+  ];
+  // Kizaru (OP16-073 P2), Kuzan (OP16-063 P2), Enel (OP15-118 P2), Mihawk (OP14-119 P2), Sabo (OP13-120 P2), Ace
+  // (OP13-119 P2) and Luffy (OP13-118 P2) carve the same way, each in their own flash instead of Robin's teal: blood red
+  // for Whitebeard, Shanks's hair red, Big Mom's candy pink, Kaido's dragon violet, Akainu's magma red, Kizaru's light
+  // gold, Kuzan's ice blue, Enel's bright sky blue, Mihawk's blade green, Sabo's navy, Ace's fire orange, Luffy's vest red
   const QUOTE_CARDS = {
     op18: { 'OP18-031 P2': { lines: ROBIN, flash: '#22a88c' } },
-    op16: { 'OP16-065 P2': { lines: AKAINU, flash: '#d0301c' } },
+    op13: { 'OP13-120 P2': { lines: SABO, flash: '#24408e' }, 'OP13-119 P2': { lines: ACE, flash: '#ee7a1a' }, 'OP13-118 P2': { lines: LUFFY, flash: '#d8262e' } },
+    op14: { 'OP14-119 P2': { lines: MIHAWK, flash: '#1f9a4a' } },
+    op15: { 'OP15-118 P2': { lines: ENEL, flash: '#3db8ee' } },
+    op16: { 'OP16-065 P2': { lines: AKAINU, flash: '#d0301c' }, 'OP16-073 P2': { lines: KIZARU, flash: '#d9a514' }, 'OP16-063 P2': { lines: KUZAN, flash: '#2f86d8' } },
     op17: { 'OP17-005 P2': { lines: WHITEBEARD, flash: '#c81e2c' }, 'OP17-022 P2': { lines: SHANKS, flash: '#d8262e' }, 'OP17-112 P2': { lines: BIGMOM, flash: '#ec4f9a' }, 'OP17-062 P2': { lines: KAIDO, flash: '#8a3fd1' } },
   };
   const quotesOf = (code, set) => set ? (QUOTE_CARDS[set] || {})[code] : Object.values(QUOTE_CARDS).map(m => m[code]).find(Boolean);
@@ -2006,6 +2071,213 @@ window.CardFx = (() => {
     }, delay);
   }
 
+  /* --- Wedding Nami (OP15-086 P1): a bridal veil as big as the page lowers from above, behind everything, and keeps
+     stirring slowly in a soft draught, while a flower shower of pink and white petals drifts down through the scene.
+     The veil is real cloth, simulated live: a fine grid of points (verlet), gathered tight along its top edge above the
+     screen and flaring towards a plain hem near the bottom, pulled by gravity and a slow wind of layered
+     waves. Each point is shaded from its normal (soft light plus a narrow silk sheen) and every cell takes the
+     average of its corners; the sheet is painted far to near at half size and laid over the page smoothed, so it
+     reads as one white silk; small embroidered flowers ride on the cloth. Petals tumble (their width follows the turn) and sway as they fall, some behind the veil, some before it.
+     One fixed canvas under the detail's stage. Reduced motion: the veil settled and still, a few petals resting. */
+  const WEDDING_CARDS = { op15: ['OP15-086 P1'] };
+  let wed = null;
+  function weddingStop() {
+    if (!wed) return;
+    const o = wed; wed = null;
+    clearTimeout(o.t); cancelAnimationFrame(o.raf); o.off && o.off();
+    if (!o.el) return;
+    o.el.style.opacity = '0';
+    setTimeout(() => o.el.remove(), 700);
+  }
+  function weddingFor(peek, card, code, set, delay) {
+    weddingStop();
+    if (!(WEDDING_CARDS[set || ''] || []).includes(code) || !card) return;
+    const o = wed = { t: 0, raf: 0, el: null };
+    o.t = setTimeout(() => {
+      if (wed !== o || peek.hidden) return;
+      const layer = o.el = document.createElement('div');
+      layer.className = 'fx-wed';
+      layer.setAttribute('aria-hidden', 'true');
+      layer.innerHTML = '<canvas></canvas>';
+      peek.appendChild(layer);
+      const cvs = layer.firstChild, ctx = cvs.getContext('2d');
+      const buf = document.createElement('canvas'), b = buf.getContext('2d');
+      let W = innerWidth, H = innerHeight, dpr = 1;
+      const BS = 0.5;
+      const fit = () => {
+        W = innerWidth; H = innerHeight; dpr = Math.min(devicePixelRatio || 1, 1.5);
+        cvs.width = Math.round(W * dpr); cvs.height = Math.round(H * dpr);
+        buf.width = Math.round(W * BS); buf.height = Math.round(H * BS);   // the silk is drawn at half size and laid on smoothed
+      };
+      fit();
+      addEventListener('resize', fit);
+      o.off = () => removeEventListener('resize', fit);
+      requestAnimationFrame(() => layer.classList.add('is-on'));
+      const small = W < 700;
+
+      /* the cloth */
+      const C = small ? 29 : 45, Rw = small ? 26 : 38;
+      const VW = W * (small ? 1.5 : 1.3), VH = H * 0.98, dx = VW / (C - 1), dy = VH / (Rw - 1);
+      const top = -H * 0.07, pinW = W * (small ? 0.62 : 0.66), cx0 = W / 2;
+      const P = [];                                     // x y z, previous x y z, pinned
+      for (let j = 0; j < Rw; j++) for (let i = 0; i < C; i++) {
+        const u = i / (C - 1), v = j / (Rw - 1), f = 1 + 0.5 * v;      // flares from the gathered top to the hem
+        const s = pinW / (C - 1) * f, h = Math.sqrt(Math.max(0, dx * dx - s * s));
+        const x = cx0 + (u - 0.5) * pinW * f, y = top - (1 - (2 * u - 1) ** 2) * H * 0.03 + j * dy;
+        const z = (i % 2 ? 0.5 : -0.5) * h * (1 - 0.35 * v) + Math.sin(u * 9 + v * 3) * dx * 0.2;
+        P.push({ x, y, z, px: x, py: y, pz: z, pin: j === 0, hx: x, hy: y });
+      }
+      const at = (i, j) => P[j * C + i];
+      const links = [];
+      for (let j = 0; j < Rw; j++) for (let i = 0; i < C; i++) {
+        if (i < C - 1) links.push([at(i, j), at(i + 1, j), dx]);
+        if (j < Rw - 1) links.push([at(i, j), at(i, j + 1), dy]);
+        if (i < C - 1 && j < Rw - 1) { const d = Math.hypot(dx, dy); links.push([at(i, j), at(i + 1, j + 1), d], [at(i + 1, j), at(i, j + 1), d]); }
+      }
+      // the veil starts a full length above the screen and is lowered in
+      const drop = reduce ? 0 : VH * 1.08;
+      P.forEach(p => { p.y -= drop; p.py = p.y; });
+      const G = 520, DAMP = 0.982, STEP = 1 / 60;
+      const step = t => {
+        const lower = reduce ? 0 : drop * (1 - (1 - Math.pow(1 - Math.min(1, t / 3.2), 3)));
+        for (const p of P) {
+          if (p.pin) { p.x = p.hx + Math.sin(t * 0.4 + p.hx * 0.01) * 4; p.y = p.hy - lower; p.z = 0; continue; }
+          // a slow draught: broad waves across the cloth, pushing it in and out of the page and a little sideways
+          const wz = 160 * Math.sin(t * 0.38 + p.hx * 0.0035 + p.hy * 0.0016) + 70 * Math.sin(t * 0.61 - p.hx * 0.006 + p.hy * 0.0035 + 1.7);
+          const wx = 40 * Math.sin(t * 0.31 + p.hy * 0.003 + 0.6) + 25 * Math.sin(t * 0.67 + p.hx * 0.004);
+          const vx = (p.x - p.px) * DAMP, vy = (p.y - p.py) * DAMP, vz = (p.z - p.pz) * DAMP;
+          p.px = p.x; p.py = p.y; p.pz = p.z;
+          p.x += vx + wx * STEP * STEP; p.y += vy + G * STEP * STEP; p.z += vz + wz * STEP * STEP;
+        }
+        for (let k = 0; k < 7; k++) for (const [a, c, r] of links) {
+          const ex = c.x - a.x, ey = c.y - a.y, ez = c.z - a.z, d = Math.hypot(ex, ey, ez) || 1, f = (d - r) / d / 2;
+          if (d < r && r !== dx) continue;                 // vertical and shear links only pull, so the hem can billow
+          const wa = a.pin ? 0 : c.pin ? 1 : 0.5, wc = c.pin ? 0 : a.pin ? 1 : 0.5, s2 = f * 2;
+          a.x += ex * s2 * wa; a.y += ey * s2 * wa; a.z += ez * s2 * wa;
+          c.x -= ex * s2 * wc; c.y -= ey * s2 * wc; c.z -= ez * s2 * wc;
+        }
+      };
+      // small embroidered flowers sewn onto the silk at fixed spots (cell and place inside it)
+      const motifs = Array.from({ length: small ? 16 : 34 }, () => ({ i: (Math.random() * (C - 1)) | 0, j: 2 + ((Math.random() * (Rw - 4)) | 0), a: R(0.2, 0.8), c: R(0.2, 0.8) }));
+      const LX = -0.35, LY = -0.6, LZ = 0.72;            // light from the upper left, towards the viewer
+      const HL = Math.hypot(LX, LY, LZ + 1), HX = LX / HL, HY = LY / HL, HZ = (LZ + 1) / HL;   // half-vector to the eye
+      const shade = new Float32Array(C * Rw);
+      const drawVeil = () => {
+        // each point's normal from its neighbours, then its tone: soft diffuse plus a narrow silk sheen
+        for (let j = 0; j < Rw; j++) for (let i = 0; i < C; i++) {
+          const l = at(Math.max(0, i - 1), j), r = at(Math.min(C - 1, i + 1), j), u = at(i, Math.max(0, j - 1)), d = at(i, Math.min(Rw - 1, j + 1));
+          const ax = r.x - l.x, ay = r.y - l.y, az = r.z - l.z, bx = d.x - u.x, by = d.y - u.y, bz = d.z - u.z;
+          let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+          const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+          if (nz < 0) { nx = -nx; ny = -ny; nz = -nz; }
+          const dif = Math.max(0, nx * LX + ny * LY + nz * LZ), sp = Math.pow(Math.max(0, nx * HX + ny * HY + nz * HZ), 28);
+          shade[j * C + i] = Math.min(1.25, 0.35 + dif * 0.6 + sp * 0.55);
+        }
+        const quads = [];
+        for (let j = 0; j < Rw - 1; j++) for (let i = 0; i < C - 1; i++) {
+          const a = at(i, j), c = at(i + 1, j), d = at(i + 1, j + 1), e = at(i, j + 1);
+          const k = (shade[j * C + i] + shade[j * C + i + 1] + shade[(j + 1) * C + i] + shade[(j + 1) * C + i + 1]) / 4;
+          quads.push({ a, c, d, e, z: (a.z + c.z + d.z + e.z) / 4, k, j });
+        }
+        quads.sort((p, q) => p.z - q.z);
+        b.setTransform(BS, 0, 0, BS, 0, 0);
+        b.clearRect(0, 0, W, H);
+        b.lineJoin = 'round'; b.lineWidth = 2;
+        for (const q of quads) {
+          // white silk with the faintest blush: the folds a soft rose-white, the sheen almost pure white
+          const k = Math.min(1, q.k);
+          const r = 236 + 19 * k, g = 222 + 30 * k, bl = 228 + 25 * k;
+          b.fillStyle = b.strokeStyle = `rgb(${r | 0},${g | 0},${bl | 0})`;
+          b.beginPath(); b.moveTo(q.a.x, q.a.y); b.lineTo(q.c.x, q.c.y); b.lineTo(q.d.x, q.d.y); b.lineTo(q.e.x, q.e.y); b.closePath();
+          b.fill(); b.stroke();
+        }
+        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+        ctx.globalAlpha = small ? 0.46 : 0.5;
+        ctx.drawImage(buf, 0, 0, W, H);
+        ctx.globalAlpha = 1;
+        ctx.lineCap = ctx.lineJoin = 'round';
+        ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1;
+        ctx.shadowColor = 'rgba(150,150,170,.25)'; ctx.shadowBlur = 3;
+        // the embroidered flowers: five little loops round a dot, foreshortened as the cloth turns
+        for (const m of motifs) {
+          const a = at(m.i, m.j), c = at(m.i + 1, m.j), d = at(m.i + 1, m.j + 1), e = at(m.i, m.j + 1);
+          const x = (a.x * (1 - m.a) + c.x * m.a) * (1 - m.c) + (e.x * (1 - m.a) + d.x * m.a) * m.c;
+          const y = (a.y * (1 - m.a) + c.y * m.a) * (1 - m.c) + (e.y * (1 - m.a) + d.y * m.a) * m.c;
+          const sx = Math.max(0.25, Math.min(1, Math.hypot(c.x - a.x, c.y - a.y) / dx)), r = dx * 0.07;
+          ctx.save(); ctx.translate(x, y); ctx.scale(sx, 1);
+          ctx.beginPath();
+          for (let k = 0; k < 5; k++) { const an = k * 1.2566; ctx.moveTo(Math.cos(an) * r * 1.6 + r * 0.55, Math.sin(an) * r * 1.6); ctx.arc(Math.cos(an) * r * 1.6, Math.sin(an) * r * 1.6, r * 0.55, 0, 6.2832); }
+          ctx.stroke();
+          ctx.beginPath(); ctx.arc(0, 0, r * 0.4, 0, 6.2832); ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fill();
+          ctx.restore();
+        }
+        ctx.shadowBlur = 0;
+      };
+
+      /* the petals */
+      const petals = Array.from({ length: reduce ? (small ? 6 : 12) : small ? 20 : 38 }, () => newPetal(true));
+      function newPetal(first) {
+        const pink = Math.random() < 0.62;
+        return {
+          x: R(-0.05, 1.05) * W, y: first ? (reduce ? R(0.05, 0.95) * H : R(-0.35, 0.9) * H) : R(-0.25, -0.05) * H,
+          s: R(9, 17) * (small ? 0.8 : 1), vy: R(26, 52), sway: R(18, 46), f: R(0.35, 0.8), ph: R(0, 6.28),
+          rot: R(0, 6.28), vr: R(-0.9, 0.9), spin: R(0.8, 2.2), sp: R(0, 6.28), pink, front: Math.random() < 0.45,
+        };
+      }
+      const petalPath = L => {
+        ctx.beginPath();
+        ctx.moveTo(0, -L / 2);
+        ctx.bezierCurveTo(L * 0.58, -L * 0.34, L * 0.46, L * 0.38, L * 0.1, L * 0.5);
+        ctx.lineTo(0, L * 0.36);                         // the notch at the tip
+        ctx.lineTo(-L * 0.1, L * 0.5);
+        ctx.bezierCurveTo(-L * 0.46, L * 0.38, -L * 0.58, -L * 0.34, 0, -L / 2);
+      };
+      const drawPetals = (front, t) => {
+        for (const p of petals) {
+          if (p.front !== front) continue;
+          const turn = Math.cos(t * p.spin + p.sp);     // tumbling: the petal shows its edge, then its face again
+          ctx.save();
+          ctx.translate(p.x + Math.sin(t * p.f + p.ph) * p.sway, p.y);
+          ctx.rotate(p.rot + t * p.vr);
+          ctx.scale(Math.max(0.12, Math.abs(turn)), 1);
+          petalPath(p.s);
+          const g = ctx.createLinearGradient(0, -p.s / 2, 0, p.s / 2);
+          if (p.pink) { g.addColorStop(0, '#f4a9c0'); g.addColorStop(0.7, '#fbd3df'); g.addColorStop(1, '#fff2f6'); }
+          else { g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#f6e6ec'); }
+          ctx.globalAlpha = front ? 0.92 : 0.7;
+          ctx.fillStyle = g; ctx.fill();
+          ctx.lineWidth = 0.6; ctx.strokeStyle = p.pink ? 'rgba(214,120,150,.45)' : 'rgba(200,160,176,.5)'; ctx.stroke();
+          ctx.restore();
+        }
+        ctx.globalAlpha = 1;
+      };
+
+      const t0 = performance.now();
+      let last = t0, simT = 0;
+      if (reduce) { for (let k = 0; k < 400; k++) step(4 + k * STEP * 0); }
+      const frame = now => {
+        if (wed !== o) return;
+        if (!reduce) o.raf = requestAnimationFrame(frame);
+        if (document.hidden) { last = now; return; }
+        const dt = Math.min(0.1, (now - last) / 1000);
+        if (!reduce && dt < 1 / 32) return;            // about 30 frames a second
+        last = now;
+        if (!reduce) for (let n = Math.round(dt / STEP); n > 0; n--) { simT += STEP; step(simT); }
+        const t = (now - t0) / 1000;
+        if (!reduce) for (const p of petals) {
+          p.y += p.vy * dt;
+          if (p.y > H + 30) Object.assign(p, newPetal(false));
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, W, H);
+        drawPetals(false, t);
+        drawVeil();
+        drawPetals(true, t);
+      };
+      o.raf = requestAnimationFrame(frame);
+    }, delay);
+  }
+
   /* --- Coin toss: click the card in a detail view and it hops a little while it spins twice side over side ---
      One smooth motion: the spin eases in and out over the whole flight (no hang at the top), the hop is a low arc,
      and a slight squash on landing springs back. Runs on the figure, so the halo behind the card goes with it, and
@@ -2244,5 +2516,5 @@ window.CardFx = (() => {
     };
   })();
 
-  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, starsFor, starsStop, stampFor, stampStop, munchFor, munchStop, vgFor, vgStop, quotesFor, quotesStop, gunkoFor, gunkoStop, skyFor, skyStop, toss, bindToss, gyro };
+  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, starsFor, starsStop, stampFor, stampStop, munchFor, munchStop, vgFor, vgStop, quotesFor, quotesStop, gunkoFor, gunkoStop, skyFor, skyStop, weddingFor, weddingStop, toss, bindToss, gyro };
 })();
