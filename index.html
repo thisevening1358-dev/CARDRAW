@@ -1282,8 +1282,8 @@
   /* phones: the quick menu's glyph block ends on the 20px page margin (44px hit area, 9px inset) */
   @media (max-width: 768px) { .qnav { right: 10px; } }
 </style>
-<link rel="stylesheet" href="card-fx.css?v=20261212f">
-<script src="card-fx.js?v=20261212j"></script>
+<link rel="stylesheet" href="card-fx.css?v=20261212j">
+<script src="card-fx.js?v=20261212w"></script>
 <script src="en-names.js?v=20261205e"></script>
 <script src="en-tcg.js?v=20261206a"></script>
 <script src="onepiece-cards.js?v=20261209c"></script>
@@ -4874,6 +4874,10 @@ render();
     CardFx.vgFor(peek, face, c.code, c.set, peek.hidden ? 480 : 260);
     // Nico Robin (OP18-031 P2): her lines carved letter by letter round the background, in Korean, Japanese or English
     CardFx.quotesFor(peek, face, c.code, c.set, peek.hidden ? 420 : 200);
+    // Gunko (OP18-065 P2): her magic circle behind the card, crackling with Conqueror's Haki lightning
+    CardFx.gunkoFor(peek, face, c.code, c.set, peek.hidden ? 380 : 180);
+    // Luffy (EB04-061 P3): the card's clouds stream out across the page
+    CardFx.skyFor(peek, face, c.code, c.set, peek.hidden ? 360 : 160);
     return true;
   }
 
@@ -4889,7 +4893,7 @@ render();
     peek.querySelector('.peek-close').focus({ preventScroll: true });
   }
   function closePeek() {
-    CardFx.shroomStop(); CardFx.orbsStop(); CardFx.muralStop(); CardFx.sunStop(); CardFx.starsStop(); CardFx.stampStop(); CardFx.munchStop(); CardFx.vgStop(); CardFx.quotesStop();
+    CardFx.shroomStop(); CardFx.orbsStop(); CardFx.muralStop(); CardFx.sunStop(); CardFx.starsStop(); CardFx.stampStop(); CardFx.munchStop(); CardFx.vgStop(); CardFx.quotesStop(); CardFx.gunkoStop(); CardFx.skyStop();
     if (peek.hidden) return;
     CardFx.gyro.stop();
     peek.classList.remove('is-open');

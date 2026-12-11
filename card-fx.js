@@ -28,7 +28,11 @@ window.CardFx = (() => {
     : (c.grade === 'BWR' && ((c.set === 'black-bolt' && c.code.startsWith('171/')) || (c.set === 'white-flare' && c.code.startsWith('172/')))) || (c.set === 'promo' && c.code === '202/SV-P') ? '<span class="bwr-glow" data-fx="victini" aria-hidden="true"><canvas></canvas></span>'
     : c.grade === 'UR' && c.set === '506' ? '<span class="bwr-glow" data-fx="ur" aria-hidden="true"><canvas></canvas></span>'
     // Fusion Arts 119/100 Mew VMAX Blue Sky Stream 083/067 Rayquaza VMAX Skyscraping Perfect 083/067 Duraludon VMAX and the four Eevee Heroes VMAX special arts (089/091/093/095): red Gigantamax clouds
-    : (c.set === '392' && c.code === '119/100') || (c.set === '379' && c.code === '083/067') || (c.set === '380' && c.code === '083/067') || (c.set === '376' && ['089/069','091/069','093/069','095/069'].includes(c.code)) ? '<span class="bwr-glow" data-fx="crimson" aria-hidden="true"><canvas></canvas></span>' : '';
+    : (c.set === '392' && c.code === '119/100') || (c.set === '379' && c.code === '083/067') || (c.set === '380' && c.code === '083/067') || (c.set === '376' && ['089/069','091/069','093/069','095/069'].includes(c.code)) ? '<span class="bwr-glow" data-fx="crimson" aria-hidden="true"><canvas></canvas></span>'
+    // One Piece EB04-061 P3 (Luffy, op17): pale sky-blue auspicious clouds with gold line work round the card
+    : c.set === 'op17' && c.code === 'EB04-061 P3' ? '<span class="bwr-glow" data-fx="sky" aria-hidden="true"><canvas></canvas></span>'
+    // ... and OP17-118 P2 (Rocks D. Xebec) the same clouds in black with gold line work
+    : c.set === 'op17' && c.code === 'OP17-118 P2' ? '<span class="bwr-glow" data-fx="ink" aria-hidden="true"><canvas></canvas></span>' : '';
 
   /* --- Mist with lightning (Zekrom) or embers (Reshiram, and Victini in red and yellow); gold-dust ribbons (UR) ---
      One canvas, 1.5x the card, behind it. Soft lumpy smoke puffs are born along the card's edge, swell,
@@ -36,6 +40,12 @@ window.CardFx = (() => {
      back smoke, faint blue glow at each bolt, the bolts, then a thinner front smoke that veils them.
      Stops itself when its card leaves the page, and sleeps while off screen. */
   const R = (a, b) => a + Math.random() * (b - a);
+  // the auspicious clouds' body colours (gold line work on both): fill, then a soft light-to-edge wash over each lobe.
+  // sky: Luffy's pale blue watercolour. ink: Xebec's flat black lacquer, barely lifted at the centre
+  const CLOUD_COL = {
+    sky: { fill: '#aedcf0', c0: 'rgba(238,250,255,.75)', c1: 'rgba(190,230,247,.15)', c2: 'rgba(118,186,224,.5)' },
+    ink: { fill: '#141416', c0: 'rgba(38,36,35,.3)', c1: 'rgba(20,20,22,0)', c2: 'rgba(0,0,0,.18)' },
+  };
   const fogCache = {};
   const fogSet = rgb => fogCache[rgb] || (fogCache[rgb] = makeFogSprites(rgb));
   function makeFogSprites(rgb) {
@@ -71,6 +81,9 @@ window.CardFx = (() => {
     const ur = box.dataset.fx === 'ur';
     // crimson: solid red Gigantamax clouds drawn live around the card (see drawCrimson), no smoke
     const crimson = box.dataset.fx === 'crimson';
+    // sky: pale blue clouds outlined in gold (see drawSky), no smoke
+    const sky = box.dataset.fx === 'sky' || box.dataset.fx === 'ink', skyCol = CLOUD_COL[box.dataset.fx === 'ink' ? 'ink' : 'sky'];
+    if (sky && box.closest('.peek-card')) return;          // list only: the detail view hides it (card-fx.css)
     // Victini (English BWR): Reshiram's embers in bright yellow over a red mist with a deep red underside
     const victini = box.dataset.fx === 'victini';
     const fog = fogSet(flare ? '255,255,255' : victini ? '232,40,44' : '6,8,15');
@@ -104,7 +117,7 @@ window.CardFx = (() => {
     };
 
     /* smoke */
-    const BACK = ur || crimson ? 0 : 104, FRONT = ur || crimson ? 0 : 22;
+    const BACK = ur || crimson || sky ? 0 : 104, FRONT = ur || crimson || sky ? 0 : 22;
     // birth point for smoke: anywhere on the rim, but thinning down the sides and rare along the bottom
     const fogPoint = () => {
       let p = rimPoint();
@@ -455,6 +468,71 @@ window.CardFx = (() => {
       ctx.drawImage(cBuf, 0, 0, w, h);
     };
 
+    /* sky (One Piece EB04-061 P3, Luffy): auspicious clouds after the reference print, pale sky blue with gold line
+       work, packed round the card's edge. The same breathing lobes as the crimson band, but each cloud keeps a crisp
+       gold contour: the whole band is painted gold a little larger first and sky blue on top, so only the outer edge
+       stays gold; then the upper rim of each front lobe and a slow gold curl inside some of them give the scalloped
+       inner lines. Lobes swell and settle on their own cycles, so the clouds keep puffing up. */
+    let sLobes = null, sBuf = null;
+    const makeSkyLobes = () => {
+      const cw = w * 2 / 3, list = [], N = 15;
+      for (let i = 0; i < N; i++) {
+        const u = (i + R(-0.25, 0.25)) / N, down = periAt(u, 0).down;
+        if (down > 0.85) continue;                          // the bottom edge stays clear, over the card's name
+        const r = R(0.065, 0.095) * cw * (1 - down * 0.45) * (innerWidth < 700 ? 0.72 : 1);   // phone grids sit closer
+        const main = { u, off: R(-0.04, -0.015) * cw, r, ph: R(0, 6.28), f: R(0.5, 0.9), curl: Math.random() < 0.6 };
+        list.push(main);
+        for (let k = 0, n = 1 + (Math.random() < 0.5); k < n; k++)
+          list.push({ u: u + R(-0.03, 0.03), off: main.off + r * R(0.3, 0.55), r: r * R(0.4, 0.55), ph: R(0, 6.28), f: R(0.9, 1.5), bud: true, curl: Math.random() < 0.3 });
+      }
+      return list;
+    };
+    const drawSky = t => {
+      if (!sLobes) sLobes = makeSkyLobes();
+      const W = Math.ceil(w), H = Math.ceil(h);
+      if (!sBuf || sBuf.width !== W || sBuf.height !== H) { sBuf = document.createElement('canvas'); sBuf.width = W; sBuf.height = H; }
+      const cw = w * 2 / 3, TAU = Math.PI * 2, b = sBuf.getContext('2d'), lw = Math.max(1, cw * 0.009);
+      b.globalCompositeOperation = 'source-over';
+      b.clearRect(0, 0, W, H);
+      const live = sLobes.map(l => {
+        const r = l.r * (1 + (l.bud ? 0.3 : 0.16) * Math.sin(t * l.f + l.ph));
+        const { x, y } = periAt(l.u + 0.008 * Math.sin(t * 0.27 + l.ph), l.off + 0.01 * cw * Math.sin(t * 0.5 + l.ph * 1.7));
+        return { x, y, r, l };
+      }).sort((a, c) => (a.l.bud - c.l.bud) || (a.y - c.y));
+      const gold = b.createLinearGradient(0, 0, W, H);
+      gold.addColorStop(0, '#f3d27a'); gold.addColorStop(.5, '#c9962e'); gold.addColorStop(1, '#e8c060');
+      b.fillStyle = gold;                                   // the gold contour: every lobe a line-width larger
+      for (const p of live) { b.beginPath(); b.arc(p.x, p.y, p.r + lw, 0, TAU); b.fill(); }
+      b.fillStyle = skyCol.fill;
+      for (const p of live) { b.beginPath(); b.arc(p.x, p.y, p.r, 0, TAU); b.fill(); }
+      b.globalCompositeOperation = 'source-atop';
+      for (const p of live) {                               // watercolour: pale in the middle, deeper blue to one side
+        const g = b.createRadialGradient(p.x - p.r * .25, p.y - p.r * .3, 0, p.x, p.y, p.r * 1.05);
+        g.addColorStop(0, skyCol.c0); g.addColorStop(.6, skyCol.c1); g.addColorStop(1, skyCol.c2);
+        b.fillStyle = g; b.beginPath(); b.arc(p.x, p.y, p.r, 0, TAU); b.fill();
+      }
+      b.strokeStyle = gold; b.lineCap = 'round';
+      for (const p of live) {
+        if (p.l.bud) {                                      // the bud's upper rim: the scallops inside the cloud
+          b.lineWidth = lw * .85;
+          b.beginPath(); b.arc(p.x, p.y, p.r, Math.PI * 1.08, Math.PI * 1.92); b.stroke();
+        }
+        if (p.l.curl) {                                     // a gold curl, wound in from the rim, turning slowly
+          const a0 = t * 0.35 + p.l.ph, cx = p.x + p.r * .08, cy = p.y + p.r * .1;
+          b.lineWidth = lw * .75; b.beginPath();
+          for (let s = 0; s <= 1.001; s += 0.04) {
+            const a = a0 + s * 4.6, rr = p.r * (0.5 - s * 0.38);
+            s ? b.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr) : b.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+          }
+          b.stroke();
+        }
+      }
+      b.globalCompositeOperation = 'source-over';
+      ctx.clearRect(0, 0, w, h);
+      ctx.globalAlpha = 1;
+      ctx.drawImage(sBuf, 0, 0, w, h);
+    };
+
     /* lightning */
     const zigzag = (x, y, dx, dy, len, jitter) => {
       const steps = Math.round(R(6, 11)), pts = [[x, y]];
@@ -526,6 +604,7 @@ window.CardFx = (() => {
       stepPuffs(dt);
       if (motes) { stepEmbers(dt); draw(); return; }
       if (crimson) { drawCrimson(t / 1000); return; }
+      if (sky) { drawSky(t / 1000); return; }
       if (t > nextBurst) {
         for (let i = Math.round(R(1, 3)); i > 0; i--) spawn();
         nextBurst = t + R(1700, 4200);
@@ -535,7 +614,7 @@ window.CardFx = (() => {
       bolts = bolts.filter(b => b.life > 0);
     };
     const io = new IntersectionObserver(([e]) => {
-      if (reduce) { if (e.isIntersecting && fit()) { if (ur) { stepEmbers(0); drawUR(0, 0); return; } if (crimson) { drawCrimson(0); return; } if (motes) stepEmbers(0); else for (let i = 0; i < 2; i++) spawn(); draw(); bolts = []; } return; }
+      if (reduce) { if (e.isIntersecting && fit()) { if (ur) { stepEmbers(0); drawUR(0, 0); return; } if (crimson) { drawCrimson(0); return; } if (sky) { drawSky(0); return; } if (motes) stepEmbers(0); else for (let i = 0; i < 2; i++) spawn(); draw(); bolts = []; } return; }
       if (e.isIntersecting) { if (!raf) raf = requestAnimationFrame(loop); } else stop();
     });
     io.observe(box);
@@ -1514,6 +1593,354 @@ window.CardFx = (() => {
     }, delay);
   }
 
+  /* --- Gunko (OP18-065 P2): her magic circle turns slowly behind the card at half strength, and round it crackles
+     Conqueror's Haki lightning as in the anime: bolts with a near-black core inside a dark red glow, flickering on and
+     off. Short bolts snap outward from the circle's rim or crawl along it, a few at a time; every so often a big burst
+     throws long bolts out across the screen and the circle flares. The circle and bolts follow the card (a phone
+     scrolls it). One fixed layer under the detail's stage; bolts aimed into the facts are re-aimed. Reduced motion:
+     the circle, still; no lightning. */
+  const GUNKO_CARDS = { op18: ['OP18-065 P2'] };
+  const hasGunko = (code, set) => set ? (GUNKO_CARDS[set] || []).includes(code) : Object.values(GUNKO_CARDS).some(l => l.includes(code));
+  let gunko = null;
+  function gunkoStop() {
+    if (!gunko) return;
+    const o = gunko; gunko = null;
+    clearTimeout(o.t); cancelAnimationFrame(o.raf); o.off && o.off();
+    if (!o.el) return;
+    o.el.style.opacity = '0';
+    setTimeout(() => o.el.remove(), 500);
+  }
+  // a jagged bolt from (x0,y0) to (x1,y1): midpoint displacement, each pass half as rough
+  const boltPts = (x0, y0, x1, y1, rough) => {
+    let pts = [[x0, y0], [x1, y1]], d = rough;
+    for (let it = 0; it < 5; it++, d *= .5) {
+      const next = [pts[0]];
+      for (let i = 1; i < pts.length; i++) {
+        const [ax, ay] = pts[i - 1], [bx, by] = pts[i], l = Math.hypot(bx - ax, by - ay) || 1, o = (Math.random() - .5) * 2 * d;
+        next.push([(ax + bx) / 2 - (by - ay) / l * o, (ay + by) / 2 + (bx - ax) / l * o], pts[i]);
+      }
+      pts = next;
+    }
+    return pts;
+  };
+  function gunkoFor(peek, card, code, set, delay) {
+    gunkoStop();
+    if (!hasGunko(code, set || '') || !card) return;
+    const fig = card.closest('.peek-card') || card;
+    const o = gunko = { t: 0, raf: 0, el: null };
+    o.t = setTimeout(() => {
+      if (gunko !== o || peek.hidden) return;
+      const small = innerWidth < 700, f0 = fig.getBoundingClientRect();
+      const D = Math.round(Math.max(f0.height * 1.32, f0.width * 1.5)), Rr = D / 2;
+      const layer = o.el = document.createElement('div');
+      layer.className = 'fx-gunko' + (reduce ? ' is-still' : '');
+      layer.setAttribute('aria-hidden', 'true');
+      layer.innerHTML = `<div class="fx-gunko-ring" style="--d:${D}px"><i><img src="assets/fx/gunko/circle${small ? '-s' : ''}.webp" alt="" decoding="async"></i></div><canvas></canvas>`;
+      peek.appendChild(layer);
+      const ring = layer.firstElementChild, cvs = layer.querySelector('canvas'), ctx = cvs.getContext('2d');
+      const info = (fig.closest('.peek-stage') || peek).querySelector('.peek-info');
+      let W = 0, H = 0, dpr = 1;
+      const fit = () => {
+        W = innerWidth; H = innerHeight; dpr = Math.min(devicePixelRatio || 1, 2);
+        cvs.width = Math.round(W * dpr); cvs.height = Math.round(H * dpr);
+      };
+      fit();
+      let cx = 0, cy = 0;
+      const place = () => {
+        const r = fig.getBoundingClientRect();
+        cx = r.left + r.width / 2; cy = r.top + r.height / 2;
+        ring.style.transform = `translate(${cx.toFixed(1)}px, ${cy.toFixed(1)}px)`;
+        // the circle thins out behind the facts, so its lettering never fights the text
+        const b = info && info.getBoundingClientRect();
+        let m = '';
+        if (b && b.width && b.left < cx + D / 2 && b.right > cx - D / 2 && b.top < cy + D / 2 && b.bottom > cy - D / 2) {
+          const x = b.left + b.width / 2 - (cx - D / 2), y = b.top + b.height / 2 - (cy - D / 2);
+          m = `radial-gradient(ellipse ${(b.width / 2 + 70) | 0}px ${(b.height / 2 + 60) | 0}px at ${x | 0}px ${y | 0}px, rgba(0,0,0,.18) 0, rgba(0,0,0,.18) 62%, #000 100%)`;
+        }
+        if (m !== o.mask) { o.mask = m; ring.style.maskImage = ring.style.webkitMaskImage = m; }
+      };
+      place();
+      requestAnimationFrame(() => requestAnimationFrame(() => layer.classList.add('is-on')));
+      if (reduce) return;
+      addEventListener('resize', fit);
+      o.off = () => removeEventListener('resize', fit);
+
+      const s = small ? .75 : 1, bolts = [];
+      const inFacts = (x, y) => {
+        const b = info && info.getBoundingClientRect();
+        return b && b.width && x > b.left - 20 && x < b.right + 20 && y > b.top - 20 && y < b.bottom + 20;
+      };
+      // one bolt, kept relative to the circle's centre so it rides along with the card
+      const strike = big => {
+        let pts;
+        for (let k = 0; k < 6; k++) {
+          const th = R(0, Math.PI * 2);
+          if (!big && Math.random() < .32) {        // crawling along the rim
+            const r0 = Rr * R(.93, 1.04), th1 = th + (Math.random() < .5 ? -1 : 1) * R(.35, .7);
+            pts = boltPts(Math.cos(th) * r0, Math.sin(th) * r0, Math.cos(th1) * r0 * R(.97, 1.05), Math.sin(th1) * r0 * R(.97, 1.05), Rr * .07);
+          } else {                                    // snapping outward from the rim
+            const r0 = Rr * R(.9, 1), r1 = Rr * (big ? R(1.5, 2.1) : R(1.2, 1.6)), th1 = th + R(-.22, .22);
+            pts = boltPts(Math.cos(th) * r0, Math.sin(th) * r0, Math.cos(th1) * r1, Math.sin(th1) * r1, (r1 - r0) * .3);
+          }
+          const [ex, ey] = pts[pts.length - 1];
+          if (!inFacts(cx + ex, cy + ey) && !inFacts(cx + pts[pts.length >> 1][0], cy + pts[pts.length >> 1][1])) break;
+          pts = null;
+        }
+        if (!pts) return;
+        // forks: a few short side bolts off the main one
+        const forks = [];
+        for (let n = 0, m = (Math.random() * 3) | 0; n < m; n++) {
+          const at = pts[(pts.length * R(.25, .7)) | 0], end = pts[pts.length - 1];
+          const ang = Math.atan2(end[1] - at[1], end[0] - at[0]) + (Math.random() < .5 ? -1 : 1) * R(.35, .8);
+          const len = Math.hypot(end[0] - at[0], end[1] - at[1]) * R(.3, .55);
+          forks.push(boltPts(at[0], at[1], at[0] + Math.cos(ang) * len, at[1] + Math.sin(ang) * len, len * .18));
+        }
+        bolts.push({ pts, forks, born: performance.now(), life: R(260, 460) * (big ? 1.4 : 1), w: R(.8, 1.25) * s * (big ? 1.35 : 1) });
+      };
+      const flare = () => { ring.classList.add('is-hit'); setTimeout(() => ring.classList.remove('is-hit'), 240); };
+      let nextAt = performance.now() + 650, flash = 0;
+      const burst = now => { const n = small ? 5 : 8; for (let i = 0; i < n; i++) strike(true); flash = now; flare(); };
+      setTimeout(() => gunko === o && burst(performance.now()), 700);   // it opens with a crack
+
+      // a bolt tapers: full width at its root, a third of it at the tip
+      const line = pts => {
+        const w = ctx.lineWidth, n = pts.length, C = 5;
+        for (let c = 0; c < C; c++) {
+          const a = Math.floor(c * (n - 1) / C), z = Math.floor((c + 1) * (n - 1) / C);
+          ctx.lineWidth = w * (1 - c * .14);
+          ctx.beginPath(); ctx.moveTo(pts[a][0], pts[a][1]);
+          for (let i = a + 1; i <= z; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+          ctx.stroke();
+        }
+        ctx.lineWidth = w;
+      };
+      const tick = now => {
+        if (gunko !== o) return;
+        o.raf = requestAnimationFrame(tick);
+        if (document.hidden) return;
+        place();
+        if (now >= nextAt) {
+          if (Math.random() < .13) burst(now);
+          else { for (let i = 0, n = 1 + ((Math.random() * 2.4) | 0); i < n; i++) strike(false); if (Math.random() < .3) flare(); }
+          nextAt = now + R(240, 820);
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, W, H);
+        // a burst reddens the air round the circle for a moment
+        const fa = 1 - (now - flash) / 420;
+        if (flash && fa > 0) {
+          const g = ctx.createRadialGradient(cx, cy, Rr * .6, cx, cy, Rr * 2.2);
+          g.addColorStop(0, `rgba(150,10,22,${(.16 * fa).toFixed(3)})`); g.addColorStop(1, 'rgba(150,10,22,0)');
+          ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        }
+        ctx.translate(cx, cy);
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        for (let i = bolts.length - 1; i >= 0; i--) {
+          const b = bolts[i], t = (now - b.born) / b.life;
+          if (t >= 1) { bolts.splice(i, 1); continue; }
+          // flicker: on, a dip, on again, then gone
+          const a = (t < .14 ? 1 : t < .24 ? .3 : t < .5 ? 1 : 1 - (t - .5) / .5) * R(.85, 1);
+          // the glow: dark red, blurred
+          ctx.shadowColor = `rgba(200,16,32,${a.toFixed(3)})`; ctx.shadowBlur = 16 * s;
+          ctx.strokeStyle = `rgba(150,10,24,${(a * .75).toFixed(3)})`; ctx.lineWidth = 6.5 * b.w;
+          line(b.pts); ctx.lineWidth = 4 * b.w; b.forks.forEach(line);
+          ctx.shadowBlur = 0;
+          // the core: near black, with a hot red edge
+          ctx.strokeStyle = `rgba(22,2,6,${a.toFixed(3)})`; ctx.lineWidth = 2.6 * b.w;
+          line(b.pts); ctx.lineWidth = 1.5 * b.w; b.forks.forEach(line);
+          ctx.strokeStyle = `rgba(255,96,96,${(a * .55).toFixed(3)})`; ctx.lineWidth = .7 * b.w;
+          line(b.pts);
+        }
+      };
+      o.raf = requestAnimationFrame(tick);
+    }, delay);
+  }
+
+  /* --- Luffy's clouds (EB04-061 P3) in the detail view: the auspicious clouds at the foot of the card's art carry on
+     past its edges and stream out across the page, after the reference print: scalloped heads of pale sky blue
+     outlined in gold, each trailing a long tapering tail with gold flow lines inside that ends in a curl. They
+     unfurl outward when the detail opens, then breathe and sway. The heads tuck in behind the card's lower edges,
+     where its own clouds are, so the two read as one bank. One fixed canvas under the detail's stage, following the
+     card; the clouds thin out behind the facts. Reduced motion: drawn once, unfurled. */
+  const SKY_CARDS = { op17: { 'EB04-061 P3': 'sky', 'OP17-118 P2': 'ink' } };   // which clouds: CLOUD_COL
+  let skyP = null;
+  function skyStop() {
+    if (!skyP) return;
+    const o = skyP; skyP = null;
+    clearTimeout(o.t); cancelAnimationFrame(o.raf); o.off && o.off();
+    if (!o.el) return;
+    o.el.style.opacity = '0';
+    setTimeout(() => o.el.remove(), 500);
+  }
+  function skyFor(peek, card, code, set, delay) {
+    skyStop();
+    const col = CLOUD_COL[(SKY_CARDS[set || ''] || {})[code]];
+    if (!col || !card) return;
+    const fig = card.closest('.peek-card') || card;
+    const o = skyP = { t: 0, raf: 0, el: null };
+    o.t = setTimeout(() => {
+      if (skyP !== o || peek.hidden) return;
+      const small = innerWidth < 700;
+      const layer = o.el = document.createElement('div');
+      layer.className = 'fx-skyc';
+      layer.setAttribute('aria-hidden', 'true');
+      layer.innerHTML = '<canvas></canvas>';
+      peek.appendChild(layer);
+      const cvs = layer.firstChild, ctx = cvs.getContext('2d');
+      const info = (fig.closest('.peek-stage') || peek).querySelector('.peek-info');
+      let W = 0, H = 0, dpr = 1;
+      const fit = () => { W = innerWidth; H = innerHeight; dpr = Math.min(devicePixelRatio || 1, 2); cvs.width = Math.round(W * dpr); cvs.height = Math.round(H * dpr); };
+      fit();
+      addEventListener('resize', fit);
+      o.off = () => removeEventListener('resize', fit);
+      requestAnimationFrame(() => layer.classList.add('is-on'));
+
+      // the banks, in card widths from the card's lower corners: side, height on the card (0 top, 1 bottom),
+      // head size, tail length, how the tail bends
+      const banks = [];
+      const bank = (side, y, size, len, bend, k) => {
+        const lobes = [];
+        for (let i = 0, n = 3 + ((Math.random() * 2) | 0); i < n; i++)
+          lobes.push({ dx: R(-0.55, 0.65), dy: R(-0.45, 0.35), r: R(0.42, 0.72), ph: R(0, 6.28), f: R(0.5, 1.1), curl: Math.random() < 0.35 });
+        lobes.sort((a, b) => a.dy - b.dy);
+        banks.push({ side, y, size, len, bend, ph: R(0, 6.28), delay: k * 0.18, lobes, lines: [R(-0.5, -0.3), R(-0.05, 0.1), R(0.3, 0.5)] });
+      };
+      // left: long tails out across the open page; right (on a wide screen the facts sit there): shorter, sinking
+      // below them
+      [[0.7, 0.16], [0.9, 0.18]].forEach(([y, s], i) => {
+        bank(-1, y + R(-0.02, 0.02), s, 0, 0, i);
+        bank(1, y + R(-0.02, 0.02), s, 0, 0, i + 0.5);
+      });
+      bank(-1, 0.06, 0.1, 0, 0, 2);       // a wisp off each upper corner
+      bank(1, 0.05, 0.09, 0, 0, 2.4);
+
+      const TAU = Math.PI * 2, t0 = performance.now();
+      const ease = x => 1 - Math.pow(1 - x, 3);
+      const back = x => 1 + 2.2 * Math.pow(x - 1, 3) + 1.2 * Math.pow(x - 1, 2);
+      // a bank's shape at time t: its lobes, and the tail's centre line with its half-width at each point
+      const shape = (b, r, t) => {
+        const cw = r.width, g = reduce ? 1 : ease(Math.min(1, Math.max(0, (t - b.delay - 0.15) / 1.7)));
+        const hx = (b.side < 0 ? r.left : r.right) + b.side * cw * 0.03, hy = r.top + r.height * b.y, s = b.size * cw;
+        const pop = reduce ? 1 : back(Math.min(1, Math.max(0, (t - b.delay) / 0.9)));
+        const lobes = b.lobes.map(l => ({ x: hx + l.dx * s * b.side, y: hy + l.dy * s + Math.sin(t * 0.7 + l.ph) * s * 0.04, r: Math.max(0, l.r * s * pop * (1 + 0.07 * Math.sin(t * l.f + l.ph))), l }));
+        if (!b.len) return { lobes, pts: [], g: 0 };      // heads only: no tails
+        const L = b.len * cw * g, pts = [], N = 32, w0 = s * 0.4;
+        for (let i = 0; i <= N; i++) {               // an S of a tail: it swells, waves twice and thins to a thread
+          const u = i / N, x = hx + b.side * (s * 0.35 + L * u);
+          const y = hy + s * 0.12 + b.bend * cw * u * u + Math.sin(u * 6.6 - t * 0.8 + b.ph) * s * 0.42 * Math.sin(Math.PI * Math.min(1, u * 1.4));
+          pts.push([x, y, w0 * (1 - u) * (0.75 + 0.5 * Math.sin(Math.PI * Math.min(1, u * 2.2))) + 0.5]);
+        }
+        return { lobes, pts, g };
+      };
+      // the tail as a closed outline: down one side of the centre line and back up the other
+      const tailPath = pts => {
+        const L = [], Rr = [];
+        for (let i = 0; i < pts.length; i++) {
+          const a = pts[Math.max(0, i - 1)], c = pts[Math.min(pts.length - 1, i + 1)];
+          const dx = c[0] - a[0], dy = c[1] - a[1], d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d, w = pts[i][2];
+          L.push([pts[i][0] + nx * w, pts[i][1] + ny * w]); Rr.push([pts[i][0] - nx * w, pts[i][1] - ny * w]);
+        }
+        ctx.beginPath(); ctx.moveTo(L[0][0], L[0][1]);
+        for (const p of L) ctx.lineTo(p[0], p[1]);
+        for (let i = Rr.length - 1; i >= 0; i--) ctx.lineTo(Rr[i][0], Rr[i][1]);
+        ctx.closePath();
+      };
+      const offsetLine = (pts, k, from, to) => {
+        ctx.beginPath();
+        for (let i = Math.round(from * (pts.length - 1)), first = true; i <= Math.round(to * (pts.length - 1)); i++) {
+          const a = pts[Math.max(0, i - 1)], c = pts[Math.min(pts.length - 1, i + 1)];
+          const dx = c[0] - a[0], dy = c[1] - a[1], d = Math.hypot(dx, dy) || 1, x = pts[i][0] - dy / d * pts[i][2] * k, y = pts[i][1] + dx / d * pts[i][2] * k;
+          first ? ctx.moveTo(x, y) : ctx.lineTo(x, y); first = false;
+        }
+        ctx.stroke();
+      };
+      const spiral = (cx, cy, r, a0, turns, dir) => {
+        ctx.beginPath();
+        for (let s = 0; s <= 1.001; s += 0.04) {
+          const a = a0 + dir * s * turns, rr = r * (1 - s * 0.82), x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr;
+          s ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+        }
+        ctx.stroke();
+      };
+      let last = 0;
+      const frame = now => {
+        if (skyP !== o) return;
+        if (!reduce) o.raf = requestAnimationFrame(frame);
+        if (document.hidden || now - last < 1000 / 30) return;
+        last = now;
+        const r = fig.getBoundingClientRect(), t = (now - t0) / 1000, lw = Math.max(1.2, r.width * 0.006);
+        if (!r.width) return;
+        const shapes = banks.map(b => shape(b, r, t));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, W, H);
+        ctx.lineJoin = ctx.lineCap = 'round';
+        const gold = ctx.createLinearGradient(0, r.top - r.height * 0.2, 0, r.bottom + r.height * 0.2);
+        gold.addColorStop(0, '#f2d27c'); gold.addColorStop(0.5, '#c8952f'); gold.addColorStop(1, '#e6bd5c');
+        // one gold body a line-width larger, then the blue on top: only the outer contour stays gold
+        ctx.fillStyle = ctx.strokeStyle = gold;
+        for (const s of shapes) {
+          if (s.g > 0.01) { tailPath(s.pts); ctx.lineWidth = lw * 2; ctx.stroke(); ctx.fill(); }
+          for (const p of s.lobes) { ctx.beginPath(); ctx.arc(p.x, p.y, p.r + lw, 0, TAU); ctx.fill(); }
+        }
+        ctx.fillStyle = col.fill;
+        for (const s of shapes) {
+          if (s.g > 0.01) { tailPath(s.pts); ctx.fill(); }
+          for (const p of s.lobes) { ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, TAU); ctx.fill(); }
+        }
+        ctx.globalCompositeOperation = 'source-atop';
+        for (const s of shapes) {
+          for (const p of s.lobes) {                         // watercolour: pale centres, deeper blue round the edge
+            if (p.r < 1) continue;
+            const g = ctx.createRadialGradient(p.x - p.r * 0.25, p.y - p.r * 0.3, 0, p.x, p.y, p.r * 1.05);
+            g.addColorStop(0, col.c0); g.addColorStop(0.6, col.c1); g.addColorStop(1, col.c2);
+            ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, TAU); ctx.fill();
+          }
+          if (s.g > 0.01) {                                  // a pale core down the tail
+            ctx.strokeStyle = 'rgba(240,251,255,.45)'; ctx.lineWidth = s.pts[0][2] * 0.7;
+            offsetLine(s.pts, 0, 0, 0.7);
+          }
+        }
+        ctx.strokeStyle = gold;
+        for (const [i, s] of shapes.entries()) {
+          const b = banks[i];
+          if (s.g > 0.05) {                                  // the flow lines, drawn out as the tail unfurls
+            ctx.lineWidth = lw * 0.7;
+            b.lines.forEach((k, j) => offsetLine(s.pts, k, 0.04 + j * 0.05, Math.min(0.9, 0.55 + j * 0.15)));
+          }
+          for (const p of s.lobes) {
+            if (p.r < 2) continue;
+            ctx.lineWidth = lw * 0.8;                        // each lobe's upper rim: the scallops inside the bank
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.r, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+            if (p.l.curl) spiral(p.x + p.r * 0.05, p.y + p.r * 0.1, p.r * 0.48, t * 0.3 + p.l.ph, 4.4, 1);
+          }
+        }
+        ctx.globalCompositeOperation = 'source-over';
+        for (const [i, s] of shapes.entries()) {              // the curl at the end of each tail, in gold
+          if (s.g < 0.6) continue;
+          const e = s.pts[s.pts.length - 1], d = s.pts[s.pts.length - 4], sz = banks[i].size * r.width;
+          ctx.strokeStyle = gold; ctx.lineWidth = lw * 0.9;
+          const side = banks[i].side, a = Math.atan2(e[1] - d[1], e[0] - d[0]);
+          const cx = e[0] + Math.cos(a - side * 1.57) * sz * 0.16, cy = e[1] + Math.sin(a - side * 1.57) * sz * 0.16;
+          ctx.globalAlpha = Math.min(1, (s.g - 0.6) / 0.3);
+          spiral(cx, cy, sz * 0.16, a + side * 1.57, 5, -side);
+          ctx.globalAlpha = 1;
+        }
+        // behind the facts the clouds fade to a whisper
+        const ib = info && info.getBoundingClientRect();
+        if (ib && ib.width) {
+          ctx.globalCompositeOperation = 'destination-out';
+          const cx = ib.left + ib.width / 2, cy = ib.top + ib.height / 2, rx = ib.width / 2 + 90, ry = ib.height / 2 + 70;
+          ctx.save(); ctx.translate(cx, cy); ctx.scale(rx, ry);
+          const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+          g.addColorStop(0, 'rgba(0,0,0,.93)'); g.addColorStop(0.75, 'rgba(0,0,0,.93)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = g; ctx.fillRect(-1, -1, 2, 2); ctx.restore();
+          ctx.globalCompositeOperation = 'source-over';
+        }
+      };
+      o.raf = requestAnimationFrame(frame);
+    }, delay);
+  }
+
   /* --- Coin toss: click the card in a detail view and it hops a little while it spins twice side over side ---
      One smooth motion: the spin eases in and out over the whole flight (no hang at the top), the hop is a low arc,
      and a slight squash on landing springs back. Runs on the figure, so the halo behind the card goes with it, and
@@ -1752,5 +2179,5 @@ window.CardFx = (() => {
     };
   })();
 
-  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, starsFor, starsStop, stampFor, stampStop, munchFor, munchStop, vgFor, vgStop, quotesFor, quotesStop, toss, bindToss, gyro };
+  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, starsFor, starsStop, stampFor, stampStop, munchFor, munchStop, vgFor, vgStop, quotesFor, quotesStop, gunkoFor, gunkoStop, skyFor, skyStop, toss, bindToss, gyro };
 })();

@@ -45,6 +45,8 @@
   pointer-events: none;
 }
 .bwr-glow canvas { position: absolute; left: -25%; top: -25%; width: 150%; height: 150%; }
+/* the sky / ink clouds (EB04-061 P3, OP17-118 P2) belong to the card in the list only, not the detail view */
+.peek-card .bwr-glow[data-fx="sky"], .peek-card .bwr-glow[data-fx="ink"] { display: none; }
 .tile.is-in .bwr-glow, .peek-card .bwr-glow { animation: murIn 1.1s ease .15s both; }
 @media (prefers-reduced-motion: reduce) {
   .tile.is-in .bwr-glow, .peek-card .bwr-glow { animation: none; opacity: 1; }
@@ -289,3 +291,25 @@
 }
 .fx-quote.is-off { opacity: 0; filter: blur(2px); }
 .fx-quotes.is-still .fx-quote span { opacity: 1; }
+
+/* Gunko (CardFx.gunkoFor, OP18-065 P2): her magic circle at half strength behind the card, turning slowly, and the
+   Haki lightning canvas over it; the circle flares when the lightning strikes */
+.fx-gunko { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; transition: opacity .5s ease; }
+.fx-gunko canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.fx-gunko-ring { position: absolute; left: 0; top: 0; width: var(--d); height: var(--d); margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2); will-change: transform; }
+.fx-gunko-ring i { display: block; width: 100%; height: 100%; animation: fx-gunko-turn 150s linear infinite; }
+.fx-gunko-ring img {
+  display: block; width: 100%; height: 100%; user-select: none;
+  opacity: 0; transform: scale(.84) rotate(-24deg);
+  transition: opacity 1s ease, transform 1.4s cubic-bezier(.2, .7, .2, 1), filter .24s ease;
+}
+.fx-gunko.is-on .fx-gunko-ring img { opacity: .5; transform: none; }
+.fx-gunko-ring.is-hit img { filter: brightness(1.55) saturate(1.3); }
+@keyframes fx-gunko-turn { to { transform: rotate(360deg); } }
+.fx-gunko.is-still .fx-gunko-ring i { animation: none; }
+.fx-gunko.is-still .fx-gunko-ring img { transition: none; }
+
+/* Luffy's clouds (CardFx.skyFor, EB04-061 P3): one fixed canvas under the detail's stage */
+.fx-skyc { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0; transition: opacity .6s ease; }
+.fx-skyc.is-on { opacity: 1; }
+.fx-skyc canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
