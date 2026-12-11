@@ -112,6 +112,8 @@
       FX.orbsFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 520 : 280);   // 30th CELEBRATION Futuristic Rare orbs
       FX.muralFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 420 : 200);   // Ancient Mew carved wall
       FX.sunFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 360 : 160);   // Arceus V sunlight
+      FX.starsFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 420 : 200);   // Poncho Pikachu stars
+      FX.stampFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 360 : 160);   // Pokémon stamp box
     }
     const label = c.gradeLabel || c.cat || c.rarity || '', note = c.gradeNote || '';
     const gEl = el.querySelector('.peek-grade');
@@ -144,7 +146,7 @@
   }
   function close() {
     if (!el || el.hidden) return;
-    window.CardFx?.shroomStop(); window.CardFx?.orbsStop?.(); window.CardFx?.muralStop?.(); window.CardFx?.sunStop?.();
+    window.CardFx?.shroomStop(); window.CardFx?.orbsStop?.(); window.CardFx?.muralStop?.(); window.CardFx?.sunStop?.(); window.CardFx?.starsStop?.(); window.CardFx?.stampStop?.();
     window.CardFx?.gyro?.stop();
     el.classList.remove('is-open');
     document.documentElement.classList.remove('cp-lock');

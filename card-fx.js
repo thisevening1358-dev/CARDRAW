@@ -1082,6 +1082,173 @@ window.CardFx = (() => {
     }, delay);
   }
 
+  /* --- Poncho Pikachu shapes: the shapes from the card's own background pop into the detail view's background. The
+     plump yellow stars of 207/208 XY-P (the Mega Charizard X and Y ponchos) and the pale yellow rings of 230/231 XY-P
+     (the Rayquaza and shiny Rayquaza ponchos). One at a time, every fraction of a second, a star
+     appears at a random clear spot (not over the card or the facts) and at a random angle: it pops up a touch past full
+     size with a quick white glint, holds and turns a few degrees, then shrinks away. It keeps going while the detail is
+     open. One fixed layer under the detail's stage. Reduced motion: a few still stars. */
+  // set id -> card code -> which shape it scatters
+  const STAR_CARDS = { promo: { '207/XY-P 일본판': 'star', '208/XY-P 일본판': 'star', '230/XY-P 일본판': 'ring', '231/XY-P 일본판': 'ring' } };
+  const starKind = (code, set) => set ? (STAR_CARDS[set] || {})[code] : Object.values(STAR_CARDS).map(m => m[code]).find(Boolean);
+  // a five-point star with round joins (the stroke in the same yellow plumps its points like the card's)
+  const STAR_SVG = '<svg viewBox="-12 -12 24 24"><path d="M0.0 -10.4 2.9 -4.0 9.9 -3.2 4.7 1.5 6.1 8.4 0.0 4.9 -6.1 8.4 -4.7 1.5 -9.9 -3.2 -2.9 -4.0Z"/></svg>';
+  let stars = null;
+  function starsStop() {
+    if (!stars) return;
+    const o = stars; stars = null;
+    clearTimeout(o.t);
+    if (!o.el) return;
+    o.el.style.opacity = '0';
+    setTimeout(() => o.el.remove(), 500);
+  }
+  function starsFor(peek, card, code, set, delay) {
+    starsStop();
+    const kind = starKind(code, set || '');
+    if (!kind || !card) return;
+    const fig = card.closest('.peek-card') || card;
+    const o = stars = { t: 0, el: null };
+    o.t = setTimeout(() => {
+      if (stars !== o || peek.hidden) return;
+      const layer = o.el = document.createElement('div');
+      layer.className = 'fx-stars'; layer.setAttribute('aria-hidden', 'true');
+      peek.appendChild(layer);
+      const info = (fig.closest('.peek-stage') || peek).querySelector('.peek-info');
+      const live = [];
+      // a random spot clear of the card, the facts and the stars already out
+      const spot = size => {
+        const W = layer.clientWidth, H = layer.clientHeight, pad = 10;
+        const keep = [fig, info].filter(Boolean).map(e => e.getBoundingClientRect()).filter(r => r.width);
+        let best = null, bestGap = -Infinity;
+        for (let k = 0; k < 30; k++) {
+          const x = R(size, W - size), y = R(size, H - size);
+          let gap = Infinity;
+          for (const r of keep) {
+            const dx = Math.max(r.left - pad - x, 0, x - r.right - pad), dy = Math.max(r.top - pad - y, 0, y - r.bottom - pad);
+            gap = Math.min(gap, Math.hypot(dx, dy) - size / 2);
+          }
+          for (const s of live) gap = Math.min(gap, Math.hypot(x - s.x, y - s.y) - (size + s.size) / 2 - 12);
+          if (gap > bestGap) { bestGap = gap; best = [x, y]; }
+          if (gap > 24) break;
+        }
+        return bestGap > 0 ? best : null;
+      };
+      const small = innerWidth < 700;
+      const make = (still) => {
+        const size = kind === 'ring' ? (small ? R(18, 40) : R(22, 58)) : (small ? R(13, 26) : R(15, 34)), at = spot(size);
+        if (!at) return;
+        const el = document.createElement('span');
+        el.className = 'fx-star' + (kind === 'ring' ? ' is-ring' : '') + (still ? ' is-still' : '');
+        el.style.cssText = `left:${at[0].toFixed(0)}px;top:${at[1].toFixed(0)}px;--s:${size.toFixed(1)}px;--r:${R(0, 72).toFixed(0)}deg;--turn:${R(-14, 14).toFixed(0)}deg;--life:${R(1.5, 2.3).toFixed(2)}s`;
+        el.innerHTML = (kind === 'ring' ? '<b></b>' : STAR_SVG) + '<i></i>';
+        layer.appendChild(el);
+        const rec = { x: at[0], y: at[1], size };
+        live.push(rec);
+        if (still) return;
+        el.addEventListener('animationend', e => {
+          if (e.target !== el) return;
+          el.remove(); live.splice(live.indexOf(rec), 1);
+        });
+      };
+      if (reduce) { for (let i = 0; i < 9; i++) make(true); return; }
+      const next = () => {
+        if (stars !== o) return;
+        if (!document.hidden && live.length < (small ? 7 : 12)) make(false);
+        o.t = setTimeout(next, R(170, 420));
+      };
+      next();
+    }, delay);
+  }
+
+  /* --- Pokémon stamp box (226/227 S-P, the 「뒤돌아보는 미인·달에 기러기」 set): the detail's background turns to soft
+     washi paper and a red rubber postmark is struck beside the card: one hand-drawn ring, the Pokémon's face in the
+     middle (Cramorant, Pikachu), and the card's code and English name running round the bottom of the ring; the ink is
+     grainy. The mark sits behind the card's left edge, a little above the middle. One fixed layer under the detail's
+     stage. Reduced motion: the paper and the postmark, still. */
+  const STAMP_CARDS = { promo: {
+    '226/S-P 일본판': { face: 'cramorant', label: '226/S-P · CRAMORANT' },
+    '227/S-P 일본판': { face: 'pikachu', label: '227/S-P · PIKACHU' }
+  } };
+  const stampOf = (code, set) => set ? (STAMP_CARDS[set] || {})[code] : Object.values(STAMP_CARDS).map(m => m[code]).find(Boolean);
+  // the faces, in a 200 box round (100,100): what carries ink (fill) and what is cut out of it (cut)
+  const STAMP_FACES = {
+    pikachu: {
+      dy: 8,   // sits a touch lower than the bird, so the ears clear the ring
+      fill: `<ellipse cx="100" cy="98" rx="45" ry="36"/>
+        <path d="M74 74Q60 50 60 24Q76 40 90 64Z"/><path d="M126 74Q140 50 140 24Q124 40 110 64Z"/>`,
+      cut: `<path d="M59 38 70 37M141 38 130 37" stroke-width="3.2"/>
+        <circle cx="82" cy="90" r="9"/><circle cx="118" cy="90" r="9"/>
+        <circle cx="68" cy="110" r="9"/><circle cx="132" cy="110" r="9"/>
+        <circle cx="100" cy="100" r="2"/>
+        <path d="M91 107Q95.5 113 100 107Q104.5 113 109 107" stroke-width="2.6" fill="none"/>`,
+      back: `<circle cx="82" cy="90" r="6.2"/><circle cx="118" cy="90" r="6.2"/>`,
+      dots: `<circle cx="84" cy="88" r="2.1"/><circle cx="120" cy="88" r="2.1"/>`
+    },
+    cramorant: {
+      fill: `<circle cx="100" cy="92" r="40"/>
+        <path d="M86 58 76 28 95 50 100 22 105 50 124 28 114 58Z"/>
+        <path d="M100 90C114 96 116 132 100 156C84 132 86 96 100 90Z"/>`,
+      cut: `<circle cx="80" cy="82" r="11"/><circle cx="120" cy="82" r="11"/>
+        <path d="M100 90C114 96 116 132 100 156C84 132 86 96 100 90Z" stroke-width="3.4" fill="none"/>
+        <path d="M100 98V150" stroke-width="1.8"/>`,
+      back: `<circle cx="81" cy="85" r="3.8"/><circle cx="119" cy="85" r="3.8"/>`,
+      dots: ''
+    }
+  };
+  const stampSVG = (face, label, uid) => {
+    const f = STAMP_FACES[face];
+    return `<svg viewBox="0 0 200 200" aria-hidden="true">
+      <defs>
+        <filter id="ink-${uid}" x="-10%" y="-10%" width="120%" height="120%">
+          <feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="${(Math.random() * 99) | 0}" result="warp"/>
+          <feDisplacementMap in="SourceGraphic" in2="warp" scale="3.2" result="rough"/>
+          <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="${(Math.random() * 99) | 0}" result="grain"/>
+          <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.5 1.32" result="specks"/>
+          <feComposite in="rough" in2="specks" operator="in"/>
+        </filter>
+        <mask id="cut-${uid}"><g fill="#fff" stroke="#fff">${f.fill}</g><g fill="#000" stroke="#000">${f.cut}</g><g fill="#fff">${f.back}</g><g fill="#000">${f.dots}</g></mask>
+        <path id="arc-${uid}" d="M24 96A76 76 0 0 0 176 96"/>
+      </defs>
+      <g filter="url(#ink-${uid})" fill="currentColor">
+        <path d="M121.7 181.1A84 84 0 1 1 142 172.7" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round"/>
+        <g transform="translate(100 ${96 + (f.dy || 0)}) scale(.9) translate(-100 -100)"><rect width="200" height="200" mask="url(#cut-${uid})"/></g>
+        <text font-size="12.5" font-weight="700" letter-spacing="1.6" text-anchor="middle"><textPath href="#arc-${uid}" startOffset="50%">${label}</textPath></text>
+      </g>
+    </svg>`;
+  };
+  let stamp = null;
+  function stampStop() {
+    if (!stamp) return;
+    const o = stamp; stamp = null;
+    clearTimeout(o.t);
+    if (!o.el) return;
+    o.el.style.opacity = '0';
+    setTimeout(() => o.el.remove(), 500);
+  }
+  function stampFor(peek, card, code, set, delay) {
+    stampStop();
+    const cfg = stampOf(code, set || '');
+    if (!cfg || !card) return;
+    const fig = card.closest('.peek-card') || card;
+    const o = stamp = { t: 0, el: null };
+    o.t = setTimeout(() => {
+      if (stamp !== o || peek.hidden) return;
+      const layer = o.el = document.createElement('div');
+      layer.className = 'fx-stamp' + (reduce ? ' is-still' : '');
+      layer.setAttribute('aria-hidden', 'true');
+      const W = innerWidth, H = innerHeight, small = W < 700;
+      // the postmark sits behind the card's left side, a little above its middle, its right edge just tucked under the card
+      const size = small ? 168 : 282, uid = (Math.random() * 1e6) | 0, f = fig.getBoundingClientRect();
+      // on a phone the card fills the width, so the mark peeks out round the card's top-left corner instead
+      const x = small ? Math.max(size * .46, f.left - size * .1) : Math.max(size * .42, f.left - size * .36);
+      const y = small ? Math.max(size * .5 - 8, f.top - size * .08) : Math.min(Math.max(size * .5, f.top + f.height * .3), H - size * .5);
+      layer.innerHTML = '<i class="fx-washi"></i>' +
+        `<div class="fx-postmark" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;--s:${size}px;--r:${R(-14, 8).toFixed(1)}deg">${stampSVG(cfg.face, cfg.label, uid)}</div>`;
+      peek.appendChild(layer);
+      requestAnimationFrame(() => requestAnimationFrame(() => layer.classList.add('is-on')));
+    }, delay);
+  }
+
   /* --- Coin toss: click the card in a detail view and it hops a little while it spins twice side over side ---
      One smooth motion: the spin eases in and out over the whole flight (no hang at the top), the hop is a low arc,
      and a slight squash on landing springs back. Runs on the figure, so the halo behind the card goes with it, and
@@ -1269,5 +1436,5 @@ window.CardFx = (() => {
     };
   })();
 
-  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, toss, bindToss, gyro };
+  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, starsFor, starsStop, stampFor, stampStop, toss, bindToss, gyro };
 })();
