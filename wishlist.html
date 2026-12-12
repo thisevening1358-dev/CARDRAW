@@ -459,8 +459,8 @@
   /* phones: the back link's text sits on the 20px margin; its pill padding hangs outside */
   @media (max-width: 768px) { .back { margin-right: -12px; } }
 </style>
-<link rel="stylesheet" href="card-fx.css?v=20261217b">
-<script src="card-fx.js?v=20261217h"></script>
+<link rel="stylesheet" href="card-fx.css?v=20261217f">
+<script src="card-fx.js?v=20261217q"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="games.js?v=20261206a"></script>
 <script src="auth.js?v=20261209c"></script>
@@ -851,6 +851,9 @@
     CardFx.vgFor(peek, peekCard.querySelector('.dcard'), c.code, c.set, peek.hidden ? 480 : 260);
     CardFx.pawFor(peek, peekCard.querySelector('.dcard'), c.code, c.set, peek.hidden ? 420 : 200);   // Kuma's paw behind Jewelry Bonney
     CardFx.nouvFor(peek, peekCard.querySelector('.dcard'), c.code, c.set, peek.hidden ? 760 : 280);   // Boa Hancock's Art Nouveau frame
+    CardFx.filmFor(peek, peekCard.querySelector('.dcard'), c.code, c.set, peek.hidden ? 620 : 280);   // Sanji & Pudding: the memory film
+    CardFx.snowFor(peek, peekCard.querySelector('.dcard'), c.code, c.set, peek.hidden ? 620 : 280);   // Rosinante & Law: the blizzard
+    CardFx.cryFor(peek, peekCard.querySelector('.dcard'), c.code, c.set, peek.hidden ? 620 : 280);   // Laboon: the calf's call
     // Nico Robin (OP18-031 P2): her lines carved letter by letter round the background, in Korean, Japanese or English
     CardFx.quotesFor(peek, peekCard.querySelector('.dcard'), c.code, c.set, peek.hidden ? 420 : 200);
     // Gunko (OP18-065 P2): her magic circle behind the card, crackling with Conqueror's Haki lightning
@@ -906,7 +909,7 @@
     startGlint();
   }
   function closePeek() {
-    CardFx.shroomStop(); CardFx.orbsStop(); CardFx.muralStop(); CardFx.sunStop(); CardFx.pawStop(); CardFx.nouvStop(); CardFx.starsStop(); CardFx.stampStop(); CardFx.munchStop(); CardFx.vgStop(); CardFx.quotesStop(); CardFx.gunkoStop(); CardFx.skyStop(); CardFx.weddingStop(); CardFx.bellStop(); CardFx.wantedStop();
+    CardFx.shroomStop(); CardFx.orbsStop(); CardFx.muralStop(); CardFx.sunStop(); CardFx.pawStop(); CardFx.nouvStop(); CardFx.filmStop(); CardFx.snowStop(); CardFx.cryStop(); CardFx.starsStop(); CardFx.stampStop(); CardFx.munchStop(); CardFx.vgStop(); CardFx.quotesStop(); CardFx.gunkoStop(); CardFx.skyStop(); CardFx.weddingStop(); CardFx.bellStop(); CardFx.wantedStop();
     if (peek.hidden) return;
     CardFx.gyro.stop();
     peek.classList.remove('is-open');

@@ -1536,6 +1536,462 @@ window.CardFx = (() => {
     }), delay);
   }
 
+  /* --- The memory film (Sanji & Pudding, EB02-035 P1): their last kiss, which Pudding then cuts out of his memory.
+     The page behind the card slowly turns into an old print (warm tone, soft edges, grain, the odd scratch), and behind the
+     card a strip of 35 mm film starts to run. It goes faster and faster until the frames are one smear, and then, as
+     wheels do on film, it seems to slow down: the frames come out of the blur almost standing, and go on drifting by
+     for as long as the detail is open. The frames hold no pictures any more, only soft shadows of the two of them, cut
+     from registered cards: all of Pudding's, and of Sanji's only those in the white suit (assets/fx/film/frames.webp,
+     4 x 3). A projector is heard with the rush and gives way to a music box.
+     Everything lies under the card and the text. Reduced motion: the still print, and the strip standing still, and only the music box. */
+  const FILM_CARDS = { eb02: ['EB02-035 P1'] };
+  const hasFilm = (code, set) => set ? (FILM_CARDS[set] || []).includes(code) : Object.values(FILM_CARDS).some(l => l.includes(code));
+  // speeds in frames of film per second: in at `v0`, up to `v1` after `rush` s; then the apparent speed falls from `v2` to `v3`
+  const FILM = { v0: 5, v1: 46, rush: 1.15, v2: 2.6, v3: .2, calm: .95, clear: 1.7, cols: 4, rows: 3 };
+  let film = null, filmTile = '', filmArt = null;
+  function filmStop() {
+    if (!film) return;
+    const o = film; film = null;
+    clearTimeout(o.t); clearInterval(o.iv); cancelAnimationFrame(o.raf); if (o.off) o.off();
+    if (o.btn) o.btn.remove();
+    sndHush(o, .6);
+    o.els.forEach(e => e.classList.add('is-off'));
+    setTimeout(() => o.els.forEach(e => e.remove()), 500);
+  }
+  // a tile of film grain, made once
+  function filmGrain() {
+    if (filmTile) return filmTile;
+    const v = document.createElement('canvas'), n = 200; v.width = v.height = n;
+    const x = v.getContext('2d'), im = x.createImageData(n, n);
+    for (let i = 0; i < im.data.length; i += 4) { const g = (Math.random() + Math.random() + Math.random()) / 3; im.data[i] = 70; im.data[i + 1] = 46; im.data[i + 2] = 28; im.data[i + 3] = Math.max(0, g - .42) * 230; }
+    x.putImageData(im, 0, 0);
+    return filmTile = `url(${v.toDataURL()})`;
+  }
+  // one frame of the strip (three perforations high) with shadow number `i` of the sheet in its window
+  function filmCell(w, p, dpr, art, i) {
+    const v = document.createElement('canvas'); v.width = Math.round(w * dpr); v.height = Math.round(p * dpr);
+    const x = v.getContext('2d'); x.scale(v.width / w, v.height / p);
+    const mm = w / 35, rr = (a, b, c, d, r) => { x.beginPath(); if (x.roundRect) x.roundRect(a, b, c, d, r); else x.rect(a, b, c, d); };
+    const gloss = x.createLinearGradient(0, 0, w, 0);
+    [[0, '#57392a'], [.02, '#3d281f'], [.13, '#33211a'], [.5, '#3d281f'], [.87, '#33211a'], [.975, '#493023'], [1, '#2a1b14']].forEach(s => gloss.addColorStop(...s));
+    x.fillStyle = gloss; x.fillRect(0, 0, w, p);
+    const pw = 24.4 * mm, ph = p - 1.5 * mm, px = (w - pw) / 2, py = .75 * mm;
+    x.globalCompositeOperation = 'destination-out'; rr(px, py, pw, ph, .7 * mm); x.fill();
+    x.globalCompositeOperation = 'source-over'; x.save(); rr(px, py, pw, ph, .7 * mm); x.clip();
+    const lit = x.createRadialGradient(w / 2, p / 2, pw * .1, w / 2, p / 2, pw * .62);
+    lit.addColorStop(0, '#f0d5a8'); lit.addColorStop(.6, '#e2bd8b'); lit.addColorStop(1, '#b98a5c'); x.fillStyle = lit; x.fillRect(px, py, pw, ph);
+    if (art) {
+      const sw = art.naturalWidth / FILM.cols, sh = art.naturalHeight / FILM.rows;
+      x.imageSmoothingQuality = 'high'; x.globalAlpha = .69; x.drawImage(art, i % FILM.cols * sw, Math.floor(i / FILM.cols) * sh, sw, sh, px, py, pw, ph); x.globalAlpha = 1;
+    }
+    x.restore();
+    x.strokeStyle = 'rgb(240 206 158 / .2)'; x.lineWidth = .75; rr(px, py, pw, ph, .7 * mm); x.stroke();
+    const hw = 2.8 * mm, hh = 1.98 * mm;
+    for (let k = 0; k < 3; k++) for (const hx of [1.35 * mm, w - 1.35 * mm - hw]) {
+      const hy = (k + .5) * p / 3 - hh / 2;
+      x.globalCompositeOperation = 'destination-out'; rr(hx, hy, hw, hh, .5 * mm); x.fill();
+      x.globalCompositeOperation = 'source-over'; rr(hx, hy, hw, hh, .5 * mm); x.stroke();
+    }
+    return v;
+  }
+  /* what is heard: a real projector (the first seconds of it, dying away as the film calms down) and, coming up through
+     it, a music box: a slow tune of our own, warm and a little worn, on an endless loop. The loop was rendered with a
+     strip of itself on both sides (`pre` s), so it runs inside the file and no encoder padding is ever heard. */
+  const FILM_SND = { hold: 2, gone: 7.5, box: 1.8, full: 5.4, pre: .2, loop: 61.9354875, loud: .5, soft: .34 };
+  // `o.at` is when the strip began; switched on later than that, the speaker only brings the music box
+  function filmPlay(o) {
+    sndHush(o, .1);
+    const take = o.take, ok = () => film === o && take === o.take && soundOn(), past = () => (performance.now() - o.at) / 1000;
+    const voice = (buf, at, from, loop) => {
+      const src = bellCtx.createBufferSource(), g = bellCtx.createGain();
+      src.buffer = buf; src.connect(g); g.connect(bellCtx.destination); g.gain.setValueAtTime(0, bellCtx.currentTime);
+      if (loop) { src.loop = true; src.loopStart = FILM_SND.pre; src.loopEnd = FILM_SND.pre + FILM_SND.loop; }
+      src.start(at, from); o.snd.push({ src, g }); return g.gain;
+    };
+    try {
+      bellWake();
+      const rush = !!o.at && past() < 1;
+      if (rush) sndLoad('film/projector').then(buf => {
+        const p = past(), t = bellCtx.currentTime, S = FILM_SND;
+        if (!ok() || p > S.hold || bellCtx.state !== 'running') return;
+        const v = voice(buf, 0, p);
+        v.linearRampToValueAtTime(S.loud, t + .12); v.setValueAtTime(S.loud, t + S.hold - p);
+        v.setTargetAtTime(0, t + S.hold - p, (S.gone - S.hold) / 3.2);
+      }).catch(() => {});
+      sndLoad('film/musicbox').then(buf => {
+        if (!ok()) return;
+        const S = FILM_SND, t = bellCtx.currentTime + (rush ? Math.max(0, S.box - past()) : 0), v = voice(buf, t, S.pre, true);      // the tune begins as the projector starts to fade
+        v.setValueAtTime(0, t); v.linearRampToValueAtTime(S.soft, t + (rush ? S.full - S.box : 1.6));
+      }).catch(() => {});
+    } catch { /* no Web Audio here: the film runs silently */ }
+  }
+  function filmFor(peek, card, code, set, delay) {
+    filmStop();
+    if (!hasFilm(code, set || '') || !card) return;
+    const o = film = { t: 0, iv: 0, raf: 0, els: [], off: null, btn: null, snd: [], take: 0, at: 0 };
+    const make = cls => { const e = document.createElement('div'); e.className = cls; e.setAttribute('aria-hidden', 'true'); peek.append(e); o.els.push(e); return e; };
+    if (!filmArt) { filmArt = new Image(); filmArt.src = 'assets/fx/film/frames.webp?v=4'; }
+    const ready = filmArt.decode().then(() => filmArt, () => { filmArt = null; return null; });
+    const noisy = !!(window.AudioContext || window.webkitAudioContext);
+    if (noisy) {
+      o.btn = soundButton(peek, '소리', on => on ? filmPlay(o) : sndHush(o, .3));
+      if (soundOn()) { try { bellWake(); if (!reduce) sndLoad('film/projector').catch(() => {}); sndLoad('film/musicbox').catch(() => {}); } catch { /* no Web Audio */ } }
+      o.off = sndAway();
+    }
+    o.t = setTimeout(() => ready.then(art => {
+      if (film !== o || peek.hidden) return;
+      const tone = make('fx-film fx-film-tone'), light = make('fx-film fx-film-light'), both = [tone, light];
+      tone.innerHTML = '<div class="fx-film-view"><div class="fx-film-sheet"><i class="fx-film-grain"></i></div></div>';
+      light.innerHTML = '<div class="fx-film-view"></div>';
+      tone.querySelector('.fx-film-grain').style.backgroundImage = filmGrain();
+      // sticky starts below the scroller's own padding, so the view is pulled up over it
+      const size = () => { const pt = getComputedStyle(peek).paddingTop; both.forEach(e => { e.style.height = '0'; e.firstElementChild.style.top = `-${pt}`; }); const h = Math.max(peek.clientHeight, peek.scrollHeight); both.forEach(e => e.style.height = `${h}px`); };
+      size();
+      let run = filmStrip(o, peek, card, art, make, 0), w0 = peek.clientWidth, h0 = peek.clientHeight, rt = 0;
+      const onSize = () => { size(); clearTimeout(rt); rt = setTimeout(() => {
+        if (film !== o || (peek.clientWidth === w0 && Math.abs(peek.clientHeight - h0) < 120)) return;      // a phone's address bar is not a resize
+        w0 = peek.clientWidth; h0 = peek.clientHeight; cancelAnimationFrame(o.raf); run.remove(); o.els = o.els.filter(e => e !== run);
+        run = filmStrip(o, peek, card, art, make, 9);
+      }, 180); };
+      const off = o.off; addEventListener('resize', onSize); o.off = () => { if (off) off(); clearTimeout(rt); removeEventListener('resize', onSize); };
+      void tone.offsetWidth; both.forEach(e => e.classList.add('is-on'));
+      if (!reduce) o.at = performance.now();
+      if (noisy && soundOn()) filmPlay(o);
+      if (reduce) return;
+
+      // scratches and dust: something small passes through the gate now and then, for a frame or two
+      const dust = tone.querySelector('.fx-film-sheet'), glow = light.firstElementChild, R = Math.random;
+      o.iv = setInterval(() => {
+        if (document.hidden || R() < .35) return;
+        const e = document.createElement('i'), line = R() < .5;
+        e.className = line ? 'fx-film-scratch' : 'fx-film-dust';
+        e.style.left = `${(R() * 98 + 1).toFixed(1)}%`;
+        if (line) e.style.opacity = (.25 + R() * .4).toFixed(2);
+        else { e.style.top = `${(R() * 94 + 2).toFixed(1)}%`; e.style.width = `${(2 + R() * 3).toFixed(1)}px`; e.style.height = `${(R() < .3 ? 12 + R() * 16 : 2 + R() * 3).toFixed(1)}px`; e.style.rotate = `${R() * 180 | 0}deg`; }
+        (line ? glow : dust).append(e);
+        setTimeout(() => e.remove(), line ? 160 + R() * 420 : 90 + R() * 90);
+      }, 260);
+    }), delay);
+  }
+  // the running strip; `t0` is the second of the run to start from (past the rush after a resize)
+  function filmStrip(o, peek, card, art, make, t0) {
+    const fig = card.closest('.peek-card') || card, info = peek.querySelector('.peek-info');
+    const c = restBox(fig, peek), f = info && restBox(info, peek), W = peek.clientWidth, C = c.r - c.l, under = !!f && f.l < c.r;
+    const mid = (c.l + c.r) / 2, w = Math.min(C * 1.36, W - 8, (mid - 6) * 2, under || !f ? 1e4 : (f.l - 16 - mid) * 2);
+    const dpr = Math.min(devicePixelRatio || 1, 2), p = Math.round(w * 14.25 / 35 * dpr) / dpr;                 // whole pixels, or the joins between frames show
+    const H = under ? f.t - 10 : peek.clientHeight;                                                               // on a phone it ends above the facts
+    const el = make('fx-film-strip' + (under ? ' is-short' : ''));
+    el.style.cssText = `left:${mid - w / 2}px;top:0;width:${w}px;height:${H}px`;
+    // where the strip runs under the close button, a round cue mark is punched in it, so the button stays readable
+    const shut = peek.querySelector('.peek-close, .cp-close'), b = shut && restBox(shut, peek);
+    if (b && b.l < mid + w / 2 + 8) { el.style.setProperty('--cx', `${(b.l + b.r) / 2 - mid + w / 2}px`); el.style.setProperty('--cy', `${(b.t + b.b) / 2}px`); el.classList.add('is-cue'); }
+    const rows = Math.ceil(H / p) + 1, P = Math.round(p * dpr), cv = document.createElement('canvas');
+    cv.width = Math.round(w * dpr); cv.height = rows * P; cv.style.cssText = `top:${-p}px;width:${w}px;height:${rows * p}px`;
+    const x = cv.getContext('2d'); el.append(cv);
+    const cells = Array.from({ length: art ? FILM.cols * FILM.rows : 1 }, (_, i) => filmCell(w, p, dpr, art, i));
+    // frame k has run s - k frames in from the top; before the strip's head there is nothing
+    const draw = (whole, shift, a) => {
+      x.globalAlpha = a;
+      for (let r = -1; r <= rows; r++) { const k = whole - r; if (k >= 0) x.drawImage(cells[k % cells.length], 0, r * P + shift); }
+    };
+    const still = s => { x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.clearRect(0, 0, cv.width, cv.height); draw(Math.floor(s), 0, 1); };
+    let s = reduce || t0 ? rows + 2.4 : 0, t = t0, last = 0, shown = -1;
+    if (reduce) { still(s); cv.style.transform = `translateY(${(s % 1 * p).toFixed(2)}px)`; return el; }
+    const tick = now => {
+      if (film !== o) return;
+      o.raf = requestAnimationFrame(tick);
+      const dt = last ? Math.min(.05, (now - last) / 1000) : 0; last = now; t += dt;
+      let v, smear;
+      if (t < FILM.rush) { const q = t / FILM.rush; v = FILM.v0 + (FILM.v1 - FILM.v0) * q ** 2.2; smear = Math.min(1, v / 46); }
+      else { const q = t - FILM.rush; v = FILM.v3 + (FILM.v2 - FILM.v3) * Math.exp(-q / FILM.calm); smear = Math.max(0, 1 - q / FILM.clear) ** 2; }
+      s += v * dt;
+      const whole = Math.floor(s), frac = s - whole;
+      if (smear * P < 2) {                                   // clear: the picture only moves, it is redrawn once a frame of film
+        if (whole !== shown) { still(s); shown = whole; }
+      } else {                                               // shutter blur: the mean of many moments, up to one whole frame of film
+        const n = Math.min(26, Math.ceil(smear * P / 5));
+        x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.clearRect(0, 0, cv.width, cv.height);
+        x.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < n; i++) draw(whole, Math.round((i / n - .5) * smear * P), 1 / n);
+        shown = -1;
+      }
+      cv.style.transform = `translateY(${(frac * p).toFixed(2)}px)`;
+    };
+    o.raf = requestAnimationFrame(tick);
+    return el;
+  }
+
+  /* --- Blizzard (Rosinante & Law, EB04-038 P1): the blue snow night of the art takes over the whole page, and it storms:
+     gusts swell and drop, veils of driven snow cross the sky, fine flakes fly behind the card and a few big soft ones
+     pass close to the eye. Snow settles on the card's upper edge: flakes are steered to it and each one that lands leaves
+     its small heap, while the bank grows into a wind-shaped drift, deeper on the lee side, hanging a little over the
+     front. The bank is a relief, lit point by point (bright crest, blue underside, its shadow on the card) and drawn on
+     a sheet that leans with the card. Gusts tear powder off the crest; now and then a clump lets go of the edge. Tossing
+     the card shakes the snow off, and it starts again. While it lasts the text turns pale (--ink). One wind moves
+     everything. Reduced motion: the night, a still snowfall and the finished bank. */
+  const SNOW_CARDS = { eb04: ['EB04-038 P1'] };
+  const hasSnow = (code, set) => set ? (SNOW_CARDS[set] || []).includes(code) : Object.values(SNOW_CARDS).some(l => l.includes(code));
+  let snow = null, snowVeil = null, snowDot = null;
+  function snowStop() {
+    if (!snow) return;
+    const o = snow; snow = null;
+    clearTimeout(o.t); cancelAnimationFrame(o.raf); if (o.off) o.off();
+    o.peek.classList.remove('is-blizzard');
+    if (!o.els.length) return;
+    o.peek.classList.add('is-thaw');
+    o.els.forEach(e => e.classList.add('is-off'));
+    setTimeout(() => { o.els.forEach(e => e.remove()); if (!snow) o.peek.classList.remove('is-thaw'); }, 520);
+  }
+  const snowLerp = (a, b, k) => a + (b - a) * k, snowStep = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
+  // smooth 1-D noise, 0..1, from its own table
+  function snowNoise() {
+    const v = Array.from({ length: 64 }, Math.random);
+    return x => { const i = Math.floor(x), f = x - i; return snowLerp(v[i & 63], v[(i + 1) & 63], f * f * (3 - 2 * f)); };
+  }
+  // and in two directions, over 0..1 x 0..1, joining up at the sides
+  function snowGrid(nx, ny) {
+    const g = Array.from({ length: nx * ny }, Math.random), q = (m, n) => g[(m % nx) + (n % ny) * nx];
+    return (u, w) => { const a = u * nx, b = w * ny, i = Math.floor(a), j = Math.floor(b), s = snowStep(a - i), t = snowStep(b - j); return snowLerp(snowLerp(q(i, j), q(i + 1, j), s), snowLerp(q(i, j + 1), q(i + 1, j + 1), s), t); };
+  }
+  // a veil of driven snow: long soft streaks, seamless from side to side
+  function snowVeilTile() {
+    if (snowVeil) return snowVeil;
+    const W = 512, H = 256, v = document.createElement('canvas'); v.width = W; v.height = H;
+    const x = v.getContext('2d'), im = x.createImageData(W, H);
+    const a = snowGrid(3, 4), b = snowGrid(6, 12), c = snowGrid(10, 40);
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const u = i / W, w = j / H, n = a(u, w) * .55 + b(u, w) * .3 + c(u, w) * .15, k = (j * W + i) * 4;
+      im.data[k] = 214; im.data[k + 1] = 228; im.data[k + 2] = 246; im.data[k + 3] = 255 * snowStep((n - .42) / .38) * Math.sin(Math.PI * w) ** .7;
+    }
+    x.putImageData(im, 0, 0);
+    return snowVeil = v;
+  }
+  // a flake out of focus
+  function snowDotTile() {
+    if (snowDot) return snowDot;
+    const v = document.createElement('canvas'); v.width = v.height = 64;
+    const x = v.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    [[0, 1], [.35, .86], [.62, .42], [.85, .09], [1, 0]].forEach(([p, a]) => g.addColorStop(p, `rgb(240 246 255 / ${a})`));
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+    return snowDot = v;
+  }
+  /* The bank on the card's upper edge. Everything is in card pixels, x from the card's left side, y down from its top.
+     `grow` 0..1 is how far the drift has come; `hit` adds a flake's heap; `top(x)` is the surface now. */
+  function snowBank(fig, card) {
+    const W = fig.offsetWidth, HC = card.offsetHeight, r = parseFloat(getComputedStyle(card).borderTopLeftRadius) || W * .046;
+    const UP = Math.ceil(W * .15), DN = Math.ceil(W * .17), dpr = Math.min(devicePixelRatio || 1, 2), R = Math.random;
+    const cv = document.createElement('canvas'), cw = cv.width = Math.round(W * dpr), ch = cv.height = Math.round((UP + DN) * dpr);
+    cv.className = 'fx-snow-bank'; cv.setAttribute('aria-hidden', 'true');
+    cv.style.cssText = `top:${-UP}px;width:${W}px;height:${UP + DN}px;transform-origin:50% ${UP + HC / 2}px`;
+    fig.append(cv);
+    const x = cv.getContext('2d'), im = x.createImageData(cw, ch), px = im.data, n = W + 1;
+    const n1 = snowNoise(), n2 = snowNoise(), n3 = snowNoise(), n4 = snowNoise(), n5 = snowNoise();
+    const edge = new Float32Array(n), full = new Float32Array(n), hang = new Float32Array(n), rough = new Float32Array(n), hit = new Float32Array(n), T = new Float32Array(n), B = new Float32Array(n), drop = new Float32Array(n);
+    const round = k => { k = Math.max(0, Math.min(1, k)); return Math.sqrt(1 - (1 - k) ** 2); };
+    for (let i = 0; i < n; i++) {
+      const u = i / W, c = Math.min(i, W - i);                                    // distance from the nearer side
+      edge[i] = c < r ? r - Math.sqrt(Math.max(0, r * r - (r - c) ** 2)) : 0;
+      const end = round((c - r * .22) / (W * (u < .5 ? .2 : .15)));                // the wind scours the near end, the far one stays blunt
+      full[i] = W * .098 * end * (.56 + .3 * n1(u * 3.1) + .12 * n2(u * 8) + .3 * snowStep(u * 1.15));
+      const lobe = n3(u * 11), fine = n4(u * 29);
+      hang[i] = W * .036 * round((c - r * .2) / (W * .05)) * (.3 + .95 * lobe ** 1.7 + .22 * fine);
+      rough[i] = n5(u * 37);
+    }
+    // grain, fixed to the snow, and loose grains stuck to the card under it
+    const grain = new Float32Array(cw * ch), l1 = snowGrid(Math.round(W / 13), Math.round((UP + DN) / 8)), l2 = snowGrid(Math.round(W / 5), Math.round((UP + DN) / 4));
+    for (let k = 0; k < grain.length; k++) grain[k] = R() + R() - 1;
+    const lump = new Float32Array(cw * ch);
+    for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) lump[j * cw + i] = j & 1 ? lump[(j - 1) * cw + i] : i & 1 ? lump[j * cw + i - 1] : l1(i / cw, j / ch) * .65 + l2(i / cw, j / ch) * .35 - .5;
+    const specks = Array.from({ length: Math.round(W * .42) }, () => { const a = R() * W, d = -Math.log(1 - R()) * W * .022; return { x: a, y: d, r: .35 + R() ** 2 * 1.15, a: .35 + R() * .5, at: R() }; });
+    const o = {
+      cv, W, UP, grow: 0, top: a => T[Math.max(0, Math.min(W, a | 0))], low: a => B[Math.max(0, Math.min(W, a | 0))],
+      hit(a, s) { for (let i = Math.max(1, Math.floor(a - s * 3)); i <= Math.min(W - 1, a + s * 3); i++) hit[i] = Math.min(W * .02, hit[i] + s * .42 * Math.exp(-(((i - a) / s) ** 2))); },
+      // a clump lets go: the fringe is shorter there for a while
+      shed(a, s) { for (let i = Math.max(0, Math.floor(a - s * 2)); i <= Math.min(W, a + s * 2); i++) drop[i] = Math.max(drop[i], Math.exp(-(((i - a) / s) ** 2))); },
+      shake() { o.grow = .03; hit.fill(0); drop.fill(0); },
+      draw(dt) {
+        const k = Math.exp(-dt / 5), q = Math.exp(-dt / 14);
+        let pv = hit[0];
+        for (let i = 1; i < W; i++) { const c = hit[i], d = (pv + hit[i + 1]) / 2 - c; pv = c; hit[i] = (c + d * Math.min(.5, dt * 2.2)) * k; drop[i] *= q; }
+        const G = o.grow, thin = (1 - G) ** 3;
+        for (let i = 0; i < n; i++) {
+          // at first only scattered patches hold; they join as it deepens
+          const h = Math.max(0, full[i] * (G - thin * .16 * rough[i]) + (full[i] > .5 ? hit[i] : 0));
+          T[i] = edge[i] - h;
+          B[i] = edge[i] + (h > 0 ? hang[i] * Math.min(1, h / (W * .035)) * (1 - .75 * drop[i]) : 0);
+        }
+        for (let i = 0; i < cw; i++) {
+          const a = i / dpr, j0 = Math.min(W - 1, a | 0), f = a - j0, t = snowLerp(T[j0], T[j0 + 1], f), b = snowLerp(B[j0], B[j0 + 1], f), e = snowLerp(edge[j0], edge[j0 + 1], f), th = b - t;
+          const slope = (T[Math.min(W, j0 + 12)] - T[Math.max(0, j0 - 12)]) / 24;       // + falls away to the right
+          for (let j = 0; j < ch; j++) {
+            const y = j / dpr - UP, p = (j * cw + i) * 4, m = j * cw + i;
+            if (th < .4 || y < t - 2) { px[p + 3] = 0; continue; }
+            const g = grain[m], top = (y - t) * dpr + .5 + g * 1.5, bot = (b - y) * dpr + .5 + g * .7, al = Math.max(0, Math.min(1, top, bot));
+            if (al <= 0 || y > b + 1) {
+              // its shadow on the card
+              const s = y > e && y >= b - 1 ? .46 * Math.min(1, th / 9) * Math.exp(-Math.max(0, y - b) / (2 + th * .13)) : 0;
+              px[p] = 8; px[p + 1] = 16; px[p + 2] = 44; px[p + 3] = 255 * s; continue;
+            }
+            const v = Math.max(0, Math.min(1, (y - t) / th)), deep = Math.min(1, th / (W * .05));
+            let l = .97 - .34 * deep * v ** 1.5 - slope * .5 * (1 - v * .6) * deep + lump[m] * .13 * deep + g * .055;
+            l -= .3 * deep * snowStep((v - .72) / .28);                              // the underside turns away from the sky
+            l += .1 * Math.exp(-(y - t) / 2.2);                                      // the crest catches the light
+            l = Math.max(.12, Math.min(1, l));
+            px[p] = 96 + 157 * l; px[p + 1] = 128 + 125 * l; px[p + 2] = 184 + 71 * l;
+            px[p + 3] = 255 * al;
+          }
+        }
+        x.putImageData(im, 0, 0);
+        x.setTransform(dpr, 0, 0, dpr, 0, 0); x.fillStyle = '#eaf2ff';
+        for (const s of specks) {
+          if (s.at > G * 1.25) continue;
+          const i = s.x | 0, y = B[i] + s.y; if (y < edge[i] + 1 || y > DN - 2) continue;
+          x.globalAlpha = s.a; x.beginPath(); x.arc(s.x, UP + y, s.r, 0, 6.3); x.fill();
+        }
+        x.globalAlpha = 1; x.setTransform(1, 0, 0, 1, 0, 0);
+      }
+    };
+    return o;
+  }
+  function snowFor(peek, card, code, set, delay) {
+    snowStop();
+    if (!hasSnow(code, set || '') || !card) return;
+    const fig = card.closest('.peek-card') || card, info = peek.querySelector('.peek-info'), R = Math.random;
+    const o = snow = { peek, t: 0, raf: 0, els: [], off: null };
+    o.t = setTimeout(() => {
+      if (snow !== o || peek.hidden) return;
+      const make = cls => { const e = document.createElement('div'); e.className = `fx-snow ${cls}`; e.setAttribute('aria-hidden', 'true'); e.innerHTML = '<div class="fx-snow-view"><canvas></canvas></div>'; peek.append(e); o.els.push(e); return e; };
+      const back = make('fx-snow-back'), front = make('fx-snow-front'), cb = back.querySelector('canvas'), cf = front.querySelector('canvas'), b = cb.getContext('2d'), f = cf.getContext('2d');
+      let W, H, dpr, C, I, under, bank, far, mid, near, land, w0 = 0;
+      const powder = [];                                                              // crest dust, clumps and what a toss throws off
+      const flake = (r0, r1, v0, v1) => ({ x: R() * (W + 200) - 100, y: R() * H, r: r0 + R() * (r1 - r0), v: v0 + R() * (v1 - v0), ph: R() * 6.28, a: R() });
+      const fit = () => {
+        const pt = getComputedStyle(peek).paddingTop; W = peek.clientWidth; H = peek.clientHeight; dpr = Math.min(devicePixelRatio || 1, 1.5);
+        for (const e of [back, front]) { e.style.height = '0'; e.firstElementChild.style.top = `-${pt}`; }
+        const h = Math.max(H, peek.scrollHeight); for (const e of [back, front]) e.style.height = `${h}px`;
+        for (const c of [cb, cf]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+        C = restBox(fig, peek); I = info && restBox(info, peek); under = !!I && I.l < C.r;
+        const A = W * H;
+        far = Array.from({ length: Math.min(620, A / 1900 | 0) }, () => flake(.3, .95, .3, .52));
+        mid = Array.from({ length: Math.min(230, A / 5400 | 0) }, () => flake(.8, 2.3, .58, 1));
+        for (const l of [far, mid]) l.sort((p, q) => p.r - q.r);
+        near = Array.from({ length: Math.min(15, 4 + A / 110000 | 0) }, () => flake(4, 11, 1.25, 1.75));
+        if (!bank || bank.W !== fig.offsetWidth) { const g = bank ? bank.grow : 0; if (bank) { bank.cv.remove(); o.els = o.els.filter(e => e !== bank.cv); } bank = snowBank(fig, card); bank.grow = g; o.els.push(bank.cv); bank.draw(0); }
+        land = Array.from({ length: Math.round(10 + bank.W / 22) }, () => null); w0 = W;
+      };
+      fit();
+      // the wind: long swells with sharper gusts on them, always from the left
+      const na = snowNoise(), nb = snowNoise(), gust = t => Math.min(1, snowStep(na(t * .21) * 1.25 - .12) * .75 + nb(t * .9) * .3);
+      const wind = g => (210 + 520 * g) * (under ? .62 : 1), fall = g => (150 + 90 * g) * (under ? .8 : 1);
+      let veil = 0, t = R() * 40, g = gust(t), last = 0, born = 0, calm = 4 + R() * 4;
+      // streaks: a flake is the line it draws while the shutter is open, all of one size in one path
+      const streaks = (c, l, dt, shut, alpha) => {
+        const wx = wind(g), vy = fall(g), n = 5, m = Math.ceil(l.length / n);
+        for (const p of l) {
+          const sway = Math.sin(p.y * .007 + t * 1.7 + p.ph) * 60 + Math.sin(p.x * .004 - t * 2.3) * 46;
+          p.vx = (wx + sway) * p.v; p.vy = (vy + Math.cos(p.x * .006 + t * 1.3 + p.ph) * 70) * p.v;
+          p.x += p.vx * dt; p.y += p.vy * dt;
+          if (p.x > W + 60) { p.x = -60 - R() * 80; p.y = R() * H; } if (p.y > H + 20) { p.y = -20; p.x = R() * (W + 200) - 160; } else if (p.y < -40) p.y = H;
+        }
+        c.lineCap = 'round'; c.strokeStyle = '#eaf2ff';
+        for (let k = 0; k < n; k++) {
+          const at = l.slice(k * m, (k + 1) * m); if (!at.length) break;
+          c.globalAlpha = alpha * (.62 + .38 * k / n); c.lineWidth = 2 * at[at.length >> 1].r; c.beginPath();
+          for (const p of at) { c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * shut - .01, p.y - p.vy * shut); }
+          c.stroke();
+        }
+      };
+      // text stays readable: the snow thins to a whisper over the facts
+      const clear = (c, sy, k) => {
+        if (!I) return;
+        const x0 = (I.l + I.r) / 2, y0 = (I.t + I.b) / 2 - sy, rx = (I.r - I.l) / 2 + 90, ry = (I.b - I.t) / 2 + 80;
+        if (y0 - ry > H || y0 + ry < 0) return;
+        c.save(); c.globalAlpha = 1; c.globalCompositeOperation = 'destination-out'; c.translate(x0, y0); c.scale(rx, ry);
+        const q = c.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, `rgb(0 0 0 / ${k})`); q.addColorStop(.7, `rgb(0 0 0 / ${k * .9})`); q.addColorStop(1, 'rgb(0 0 0 / 0)');
+        c.fillStyle = q; c.fillRect(-1, -1, 2, 2); c.restore();
+      };
+      const paint = dt => {
+        const sy = peek.scrollTop, wx = wind(g), vy = fall(g), shut = .0125, ox = C.l, oy = C.t - sy;
+        // behind the card: veils, fine snow, middling snow
+        b.setTransform(dpr, 0, 0, dpr, 0, 0); b.clearRect(0, 0, W, H);
+        const tile = snowVeilTile(), vw = Math.max(W, 900) * 1.5, vh = H * 1.25; veil += wx * .55 * dt;
+        b.save(); b.translate(W / 2, H / 2); b.rotate(.2); b.fillStyle = b.createPattern(tile, 'repeat-x');
+        for (const [a, sp, y0, h] of [[.07 + .26 * g, 1, -vh / 2, vh], [.05 + .2 * g * g, 1.9, -vh * .3, vh * .8]]) {
+          const kx = vw / tile.width, ky = h / tile.height, x0 = veil * sp % vw;
+          b.save(); b.globalAlpha = a; b.translate(x0, y0); b.scale(kx, ky); b.fillRect((-vw - x0) / kx, 0, 2 * vw / kx, tile.height); b.restore();
+        }
+        b.restore();
+        streaks(b, far, dt, shut, .5); streaks(b, mid, dt, shut, .82); clear(b, sy, .74);
+
+        // in front of it: the flakes that land, powder, and the big soft ones
+        f.setTransform(dpr, 0, 0, dpr, 0, 0); f.clearRect(0, 0, W, H);
+        f.lineCap = 'round'; f.strokeStyle = f.fillStyle = '#f4f8ff';
+        for (let i = 0; i < land.length; i++) {
+          let p = land[i];
+          if (!p) { if (dt && R() < dt * 2.2) { const T = .7 + R() * .7, a = R() * bank.W; p = land[i] = { to: a, left: T, r: .8 + R() * 1.1, ph: R() * 6.28 }; } else continue; }
+          p.left -= dt;
+          const ty = bank.top(p.to), y = oy + ty - vy * 1.05 * p.left, x = ox + p.to - wx * .8 * p.left + Math.sin(p.left * 5 + p.ph) * 9 * p.left;
+          if (p.left <= 0) {
+            if (bank.grow > .02 || R() < .6) bank.hit(p.to, 2.6 + p.r * 1.6); land[i] = null;
+            if (R() < .5) powder.push({ x: p.to, y: ty - 1, vx: wx * .12 + R() * 30, vy: -18 - R() * 30, r: .5 + R() * .5, life: .35, age: 0, dust: 1 });
+            continue;
+          }
+          f.globalAlpha = Math.min(.95, (1.4 - p.left) * 2.5); f.lineWidth = p.r * 2; f.beginPath(); f.moveTo(x, y); f.lineTo(x - wx * .8 * shut * .8, y - vy * shut * .8); f.stroke();
+        }
+        // gusts tear powder off the crest
+        if (dt && bank.grow > .12) for (let k = Math.min(5, 150 * dt * Math.max(0, g - .42) * 2 * Math.min(1, bank.grow * 2) + R()) | 0; k > 0; k--) {
+          const a = bank.W * (.06 + .93 * R() ** .75); powder.push({ x: a, y: bank.top(a) + R() * 1.5, vx: wx * (.3 + R() * .35), vy: -14 - R() * 46, r: .35 + R() * .6, life: .45 + R() * .6, age: 0, dust: 1 });
+        }
+        // a clump lets go of the fringe now and then
+        if (dt && bank.grow > .45 && (calm -= dt) < 0) {
+          calm = 5 + R() * 8; const a = bank.W * (.1 + R() * .8), y = bank.low(a); bank.shed(a, 7);
+          for (let k = 0; k < 13; k++) powder.push({ x: a + (R() - .5) * 11, y: y - R() * 5, vx: (R() - .4) * 16, vy: R() * 26, r: k < 4 ? 1.5 + R() * 1.5 : .5 + R() * .9, life: .7 + R() * .7, age: 0 });
+        }
+        for (let i = powder.length - 1; i >= 0; i--) {
+          const p = powder[i]; p.age += dt; if (p.age > p.life) { powder.splice(i, 1); continue; }
+          if (p.dust) { p.vy += 60 * dt; p.vx += (wx * .7 - p.vx) * dt * 1.5; } else { p.vy += 620 * dt; p.vx += (wx * .22 - p.vx) * dt * 1.6; }
+          p.x += p.vx * dt; p.y += p.vy * dt;
+          f.globalAlpha = (p.dust ? .75 : .95) * Math.min(1, (1 - p.age / p.life) * 2); f.beginPath(); f.arc(ox + p.x, oy + p.y, p.r, 0, 6.3); f.fill();
+        }
+        const dot = snowDotTile();
+        for (const p of near) {
+          p.vx = wx * p.v; p.vy = vy * p.v * 1.1; p.x += p.vx * dt; p.y += (p.vy + Math.sin(t * 1.4 + p.ph) * 60) * dt;
+          if (p.x > W + 120) { p.x = -120 - R() * W * .5; p.y = R() * H * 1.1 - H * .25; p.a = R(); } if (p.y > H + 60) { p.y = -60; p.x = R() * W - 120; }
+          const len = Math.hypot(p.vx, p.vy) * shut * 1.2;
+          f.save(); f.translate(p.x, p.y); f.rotate(Math.atan2(p.vy, p.vx)); f.globalAlpha = .16 + p.a * .26; f.drawImage(dot, -p.r - len, -p.r, p.r * 2 + len, p.r * 2); f.restore();
+        }
+        clear(f, sy, .8);
+      };
+      requestAnimationFrame(() => { if (snow === o) { o.els.forEach(e => e.classList.add('is-on')); peek.classList.add('is-blizzard'); } });
+      let rt = 0, tossing = 0;
+      const onSize = () => { clearTimeout(rt); rt = setTimeout(() => { if (snow === o && (peek.clientWidth !== w0 || Math.abs(peek.clientHeight - H) > 120)) { fit(); if (reduce) paint(0); } }, 160); };
+      // a toss throws the snow off: the bank breaks up over the edge and starts again from bare card
+      const onToss = e => {
+        if (reduce || e.target.closest('button, a') || performance.now() - tossing < 900 || bank.grow < .05) return;
+        tossing = performance.now();
+        const n = Math.round(150 * Math.min(1, bank.grow + .25));
+        for (let k = 0; k < n; k++) { const a = R() * bank.W, y = bank.top(a), side = a / bank.W - .5; powder.push({ x: a, y: y + R() * (bank.low(a) - y), vx: side * 320 + (R() - .5) * 190, vy: -70 - R() * 230, r: k % 5 ? .6 + R() * 1.3 : 1.8 + R() * 2.4, life: .8 + R() * .9, age: 0, dust: k % 3 === 0 }); }
+        bank.shake(); bank.draw(0); born = performance.now();
+      };
+      if (reduce) { g = .35; bank.grow = 1; bank.draw(0); land.length = 0; near.length = 0; paint(0); }
+      fig.addEventListener('click', onToss); addEventListener('resize', onSize);
+      o.off = () => { clearTimeout(rt); fig.removeEventListener('click', onToss); removeEventListener('resize', onSize); };
+      if (reduce) return;
+      let drawn = 0; born = performance.now();
+      const tick = now => {
+        if (snow !== o) return;
+        o.raf = requestAnimationFrame(tick);
+        const dt = last ? Math.min(.05, (now - last) / 1000) : 0; last = now; t += dt; g = gust(t);
+        if (now - born > 700) bank.grow += (1 - bank.grow) * dt / 13;                  // quick at first, then ever slower
+        paint(dt);
+        // the bank is redrawn a few times a second, less once it is full
+        const every = bank.grow < .75 ? 90 : 170;
+        if (now - drawn > every) { bank.draw(drawn ? (now - drawn) / 1000 : 0); drawn = now; }
+      };
+      o.raf = requestAnimationFrame(tick);
+    }, delay);
+  }
+
   /* --- Art Nouveau frame (the nine SP cards of EB-03): the card's own ornament, drawn out across the page as if by pen. An
      oval behind the card in the card's order of lines with a band of the card's pattern (Hancock's paired scrolls, Uta's
      zigzag, Vivi's lattice) between them; corner pieces with whiplash vines and petalled medallions (the one at the top right frames the
@@ -2543,6 +2999,12 @@ window.CardFx = (() => {
     { ko: "샹크스... 언젠간 말했었지? 내 노래엔 모두를 행복하게 만들 힘이 있다고... 난... 빨간 머리 해적단의 음악가, 우타야...!", ja: "シャンクス… いつか言ってくれたよね？ 私の歌にはみんなを幸せにする力があるって… 私は… 赤髪海賊団の音楽家、ウタだよ…！", en: "Shanks... You told me once, didn't you? That my singing has the power to make everyone happy... I am... Uta, the musician of the Red Hair Pirates...!" },
     { ko: "내게도 소중한 모자... 언젠가 분명 이 모자에 어울리는 사내가 되어줘", ja: "私にとっても大切な帽子… いつかきっとこの帽子に似合う男になってね。", en: "It's a hat that's precious to me too... Someday, make sure you become a man worthy of this hat." }
   ];
+  const CHOPPER = [
+    { ko: "···닥터, 나 의사가 되고 싶어···!!! 의사가 되는 거··· 가르쳐 줘···!!! 순록도··· 될 수 있을까?", ja: "···ドクター、おれ医者になりてェ···！！！ 医者になるの··· 教えてくれ···！！！ トナカイでも··· なれるかな？", en: "...Doctor, I want to become a doctor...!!! Teach me... how to become a doctor...!!! Can a reindeer... become one too?" },
+    { ko: "의사가··· 되는 법을···가르쳐 줘요···!!! 내가 '만병통치약'이 될 거야!!! 뭐든지 고칠 수 있는 의사가 될 거야!!! 왜냐면··· 왜냐면 이 세상에··· 고칠 수 없는 병은 없으니까!!!!", ja: "医者に··· なる方法を··· 教えてくれェ···！！！ おれが『万能薬』になるんだ！！！ 何でも治せる医者になるんだ！！！ だって··· だってこの世に··· 治せない病気はないんだから！！！！", en: "Teach me... how to become a doctor...!!! I'm going to become the 'panacea'!!! I'll become a doctor who can cure anything!!! Because... because there's no disease in this world... that can't be cured!!!!" },
+    { ko: "내 이름은 '토니토니 쵸파'!!! 세상에서 제일 위대한 의사가 지어준 이름이다!!!!", ja: "おれの名前は『トニートニー・チョッパー』！！！ 世界で一番偉大な医者がつけてくれた名前だ！！！！", en: "My name is 'Tony Tony Chopper'!!! It's the name given to me by the greatest doctor in the world!!!!" },
+    { ko: "해골 깃발을 내건 사내에게 불가능은 없다고 ···다시 한 번만 말해줘, 닥터!!!", ja: "ドクロの旗を掲げた男に不可能はねェって ···もう一度だけ言ってくれ、ドクター！！！", en: "Tell me just one more time, Doctor... that nothing is impossible for a man who raises the skull and crossbones!!!" }
+  ];
   // Luffy at Enies Lobby, the moment of Gear Second
   const GEAR2 = [
     { ko: "빼앗긴 동료를, 되찾아왔을 뿐이야!!!!", ja: "奪われた仲間を、取り戻しに来ただけだ！！！！", en: "We just came to take back the crewmate you stole from us!!!!" },
@@ -2557,8 +3019,9 @@ window.CardFx = (() => {
   // for Whitebeard, Shanks's hair red, Big Mom's candy pink, Kaido's dragon violet, Akainu's magma red, Kizaru's light
   // gold, Kuzan's ice blue, Enel's bright sky blue, Mihawk's blade green, Sabo's navy, Ace's fire orange, Luffy's vest red,
   // the pinks of Shirahoshi's hair (EB05-014 P2) and Koby's (EB04-044 P2), and scarlet for Uta (EB03-061 P2)
-  // and Gear Second Luffy (EB02-061 P2)
+  // and Gear Second Luffy (EB02-061 P2), and the pink of Chopper's hat (EB01-006 P2)
   const QUOTE_CARDS = {
+    eb01: { 'EB01-006 P2': { lines: CHOPPER, flash: '#f0568f' } },
     eb02: { 'EB02-061 P2': { lines: GEAR2, flash: '#ee4035' } },
     eb03: { 'EB03-061 P2': { lines: UTA, flash: '#ee4035' } },
     eb04: { 'EB04-044 P2': { lines: KOBY, flash: '#ee5f93' } },
@@ -3560,6 +4023,83 @@ window.CardFx = (() => {
       src.onended = () => { if (o.src === src) o.src = null; };
     } catch { /* no Web Audio here: the card simply stays silent */ }
   }
+  // the speaker button beside the heart, for a card that makes a sound; the choice is remembered for all of them
+  function soundButton(peek, name, onChange) {
+    const act = peek.querySelector('.peek-act');
+    if (!act) return null;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'fx-sound';
+    const paint = () => {
+      const on = soundOn();
+      b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', name); b.title = `${name} ${on ? '끄기' : '켜기'}`;
+      b.innerHTML = `<i class="ph ph-speaker-${on ? 'high' : 'slash'}" aria-hidden="true"></i>`;
+    };
+    b.addEventListener('click', e => {
+      e.stopPropagation();
+      const on = !soundOn();
+      try { localStorage.setItem(BELL_KEY, on ? 'on' : 'off'); } catch { /* private mode */ }
+      paint();
+      onChange(on);
+    });
+    paint(); act.appendChild(b);
+    return b;
+  }
+  // a sound file, fetched and decoded once
+  const sndBuf = {};
+  function sndLoad(name) {
+    return sndBuf[name] || (sndBuf[name] = fetch(`assets/fx/${name}.mp3?v=3`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then(b => new Promise((ok, no) => { const p = bellCtx.decodeAudioData(b, ok, no); if (p && p.catch) p.catch(no); }))
+      .catch(e => { delete sndBuf[name]; throw e; }));
+  }
+  // fades out everything `o` is playing (o.snd: its voices; o.take: which go at playing this is, so a late load stays silent)
+  function sndHush(o, sec) {
+    o.take++;
+    for (const { src, g } of o.snd.splice(0)) {
+      const t = bellCtx.currentTime, v = g.gain.value;
+      g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(v, t); g.gain.setTargetAtTime(0, t, sec / 4);
+      try { src.stop(t + sec * 1.5); } catch { /* already over */ }
+    }
+  }
+  // music rests while the page is out of sight; returns what undoes it
+  function sndAway() {
+    const away = () => { if (bellCtx) document.hidden ? bellCtx.suspend().catch(() => {}) : bellWake(); };
+    document.addEventListener('visibilitychange', away);
+    return () => document.removeEventListener('visibilitychange', away);
+  }
+
+  /* --- Little Laboon (EB01-048 P1): as the detail opens, the whale chirps the way a calf might: two pairs of high,
+     dolphin-like peeps. Once; the speaker button calls him again. */
+  const CRIES = { eb01: { 'EB01-048 P1': { file: 'laboon', loud: .34 } } };
+  let cry = null;
+  function cryStop() {
+    if (!cry) return;
+    const o = cry; cry = null;
+    clearTimeout(o.t); if (o.btn) o.btn.remove();
+    sndHush(o, .6);
+  }
+  function cryPlay(o) {
+    sndHush(o, .1);
+    const take = o.take, asked = performance.now();
+    try {
+      bellWake();
+      sndLoad(o.s.file).then(buf => {
+        // too late, or sound not allowed yet: the call is skipped, never held back
+        if (cry !== o || take !== o.take || !soundOn() || bellCtx.state !== 'running' || performance.now() - asked > 4000) return;
+        const src = bellCtx.createBufferSource(), g = bellCtx.createGain();
+        src.buffer = buf; g.gain.value = o.s.loud; src.connect(g); g.connect(bellCtx.destination);
+        src.start(); o.snd.push({ src, g });
+      }).catch(() => {});
+    } catch { /* no Web Audio here: the card stays silent */ }
+  }
+  function cryFor(peek, card, code, set, delay) {
+    cryStop();
+    const s = set ? (CRIES[set] || {})[code] : Object.values(CRIES).map(m => m[code]).find(Boolean);
+    if (!s || !card || !(window.AudioContext || window.webkitAudioContext)) return;
+    const o = cry = { s, t: 0, btn: null, snd: [], take: 0 };
+    o.btn = soundButton(peek, '울음소리', on => on ? cryPlay(o) : sndHush(o, .3));
+    if (soundOn()) { try { bellWake(); sndLoad(s.file).catch(() => {}); } catch { /* no Web Audio */ } }
+    o.t = setTimeout(() => { if (cry === o && !peek.hidden && soundOn()) cryPlay(o); }, delay);
+  }
   function bellStop() {
     if (!bell) return;
     const o = bell; bell = null;
@@ -3570,24 +4110,7 @@ window.CardFx = (() => {
     bellStop();
     if (!(BELL_CARDS[set || ''] || []).includes(code) || !card || !(window.AudioContext || window.webkitAudioContext)) return;
     const o = bell = { t: 0, src: null, g: null, btn: null };
-    const act = peek.querySelector('.peek-act');
-    if (act) {
-      const b = o.btn = document.createElement('button');
-      b.type = 'button'; b.className = 'fx-sound';
-      const paint = () => {
-        const on = soundOn();
-        b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', '종소리'); b.title = on ? '종소리 끄기' : '종소리 켜기';
-        b.innerHTML = `<i class="ph ph-speaker-${on ? 'high' : 'slash'}" aria-hidden="true"></i>`;
-      };
-      b.addEventListener('click', e => {
-        e.stopPropagation();
-        const on = !soundOn();
-        try { localStorage.setItem(BELL_KEY, on ? 'on' : 'off'); } catch { /* private mode */ }
-        paint();
-        on ? bellRing(o) : bellHush(o, 0.3);
-      });
-      paint(); act.appendChild(b);
-    }
+    o.btn = soundButton(peek, '종소리', on => on ? bellRing(o) : bellHush(o, 0.3));
     if (soundOn()) { try { bellWake(); } catch { /* no Web Audio */ } bellRender().catch(() => {}); o.t = setTimeout(() => { if (bell === o) bellRing(o); }, delay); }
   }
 
@@ -3951,5 +4474,5 @@ window.CardFx = (() => {
     }, delay);
   }
 
-  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, pawFor, pawStop, nouvFor, nouvStop, starsFor, starsStop, stampFor, stampStop, munchFor, munchStop, vgFor, vgStop, quotesFor, quotesStop, gunkoFor, gunkoStop, skyFor, skyStop, weddingFor, weddingStop, bellFor, bellStop, wantedFor, wantedStop, toss, bindToss, gyro };
+  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, pawFor, pawStop, nouvFor, nouvStop, filmFor, filmStop, snowFor, snowStop, cryFor, cryStop, starsFor, starsStop, stampFor, stampStop, munchFor, munchStop, vgFor, vgStop, quotesFor, quotesStop, gunkoFor, gunkoStop, skyFor, skyStop, weddingFor, weddingStop, bellFor, bellStop, wantedFor, wantedStop, toss, bindToss, gyro };
 })();

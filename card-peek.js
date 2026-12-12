@@ -114,6 +114,9 @@
       FX.sunFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 360 : 160);   // Arceus V sunlight
       FX.pawFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 420 : 200);   // Kuma's paw
       FX.nouvFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 760 : 280);   // Boa Hancock's frame
+      FX.filmFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 620 : 280);   // Sanji & Pudding: the memory film
+      FX.snowFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 620 : 280);   // Rosinante & Law: the blizzard
+      FX.cryFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 620 : 280);   // Laboon: the calf's call
       FX.starsFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 420 : 200);   // Poncho Pikachu stars
       FX.stampFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 360 : 160);   // Pokémon stamp box
       FX.munchFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 360 : 160);   // Munch 「절규」
@@ -156,7 +159,7 @@
   }
   function close() {
     if (!el || el.hidden) return;
-    window.CardFx?.shroomStop(); window.CardFx?.orbsStop?.(); window.CardFx?.muralStop?.(); window.CardFx?.sunStop?.(); window.CardFx?.pawStop?.(); window.CardFx?.nouvStop?.(); window.CardFx?.starsStop?.(); window.CardFx?.stampStop?.(); window.CardFx?.munchStop?.(); window.CardFx?.vgStop?.(); window.CardFx?.quotesStop?.(); window.CardFx?.gunkoStop?.(); window.CardFx?.skyStop?.(); window.CardFx?.weddingStop?.(); window.CardFx?.bellStop?.(); window.CardFx?.wantedStop?.();
+    window.CardFx?.shroomStop(); window.CardFx?.orbsStop?.(); window.CardFx?.muralStop?.(); window.CardFx?.sunStop?.(); window.CardFx?.pawStop?.(); window.CardFx?.nouvStop?.(); window.CardFx?.filmStop?.(); window.CardFx?.snowStop?.(); window.CardFx?.cryStop?.(); window.CardFx?.starsStop?.(); window.CardFx?.stampStop?.(); window.CardFx?.munchStop?.(); window.CardFx?.vgStop?.(); window.CardFx?.quotesStop?.(); window.CardFx?.gunkoStop?.(); window.CardFx?.skyStop?.(); window.CardFx?.weddingStop?.(); window.CardFx?.bellStop?.(); window.CardFx?.wantedStop?.();
     window.CardFx?.gyro?.stop();
     el.classList.remove('is-open');
     document.documentElement.classList.remove('cp-lock');
