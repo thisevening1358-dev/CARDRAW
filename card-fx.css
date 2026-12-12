@@ -486,6 +486,15 @@
 .is-drum :is(.peek-close, .cp-close) { background-color: rgb(42 20 52 / .62); }
 @media (hover: hover) { .is-drum :is(button, .peek-close, .cp-close):hover:not(:disabled) { background-color: rgb(92 48 104 / .7); } }
 
+/* Ouryuken (CardFx.ouryuFor, Digimon BT27-103 P2): on the page as it is, the streaks and the green circle behind the card,
+   a few squares of data in front */
+.fx-ouryu { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .7s ease; }
+.fx-ouryu-front { z-index: 1; }
+.fx-ouryu.is-on { opacity: 1; }
+.fx-ouryu.is-off { opacity: 0; transition: opacity .42s ease; }
+.fx-ouryu-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+.fx-ouryu canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
 /* "DON!!" (CardFx.panelFor, OP09-020 P2): the page as the rest of the card's manga panel. Paper, screentone and focus lines
    behind the card; the gold-edged lettering */
 .fx-panel { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .6s ease; }

@@ -2223,6 +2223,184 @@ window.CardFx = (() => {
     }, delay);
   }
 
+  /* --- Ouryuken (Alphamon: Ouryuken, Digimon BT27-103 P2): the DNA digivolution the card prints, on the page as it is. A black
+     streak and a gold one (its back finned, the dragon) wind in and meet behind the card, and where they meet Alphamon's circle
+     opens, ring by ring, in green light. It stays: the rings turn against one another, the light breathes and runs round them, and
+     squares of data rise. A toss sends a wave of light out through the rings and hurries them for a moment. The letters are painted
+     once (2D) and bent round by a shader, which lays the green on as see-through paint, since the page is light. It is held faint
+     behind the facts. Reduced motion: the circle lit and still. Without WebGL: a plain drawn one. */
+  const OURYU_CARDS = { bt27: ['BT27-103 P2'] };
+  // uRing: centre and radius. uCirc: how far it has opened, its light, its size, its turn. uWave: a toss's wave, where and how strong
+  const OURYU_LAY = `precision highp float;
+    uniform vec2 uR; uniform float uD; uniform sampler2D uRune, uSoft; uniform vec3 uRing; uniform vec4 uCirc, uInfo; uniform vec2 uWave; uniform float uT, uHeat;
+    // one band of letters: x the letter, y the light round it
+    vec2 strip(float a, float row, float v) { vec2 t = vec2(a, (row + .06 + .88 * clamp(v, 0., 1.)) / 4.); return vec2(texture2D(uRune, t).a * step(0., v) * step(v, 1.), texture2D(uSoft, t).a * smoothstep(-.3, .1, v) * (1. - smoothstep(.9, 1.3, v))); }
+    float ln(float r, float at, float w) { return 1. - smoothstep(w, w + 1.1, abs(r - at)); }
+    void main() {
+      vec2 q = vec2(gl_FragCoord.x, uR.y * uD - gl_FragCoord.y) / uD, p = q - uRing.xy; vec3 ink = vec3(0.); float core = 0., halo = 0.;
+      float r = length(p), z = uRing.z * uCirc.z, k = r / z, lit = uCirc.y;
+      if (lit > 0. && k < 2.6) {
+        float a = atan(p.y, p.x) / 6.28318 + .5, S = uCirc.w;
+        // four seals ride on the outer ring, starting at the card's corners
+        float th = (fract((a + S) * 4.) - .5) * 1.570796, nr = z * .066; vec2 o = r * vec2(cos(th), sin(th)) - vec2(z * .927, 0.); float nd = length(o), clear = smoothstep(nr, nr + 1.5, nd);
+        vec2 m = strip(a + S, 0., (.985 - k) / .115) * clear;
+        m += strip(a - S * 1.6, 1., (.79 - k) / .062) * .85 + strip(a + S * 2.5, 2., (.715 - k) / .026) * vec2(.7, .3) + strip(a - S * .7, 2., (1.052 - k) / .028) * vec2(.6, .25);
+        float line = (ln(r, z, .9) + ln(r, z * .862, .6)) * clear + ln(r, z * .8, .6) + ln(r, z * .722, .6);
+        line += ln(nd, nr, .9) + ln(nd, nr * .74, .4) + (1. - smoothstep(nr * .3, nr * .3 + 1., abs(o.x) + abs(o.y)));
+        // an eight-pointed figure inside, turning the other way
+        float b = abs(mod(a * 6.28318 - S * 4., .785398) - .392699), e = z * .684 * .382683, st = min(min(abs(r * cos(b) - e), abs(r * cos(.785398 - b) - e)), abs(r * cos(.785398 + b) - e)); line += (1. - smoothstep(.5, 1.6, st)) * step(k, .684) * .7;
+        // it opens from the middle out, each ring drawn round from its own start
+        float on = smoothstep(0., .05, uCirc.x * 1.75 - k * .65 - fract(a + floor(k * 7.) * .23)), run = .78 + .3 * pow(.5 + .5 * cos(6.28318 * (a - uT * .11)), 5.), wave = exp(-pow((k - uWave.x) / .13, 2.)) * uWave.y;
+        float hard = min(m.x + line, 1.2), glow = m.y + exp(-abs(k - 1.) / .022) * .3 + exp(-abs(k - .862) / .02) * .2 + exp(-abs(k - .76) / .035) * .22 + exp(-nd / (nr * .9)) * .4;
+        ink = mix(vec3(.0, .6, .315), vec3(.07, .8, .44), clamp((run - .78) * 2.4 + wave, 0., 1.));
+        core = clamp(hard * (run + .12 + wave * .4) * on * lit, 0., 1.);
+        halo = (glow * (run + wave * .9) * .62 * on + (exp(-abs(k - .88) / .16) * .2 + exp(-k * k * .9) * .1) * smoothstep(0., .8, uCirc.x) * (1. + wave)) * lit;
+      }
+      halo = min(halo + uHeat * .8 * exp(-r * r / (uRing.z * uRing.z) * 1.7), .8);       // where the two meet
+      // faint behind the facts
+      vec2 f = max(abs(q - uInfo.xy) - uInfo.zw, 0.); float far = 1. - .84 * (1. - smoothstep(0., 1., length(f) / 70.)); core *= far; halo *= far;
+      gl_FragColor = vec4(ink * core + vec3(.2, .9, .52) * halo * (1. - core), core + halo * (1. - core));
+    }`;
+  let ouryu = null, ouryuRune = null;
+  function ouryuStop() {
+    if (!ouryu) return;
+    const o = ouryu; ouryu = null;
+    clearTimeout(o.t); cancelAnimationFrame(o.raf); if (o.off) o.off();
+    if (!o.els.length) return;
+    o.els.forEach(e => e.classList.add('is-off'));
+    setTimeout(() => { o.els.forEach(e => e.remove()); const x = o.gl && o.gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }, 520);
+  }
+  // square-cut letters, made up in the manner of the series' code: bars, hooks and a loose block on a 4 x 5 grid
+  function ouryuGlyph(x, k, l, t, u) {
+    const r = i => { const v = Math.sin(k * 91.7 + i * 37.3) * 43758.5; return v - Math.floor(v); }, bar = (a, b, w, h) => x.fillRect(l + a * u, t + b * u, w * u, h * u);
+    const side = r(0) < .5 ? 0 : 3; bar(side, r(1) < .4 ? 1 : 0, 1, r(1) < .4 ? 4 : 5);
+    bar(0, r(2) < .5 ? 0 : 4, 4, 1);
+    if (r(3) < .6) bar(side ? 0 : 1.6, 2, 2.4, 1);
+    if (r(4) < .55) bar(side ? 0 : 3, r(2) < .5 ? 3.4 : 0, 1, 1.6);
+    if (r(5) < .4) bar(side ? 1 : 2, r(2) < .5 ? 4 : 0, 1, 1);
+  }
+  // the bands unrolled, one to a row: letters, smaller letters between ticks, a measure. And the same, small and blurred, for the light round them
+  function ouryuRunes() {
+    if (ouryuRune) return ouryuRune;
+    const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }, [c, x] = cv(2048, 256), [s, y] = cv(512, 64); x.fillStyle = '#fff';
+    for (let i = 0; i < 40; i++) { const l = i * 51.2; if (i % 10 === 9) { x.fillRect(l + 12, 26, 26, 3); x.fillRect(l + 12, 34, 26, 3); } else ouryuGlyph(x, i + 1, l + 9, 13, 7.6); }
+    for (let i = 0; i < 64; i++) { const l = i * 32; if (i % 2) ouryuGlyph(x, i + 60, l + 5, 64 + 14, 5.6); else x.fillRect(l + 14, 64 + 8, 3, i % 8 ? 22 : 48); }
+    for (let i = 0; i < 256; i++) x.fillRect(i * 8, 128 + 6, 2, i % 16 ? (i % 4 ? 18 : 32) : 52);
+    for (let i = -3; i <= 3; i++) for (let j = -2; j <= 2; j++) { y.globalAlpha = .1 * Math.exp(-(i * i + j * j) / 5); y.drawImage(c, i * 1.4, j * 1.4, 512, 64); }
+    return ouryuRune = [c, s];
+  }
+  function ouryuFor(peek, card, code, set, delay) {
+    ouryuStop();
+    if (!card || !(set ? OURYU_CARDS[set] || [] : Object.values(OURYU_CARDS).flat()).includes(code)) return;
+    const fig = card.closest('.peek-card') || card, info = peek.querySelector('.peek-info'), R = Math.random;
+    const o = ouryu = { peek, t: 0, raf: 0, els: [], off: null, gl: null }, lin = (k, a, b) => Math.min(1, Math.max(0, (k - a) / (b - a))), soft = k => k * k * (3 - 2 * k);
+    o.t = setTimeout(() => {
+      if (ouryu !== o || peek.hidden) return;
+      const make = (cls, html) => { const e = document.createElement('div'); e.className = `fx-ouryu ${cls}`; e.setAttribute('aria-hidden', 'true'); e.innerHTML = `<div class="fx-ouryu-view">${html}</div>`; peek.append(e); o.els.push(e); return e; };
+      const back = make('fx-ouryu-back', '<canvas></canvas><canvas></canvas>'), front = make('fx-ouryu-front', '<canvas></canvas>'), [land, cb] = back.querySelectorAll('canvas'), cf = front.querySelector('canvas'), b = cb.getContext('2d'), f = cf.getContext('2d');
+      const gl = o.gl = land.getContext('webgl', { antialias: false, alpha: true, powerPreference: 'low-power' }), tex = [];
+      let W, H, D, C, I, under, ring, bits, near, lp, w0 = 0, kick = 0;
+      if (gl) {
+        const sh = (t, s) => { const q = gl.createShader(t); gl.shaderSource(q, s); gl.compileShader(q); return q; };
+        const prog = src => {
+          const p = gl.createProgram(), u = {}; gl.attachShader(p, sh(gl.VERTEX_SHADER, 'attribute vec2 a; void main() { gl_Position = vec4(a, 0., 1.); }')); const fs = sh(gl.FRAGMENT_SHADER, src); gl.attachShader(p, fs); gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p);
+          if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { console.warn('ouryu:', gl.getShaderInfoLog(fs) || gl.getProgramInfoLog(p)); return null; }
+          for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i--;) { const n = gl.getActiveUniform(p, i).name; u[n] = gl.getUniformLocation(p, n); }
+          return { p, u };
+        };
+        lp = prog(OURYU_LAY);
+        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+        for (let i = 0; i < 2; i++) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tex[i] = gl.createTexture()); for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ouryuRunes()[i]); }
+      }
+      const ok = !!(gl && lp);
+      const fit = () => {
+        const pt = getComputedStyle(peek).paddingTop; W = peek.clientWidth; H = peek.clientHeight; D = Math.min(devicePixelRatio || 1, 1.5);
+        for (const e of o.els) { e.style.height = '0'; e.firstElementChild.style.top = `-${pt}`; }
+        const h = Math.max(H, peek.scrollHeight); for (const e of o.els) e.style.height = `${h}px`;
+        for (const c of [cb, cf]) { c.width = Math.round(W * D); c.height = Math.round(H * D); }
+        C = restBox(fig, peek); I = info && restBox(info, peek); under = !I || I.l < C.r; w0 = W;
+        const ch = C.b - C.t; ring = [(C.l + C.r) / 2, (C.t + C.b) / 2, under ? ch * .63 : Math.max(ch * .58, Math.min(H * .455, ch * .74))];
+        if (ok) {
+          land.width = Math.round(W * D); land.height = Math.round(H * D); gl.viewport(0, 0, land.width, land.height); const HH = land.height / D, u = lp.u;
+          gl.useProgram(lp.p); gl.uniform2f(u.uR, W, HH); gl.uniform1f(u.uD, D); gl.uniform1i(u.uRune, 0); gl.uniform1i(u.uSoft, 1);
+        }
+        const bit = (r0, r1, v) => { const z = R(); return { x: R() * W, y: R() * H, r: r0 + z * z * (r1 - r0), v: v * (.6 + z * .8), a: R(), ph: R() * 6.28, kx: 0, ky: 0 }; };
+        bits = Array.from({ length: Math.min(120, W * H / 8600 | 0) }, () => bit(.8, 2.7, 13)); near = Array.from({ length: under ? 5 : 9 }, () => bit(3, 5.5, 24));
+      };
+      fit();
+      const scene = (t, v) => {
+        if (!ok) return;
+        const u = lp.u, sy = peek.scrollTop; gl.uniform1f(u.uT, t); gl.uniform1f(u.uHeat, v.heat); gl.uniform4f(u.uCirc, ...v.circ); gl.uniform2f(u.uWave, ...v.wave); gl.uniform3f(u.uRing, ring[0], ring[1] - sy, ring[2]);
+        if (I) gl.uniform4f(u.uInfo, (I.l + I.r) / 2, (I.t + I.b) / 2 - sy, (I.r - I.l) / 2, (I.b - I.t) / 2 - 10); else gl.uniform4f(u.uInfo, -9e3, -9e3, 0, 0);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      };
+      // one of the two that meet: a ribbon winding in to the middle, thick at the head; the gold one sways and is finned along the back
+      const streak = (u, dragon) => {
+        const N = 46, [cx, cy, r0] = ring, P = [], reach = Math.max(W * .62, r0 * 1.9), y0 = cy - peek.scrollTop;
+        for (let i = 0; i <= N; i++) {
+          const k = u - (1 - i / N) * .5; if (k < 0 || k > 1) continue;
+          const r = reach * (1 - k) ** .85 + 2, a = (dragon ? -.5 : 2.64) + k * 3.5 + (dragon ? Math.sin(i * .42 + u * 9) * .055 * (1 - k) : 0), e = i / N; P.push([cx + Math.cos(a) * r * 1.06, y0 + Math.sin(a) * r * .92, r0 * (dragon ? .052 : .07) * e ** .7 * (1 - Math.max(0, e - .86) * 7.14) * (1.1 - k * .45), e]);
+        }
+        if (P.length < 4) return;
+        const E = P.map((p, i) => { const q = P[Math.min(i + 1, P.length - 1)], z = P[Math.max(i - 1, 0)], dx = q[0] - z[0], dy = q[1] - z[1], d = Math.hypot(dx, dy) || 1; return [-dy / d, dx / d, dx / d, dy / d]; });
+        const edge = s => P.map((p, i) => [p[0] + E[i][0] * p[2] * s, p[1] + E[i][1] * p[2] * s]);
+        const h = P[P.length - 1], z = P[0], g = b.createLinearGradient(z[0], z[1], h[0], h[1]), [c0, c1, c2] = dragon ? ['196 136 36', '220 162 56', '244 200 104'] : ['6 7 9', '8 9 12', '18 20 24']; g.addColorStop(0, `rgb(${c0} / 0)`); g.addColorStop(.45, `rgb(${c1} / .85)`); g.addColorStop(1, `rgb(${c2} / 1)`);
+        b.fillStyle = g;
+        if (dragon) for (let i = 8; i < P.length - 3; i += 3) { const p = P[i], e = E[i], m = p[2] * 2.3; b.globalAlpha = p[3]; b.beginPath(); b.moveTo(p[0] + e[2] * m * .7, p[1] + e[3] * m * .7); b.lineTo(p[0] - e[0] * m - e[2] * m * .9, p[1] - e[1] * m - e[3] * m * .9); b.lineTo(p[0] - e[2] * m * .4, p[1] - e[3] * m * .4); b.fill(); }
+        b.globalAlpha = 1; b.beginPath(); edge(1).concat(edge(-1).reverse()).forEach((p, i) => i ? b.lineTo(...p) : b.moveTo(...p)); b.closePath(); b.fill();
+        b.lineWidth = dragon ? 1 : 1.5; b.strokeStyle = dragon ? 'rgb(255 248 222 / .8)' : 'rgb(196 214 206 / .8)'; for (let i = 1, q = edge(dragon ? .3 : 1); i < q.length; i++) { b.globalAlpha = P[i][3] ** 2; b.beginPath(); b.moveTo(...q[i - 1]); b.lineTo(...q[i]); b.stroke(); }
+      };
+      // the circle without WebGL: its rings and letters, drawn flat
+      const plain = al => {
+        const [cx, cy, z] = ring; b.save(); b.translate(cx, cy - peek.scrollTop); b.globalAlpha = al * .8; b.strokeStyle = b.fillStyle = '#0fa75c';
+        for (const [k, w] of [[1, 1.8], [.862, 1.2], [.8, 1.2], [.722, 1.2]]) { b.lineWidth = w; b.beginPath(); b.arc(0, 0, z * k, 0, 6.2832); b.stroke(); }
+        const row = (n, k, h, s) => { for (let i = 0; i < n; i++) { b.save(); b.rotate(i / n * 6.2832); ouryuGlyph(b, i + s, -h * .4, -z * k - h / 2, h / 5); b.restore(); } }; row(38, .927, z * .07, 1); row(40, .76, z * .036, 60); b.restore();
+        if (!under) { const g = b.createLinearGradient(I.l - 60, 0, I.l, 0); g.addColorStop(0, 'rgb(0 0 0 / 0)'); g.addColorStop(1, 'rgb(0 0 0 / .84)'); b.save(); b.globalCompositeOperation = 'destination-out'; b.fillStyle = g; b.fillRect(I.l - 60, 0, W, H); b.restore(); }      // faint behind the facts
+      };
+      const calm = (p, sy) => { if (!I) return 1; const dx = Math.max(0, I.l - p.x, p.x - I.r), dy = Math.max(0, I.t - sy - p.y, p.y - I.b + sy); return .25 + .75 * lin(Math.hypot(dx, dy), 0, 80); };
+      const MEET = 1420, paint = (t, dt, age) => {
+        const sy = peek.scrollTop; for (const c of [b, f]) { c.setTransform(D, 0, 0, D, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, W, H); }
+        if (!ok) plain(lin(age, MEET, MEET + 900));
+        const u = lin(age, 180, MEET); if (u > 0 && age < MEET + 320) { const k = u ** 1.35 + lin(age, MEET, MEET + 320) * .5; streak(k, false); streak(k, true); }       // the tails run in after the heads
+        // squares of data going up; a toss pushes them outward
+        const come = lin(age, MEET + 300, MEET + 1900), draw = (c, p, al) => {
+          if (dt) {
+            if (kick > .02) { const dx = p.x - ring[0], dy = p.y - ring[1] + sy, d = Math.hypot(dx, dy) + 30, q = kick * 300 * Math.exp(-d / 420) * dt; p.kx += dx / d * q; p.ky += dy / d * q; }
+            const s = 2 ** -(dt * 2); p.kx *= s; p.ky *= s; p.x += (Math.sin(t * .4 + p.ph) * 3 + p.kx) * dt; p.y += (p.ky - p.v) * dt;
+            if (p.y < -8) { p.y = H + 8; p.x = R() * W; } if (p.x < -8) p.x = W + 8; else if (p.x > W + 8) p.x = -8;
+          }
+          const r = p.r, g = (.55 + .45 * Math.sin(t * (.5 + p.a) + p.ph)) * al * come * calm(p, sy) * lin(p.y, 0, H * .22); if (g < .01) return;
+          c.globalAlpha = g; c.fillStyle = c.strokeStyle = p.a < .3 ? '#0b8f4d' : p.a < .8 ? '#1cb368' : '#45d18c';
+          if (r > 2 && p.a > .42) { c.lineWidth = .9; c.strokeRect(p.x - r, p.y - r, r * 2, r * 2); } else c.fillRect(p.x - r * .8, p.y - r * .8, r * 1.6, r * 1.6);
+        };
+        for (const p of bits) draw(b, p, .85); for (const p of near) draw(f, p, .4);
+      };
+      requestAnimationFrame(() => { if (ouryu === o) { o.els.forEach(e => e.classList.add('is-on')); } });
+      const still = () => { scene(0, { heat: 0, circ: [1, .95, 1, 0], wave: [9, 0] }); paint(3, 0, 1e5); }, born = performance.now();
+      let rt = 0, last = 0, t = 0, turn = 0, n = 0, sy0 = 0, hit = -1e9;
+      const onSize = () => { clearTimeout(rt); rt = setTimeout(() => { if (ouryu === o && (peek.clientWidth !== w0 || Math.abs(peek.clientHeight - H) > 120)) { fit(); if (reduce) still(); } }, 160); };
+      const onToss = e => { const now = performance.now(); if (reduce || e.target.closest('button, a') || now - born < MEET + 1500 || now - hit < 1100) return; hit = now; kick = 1; };
+      const onScroll = () => { if (reduce) still(); };
+      fig.addEventListener('click', onToss); addEventListener('resize', onSize); peek.addEventListener('scroll', onScroll, { passive: true });
+      o.off = () => { clearTimeout(rt); fig.removeEventListener('click', onToss); removeEventListener('resize', onSize); peek.removeEventListener('scroll', onScroll); };
+      if (reduce) { still(); return; }
+      const tick = now => {
+        if (ouryu !== o) return;
+        o.raf = requestAnimationFrame(tick);
+        const dt = last ? Math.min(.05, (now - last) / 1000) : 0, age = now - born, k = now - hit, sy = peek.scrollTop; last = now; t += dt; kick *= 2 ** -(dt * 2.6);
+        const open = lin(age, MEET - 40, MEET + 1300), grow = 1 - (1 - lin(age, MEET - 40, MEET + 1000)) ** 3; turn += dt * (.011 + kick * .07 + (age > MEET ? (1 - grow) * .1 : 0));
+        if (age < MEET + 1800 || k < 1000 || sy !== sy0 || !(n++ & 1)) scene(t, {                    // at rest it turns so slowly that every other frame will do
+          heat: lin(age, 700, MEET) ** 3 * .6 * (1 - soft(lin(age, MEET, MEET + 900))),
+          circ: [open, age < MEET - 40 ? 0 : (.9 + .1 * Math.sin(t * 1.15)) * (1 + .35 * (1 - lin(age, MEET + 500, MEET + 1700))), .5 + .5 * grow, turn],
+          wave: [.35 + lin(k, 0, 900) * 1.05, k < 900 ? 1 - lin(k, 450, 900) : 0]
+        });
+        sy0 = sy; paint(t, dt, age);
+      };
+      o.raf = requestAnimationFrame(tick);
+    }, delay);
+  }
+
   /* --- Art Nouveau frame (the nine SP cards of EB-03): the card's own ornament, drawn out across the page as if by pen. An
      oval behind the card in the card's order of lines with a band of the card's pattern (Hancock's paired scrolls, Uta's
      zigzag, Vivi's lattice) between them; corner pieces with whiplash vines and petalled medallions (the one at the top right frames the
@@ -5605,5 +5783,5 @@ window.CardFx = (() => {
     }, delay);
   }
 
-  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, pawFor, pawStop, nouvFor, nouvStop, filmFor, filmStop, snowFor, snowStop, cryFor, cryStop, panelFor, panelStop, bigtopFor, bigtopStop, giantFor, giantStop, yamiFor, yamiStop, drumFor, drumStop, starsFor, starsStop, stampFor, stampStop, munchFor, munchStop, vgFor, vgStop, quotesFor, quotesStop, gunkoFor, gunkoStop, skyFor, skyStop, weddingFor, weddingStop, bellFor, bellStop, wantedFor, wantedStop, toss, bindToss, gyro };
+  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, pawFor, pawStop, nouvFor, nouvStop, filmFor, filmStop, snowFor, snowStop, cryFor, cryStop, panelFor, panelStop, bigtopFor, bigtopStop, giantFor, giantStop, yamiFor, yamiStop, drumFor, drumStop, ouryuFor, ouryuStop, starsFor, starsStop, stampFor, stampStop, munchFor, munchStop, vgFor, vgStop, quotesFor, quotesStop, gunkoFor, gunkoStop, skyFor, skyStop, weddingFor, weddingStop, bellFor, bellStop, wantedFor, wantedStop, toss, bindToss, gyro };
 })();
