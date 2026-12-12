@@ -3075,7 +3075,7 @@ window.CardFx = (() => {
   // and Gear Second Luffy (EB02-061 P2), and the pink of Chopper's hat (EB01-006 P2),
   // and a clear sky blue for Sanji (OP06-119 P3). The Best vol.1 reprints (prb01) of Shanks, Chopper, Ace and Sabo speak
   // the same lines in the same flash as their first cards; Sogeking (OP03-122_r1) there speaks Usopp's, in yellow-green, Zoro (OP06-118_r1) his own in green, Law (OP05-069_r1) in sky blue, Kid (OP05-074_r2) in violet, Nami (OP01-016 P7) in orange,
-  // and Gear Fifth Luffy (OP05-119_r2) his own, each letter cut in white running down into violet (`fade`)
+  // and Gear Fifth Luffy (OP05-119_r2) his own, each letter cut in plain white (`white`)
   const QUOTE_CARDS = {
     eb01: { 'EB01-006 P2': { lines: CHOPPER, flash: '#f0568f' } },
     eb02: { 'EB02-061 P2': { lines: GEAR2, flash: '#ee4035' } },
@@ -3084,7 +3084,7 @@ window.CardFx = (() => {
     eb05: { 'EB05-014 P2': { lines: SHIRAHOSHI, flash: '#f2689c' } },
     prb01: { 'OP01-120_r2': { lines: SHANKS, flash: '#d8262e' }, 'EB01-006_r1': { lines: CHOPPER, flash: '#f0568f' }, 'OP02-013_r1': { lines: ACE, flash: '#ee7a1a' }, 'OP04-083_r1': { lines: SABO, flash: '#24408e' },
       'OP03-122_r1': { lines: USOPP, flash: '#7ab51d' }, 'OP06-118_r1': { lines: ZORO, flash: '#1f8f3f' }, 'OP05-069_r1': { lines: LAW, flash: '#35b4ec' },
-      'OP05-074_r2': { lines: KID, flash: '#8a3fd1' }, 'OP01-016 P7': { lines: NAMI, flash: '#f0811a' }, 'OP05-119_r2': { lines: NIKA, flash: '#7a3fc8', fade: true } },
+      'OP05-074_r2': { lines: KID, flash: '#8a3fd1' }, 'OP01-016 P7': { lines: NAMI, flash: '#f0811a' }, 'OP05-119_r2': { lines: NIKA, flash: '#fff', white: true } },
     prb02: { 'OP06-119 P3': { lines: SANJI, flash: '#2f9fe8' } },
     op18: { 'OP18-031 P2': { lines: ROBIN, flash: '#22a88c' } },
     op13: { 'OP13-120 P2': { lines: SABO, flash: '#24408e' }, 'OP13-119 P2': { lines: ACE, flash: '#ee7a1a' }, 'OP13-118 P2': { lines: LUFFY, flash: '#d8262e' }, 'OP13-118 P3': { lines: LUFFY, flash: '#c61c28', fire: true },
@@ -3340,7 +3340,7 @@ window.CardFx = (() => {
     o.t = setTimeout(() => {
       if (quotes !== o || peek.hidden) return;
       const layer = o.el = document.createElement('div');
-      layer.className = 'fx-quotes' + (q.fire ? ' is-fire' : '') + (q.fade ? ' is-fade' : '') + (reduce ? ' is-still' : '');
+      layer.className = 'fx-quotes' + (q.fire ? ' is-fire' : '') + (q.white ? ' is-white' : '') + (reduce ? ' is-still' : '');
       layer.style.setProperty('--flash', q.flash);
       layer.setAttribute('aria-hidden', 'true');
       peek.appendChild(layer);
