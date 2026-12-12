@@ -1622,23 +1622,27 @@ window.CardFx = (() => {
   // gold, Kuzan's ice blue, Enel's bright sky blue, Mihawk's blade green, Sabo's navy, Ace's fire orange, Luffy's vest red
   const QUOTE_CARDS = {
     op18: { 'OP18-031 P2': { lines: ROBIN, flash: '#22a88c' } },
-    op13: { 'OP13-120 P2': { lines: SABO, flash: '#24408e' }, 'OP13-119 P2': { lines: ACE, flash: '#ee7a1a' }, 'OP13-118 P2': { lines: LUFFY, flash: '#d8262e' }, 'OP13-118 P3': { lines: LUFFY, flash: '#c61c28', fire: true } },
+    op13: { 'OP13-120 P2': { lines: SABO, flash: '#24408e' }, 'OP13-119 P2': { lines: ACE, flash: '#ee7a1a' }, 'OP13-118 P2': { lines: LUFFY, flash: '#d8262e' }, 'OP13-118 P3': { lines: LUFFY, flash: '#c61c28', fire: true },
+      'OP13-119 P3': { lines: ACE, flash: '#de6510', fire: true }, 'OP13-120 P3': { lines: SABO, flash: '#24408e', fire: true } },
     op14: { 'OP14-119 P2': { lines: MIHAWK, flash: '#1f9a4a' } },
     op15: { 'OP15-118 P2': { lines: ENEL, flash: '#3db8ee' } },
     op16: { 'OP16-065 P2': { lines: AKAINU, flash: '#d0301c' }, 'OP16-073 P2': { lines: KIZARU, flash: '#d9a514' }, 'OP16-063 P2': { lines: KUZAN, flash: '#2f86d8' } },
     op17: { 'OP17-005 P2': { lines: WHITEBEARD, flash: '#c81e2c' }, 'OP17-022 P2': { lines: SHANKS, flash: '#d8262e' }, 'OP17-112 P2': { lines: BIGMOM, flash: '#ec4f9a' }, 'OP17-062 P2': { lines: KAIDO, flash: '#8a3fd1' } },
   };
   const quotesOf = (code, set) => set ? (QUOTE_CARDS[set] || {})[code] : Object.values(QUOTE_CARDS).map(m => m[code]).find(Boolean);
-  /* --- Burning quotes (a QUOTE_CARDS entry with `fire`: Luffy, OP13-118 P3, the flame-framed print). The line is not
+  /* --- Burning quotes (a QUOTE_CARDS entry with `fire`: Luffy, Ace and Sabo, OP13-118/119/120 P3, the flame-framed prints; `flash` is the
+     colour the line ends in). The line is not
      tinted but burnt, pixel by pixel: a fire front runs along it with a ragged, noise-eaten edge, and every pixel of ink
      goes through the same life after the front reaches it: white-hot, orange, then straight to grey ash. The ash goes on
-     smouldering: a few embers breathe in it, and a thin glowing line creeps through, eating it away. Then red, cut in
+     smouldering: a few embers breathe in it, and a thin glowing line creeps through, eating it away. Then the card's colour, cut in
      hot and cooling to the final ink with a soft inner shadow, as if pressed in. Low flames (a small heat field, fed only
      by the pixels now burning) lick up from the letters; embers, ash flakes and a thread of smoke lift off them. */
   const BURN = { ash: 430, eat: 800, red: 2050, end: 2650, ragged: 300 };   // ms after the front reaches a pixel
-  const burnRamp = (() => {
+  const burnRamps = {};
+  const burnRamp = hex => burnRamps[hex] || (burnRamps[hex] = (() => {
+    const ink = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), warm = ink.map(v => Math.min(255, v * 1.15));
     const K = [[0, 255, 240, 190, 0], [60, 255, 226, 140, 255], [170, 255, 150, 40, 255], [300, 226, 84, 30, 255], [BURN.ash, 82, 78, 77, 255],
-      [1000, 94, 90, 89, 252], [BURN.red - 60, 122, 117, 115, 230], [BURN.red + 60, 255, 96, 44, 255], [BURN.red + 280, 226, 38, 36, 255], [BURN.end, 198, 28, 40, 255]];
+      [1000, 94, 90, 89, 252], [BURN.red - 60, 122, 117, 115, 230], [BURN.red + 60, 255, 96, 44, 255], [BURN.red + 280, ...warm, 255], [BURN.end, ...ink, 255]];
     const lut = new Uint8Array((BURN.end / 10 + 1) * 4);
     for (let i = 0, k = 0; i <= BURN.end / 10; i++) {
       while (k < K.length - 2 && i * 10 > K[k + 1][0]) k++;
@@ -1646,7 +1650,7 @@ window.CardFx = (() => {
       for (let c = 0; c < 4; c++) lut[i * 4 + c] = a[c + 1] + (b[c + 1] - a[c + 1]) * f;
     }
     return lut;
-  })();
+  })());
   // flame colours by heat: clear, dark red, orange, pale yellow at the root
   const flameRamp = (() => {
     const K = [[0, 190, 40, 14, 0], [.16, 206, 44, 14, 22], [.36, 232, 78, 18, 135], [.62, 250, 138, 32, 205], [.85, 255, 196, 84, 222], [1, 255, 232, 160, 215]];
@@ -1676,7 +1680,7 @@ window.CardFx = (() => {
     return (burnTex = t);
   }
   // one line, ready to burn: its ink pixels with the moment the front reaches each, and the heat field over it
-  function burnLine(el, size, step) {
+  function burnLine(el, size, step, hex) {
     const dpr = Math.min(devicePixelRatio || 1, 2), st = getComputedStyle(el), v = el.classList.contains('is-v');
     const box = el.getBoundingClientRect(), pl = size * .7, pt = size * 1.7, pb = size * .45;
     const W = Math.ceil((box.width + pl * 2) * dpr), H = Math.ceil((box.height + pt + pb) * dpr);
@@ -1722,11 +1726,11 @@ window.CardFx = (() => {
     const text = document.createElement('canvas'); text.width = W; text.height = H;
     const img = c.createImageData(W, H), fctx = flame.getContext('2d');
     el.appendChild(cvs);
-    return { el, cvs, ctx: cvs.getContext('2d'), text, tctx: text.getContext('2d'), img, src, glyphs, W, H, dpr, size, pl, pt, cell, fw, fh,
+    return { el, cvs, ramp: burnRamp(hex), ctx: cvs.getContext('2d'), text, tctx: text.getContext('2d'), img, src, glyphs, W, H, dpr, size, pl, pt, cell, fw, fh,
       heat: new Float32Array(fw * fh), next: new Float32Array(fw * fh), flame, fctx, fimg: fctx.createImageData(fw, fh), t: performance.now(), hot: true };
   }
   function burnStep(b, now, sparks, room) {
-    const T = now - b.t, px = b.img.data, { W, dpr, cell, fw, fh, src } = b, k = cell * dpr;
+    const T = now - b.t, px = b.img.data, { W, dpr, cell, fw, fh, src, ramp } = b, k = cell * dpr;
     let alive = false;
     const X = b.el.offsetLeft - b.pl, Y = b.el.offsetTop - b.pt;
     for (const g of b.glyphs) {
@@ -1740,7 +1744,7 @@ window.CardFx = (() => {
         const a = age0 - g.t0[j];
         if (a < 0) continue;
         const i = g.idx[j], p = i * 4, q = (Math.min(BURN.end, a) / 10 | 0) * 4, f = g.n2[j];
-        let R0 = burnRamp[q], G0 = burnRamp[q + 1], B0 = burnRamp[q + 2], A0 = burnRamp[q + 3] / 255;
+        let R0 = ramp[q], G0 = ramp[q + 1], B0 = ramp[q + 2], A0 = ramp[q + 3] / 255;
         if (a > 260 && a < BURN.red + 40) {
           const eat = (a - BURN.eat) / (BURN.red - BURN.eat) * .74, pulse = .62 + .38 * Math.sin(flick * .7 + f * 46);
           let e = 0;
@@ -1876,7 +1880,7 @@ window.CardFx = (() => {
       layer.setAttribute('aria-hidden', 'true');
       peek.appendChild(layer);
       const info = (fig.closest('.peek-stage') || peek).querySelector('.peek-info');
-      const small = innerWidth < 700, fire = !!q.fire, most = small ? (fire ? 3 : 4) : fire ? 6 : 7, LANGS = ['ko', 'ja', 'en'], LANG_W = { ko: 5, ja: 2.5, en: 2.5 };
+      const small = innerWidth < 700, fire = !!q.fire, ink = q.flash, most = small ? (fire ? 3 : 4) : fire ? 6 : 7, LANGS = ['ko', 'ja', 'en'], LANG_W = { ko: 5, ja: 2.5, en: 2.5 };
       const hits = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
       if (fire && !reduce) burnLoop(o, layer, small);
       // a phone has only the strips above and below the card: lines run the full width there, and sit closer. The layer scrolls with the
@@ -1936,7 +1940,7 @@ window.CardFx = (() => {
         if (fire) {                                              // once its letters' font is in, so the burnt shapes are the right ones
           const st = getComputedStyle(el), px = parseFloat(st.fontSize);
           Promise.race([document.fonts.load(`${st.fontWeight} ${px}px ${st.fontFamily}`, text), new Promise(r => setTimeout(r, 700))]).catch(() => {}).then(() => {
-            if (quotes === o && el.isConnected) o.burns.push(burnLine(el, px, step));
+            if (quotes === o && el.isConnected) o.burns.push(burnLine(el, px, step, ink));
           });
         } else requestAnimationFrame(() => el.classList.add('is-on'));
         const done = chars.length * step + (fire ? BURN.end + 500 : 700);                  // carved, then held, then let go

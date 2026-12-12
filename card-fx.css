@@ -293,9 +293,9 @@
 }
 .fx-quote.is-off { opacity: 0; filter: blur(2px); }
 .fx-quotes.is-still .fx-quote span { opacity: 1; }
-/* Burning quotes (Luffy, OP13-118 P3): the letters are drawn and burnt on a canvas in place of the hidden text; once
-   the red has cooled the line gets the same pressed-in edge as the carved ones */
-.fx-quotes.is-fire .fx-quote { --ink: rgb(198 28 40); }
+/* Burning quotes (Luffy, Ace and Sabo, OP13-118/119/120 P3): the letters are drawn and burnt on a canvas in place of the hidden text; once
+   the colour has cooled the line gets the same pressed-in edge as the carved ones */
+.fx-quotes.is-fire .fx-quote { --ink: var(--flash); }
 .fx-quotes.is-fire .fx-quote canvas { position: absolute; max-width: none; pointer-events: none; }
 .fx-quotes.is-fire .fx-quote.is-set canvas { filter: drop-shadow(0 1px 0 rgb(255 255 255 / .85)); }
 .fx-embers { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
