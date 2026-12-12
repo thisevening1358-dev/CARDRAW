@@ -1282,8 +1282,8 @@
   /* phones: the quick menu's glyph block ends on the 20px page margin (44px hit area, 9px inset) */
   @media (max-width: 768px) { .qnav { right: 10px; } }
 </style>
-<link rel="stylesheet" href="card-fx.css?v=20261215e">
-<script src="card-fx.js?v=20261215m"></script>
+<link rel="stylesheet" href="card-fx.css?v=20261215i">
+<script src="card-fx.js?v=20261215t"></script>
 <script src="en-names.js?v=20261205e"></script>
 <script src="en-tcg.js?v=20261206a"></script>
 <script src="onepiece-cards.js?v=20261209c"></script>
@@ -3238,8 +3238,12 @@ render();
     const OP = GAMES.find(g => g.id === 'onepiece');
     const num = code => { const m = code.match(/^([A-Z]+)(\d*)-(\d+)(?: P(\d+))?$/) || [];
       return { pre: (m[1] || '') + (m[2] || ''), no: +(m[3] || 0), par: +(m[4] || 0) }; };
-    // cards the user put first in their pack (within their grade): EB-05's SP magazine covers lead with Robin, then Nami
-    const OP_LEAD = { eb05: ['EB05-016 P2', 'OP01-016 P9'] };
+    // cards the user put first in their pack (within their grade): EB-05's SP magazine covers lead with Robin, then Nami;
+    // OP-17's ten SPs in full, the ink-drawn six before the gold-framed four
+    const OP_LEAD = {
+      eb05: ['EB05-016 P2', 'OP01-016 P9'],
+      op17: ['EB04-007 P2', 'OP12-056 P2', 'P-107 P1', 'OP14-108 P1', 'OP16-098 P2', 'ST32-002 P1', 'OP13-028 P2', 'ST27-005 P1', 'ST31-004 P1', 'P-084 P1']
+    };
     Object.entries(window.OP_CARDS || {}).forEach(([set, rows]) => {
       const own = set.toUpperCase();
       const lead = OP_LEAD[set] || [];

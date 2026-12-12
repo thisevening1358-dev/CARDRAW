@@ -14,6 +14,15 @@ window.CardFx = (() => {
     frame.classList.toggle('is-wide', wide);
     frame.closest('.tile, .peek-card')?.classList.toggle('is-wide', wide);
   }, true);
+  const HAKI_CARDS = {
+    op13: new Set(['OP13-076 P1',                                      // Kamusari, Roger's and Oden's blades clashing
+      'OP13-080 P2', 'OP13-083 P2', 'OP13-084 P2', 'OP13-089 P2']),    // the Five Elders: Nusjuro, Saturn, Peter, Warcury
+  };
+  const HALO_CARDS = {
+    op13: { 'OP09-004 P5': 'gold', 'OP09-004 P6': 'silver' },                                                          // Shanks
+    op14: { 'OP09-051 P5': 'gold', 'OP09-051 P6': 'silver' },                                                          // Buggy
+    op17: { 'OP13-028 P2': 'gold', 'ST27-005 P1': 'gold', 'ST31-004 P1': 'gold', 'P-084 P1': 'gold' },         // Shanks, Blackbeard, Luffy, Buggy
+  };
   // what sits behind a card: gold for every MUR, black mist and lightning for Zekrom, white mist and embers for Reshiram,
   // ribbons of gold dust on black for the VSTAR Universe URs (set 506) only
   // plus a hidden mark on the English Van Gogh Pikachu (SVP 085), which bursts into brush strokes when tossed
@@ -33,10 +42,10 @@ window.CardFx = (() => {
     : c.set === 'op17' && c.code === 'EB04-061 P3' ? '<span class="bwr-glow" data-fx="sky" aria-hidden="true"><canvas></canvas></span>'
     // ... and OP17-118 P2 (Rocks D. Xebec) the same clouds in black with gold line work
     : c.set === 'op17' && c.code === 'OP17-118 P2' ? '<span class="bwr-glow" data-fx="ink" aria-hidden="true"><canvas></canvas></span>'
-    // One Piece OP09-004 P5 (Shanks, SP in op13): a quiet gold halo, narrow in a list and wider in the detail view
-    : c.set === 'op13' && c.code === 'OP09-004 P5' ? '<span class="bwr-glow" data-fx="halo" aria-hidden="true"><canvas></canvas></span>'
-    // ... and OP09-004 P6, the silver print of the same card, the same halo in silver
-    : c.set === 'op13' && c.code === 'OP09-004 P6' ? '<span class="bwr-glow" data-fx="halo" data-tone="silver" aria-hidden="true"><canvas></canvas></span>' : '';
+    // One Piece: a quiet gold or silver halo, narrow in a list and wider in the detail view
+    : HALO_CARDS[c.set]?.[c.code] ? `<span class="bwr-glow" data-fx="halo" data-tone="${HALO_CARDS[c.set][c.code]}" aria-hidden="true"><canvas></canvas></span>`
+    // One Piece: conqueror's haki (HAKI_CARDS), black lightning edged in red round the rim
+    : HAKI_CARDS[c.set]?.has(c.code) ? '<span class="bwr-glow" data-fx="haki" aria-hidden="true"><canvas></canvas></span>' : '';
 
   /* --- Mist with lightning (Zekrom) or embers (Reshiram, and Victini in red and yellow); gold-dust ribbons (UR) ---
      One canvas, 1.5x the card, behind it. Soft lumpy smoke puffs are born along the card's edge, swell,
@@ -77,7 +86,30 @@ window.CardFx = (() => {
   }
   // the crimson fade mask, grain and texture depend only on size, so every card of one size shares them
   const CRIMSON_LAYERS = new Map();
-  /* halo (Shanks, gold on P5 and silver on P6): light standing behind the card. Every pixel round the card knows how far it is from the card's
+  /* the card's rim, for the effects that live on it (halo, haki) */
+  // the gap between the cards of the list this one is in
+  const listGap = box => { const list = box.closest('.tile')?.parentElement; return (list && parseFloat(getComputedStyle(list).columnGap)) || Infinity; };
+  const cardRadius = (box, cw) => {
+    const face = box.parentElement?.querySelector('.dcard, .face'), rs = face ? getComputedStyle(face).borderTopLeftRadius : '';
+    return Math.min(cw * .12, (parseFloat(rs) || 0) * (rs.includes('%') ? cw / 100 : 1) || cw * .045);
+  };
+  // a point off the edge at u (in turns, clockwise from the top left), with its outward normal. The card is centred in
+  // w x h; geo: its corner radius r, half its straight sides hx / hy, the length arc a corner counts for, and the total per
+  const edgeAt = (w, h, { r, hx, hy, arc, per }, u, off) => {
+    let s = (u - Math.floor(u)) * per;
+    const out = (x, y, nx, ny) => ({ x: w / 2 + x + nx * (r + off), y: h / 2 + y + ny * (r + off), nx, ny });
+    const turn = (x, y, a0) => { const n = a0 + s / arc * Math.PI / 2; return out(x, y, Math.cos(n), Math.sin(n)); };
+    if (s < 2 * hx) return out(s - hx, -hy, 0, -1); s -= 2 * hx;
+    if (s < arc) return turn(hx, -hy, -Math.PI / 2); s -= arc;
+    if (s < 2 * hy) return out(hx, s - hy, 1, 0); s -= 2 * hy;
+    if (s < arc) return turn(hx, hy, 0); s -= arc;
+    if (s < 2 * hx) return out(hx - s, hy, 0, 1); s -= 2 * hx;
+    if (s < arc) return turn(-hx, hy, Math.PI / 2); s -= arc;
+    if (s < 2 * hy) return out(-hx, hy - s, -1, 0); s -= 2 * hy;
+    return turn(-hx, -hy, Math.PI);
+  };
+
+  /* halo (HALO_CARDS, gold or silver): light standing behind the card. Every pixel round the card knows how far it is from the card's
      edge and where along the edge it belongs; the light falls off with the distance, and how far it gets differs along
      the edge and shifts slowly. Over that: fine rays straight out of the edge, one brighter stretch that wanders round
      the card in about 20 s, a thin lit rim, and gold dust lifting off it. Nothing is ever drawn further out than
@@ -106,11 +138,9 @@ window.CardFx = (() => {
     const len = new Float32Array(N), ray = new Float32Array(N), lit = new Float32Array(N);
     let w = 0, h = 0, raf = 0, last = 0, buf = null, bctx = null, img = null, px = null, dist = null, at = null, grain = null, dust = [], glints = [], geo = null;
     const build = () => {
-      const list = peek ? null : box.closest('.tile')?.parentElement;
-      gap = (list && parseFloat(getComputedStyle(list).columnGap)) || Infinity;
+      gap = peek ? Infinity : listGap(box);
       const W = Math.ceil(w), H = Math.ceil(h), cw = w * 2 / 3, ch = h * 2 / 3, reach = reachOf(cw);
-      const face = box.parentElement?.querySelector('.dcard, .face'), rs = face ? getComputedStyle(face).borderTopLeftRadius : '';
-      const r = Math.min(cw * .12, (parseFloat(rs) || 0) * (rs.includes('%') ? cw / 100 : 1) || cw * .045);
+      const r = cardRadius(box, cw);
       const hx = cw / 2 - r, hy = ch / 2 - r, arc = (r + reach * .6) * Math.PI / 2, per = 4 * (hx + hy) + 4 * arc;
       geo = { r, hx, hy, arc, per };
       buf = document.createElement('canvas'); buf.width = W; buf.height = H; bctx = buf.getContext('2d'); img = bctx.createImageData(W, H);
@@ -132,21 +162,7 @@ window.CardFx = (() => {
       grain = Float32Array.from(P, () => (Math.random() - .5) * 5);                // hides banding in the long fade
       dust = Array.from({ length: peek ? 34 : 12 }, () => newDust(true)); glints = [];
     };
-    // a point off the edge at u (in turns), with its outward normal
-    const edge = (u, off) => {
-      const { r, hx, hy, arc, per } = geo;
-      let s = (u - Math.floor(u)) * per, n;
-      const out = (x, y, nx, ny) => ({ x: w / 2 + x + nx * (r + off), y: h / 2 + y + ny * (r + off), nx, ny });
-      const turn = (x, y, a0) => { n = a0 + s / arc * Math.PI / 2; return out(x, y, Math.cos(n), Math.sin(n)); };
-      if (s < 2 * hx) return out(s - hx, -hy, 0, -1); s -= 2 * hx;
-      if (s < arc) return turn(hx, -hy, -Math.PI / 2); s -= arc;
-      if (s < 2 * hy) return out(hx, s - hy, 1, 0); s -= 2 * hy;
-      if (s < arc) return turn(hx, hy, 0); s -= arc;
-      if (s < 2 * hx) return out(hx - s, hy, 0, 1); s -= 2 * hx;
-      if (s < arc) return turn(-hx, hy, Math.PI / 2); s -= arc;
-      if (s < 2 * hy) return out(-hx, hy - s, -1, 0); s -= 2 * hy;
-      return turn(-hx, -hy, Math.PI);
-    };
+    const edge = (u, off) => edgeAt(w, h, geo, u, off);
     const newDust = aged => { const life = R(3.2, 6.5); return { u: Math.random(), du: R(-.004, .004), go: R(.45, .86), life, age: aged ? Math.random() * life : 0, s: R(.45, 1.05), f: R(1.6, 3.8), p: R(0, TAU) }; };
     const wander = t => t / 21;                                    // where the brighter stretch is
     const draw = (t, dt) => {
@@ -221,8 +237,162 @@ window.CardFx = (() => {
     io.observe(box);
   }
 
+  /* haki (HAKI_CARDS): conqueror's haki as real lightning, in the card's colours: a thin black core in a red glow. A
+     bolt is built the way lightning looks in photographs: a wandering line broken again and again at its midpoints, so it
+     is crooked at every scale, forking forward into ever thinner branches, with bare red filaments off those. It races
+     along the card's rim, in over the art and out again, flickers while it lives (about 12 times a second) and then
+     starves, unevenly, until it breaks up. Every few seconds a surge sends several at once and the dark red haze behind
+     them swells. The canvas lies over the card; all of it is held inside HAKI_REACH, in a list inside the gap. */
+  const HAKI_REACH = { list: .074, peek: .16 };                // of the card's width
+  function startHaki(box) {
+    const cvs = box.querySelector('canvas'), ctx = cvs.getContext('2d'), peek = !!box.closest('.peek-card');
+    let w = 0, h = 0, raf = 0, last = 0, geo = null, cw = 0, reach = 0, inner = 0, sway = 0, haze = null, bolts = [], next = 0, surgeAt = 0, surge = 0;
+    const build = () => {
+      cw = w * 2 / 3; const ch = h * 2 / 3, r = cardRadius(box, cw);
+      reach = peek ? cw * HAKI_REACH.peek : Math.min(cw * HAKI_REACH.list, listGap(box) * .85);
+      inner = Math.min(cw * .05, r * .9); sway = Math.min(reach * .62, cw * .05);
+      const hx = cw / 2 - r, hy = ch / 2 - r, arc = r * Math.PI / 2;
+      geo = { r, hx, hy, arc, per: 4 * (hx + hy) + 4 * arc };
+      // the haze: near-black against the card, dark red further out, nothing over the card itself
+      haze = document.createElement('canvas'); haze.width = Math.ceil(w); haze.height = Math.ceil(h);
+      const g = haze.getContext('2d'), body = grow => { g.beginPath(); g.roundRect(w / 6 - grow, h / 6 - grow, cw + grow * 2, ch + grow * 2, r + grow); g.fill(); };
+      g.filter = `blur(${(reach * .3).toFixed(1)}px)`; g.fillStyle = 'rgba(196,10,30,.6)'; body(reach * .22);
+      g.filter = `blur(${(reach * .14).toFixed(1)}px)`; g.fillStyle = 'rgba(34,0,8,.62)'; body(reach * .06);
+      g.filter = 'none'; g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; body(-.5);
+      bolts = [];
+    };
+    // smooth noise along a line: a few random values, read at v (0..1)
+    const wave = (n, a, b) => { const k = Array.from({ length: n + 1 }, () => R(a, b)); return v => { const x = Math.max(0, Math.min(.9999, v)) * n, i = Math.floor(x); return k[i] + (k[i + 1] - k[i]) * (x - i); }; };
+    // break every stretch of a line at its middle, pushed aside by a share of its length, down to stretches of `fine` px.
+    // Points are [along the rim, off it], both in px
+    const crook = (line, fine) => {
+      for (let go = true; go;) {
+        go = false; const out = [line[0]];
+        for (let i = 1; i < line.length; i++) {
+          const [x0, y0] = line[i - 1], [x1, y1] = line[i], dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy);
+          if (len > fine) { go = true; const at = R(.36, .64), k = R(.06, .25) * (Math.random() < .5 ? -1 : 1); out.push([x0 + dx * at - dy * k, y0 + dy * at + dx * k]); }
+          out.push(line[i]);
+        }
+        line = out;
+      }
+      return line;
+    };
+    const fineness = () => Math.max(2.2, cw * .0095);
+    // points to a drawable line: W its width at the root, tail the share of it left at the tip
+    // the black never gets so thin that an ordinary (1x) screen blends it away into the red; what is thinner is a hair, all red
+    const strand = (line, W, tail, from, kind) => {
+      const least = kind === 'main' ? 2 : kind === 'fork' ? 1.1 : 0;
+      const n = line.length - 1, thick = wave(Math.max(2, Math.round(n / 7)), .72, 1.15), frail = wave(Math.max(2, Math.round(n / 5)), .7, 2.3);
+      return { from, main: kind === 'main', hair: kind === 'hair', pts: line.map(([x, off], i) => { const v = i / n; return { x, off, v, wd: Math.max(least * (kind === 'main' ? 1 : 1 - v), W * (1 - (1 - tail) * v) * thick(v)), frail: frail(v) }; }) };
+    };
+    // forks leave a line forward, at 20 to 60 degrees, mostly away from the card; each is thinner and shorter than its parent
+    const fork = (lines, line, W, from, span, len, deep) => {
+      const n = line.length - 1, i = Math.round(R(.08, .9) * n), a = line[Math.max(0, i - 3)], b = line[Math.min(n, i + 3)], p = line[i];
+      const lean = R(.35, 1.05), base = Math.atan2(b[1] - a[1], b[0] - a[0]), up = Math.sin(base + lean) > Math.sin(base - lean) ? 1 : -1;
+      let dir = base + lean * (Math.random() < .78 ? up : -up);
+      const way = [p.slice()], steps = Math.max(2, Math.round(len / (cw * .05)));
+      for (let k = 0; k < steps; k++) { const q = way[way.length - 1]; dir += R(-.42, .42); way.push([q[0] + Math.cos(dir) * len / steps, q[1] + Math.sin(dir) * len / steps]); }
+      const path = crook(way, fineness()), at = from + span * i / n, hair = W < cw * .0034;
+      lines.push(strand(path, hair ? 0 : W, .12, at, hair ? 'hair' : 'fork'));
+      if (deep > 0) for (let k = Math.round(R(0, 2.4)); k > 0; k--) fork(lines, path, W * R(.4, .62), at, .18, len * R(.35, .65), deep - 1);
+    };
+    const spawn = (big, t) => {
+      const W = cw * R(.0072, .0108) * (peek ? 1 : 1.35) * (big ? 1.25 : 1), L = cw * (big ? R(.55, 1.15) : R(.28, .62)), dir = Math.random() < .5 ? 1 : -1;
+      // of a few places along the rim, the one furthest from the bolts already there, so they never pile up into a knot
+      const apart = (a, b) => { const x = Math.abs(a - b) % 1; return Math.min(x, 1 - x); }, half = dir * L / geo.per / 2;
+      let mid = 0, best = -1;
+      for (let i = 0; i < 6; i++) { const m = Math.random(), far = Math.min(1, ...bolts.map(b => apart(m, b.mid) - b.half)); if (far > best || !i) { best = far; mid = m; } }
+      if (bolts.length && best < Math.abs(half) * .55) return;
+      // the way it takes: along the rim, wandering in over the card and out again; then crooked at every scale
+      const x0 = (mid - half) * geo.per, way = [], legs = Math.max(3, Math.round(L / (cw * .13))), lines = [];
+      let off = R(-.6, .8);
+      for (let i = 0; i <= legs; i++) { way.push([x0 + dir * L * (i + (i && i < legs ? R(-.28, .28) : 0)) / legs, off > 0 ? off * sway : off * inner]); off = Math.max(-1, Math.min(1, off * .25 + R(-1, 1))); }
+      const path = crook(way, fineness());
+      lines.push(strand(path, W, .35, 0, 'main'));
+      for (let k = Math.round(L / cw * (peek ? R(9, 14) : R(6, 10))); k > 0; k--) fork(lines, path, W * R(.3, .66), 0, 1, cw * (peek ? .05 + .2 * Math.random() ** 2 : .04 + .1 * Math.random() ** 2), peek ? 2 : 1);
+      bolts.push({ lines, x0, L: dir * L, mid: (mid + 1) % 1, half: Math.abs(half), born: t, run: R(.1, .2) * (big ? 1.4 : 1), hold: R(.22, .5), die: R(.2, .38), shake: 0, glow: 1 });
+    };
+    // a strand as a closed outline: down its left side, back up its right. rim: how much the red adds on each side; it
+    // narrows with the strand, so the ends stay needles
+    const outline = (path, b, line, head, gone, rim) => {
+      const tip = line.main ? head : Math.min(1, (head - line.from) / .22);
+      if (tip <= 0) return;
+      const P = [], far = reach * .94;
+      for (const p of line.pts) {
+        if (p.v > tip && P.length > 1) break;
+        // the flicker moves a stretch of the bolt and its forks together
+        const f = (p.x - b.x0) / b.L, x = p.x + (b.jx ? b.jx(f) : 0), o = p.off + (b.jo ? b.jo(f) : 0);
+        // the limits are soft: a branch bends along them instead of being cut
+        const q = edgeAt(w, h, geo, x / geo.per, o > 0 ? far * (1 - Math.exp(-o / far * 1.15)) : -inner * (1 - Math.exp(o / inner)));
+        const k = (line.main ? Math.min(1, p.v * 14, (tip - p.v) * 9 + .04) : 1) * Math.max(0, 1 - gone * p.frail);
+        P.push({ x: q.x, y: q.y, r: (p.wd / 2 + rim * (line.main ? 1 : line.hair ? .42 * (1 - .7 * p.v) : .8 - .5 * p.v)) * k });
+      }
+      const n = P.length;
+      if (n < 2) return;
+      const N = P.map((p, i) => { const a = P[Math.max(0, i - 1)], c = P[Math.min(n - 1, i + 1)], dx = c.x - a.x, dy = c.y - a.y, m = Math.hypot(dx, dy) || 1; return [-dy / m * p.r, dx / m * p.r]; });
+      path.moveTo(P[0].x + N[0][0], P[0].y + N[0][1]);
+      for (let i = 1; i < n; i++) path.lineTo(P[i].x + N[i][0], P[i].y + N[i][1]);
+      for (let i = n - 1; i >= 0; i--) path.lineTo(P[i].x - N[i][0], P[i].y - N[i][1]);
+      path.closePath();
+    };
+    const draw = t => {
+      ctx.clearRect(0, 0, w, h);
+      ctx.save();
+      ctx.beginPath(); ctx.roundRect(w / 6 - reach, h / 6 - reach, cw + reach * 2, h * 2 / 3 + reach * 2, geo.r + reach); ctx.clip();
+      ctx.globalAlpha = Math.min(1, .42 + .07 * Math.sin(t * 1.7) + surge * .5); ctx.drawImage(haze, 0, 0);
+      const e = Math.max(.75, cw * .0034), body = new Path2D(), hot = new Path2D(), red = new Path2D();
+      for (const b of bolts) {
+        const a = t - b.born, head = Math.min(1, a / b.run), gone = Math.max(0, (a - b.run - b.hold) / b.die);
+        if (a <= 0) continue;
+        if (t - b.shake > .082) { b.shake = t; b.jx = wave(6, -.009 * cw, .009 * cw); b.jo = wave(6, -.009 * cw, .009 * cw); b.glow = R(.7, 1.25); }
+        for (const l of b.lines) { if (!l.hair) outline(body, b, l, head, gone, 0); outline(hot, b, l, head, gone, e * b.glow); outline(red, b, l, head, gone, e * 2 * b.glow); }
+      }
+      ctx.globalAlpha = 1;
+      // light round the bolts: a wide soft red, a tight strong one, then the hot edge and the black core
+      const d = ctx.getTransform().a;                            // shadows are measured in device pixels
+      ctx.fillStyle = 'rgba(206,12,32,.5)';
+      ctx.shadowColor = 'rgba(224,10,34,.75)'; ctx.shadowBlur = Math.min(cw * .06, reach * .95) * d; ctx.fill(red);
+      ctx.shadowColor = 'rgba(232,16,36,.9)'; ctx.shadowBlur = Math.max(2.4, cw * .012) * d; ctx.fill(red);
+      ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
+      ctx.fillStyle = '#f5222c'; ctx.fill(hot);
+      ctx.fillStyle = '#0b0204'; ctx.fill(body);
+      ctx.restore();
+    };
+    const step = (t, dt) => {
+      bolts = bolts.filter(b => t - b.born < b.run + b.hold + b.die);
+      surge = Math.max(0, surge - dt * .8);
+      if (!surgeAt) { surgeAt = t + R(.5, 1); next = t; }
+      if (t > surgeAt) { for (let i = peek ? 5 : 3; i > 0; i--) spawn(true, t + R(0, .28)); surge = 1; surgeAt = t + R(3.4, 5.6); next = t + R(.5, .9); }
+      else if (t > next) { spawn(false, t); next = t + (peek ? R(.14, .4) : R(.16, .46)); }
+    };
+    const fit = () => {
+      const a = cvs.clientWidth, b = cvs.clientHeight;
+      if (!a || !b) return false;
+      const d = Math.min(window.devicePixelRatio || 1, 2), pw = Math.round(a * d), ph = Math.round(b * d);
+      if (cvs.width !== pw || cvs.height !== ph) { cvs.width = pw; cvs.height = ph; }
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+      if (a !== w || b !== h) { w = a; h = b; build(); }
+      return true;
+    };
+    const stop = () => { if (raf) cancelAnimationFrame(raf); raf = 0; };
+    const loop = now => {
+      if (!cvs.isConnected) { stop(); io.disconnect(); return; }
+      raf = requestAnimationFrame(loop);
+      if (now - last < 1000 / 31) return;
+      const dt = Math.min(.12, (now - last) / 1000); last = now;
+      if (fit()) { step(now / 1000, dt); draw(now / 1000); }
+    };
+    const io = new IntersectionObserver(([e]) => {
+      // reduced motion: a few bolts at full size, standing still
+      if (reduce) { if (e.isIntersecting && fit()) { bolts = []; for (let i = 0; i < 4; i++) spawn(i < 2, 0); draw(.3); } return; }
+      if (e.isIntersecting) { if (!raf) { bolts = []; surgeAt = 0; raf = requestAnimationFrame(loop); } } else stop();
+    });
+    io.observe(box);
+  }
+
   function startSparks(box) {
     if (box.dataset.fx === 'halo') { startHalo(box); return; }
+    if (box.dataset.fx === 'haki') { startHaki(box); return; }
     const cvs = box.querySelector('canvas'), ctx = cvs.getContext('2d');
     // Reshiram: white smoke, with a faint grey-blue underside so white reads on this pale page
     const flare = box.dataset.fx === 'flare';

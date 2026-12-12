@@ -45,13 +45,23 @@
   pointer-events: none;
 }
 .bwr-glow canvas { position: absolute; left: -25%; top: -25%; width: 150%; height: 150%; }
+/* haki lightning (HAKI_CARDS) runs over the card's rim, so it lies in front of the card */
+.bwr-glow[data-fx="haki"] { z-index: 1; transition: transform .5s cubic-bezier(.16, 1, .3, 1); }
+/* ... and moves with it: the tilt of the detail view, and the hover lift in the dex (.dcard) and the wishlist (.card).
+   Keep these the same as the cards' own rules in index.html, wishlist.html and card-peek.css */
+.peek-card > .bwr-glow[data-fx="haki"] { transform: rotateX(var(--rx)) rotateY(var(--ry)); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .tile:hover:has(> .dcard) > .bwr-glow[data-fx="haki"],
+  .tile:has(> .card:hover) > .bwr-glow[data-fx="haki"] { transform: translateY(-6px) rotate(-.6deg); }
+}
+@media (prefers-reduced-motion: reduce) { .bwr-glow[data-fx="haki"], .peek-card > .bwr-glow[data-fx="haki"] { transform: none; transition: none; } }
 /* the sky / ink clouds (EB04-061 P3, OP17-118 P2) belong to the card in the list only, not the detail view */
 .peek-card .bwr-glow[data-fx="sky"], .peek-card .bwr-glow[data-fx="ink"] { display: none; }
 .tile.is-in .bwr-glow, .peek-card .bwr-glow { animation: murIn 1.1s ease .15s both; }
-/* Shanks's gold halo (OP09-004 P5): the detail card's cool drop shadow would turn the gold below it to mud, so it is a
+/* The gold halo (HALO_CARDS in card-fx.js): the detail card's cool drop shadow would turn the gold below it to mud, so it is a
    small amber one there */
 .peek-card:has(> .bwr-glow[data-fx="halo"]) .dcard { box-shadow: 0 0 0 1px rgb(18 20 24 / .06), 0 14px 26px -14px rgb(120 70 0 / .42); }
-/* ... and slate under the silver one (P6) */
+/* ... and slate under the silver one */
 .peek-card:has(> .bwr-glow[data-tone="silver"]) .dcard { box-shadow: 0 0 0 1px rgb(18 20 24 / .06), 0 14px 26px -14px rgb(44 56 84 / .42); }
 @media (prefers-reduced-motion: reduce) {
   .tile.is-in .bwr-glow, .peek-card .bwr-glow { animation: none; opacity: 1; }
