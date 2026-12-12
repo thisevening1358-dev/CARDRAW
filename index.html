@@ -1282,8 +1282,8 @@
   /* phones: the quick menu's glyph block ends on the 20px page margin (44px hit area, 9px inset) */
   @media (max-width: 768px) { .qnav { right: 10px; } }
 </style>
-<link rel="stylesheet" href="card-fx.css?v=20261214b">
-<script src="card-fx.js?v=20261214i"></script>
+<link rel="stylesheet" href="card-fx.css?v=20261215e">
+<script src="card-fx.js?v=20261215m"></script>
 <script src="en-names.js?v=20261205e"></script>
 <script src="en-tcg.js?v=20261206a"></script>
 <script src="onepiece-cards.js?v=20261209c"></script>
@@ -4882,6 +4882,8 @@ render();
     CardFx.weddingFor(peek, face, c.code, c.set, peek.hidden ? 320 : 140);
     // The golden bell (OP15-116 P1): one far-carrying stroke, half a second after the detail opens
     CardFx.bellFor(peek, face, c.code, c.set, 500);
+    // Wanted posters (Luffy, Ace, Sabo OP13-118/119/120 P4, Roger OP09-118 P3): the bounty spins below the card and stops
+    CardFx.wantedFor(peek, face, c.code, c.set, peek.hidden ? 760 : 300);
     return true;
   }
 
@@ -4897,7 +4899,7 @@ render();
     peek.querySelector('.peek-close').focus({ preventScroll: true });
   }
   function closePeek() {
-    CardFx.shroomStop(); CardFx.orbsStop(); CardFx.muralStop(); CardFx.sunStop(); CardFx.starsStop(); CardFx.stampStop(); CardFx.munchStop(); CardFx.vgStop(); CardFx.quotesStop(); CardFx.gunkoStop(); CardFx.skyStop(); CardFx.weddingStop(); CardFx.bellStop();
+    CardFx.shroomStop(); CardFx.orbsStop(); CardFx.muralStop(); CardFx.sunStop(); CardFx.starsStop(); CardFx.stampStop(); CardFx.munchStop(); CardFx.vgStop(); CardFx.quotesStop(); CardFx.gunkoStop(); CardFx.skyStop(); CardFx.weddingStop(); CardFx.bellStop(); CardFx.wantedStop();
     if (peek.hidden) return;
     CardFx.gyro.stop();
     peek.classList.remove('is-open');

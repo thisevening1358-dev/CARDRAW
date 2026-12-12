@@ -32,7 +32,11 @@ window.CardFx = (() => {
     // One Piece EB04-061 P3 (Luffy, op17): pale sky-blue auspicious clouds with gold line work round the card
     : c.set === 'op17' && c.code === 'EB04-061 P3' ? '<span class="bwr-glow" data-fx="sky" aria-hidden="true"><canvas></canvas></span>'
     // ... and OP17-118 P2 (Rocks D. Xebec) the same clouds in black with gold line work
-    : c.set === 'op17' && c.code === 'OP17-118 P2' ? '<span class="bwr-glow" data-fx="ink" aria-hidden="true"><canvas></canvas></span>' : '';
+    : c.set === 'op17' && c.code === 'OP17-118 P2' ? '<span class="bwr-glow" data-fx="ink" aria-hidden="true"><canvas></canvas></span>'
+    // One Piece OP09-004 P5 (Shanks, SP in op13): a quiet gold halo, narrow in a list and wider in the detail view
+    : c.set === 'op13' && c.code === 'OP09-004 P5' ? '<span class="bwr-glow" data-fx="halo" aria-hidden="true"><canvas></canvas></span>'
+    // ... and OP09-004 P6, the silver print of the same card, the same halo in silver
+    : c.set === 'op13' && c.code === 'OP09-004 P6' ? '<span class="bwr-glow" data-fx="halo" data-tone="silver" aria-hidden="true"><canvas></canvas></span>' : '';
 
   /* --- Mist with lightning (Zekrom) or embers (Reshiram, and Victini in red and yellow); gold-dust ribbons (UR) ---
      One canvas, 1.5x the card, behind it. Soft lumpy smoke puffs are born along the card's edge, swell,
@@ -73,7 +77,152 @@ window.CardFx = (() => {
   }
   // the crimson fade mask, grain and texture depend only on size, so every card of one size shares them
   const CRIMSON_LAYERS = new Map();
+  /* halo (Shanks, gold on P5 and silver on P6): light standing behind the card. Every pixel round the card knows how far it is from the card's
+     edge and where along the edge it belongs; the light falls off with the distance, and how far it gets differs along
+     the edge and shifts slowly. Over that: fine rays straight out of the edge, one brighter stretch that wanders round
+     the card in about 20 s, a thin lit rim, and gold dust lifting off it. Nothing is ever drawn further out than
+     HALO_REACH, which in a list is narrower than the gap between cards. */
+  const HALO_REACH = { list: .074, peek: .2 };                 // of the card's width
+  // at: the colour at the card's edge; out: what it gains on the way out; hot: what the rim and the rays add. Silver is a
+  // brushed grey with near-white rays and rim (ray, rim: how much they add): an even grey would read as a shadow on this pale page
+  const HALO_TONE = {
+    gold: { at: [236, 160, 26], out: [16, 38, 62], hot: [14, 48, 84], glow: 1, ray: 1, rim: .55, halo: '#f0a51e', dust: '#dc9a1c', glint: ['rgba(255,214,110,.6)', 'rgba(255,190,60,0)'] },
+    silver: { at: [136, 144, 162], out: [66, 64, 58], hot: [122, 114, 98], glow: 1.15, ray: 1.4, rim: .9, halo: '#f4f7ff', dust: '#8b93a5', glint: ['rgba(232,240,255,.8)', 'rgba(190,206,236,0)'] },
+  };
+  function startHalo(box) {
+    const tone = HALO_TONE[box.dataset.tone] || HALO_TONE.gold, [r0, g0, b0] = tone.at, [r1, g1, b1] = tone.out, [r2, g2, b2] = tone.hot;
+    const cvs = box.querySelector('canvas'), ctx = cvs.getContext('2d'), peek = !!box.closest('.peek-card');
+    // in a list the gap between cards caps it: on a wide phone the cards grow and the gap does not
+    let gap = Infinity;
+    const N = 2048, TAU = Math.PI * 2, reachOf = cw => (peek ? cw * HALO_REACH.peek : Math.min(cw * HALO_REACH.list, gap * .85));
+    // noise round the edge: cells random values on a closed loop, read smoothly at u (in turns)
+    const loopNoise = cells => {
+      const v = Array.from({ length: cells }, Math.random);
+      return u => { const x = (u - Math.floor(u)) * cells, i = Math.floor(x), f = x - i, k = f * f * (3 - 2 * f); return v[i % cells] * (1 - k) + v[(i + 1) % cells] * k; };
+    };
+    const swell = loopNoise(9), swell2 = loopNoise(14), rayA = loopNoise(peek ? 310 : 120), rayB = loopNoise(peek ? 187 : 77);
+    const soft = new Float32Array(257), thin = new Float32Array(257);              // falloffs: the glow, the rays
+    for (let i = 0; i <= 256; i++) { const x = i / 256; soft[i] = (1 - x) ** 1.9; thin[i] = (1 - x) ** 1.2 * Math.min(1, .2 + x * 4); }
+    const len = new Float32Array(N), ray = new Float32Array(N), lit = new Float32Array(N);
+    let w = 0, h = 0, raf = 0, last = 0, buf = null, bctx = null, img = null, px = null, dist = null, at = null, grain = null, dust = [], glints = [], geo = null;
+    const build = () => {
+      const list = peek ? null : box.closest('.tile')?.parentElement;
+      gap = (list && parseFloat(getComputedStyle(list).columnGap)) || Infinity;
+      const W = Math.ceil(w), H = Math.ceil(h), cw = w * 2 / 3, ch = h * 2 / 3, reach = reachOf(cw);
+      const face = box.parentElement?.querySelector('.dcard, .face'), rs = face ? getComputedStyle(face).borderTopLeftRadius : '';
+      const r = Math.min(cw * .12, (parseFloat(rs) || 0) * (rs.includes('%') ? cw / 100 : 1) || cw * .045);
+      const hx = cw / 2 - r, hy = ch / 2 - r, arc = (r + reach * .6) * Math.PI / 2, per = 4 * (hx + hy) + 4 * arc;
+      geo = { r, hx, hy, arc, per };
+      buf = document.createElement('canvas'); buf.width = W; buf.height = H; bctx = buf.getContext('2d'); img = bctx.createImageData(W, H);
+      const P = [], D = [], A = [];
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const X = x + .5 - w / 2, Y = y + .5 - h / 2, qx = Math.abs(X) - hx, qy = Math.abs(Y) - hy;
+        const d = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
+        if (d > reach || d < -cw * .12) continue;               // a little goes under the card, for when it lifts or tilts
+        // where along the edge: clockwise from the top left, the corners counted as the arcs the rays fan out over
+        let s;
+        if (qx > 0 && qy > 0) {
+          const a = Math.atan2(qy, qx) / (Math.PI / 2);          // 0 beside the card, 1 above or below it
+          s = Y < 0 ? (X > 0 ? 2 * hx + (1 - a) * arc : 4 * hx + 4 * hy + 3 * arc + a * arc) : (X > 0 ? 2 * hx + arc + 2 * hy + a * arc : 4 * hx + 2 * hy + 2 * arc + (1 - a) * arc);
+        } else if (qy > qx) s = Y < 0 ? X + hx : 2 * hx + 2 * hy + 2 * arc + hx - X;
+        else s = X > 0 ? 2 * hx + arc + Y + hy : 4 * hx + 2 * hy + 3 * arc + hy - Y;
+        P.push(y * W + x); D.push(Math.max(0, d)); A.push(Math.max(0, Math.min(N - 1, Math.floor(s / per * N))));
+      }
+      px = Int32Array.from(P); dist = Float32Array.from(D); at = Uint16Array.from(A);
+      grain = Float32Array.from(P, () => (Math.random() - .5) * 5);                // hides banding in the long fade
+      dust = Array.from({ length: peek ? 34 : 12 }, () => newDust(true)); glints = [];
+    };
+    // a point off the edge at u (in turns), with its outward normal
+    const edge = (u, off) => {
+      const { r, hx, hy, arc, per } = geo;
+      let s = (u - Math.floor(u)) * per, n;
+      const out = (x, y, nx, ny) => ({ x: w / 2 + x + nx * (r + off), y: h / 2 + y + ny * (r + off), nx, ny });
+      const turn = (x, y, a0) => { n = a0 + s / arc * Math.PI / 2; return out(x, y, Math.cos(n), Math.sin(n)); };
+      if (s < 2 * hx) return out(s - hx, -hy, 0, -1); s -= 2 * hx;
+      if (s < arc) return turn(hx, -hy, -Math.PI / 2); s -= arc;
+      if (s < 2 * hy) return out(hx, s - hy, 1, 0); s -= 2 * hy;
+      if (s < arc) return turn(hx, hy, 0); s -= arc;
+      if (s < 2 * hx) return out(hx - s, hy, 0, 1); s -= 2 * hx;
+      if (s < arc) return turn(-hx, hy, Math.PI / 2); s -= arc;
+      if (s < 2 * hy) return out(-hx, hy - s, -1, 0); s -= 2 * hy;
+      return turn(-hx, -hy, Math.PI);
+    };
+    const newDust = aged => { const life = R(3.2, 6.5); return { u: Math.random(), du: R(-.004, .004), go: R(.45, .86), life, age: aged ? Math.random() * life : 0, s: R(.45, 1.05), f: R(1.6, 3.8), p: R(0, TAU) }; };
+    const wander = t => t / 21;                                    // where the brighter stretch is
+    const draw = (t, dt) => {
+      const cw = w * 2 / 3, reach = reachOf(cw), breath = .94 + .06 * Math.sin(t * .9), data = img.data;
+      for (let i = 0; i < N; i++) {
+        const u = i / N, near = .5 + .5 * Math.cos((u - wander(t)) * TAU), sw = swell(u + t * .006) * .6 + swell2(u - t * .009) * .4;
+        len[i] = reach * Math.min(1, (.7 + .32 * sw + .12 * near * near) * breath);
+        const a = rayA(u + t * .0016), b = rayB(u - t * .0022);
+        ray[i] = Math.min(1, (a * b) ** 1.5 * 2.6);
+        lit[i] = (.74 + .18 * sw + .24 * near ** 3) * breath;
+      }
+      const kGlow = (peek ? 118 : 132) * tone.glow, kRay = (peek ? 64 : 66) * tone.ray, rim = Math.max(1.1, cw * .0055), kRim = (peek ? 70 : 60) * (tone.rim / .55);
+      for (let j = 0; j < px.length; j++) {
+        const i = at[j], d = dist[j], o = px[j] * 4, x = d / len[i];
+        if (x >= 1) { data[o + 3] = 0; continue; }
+        const q = x * 256 | 0, e = d < rim * 3 ? Math.exp(-d / rim) : 0;
+        const al = (soft[q] * kGlow + thin[q] * ray[i] * kRay + e * kRim) * lit[i];
+        // deep colour at the card, lighter and paler further out; the rim and the rays burn hotter
+        const hot = Math.min(1, e * tone.rim + ray[i] * thin[q] * .5 * tone.ray);
+        data[o] = r0 + r1 * x + r2 * hot; data[o + 1] = g0 + g1 * x + g2 * hot; data[o + 2] = b0 + b1 * x + b2 * hot;
+        data[o + 3] = al > 3 ? al + grain[j] : al;
+      }
+      bctx.putImageData(img, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(buf, 0, 0);
+      const k = Math.max(.75, Math.min(1.5, cw / 260));
+      for (let i = 0; i < dust.length; i++) {
+        let g = dust[i]; g.age += dt;
+        if (g.age >= g.life) g = dust[i] = newDust(false);
+        const a = g.age / g.life, e = 1 - (1 - a) ** 1.8, p = edge(g.u + g.du * g.age, reach * g.go * e);
+        const al = Math.sin(Math.PI * a) ** .8 * (.55 + .45 * Math.sin(t * g.f + g.p)), s = g.s * k;
+        ctx.globalAlpha = al * .14; ctx.fillStyle = tone.halo; ctx.beginPath(); ctx.arc(p.x, p.y, s * 2.4, 0, TAU); ctx.fill();
+        ctx.globalAlpha = al * .85; ctx.fillStyle = tone.dust; ctx.beginPath(); ctx.arc(p.x, p.y, s * .8, 0, TAU); ctx.fill();
+      }
+      // detail view only: now and then the rim catches a glint, mostly in the brighter stretch
+      if (peek && dt && glints.length < 2 && Math.random() < dt * .55) glints.push({ u: wander(t) + R(-.2, .2), age: 0, life: R(.9, 1.4), L: R(.022, .04) * cw });
+      for (const g of glints) {
+        g.age += dt;
+        const a = Math.sin(Math.PI * Math.min(1, g.age / g.life)) ** 1.5, p = edge(g.u, 1.5), L = g.L * (.5 + .5 * a), b = L * .07;
+        const halo = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, L * .8);
+        halo.addColorStop(0, tone.glint[0]); halo.addColorStop(1, tone.glint[1]);
+        ctx.globalAlpha = a; ctx.fillStyle = halo; ctx.fillRect(p.x - L, p.y - L, L * 2, L * 2);
+        ctx.fillStyle = '#fffaf0'; ctx.beginPath();
+        for (let i = 0; i < 8; i++) { const r = i % 2 ? b : i % 4 ? L * .62 : L, n = i * Math.PI / 4; ctx.lineTo(p.x + Math.sin(n) * r, p.y - Math.cos(n) * r); }
+        ctx.closePath(); ctx.fill();
+      }
+      glints = glints.filter(g => g.age < g.life);
+      ctx.globalAlpha = 1;
+    };
+    const fit = () => {
+      const cw = cvs.clientWidth, ch = cvs.clientHeight;
+      if (!cw || !ch) return false;
+      const d = Math.min(window.devicePixelRatio || 1, 2), pw = Math.round(cw * d), ph = Math.round(ch * d);
+      if (cvs.width !== pw || cvs.height !== ph) { cvs.width = pw; cvs.height = ph; }
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+      if (cw !== w || ch !== h) { w = cw; h = ch; build(); }
+      return true;
+    };
+    const stop = () => { if (raf) cancelAnimationFrame(raf); raf = 0; };
+    const loop = now => {
+      if (!cvs.isConnected) { stop(); io.disconnect(); return; }
+      raf = requestAnimationFrame(loop);
+      if (now - last < 1000 / 31) return;                          // slow light: 30 frames a second are plenty
+      const dt = Math.min(.12, (now - last) / 1000); last = now;
+      if (fit()) draw(now / 1000, dt);
+    };
+    const io = new IntersectionObserver(([e]) => {
+      if (reduce) { if (e.isIntersecting && fit()) draw(4, 0); return; }
+      if (e.isIntersecting) { if (!raf) raf = requestAnimationFrame(loop); } else stop();
+    });
+    io.observe(box);
+  }
+
   function startSparks(box) {
+    if (box.dataset.fx === 'halo') { startHalo(box); return; }
     const cvs = box.querySelector('canvas'), ctx = cvs.getContext('2d');
     // Reshiram: white smoke, with a faint grey-blue underside so white reads on this pale page
     const flare = box.dataset.fx === 'flare';
@@ -2887,5 +3036,127 @@ window.CardFx = (() => {
     };
   })();
 
-  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, starsFor, starsStop, stampFor, stampStop, munchFor, munchStop, vgFor, vgStop, quotesFor, quotesStop, gunkoFor, gunkoStop, skyFor, skyStop, weddingFor, weddingStop, bellFor, bellStop, toss, bindToss, gyro };
+  /* --- Bounties (the wanted posters: Luffy OP13-118 P4, Ace OP13-119 P4, Sabo OP13-120 P4, Roger OP09-118 P3). Lettering: Abril Fatface (TypeTogether, SIL OFL 1.1) with a generated worn-ink texture;
+     the berry sign is drawn round its B: below the card stand the berry sign and the commas of the sum, and
+     between them ten figure drums spin like a fruit machine. They stop one by one from the right, so the sum grows
+     000, then 000,000, until the two leading figures fall in last (Luffy: 1,500,000,000-). Each drum is round (figures shrink and fade as
+     they turn away), smeared by its own speed, runs a touch past its figure and drops back into the notch; the figure
+     lands wet and black, then dries to the card's brown ink. As wide as the card. One fixed layer under the detail's
+     stage, drawn on one canvas that stops once the sum stands. Reduced motion: the sum, still. */
+  // w: the sum's width over its height; cuts: where each character of it ends, in % of the width
+  const WANTED_SUMS = {
+    '1,500,000,000-': { w: 7351 / 867, cuts: [5.65, 8.94, 16.49, 25.52, 34.59, 38.02, 47.15, 56.18, 65.25, 68.68, 77.81, 86.85, 96.01, 100] },
+    '550,000,000-': { w: 6539 / 867, cuts: [7.91, 16.27, 26.46, 30.32, 40.59, 50.74, 60.93, 64.79, 75.06, 85.21, 95.52, 100] },
+    '602,000,000-': { w: 6609 / 867, cuts: [8.87, 18.89, 27.24, 31.06, 41.22, 51.26, 61.35, 65.16, 75.32, 85.37, 95.57, 100] },
+    '5,564,800,000-': { w: 7303 / 867, cuts: [7.21, 10.56, 18.18, 26.48, 34.92, 38.3, 46.84, 55.89, 65.02, 68.47, 77.67, 86.76, 95.99, 100] },
+  };
+  // Luffy, Ace, Sabo and Gol D. Roger (an SP reprint found in the op13 pack)
+  const WANTED_CARDS = { op13: { 'OP13-118 P4': '1,500,000,000-', 'OP13-119 P4': '550,000,000-', 'OP13-120 P4': '602,000,000-', 'OP09-118 P3': '5,564,800,000-' } };
+  const wantedOf = (code, set) => set ? (WANTED_CARDS[set] || {})[code] : Object.values(WANTED_CARDS).map(m => m[code]).find(Boolean);
+  const WANTED_FIG = .8316;                                    // the share of a sum's height its figures take (commas hang lower)
+  let wanted = null;
+  function wantedStop() {
+    if (!wanted) return;
+    const o = wanted; wanted = null;
+    clearTimeout(o.t); o.off && o.off();
+    if (!o.el) return;
+    o.el.style.opacity = '0';
+    setTimeout(() => { o.el.remove(); cancelAnimationFrame(o.raf); }, 500);
+  }
+  function wantedFor(peek, card, code, set, delay) {
+    wantedStop();
+    const text = wantedOf(code, set || '');
+    if (!text || !card) return;
+    const { w: AR, cuts } = WANTED_SUMS[text];
+    // the sum's picture, piece by piece: [from, to] in % of its width, and the figure (none: a comma or the dash, which stand still)
+    const pieces = [...text].map((ch, i) => { const p = [i ? cuts[i - 1] : 0, cuts[i]]; if (ch >= '0' && ch <= '9') p.push(+ch); return p; });
+    const fig = card.closest('.peek-card') || card;
+    const o = wanted = { t: 0, raf: 0, el: null, off: null };
+    const load = n => { const im = new Image(); im.src = `assets/fx/wanted/${n}.webp?v=4`; return im.decode().then(() => im); };
+    const ready = Promise.all([load(`sum-${text.replace(/\D/g, '')}`), load('digits'), load('berry')]).catch(() => null);
+    o.t = setTimeout(async () => {
+      const pics = await ready;
+      if (!pics || wanted !== o || peek.hidden) return;
+      const inked = (im, color) => {                           // the black art, dyed
+        const c = document.createElement('canvas'), x = c.getContext('2d');
+        c.width = im.naturalWidth; c.height = im.naturalHeight;
+        x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = color; x.fillRect(0, 0, c.width, c.height);
+        return c;
+      };
+      const DRY = '#2b1611', WET = '#0d0504';
+      const sum = inked(pics[0], DRY), sumWet = inked(pics[0], WET), figs = inked(pics[1], DRY), berry = inked(pics[2], DRY);
+      const layer = o.el = document.createElement('div'), cvs = document.createElement('canvas'), x = cvs.getContext('2d');
+      layer.className = 'fx-wanted'; layer.setAttribute('aria-hidden', 'true');
+      layer.appendChild(cvs); peek.appendChild(layer);
+      const drums = pieces.filter(p => p.length > 2);
+      drums.forEach((p, i) => {
+        const late = drums.length - 1 - i;                     // from the right; a held breath before each of the last two
+        p.T = 1.15 + late * .17 + (i < 2 ? .22 : 0) + (i < 1 ? .4 : 0);
+        p.N = Math.round(p.T * 11) + 3;
+      });
+      let g = null;
+      const place = () => {
+        const f = fig.getBoundingClientRect(), base = layer.getBoundingClientRect(), info = (fig.closest('.peek-stage') || peek).querySelector('.peek-info');
+        const ir = info && info.getBoundingClientRect(), below = (ir && ir.top > f.bottom ? ir.top : base.bottom) - f.bottom;   // a phone puts the facts under the card
+        const D = Math.min(devicePixelRatio || 1, 3), bh = Math.min(f.width * .978 / (612 / 1298 + .2 + .68 * AR), below * .72), gap = Math.min(26, (below - bh) * .46);
+        const sh = bh * .68, sw = sh * AR, bw = bh * 612 / 1298, space = bh * .2, pad = bh * .5;
+        g = { D, bh, sh, sw, bw, x0: (f.width - bw - space - sw) / 2 + pad, mid: pad + bh / 2, w: f.width + pad * 2, h: bh + pad * 2 };
+        g.sx = g.x0 + bw + space; g.fh = sh * WANTED_FIG;
+        cvs.width = g.w * D; cvs.height = g.h * D;
+        cvs.style.cssText = `left:${(f.left - base.left - pad).toFixed(1)}px;top:${(f.bottom - base.top + gap - pad).toFixed(1)}px;width:${g.w}px;height:${g.h}px`;
+      };
+      const piece = (p, from = sum) => {                       // a piece of the finished sum, where it belongs
+        const a = p[0] / 100, w = (p[1] - p[0]) / 100;
+        x.drawImage(from, a * from.width, 0, w * from.width, from.height, g.sx + a * g.sw, g.mid - g.fh / 2, w * g.sw, g.sh);
+      };
+      const STEP = .92, cw = figs.width / 10;                  // the drum turns this far from figure to figure
+      const draw = t => {
+        x.setTransform(g.D, 0, 0, g.D, 0, 0); x.clearRect(0, 0, g.w, g.h);
+        x.drawImage(berry, g.x0, g.mid - g.bh / 2, g.bw, g.bh);
+        let busy = false;
+        for (const p of pieces) {
+          if (p.length < 3 || t > p.T + 1.1) { piece(p); continue; }
+          busy = true;
+          const over = .16, past = t - p.T;
+          if (past >= .24) {                                   // in its notch: wet, then drying
+            piece(p); x.globalAlpha = Math.max(0, 1 - (past - .24) / .8); piece(p, sumWet); x.globalAlpha = 1;
+            continue;
+          }
+          const u = Math.max(0, 1 - t / p.T), left = past < 0 ? (p.N + over) * Math.pow(u, 2.3) - over : -over * Math.pow(1 - past / .24, 2);
+          const speed = past < 0 ? 2.3 * (p.N + over) / p.T * Math.pow(u, 1.3) : 0, smear = Math.min(.8, speed * .022), n = 1 + Math.ceil(smear * 22);
+          const turn = past < 0 ? 1 : 1 - past / .24;          // the neighbours fade out as the drum settles
+          const cx = g.sx + ((p[0] + p[1]) / 2 - (p[0] === 0 && p[2] === 1 ? .8 : 0)) / 100 * g.sw, w = g.fh * cw / figs.height, r = g.fh * 1.1 / STEP;
+          x.globalCompositeOperation = 'lighter';              // the smear is an average of several exposures
+          for (let s = 0; s < n; s++) {
+            const at = left + (n > 1 ? (s / (n - 1) - .5) * smear : 0), near = Math.round(at);
+            for (let k = near - 1; k <= near + 1; k++) {
+              const a = (k - at) * STEP, c = Math.cos(a);
+              if (c < .12) continue;
+              const alpha = Math.pow(c, 1.6) * (k === 0 ? 1 : turn) / n, y = g.mid - r * Math.sin(a), hh = g.fh * c;
+              const d = (((p[2] - k) % 10) + 10) % 10;
+              x.globalAlpha = alpha;
+              if (k === 0) { const A = p[0] / 100, B = (p[1] - p[0]) / 100; x.drawImage(sum, A * sum.width, 0, B * sum.width, sum.height * WANTED_FIG, g.sx + A * g.sw, y - hh / 2, B * g.sw, hh); }
+              else x.drawImage(figs, d * cw, 0, cw, figs.height, cx - w / 2, y - hh / 2, w, hh);
+            }
+          }
+          x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
+        }
+        return busy;
+      };
+      let t0 = 0, done = reduce;
+      const tick = now => {
+        if (!layer.isConnected) return;
+        t0 = t0 || now;
+        if (draw((now - t0) / 1000)) o.raf = requestAnimationFrame(tick); else done = true;
+      };
+      const fit = () => { place(); if (done) draw(1e3); };
+      fit();
+      if (!reduce) { draw(0); o.raf = requestAnimationFrame(tick); }
+      addEventListener('resize', fit);
+      o.off = () => removeEventListener('resize', fit);
+      requestAnimationFrame(() => requestAnimationFrame(() => layer.classList.add('is-on')));
+    }, delay);
+  }
+
+  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, starsFor, starsStop, stampFor, stampStop, munchFor, munchStop, vgFor, vgStop, quotesFor, quotesStop, gunkoFor, gunkoStop, skyFor, skyStop, weddingFor, weddingStop, bellFor, bellStop, wantedFor, wantedStop, toss, bindToss, gyro };
 })();
