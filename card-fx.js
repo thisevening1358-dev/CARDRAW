@@ -1622,13 +1622,237 @@ window.CardFx = (() => {
   // gold, Kuzan's ice blue, Enel's bright sky blue, Mihawk's blade green, Sabo's navy, Ace's fire orange, Luffy's vest red
   const QUOTE_CARDS = {
     op18: { 'OP18-031 P2': { lines: ROBIN, flash: '#22a88c' } },
-    op13: { 'OP13-120 P2': { lines: SABO, flash: '#24408e' }, 'OP13-119 P2': { lines: ACE, flash: '#ee7a1a' }, 'OP13-118 P2': { lines: LUFFY, flash: '#d8262e' } },
+    op13: { 'OP13-120 P2': { lines: SABO, flash: '#24408e' }, 'OP13-119 P2': { lines: ACE, flash: '#ee7a1a' }, 'OP13-118 P2': { lines: LUFFY, flash: '#d8262e' }, 'OP13-118 P3': { lines: LUFFY, flash: '#c61c28', fire: true } },
     op14: { 'OP14-119 P2': { lines: MIHAWK, flash: '#1f9a4a' } },
     op15: { 'OP15-118 P2': { lines: ENEL, flash: '#3db8ee' } },
     op16: { 'OP16-065 P2': { lines: AKAINU, flash: '#d0301c' }, 'OP16-073 P2': { lines: KIZARU, flash: '#d9a514' }, 'OP16-063 P2': { lines: KUZAN, flash: '#2f86d8' } },
     op17: { 'OP17-005 P2': { lines: WHITEBEARD, flash: '#c81e2c' }, 'OP17-022 P2': { lines: SHANKS, flash: '#d8262e' }, 'OP17-112 P2': { lines: BIGMOM, flash: '#ec4f9a' }, 'OP17-062 P2': { lines: KAIDO, flash: '#8a3fd1' } },
   };
   const quotesOf = (code, set) => set ? (QUOTE_CARDS[set] || {})[code] : Object.values(QUOTE_CARDS).map(m => m[code]).find(Boolean);
+  /* --- Burning quotes (a QUOTE_CARDS entry with `fire`: Luffy, OP13-118 P3, the flame-framed print). The line is not
+     tinted but burnt, pixel by pixel: a fire front runs along it with a ragged, noise-eaten edge, and every pixel of ink
+     goes through the same life after the front reaches it: white-hot, orange, then straight to grey ash. The ash goes on
+     smouldering: a few embers breathe in it, and a thin glowing line creeps through, eating it away. Then red, cut in
+     hot and cooling to the final ink with a soft inner shadow, as if pressed in. Low flames (a small heat field, fed only
+     by the pixels now burning) lick up from the letters; embers, ash flakes and a thread of smoke lift off them. */
+  const BURN = { ash: 430, eat: 800, red: 2050, end: 2650, ragged: 300 };   // ms after the front reaches a pixel
+  const burnRamp = (() => {
+    const K = [[0, 255, 240, 190, 0], [60, 255, 226, 140, 255], [170, 255, 150, 40, 255], [300, 226, 84, 30, 255], [BURN.ash, 82, 78, 77, 255],
+      [1000, 94, 90, 89, 252], [BURN.red - 60, 122, 117, 115, 230], [BURN.red + 60, 255, 96, 44, 255], [BURN.red + 280, 226, 38, 36, 255], [BURN.end, 198, 28, 40, 255]];
+    const lut = new Uint8Array((BURN.end / 10 + 1) * 4);
+    for (let i = 0, k = 0; i <= BURN.end / 10; i++) {
+      while (k < K.length - 2 && i * 10 > K[k + 1][0]) k++;
+      const a = K[k], b = K[k + 1], f = Math.min(1, (i * 10 - a[0]) / (b[0] - a[0]));
+      for (let c = 0; c < 4; c++) lut[i * 4 + c] = a[c + 1] + (b[c + 1] - a[c + 1]) * f;
+    }
+    return lut;
+  })();
+  // flame colours by heat: clear, dark red, orange, pale yellow at the root
+  const flameRamp = (() => {
+    const K = [[0, 190, 40, 14, 0], [.16, 206, 44, 14, 22], [.36, 232, 78, 18, 135], [.62, 250, 138, 32, 205], [.85, 255, 196, 84, 222], [1, 255, 232, 160, 215]];
+    const lut = new Uint8Array(256 * 4);
+    for (let i = 0, k = 0; i < 256; i++) {
+      while (k < K.length - 2 && i / 255 > K[k + 1][0]) k++;
+      const a = K[k], b = K[k + 1], f = (i / 255 - a[0]) / (b[0] - a[0]);
+      for (let c = 0; c < 4; c++) lut[i * 4 + c] = a[c + 1] + (b[c + 1] - a[c + 1]) * f;
+    }
+    return lut;
+  })();
+  let burnTex = null;                                        // 256 x 256 tiling noise, 0..1, built the first time it is needed
+  function burnNoise() {
+    if (burnTex) return burnTex;
+    const N = 256, t = new Float32Array(N * N);
+    for (const [cells, amp] of [[16, .55], [32, .3], [64, .15]]) {
+      const g = Float32Array.from({ length: cells * cells }, Math.random), s = N / cells, sm = v => v * v * (3 - 2 * v);
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const gx = x / s, gy = y / s, x0 = gx | 0, y0 = gy | 0, fx = sm(gx - x0), fy = sm(gy - y0), x1 = (x0 + 1) % cells, y1 = (y0 + 1) % cells;
+        const a = g[y0 * cells + x0], b = g[y0 * cells + x1], c = g[y1 * cells + x0], d = g[y1 * cells + x1];
+        t[y * N + x] += amp * (a + (b - a) * fx + (c + (d - c) * fx - a - (b - a) * fx) * fy);
+      }
+    }
+    let lo = 1, hi = 0;
+    for (const v of t) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    for (let i = 0; i < t.length; i++) t[i] = (t[i] - lo) / (hi - lo);
+    return (burnTex = t);
+  }
+  // one line, ready to burn: its ink pixels with the moment the front reaches each, and the heat field over it
+  function burnLine(el, size, step) {
+    const dpr = Math.min(devicePixelRatio || 1, 2), st = getComputedStyle(el), v = el.classList.contains('is-v');
+    const box = el.getBoundingClientRect(), pl = size * .7, pt = size * 1.7, pb = size * .45;
+    const W = Math.ceil((box.width + pl * 2) * dpr), H = Math.ceil((box.height + pt + pb) * dpr);
+    const cvs = document.createElement('canvas');
+    cvs.width = W; cvs.height = H;
+    cvs.style.cssText = `left:${-pl}px;top:${-pt}px;width:${W / dpr}px;height:${H / dpr}px`;
+    const ink = document.createElement('canvas'); ink.width = W; ink.height = H;
+    const c = ink.getContext('2d', { willReadFrequently: true });
+    c.scale(dpr, dpr); c.font = `${st.fontWeight} ${size}px ${st.fontFamily}`; c.fillStyle = '#000';
+    const m = c.measureText('가A'), asc = m.fontBoundingBoxAscent || size * .88, desc = m.fontBoundingBoxDescent || size * .24;
+    const glyphs = [...el.querySelectorAll('span')].map(s => {
+      const r = s.getBoundingClientRect(), ch = s.textContent, g = { x: r.left - box.left + pl, y: r.top - box.top + pt, w: r.width, h: r.height, at: parseFloat(s.style.getPropertyValue('--d')) };
+      if (!v) { c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText(ch, g.x, g.y + g.h * asc / (asc + desc)); return g; }
+      // upright Japanese: long marks, dots and brackets turn with the line; commas and small kana sit up and to the right
+      c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.translate(g.x + g.w / 2, g.y + g.h / 2);
+      if (/[ー─―—…‥·〜～「」『』（）()]/.test(ch)) c.rotate(Math.PI / 2);
+      else if (/[、。]/.test(ch)) c.translate(size * .58, -size * .58);
+      else if (/[ぁぃぅぇぉっゃゅょァィゥェォッャュョ]/.test(ch)) c.translate(size * .1, -size * .1);
+      c.fillText(ch, 0, 0); c.restore();
+      return g;
+    });
+    const src = c.getImageData(0, 0, W, H).data, took = new Uint8Array(W * H), tex = burnNoise();
+    const coarse = 60 / (size * dpr), fine = 120 / (size * dpr), ox = Math.random() * 256, oy = Math.random() * 256;
+    const tx = (x, y, k) => tex[((y * k + oy) & 255) * 256 + ((x * k + ox) & 255)];
+    for (const g of glyphs) {
+      const e = size * .16, x0 = Math.max(0, (g.x - e) * dpr | 0), x1 = Math.min(W, (g.x + g.w + e) * dpr | 0), y0 = Math.max(0, (g.y - e) * dpr | 0), y1 = Math.min(H, (g.y + g.h + e) * dpr | 0);
+      const idx = [], t0 = [], n2 = [], sh = [], off = Math.max(1, size * dpr * .05), sp = Math.max(1, off * .7);
+      const ink = (x, y) => { const X = Math.round(x), Y = Math.round(y); return X < 0 || Y < 0 || X >= W || Y >= H ? 0 : src[(Y * W + X) * 4 + 3]; };
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+        const i = y * W + x;
+        if (src[i * 4 + 3] < 8 || took[i]) continue;
+        took[i] = 1; idx.push(i);
+        t0.push((v ? (y - y0) / (y1 - y0) : (x - x0) / (x1 - x0)) * step + tx(x, y, coarse) * BURN.ragged);
+        n2.push(tx(x + 91, y + 37, fine));
+        let c9 = 0;                                            // how much of the ink just above is missing: the shade under the upper edge
+        for (let v9 = -1; v9 < 2; v9++) for (let u9 = -1; u9 < 2; u9++) c9 += ink(x - off * .35 + u9 * sp, y - off + v9 * sp);
+        sh.push(1 - c9 / 2295);
+      }
+      g.idx = Int32Array.from(idx); g.t0 = Float32Array.from(t0); g.n2 = Float32Array.from(n2); g.sh = Float32Array.from(sh); g.done = !idx.length;
+    }
+    const cell = Math.max(1.5, size / 15), fw = Math.ceil(W / dpr / cell), fh = Math.ceil(H / dpr / cell) + 2;
+    const flame = document.createElement('canvas'); flame.width = fw; flame.height = fh;
+    const text = document.createElement('canvas'); text.width = W; text.height = H;
+    const img = c.createImageData(W, H), fctx = flame.getContext('2d');
+    el.appendChild(cvs);
+    return { el, cvs, ctx: cvs.getContext('2d'), text, tctx: text.getContext('2d'), img, src, glyphs, W, H, dpr, size, pl, pt, cell, fw, fh,
+      heat: new Float32Array(fw * fh), next: new Float32Array(fw * fh), flame, fctx, fimg: fctx.createImageData(fw, fh), t: performance.now(), hot: true };
+  }
+  function burnStep(b, now, sparks, room) {
+    const T = now - b.t, px = b.img.data, { W, dpr, cell, fw, fh, src } = b, k = cell * dpr;
+    let alive = false;
+    const X = b.el.offsetLeft - b.pl, Y = b.el.offsetTop - b.pt;
+    for (const g of b.glyphs) {
+      if (g.done) continue;
+      alive = true;
+      const age0 = T - g.at;
+      if (age0 < 0) continue;
+      if (age0 > BURN.end + BURN.ragged + 140) g.done = true;
+      const n = g.idx.length, flick = now * .012;
+      for (let j = 0; j < n; j++) {
+        const a = age0 - g.t0[j];
+        if (a < 0) continue;
+        const i = g.idx[j], p = i * 4, q = (Math.min(BURN.end, a) / 10 | 0) * 4, f = g.n2[j];
+        let R0 = burnRamp[q], G0 = burnRamp[q + 1], B0 = burnRamp[q + 2], A0 = burnRamp[q + 3] / 255;
+        if (a > 260 && a < BURN.red + 40) {
+          const eat = (a - BURN.eat) / (BURN.red - BURN.eat) * .74, pulse = .62 + .38 * Math.sin(flick * .7 + f * 46);
+          let e = 0;
+          if (a > BURN.eat && f < eat) A0 *= .1;                // already eaten
+          else if (a > BURN.eat && f < eat + .13) e = Math.sqrt(1 - (f - eat) / .13) * (.78 + .22 * pulse);   // the glowing line
+          else if (f > .57) e = Math.min(1, (f - .57) * 7) * pulse * Math.min(1, (a - 260) / 160) * Math.max(0, 1 - (a - 700) / 1100);   // embers left in the ash
+          if (e > 0) { const c = e * e; R0 += (222 + 33 * c - R0) * e; G0 += (52 + 108 * c - G0) * e; B0 += (14 + 46 * c - B0) * e; A0 += (1 - A0) * e * .8; }
+        } else if (a > BURN.red + 40) {                        // cut in: the inner shadow comes up as the red cools
+          const d = 1 - .38 * g.sh[j] * Math.min(1, (a - BURN.red - 40) / 450);
+          R0 *= d; G0 *= d * d; B0 *= d;
+        }
+        px[p] = R0; px[p + 1] = G0; px[p + 2] = B0; px[p + 3] = src[p + 3] * A0;
+      }
+      // feed the flames and throw embers and ash from the pixels burning now
+      const burning = age0 < BURN.ash + BURN.ragged + 100;
+      if (burning) for (let s = Math.min(34, n >> 3); s > 0; s--) {
+        const j = Math.random() * n | 0, a = age0 - g.t0[j];
+        if (a < 0 || a > BURN.ash) continue;
+        const i = g.idx[j], h = .92 - .5 * a / BURN.ash, c = ((i / W | 0) / k | 0) * fw + ((i % W) / k | 0);
+        if (b.heat[c] < h) b.heat[c] = h;
+      }
+      if (n && sparks.length < room) {
+        const j = Math.random() * n | 0, a = age0 - g.t0[j], i = g.idx[j], x = X + (i % W) / dpr, y = Y + (i / W | 0) / dpr;
+        if (a > 40 && a < BURN.red - 150 && Math.random() < (a < 500 ? .1 : .035)) sparks.push({ x, y, vx: R(-14, 14), vy: R(-130, -45), l: 0, life: R(.8, 2.3), r: R(.6, 1.5), ph: R(0, 6.3), sw: R(16, 46) });
+        else if (a > BURN.ash && a < BURN.red && Math.random() < .07) sparks.push({ ash: true, x, y, vx: R(-12, 18), vy: R(-58, -16), l: 0, life: R(1.1, 2.6), r: R(.9, Math.max(1.6, b.size * .07)), ph: R(0, 6.3), sw: R(10, 30), rot: R(0, 6.3), vr: R(-3, 3) });
+        else if (a > 350 && a < BURN.red - 300 && Math.random() < .03) sparks.push({ smoke: true, x, y: y - b.size * .2, vx: R(-5, 8), vy: R(-34, -20), l: 0, life: R(1.4, 2.4), r: b.size * R(.16, .26), ph: R(0, 6.3), sw: R(5, 12) });
+      }
+    }
+    if (!alive && !b.hot) return false;
+    // heat climbs the field, two cells a step, bent by slow drifting noise and eaten by a second noise that scrolls up with
+    // it: that carves the body of the fire into separate pointed tongues instead of a ball of grain
+    const tex = burnNoise(), fk = 2.9;
+    let top = 0;
+    for (let pass = 0; pass < 2; pass++) {
+      const H0 = b.heat, H1 = b.next, rise = b.rise = (b.rise || Math.random() * 256) + fk * .52;
+      top = 0;
+      for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) {
+        const o = y * fw + x;
+        if (y >= fh - 2) { H1[o] = 0; continue; }
+        const n = tex[((y * fk * .55 + rise) & 255) * 256 + ((x * fk) & 255)], w = tex[((y * fk * .3 + rise * .5 + 90) & 255) * 256 + ((x * fk * .4 + 60) & 255)];
+        const sx = Math.max(0, Math.min(fw - 1.01, x + (w - .5) * 2.4)), l = sx | 0, f = sx - l, d = o - x + fw;
+        const up = d + fw, at = o - x;
+        const h = (H0[d + l] * (1 - f) + H0[d + l + 1] * f) * .5 + (H0[d + Math.max(0, l - 1)] + H0[d + Math.min(fw - 1, l + 2)]) * .05 + (H0[at + l] + H0[at + l + 1]) * .1 + (H0[up + l] + H0[up + l + 1]) * .1 - .012 - n * n * .15;
+        H1[o] = h > 0 ? h : 0;
+        if (h > top) top = h;
+      }
+      b.heat = H1; b.next = H0;
+    }
+    b.hot = top > .02;
+    const H1 = b.heat;
+    const fp = b.fimg.data;
+    for (let i = 0; i < H1.length; i++) {
+      const q = Math.min(255, H1[i] * 265 | 0) * 4, p = i * 4;
+      fp[p] = flameRamp[q]; fp[p + 1] = flameRamp[q + 1]; fp[p + 2] = flameRamp[q + 2]; fp[p + 3] = flameRamp[q + 3];
+    }
+    b.fctx.putImageData(b.fimg, 0, 0);
+    b.tctx.putImageData(b.img, 0, 0);
+    const x = b.ctx;
+    x.clearRect(0, 0, W, b.H);
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    if (b.hot) x.drawImage(b.flame, 0, 0, fw * k, fh * k);     // flames behind the letters ...
+    x.drawImage(b.text, 0, 0);
+    if (b.hot) { x.globalAlpha = .3; x.drawImage(b.flame, 0, 0, fw * k, fh * k); x.globalAlpha = 1; }   // ... and licking over them
+    if (!alive && !b.hot) b.el.classList.add('is-set');
+    return true;
+  }
+  function burnLoop(o, layer, small) {
+    const cvs = document.createElement('canvas'), x = cvs.getContext('2d'), sparks = [], room = small ? 110 : 280;
+    const puff = document.createElement('canvas'), pc = puff.getContext('2d'), pg = pc && (puff.width = puff.height = 32, pc.createRadialGradient(16, 16, 0, 16, 16, 16));
+    pg.addColorStop(0, 'rgb(96 88 86)'); pg.addColorStop(1, 'rgb(96 88 86 / 0)'); pc.fillStyle = pg; pc.fillRect(0, 0, 32, 32);
+    cvs.className = 'fx-embers';
+    layer.appendChild(cvs);
+    o.burns = [];
+    let last = performance.now(), W = 0, H = 0, clean = true;
+    const tick = now => {
+      if (quotes !== o && !layer.isConnected) return;
+      o.raf = requestAnimationFrame(tick);
+      const dt = (now - last) / 1000;
+      if (dt < 1 / 34) return;                                 // about 30 steps a second: fire reads well there
+      last = now;
+      o.burns = o.burns.filter(b => b.el.isConnected && burnStep(b, now, sparks, room));
+      if (!sparks.length && clean) return;
+      const D = Math.min(devicePixelRatio || 1, 2);
+      if (W !== innerWidth || H !== innerHeight) { W = innerWidth; H = innerHeight; cvs.width = W * D; cvs.height = H * D; }
+      x.setTransform(D, 0, 0, D, 0, 0); x.clearRect(0, 0, W, H); x.lineCap = 'round';
+      const d = Math.min(dt, .08);
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i]; s.l += d;
+        const f = s.l / s.life;
+        if (f >= 1) { sparks[i] = sparks[sparks.length - 1]; sparks.pop(); continue; }
+        const px = s.x, py = s.y;
+        s.x += (s.vx + Math.sin(s.l * 3.2 + s.ph) * s.sw) * d; s.y += s.vy * d; s.vy *= 1 - .35 * d;
+        if (s.smoke) {
+          const r = s.r * (1 + f * 2.6);
+          x.globalAlpha = .13 * Math.min(1, f * 5) * (1 - f);
+          x.drawImage(puff, s.x - r, s.y - r * 1.5, r * 2, r * 3);
+        } else if (s.ash) {
+          s.rot += s.vr * d;
+          x.save(); x.translate(s.x, s.y); x.rotate(s.rot); x.scale(1, .35 + .65 * Math.abs(Math.sin(s.l * 2.4 + s.ph)));
+          x.globalAlpha = .62 * (1 - f * f); x.fillStyle = f < .25 ? '#3a3433' : '#645e5b';
+          x.beginPath(); x.moveTo(-s.r, -s.r * .3); x.lineTo(s.r * .2, -s.r); x.lineTo(s.r, s.r * .2); x.lineTo(-s.r * .3, s.r * .8); x.closePath(); x.fill(); x.restore();
+        } else {
+          x.globalAlpha = f > .6 ? (1 - f) / .4 : 1;
+          x.strokeStyle = f < .25 ? '#ffae3d' : f < .6 ? '#f2621c' : '#b5301a';
+          x.lineWidth = s.r * 2 * (1 - f * .5);
+          x.beginPath(); x.moveTo(px, py); x.lineTo(s.x + .1, s.y - .5); x.stroke();
+        }
+      }
+      x.globalAlpha = 1; clean = !sparks.length;
+    };
+    o.raf = requestAnimationFrame(tick);
+  }
   let quotes = null;
   function quotesStop() {
     if (!quotes) return;
@@ -1636,24 +1860,28 @@ window.CardFx = (() => {
     clearTimeout(o.t); clearTimeout(o.n);
     if (!o.el) return;
     o.el.style.opacity = '0';
-    setTimeout(() => o.el.remove(), 500);
+    setTimeout(() => { o.el.remove(); cancelAnimationFrame(o.raf); }, 500);
   }
   function quotesFor(peek, card, code, set, delay) {
     quotesStop();
     const q = quotesOf(code, set || ''), lines = q && q.lines;
     if (!lines || !card) return;
     const fig = card.closest('.peek-card') || card;
-    const o = quotes = { t: 0, n: 0, el: null, live: [] };
+    const o = quotes = { t: 0, n: 0, raf: 0, el: null, live: [], burns: [] };
     o.t = setTimeout(() => {
       if (quotes !== o || peek.hidden) return;
       const layer = o.el = document.createElement('div');
-      layer.className = 'fx-quotes' + (reduce ? ' is-still' : '');
+      layer.className = 'fx-quotes' + (q.fire ? ' is-fire' : '') + (reduce ? ' is-still' : '');
       layer.style.setProperty('--flash', q.flash);
       layer.setAttribute('aria-hidden', 'true');
       peek.appendChild(layer);
       const info = (fig.closest('.peek-stage') || peek).querySelector('.peek-info');
-      const small = innerWidth < 700, most = small ? 4 : 7, LANGS = ['ko', 'ja', 'en'], LANG_W = { ko: 5, ja: 2.5, en: 2.5 };
+      const small = innerWidth < 700, fire = !!q.fire, most = small ? (fire ? 3 : 4) : fire ? 6 : 7, LANGS = ['ko', 'ja', 'en'], LANG_W = { ko: 5, ja: 2.5, en: 2.5 };
       const hits = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
+      if (fire && !reduce) burnLoop(o, layer, small);
+      // a phone has only the strips above and below the card: lines run the full width there, and sit closer. The layer scrolls with the
+      // detail there, so spots found on screen are stored relative to it
+      const gap = small ? 5 : 18, edge = small ? 8 : 14, figTop = () => fig.getBoundingClientRect().top;
       const write = () => {
         const W = innerWidth, H = innerHeight;
         const busy = new Set(o.live.map(q => q.key));        // a line never shows twice at once in the same language
@@ -1669,9 +1897,9 @@ window.CardFx = (() => {
         const free = lines.map((_, i) => i).filter(i => !busy.has(i + lang));
         const i = free[(Math.random() * free.length) | 0], text = lines[i][lang];
         const el = document.createElement('p');
-        el.className = 'fx-quote' + (lang === 'ja' && Math.random() < .5 ? ' is-v' : '');
+        el.className = 'fx-quote' + (lang === 'ja' && !small && Math.random() < .5 ? ' is-v' : '');
         el.lang = lang;
-        const step = lang === 'en' ? 32 : lang === 'ja' ? 75 : 58;   // ms per letter
+        const step = (lang === 'en' ? 32 : lang === 'ja' ? 75 : 58) * (fire ? 1.15 : 1);   // ms per letter
         const chars = Array.from(text);
         chars.forEach((ch, n) => {
           if (ch === ' ') { el.appendChild(document.createTextNode(' ')); return; }
@@ -1684,29 +1912,34 @@ window.CardFx = (() => {
         // a spot clear of the card, the facts and the lines already up; shrink the line if nothing fits
         const keep = [fig, info, peek.querySelector('.peek-close, .cp-close'), document.getElementById('ticks')].filter(Boolean)   // ticks: the dex's index rail on the right edge
           .map(e => e.getBoundingClientRect()).filter(r => r.width)
-          .map(r => ({ l: r.left - 18, t: r.top - 18, r: r.right + 18, b: r.bottom + 18 }))
-          .concat(o.live.map(q => q.box));
+          .map(r => ({ l: r.left - gap, t: r.top - gap, r: r.right + gap, b: r.bottom + gap }))
+          .concat(o.live.map(q => ({ ...q.box, t: q.box.t + figTop() - q.at, b: q.box.b + figTop() - q.at })));
         let size = small ? R(13, 24) : R(16, 40), box = null;
         for (const floor = small ? 12 : 15; size >= floor && !box; size *= .82) {   // never smaller than reads
           el.style.fontSize = `${size.toFixed(1)}px`;
           if (el.classList.contains('is-v')) el.style.maxHeight = `${Math.min(H * .62, size * 15)}px`;
-          else el.style.maxWidth = `${Math.min(W * .42, size * (lang === 'en' ? 22 : 15))}px`;
+          else el.style.maxWidth = `${small ? W - 64 : Math.min(W * .42, size * (lang === 'en' ? 22 : 15))}px`;
           const w = el.offsetWidth, h = el.offsetHeight;
           for (let k = 0; k < 40; k++) {
-            const x = R(14, Math.max(15, W - w - 14)), y = R(14, Math.max(15, H - h - 14));
-            const b = { l: x - 10, t: y - 10, r: x + w + 10, b: y + h + 10 };
-            if (x + w > W - 8 || y + h > H - 8) continue;
-            if (!keep.some(r => hits(b, r))) { box = b; el.style.left = `${x.toFixed(0)}px`; el.style.top = `${y.toFixed(0)}px`; break; }
+            const x = R(14, Math.max(15, W - w - 14)), y = R(edge, Math.max(edge + 1, H - h - edge));
+            const b = { l: x - 10, t: y - (small ? 3 : fire ? size * .9 : 10), r: x + w + 10, b: y + h + (small ? 3 : 10) };
+            if (x + w > W - 8 || y + h > H - 6 || y - layer.getBoundingClientRect().top + h > layer.clientHeight) continue;
+            if (!keep.some(r => hits(b, r))) { box = b; el.style.left = `${x.toFixed(0)}px`; el.style.top = `${(y - layer.getBoundingClientRect().top).toFixed(0)}px`; break; }
           }
         }
         if (!box) { el.remove(); o.retry = { lang, n: o.retry ? o.retry.n + 1 : 1 }; return; }
         o.retry = null;
         el.style.visibility = '';
-        const q = { key: i + lang, box, el };
+        const q = { key: i + lang, box, el, at: figTop() };
         o.live.push(q);
         if (reduce) return;
-        requestAnimationFrame(() => el.classList.add('is-on'));
-        const done = chars.length * step + 700;                  // carved, then held, then let go
+        if (fire) {                                              // once its letters' font is in, so the burnt shapes are the right ones
+          const st = getComputedStyle(el), px = parseFloat(st.fontSize);
+          Promise.race([document.fonts.load(`${st.fontWeight} ${px}px ${st.fontFamily}`, text), new Promise(r => setTimeout(r, 700))]).catch(() => {}).then(() => {
+            if (quotes === o && el.isConnected) o.burns.push(burnLine(el, px, step));
+          });
+        } else requestAnimationFrame(() => el.classList.add('is-on'));
+        const done = chars.length * step + (fire ? BURN.end + 500 : 700);                  // carved, then held, then let go
         setTimeout(() => {
           if (quotes !== o) return;
           el.classList.add('is-off');
@@ -1717,7 +1950,7 @@ window.CardFx = (() => {
       const next = () => {
         if (quotes !== o) return;
         if (!document.hidden && o.live.length < most) write();
-        o.n = setTimeout(next, R(450, 950));
+        o.n = setTimeout(next, fire ? R(700, 1300) : R(450, 950));
       };
       next();
     }, delay);
