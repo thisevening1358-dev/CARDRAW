@@ -1481,6 +1481,9 @@ window.CardFx = (() => {
     }, delay);
   }
 
+  // where a thing rests in the detail, whatever the card's own tilt or landing move and however far the detail is scrolled
+  const restBox = (el, peek) => { let x = 0, y = 0; for (let e = el; e && e !== peek; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; } return { l: x, t: y, r: x + el.offsetWidth, b: y + el.offsetHeight }; };
+
   /* --- Kuma's paw (Jewelry Bonney EB04-001 P1): a warm orange light comes up behind the card, then the pad of Kuma's
      palm slowly surfaces in it, and last, faint inside the pad, the shape of the family: Kuma, Ginny and little Bonney.
      The card would hide them if the paw sat dead centre, so it slides out from behind the card to the open side: to the
@@ -1509,10 +1512,8 @@ window.CardFx = (() => {
       layer.className = 'fx-paw'; layer.setAttribute('aria-hidden', 'true');
       const box = document.createElement('div');
       box.className = 'fx-paw-box'; box.append(...imgs); layer.append(box);
-      // where things rest in the detail, whatever the card's own tilt or landing move and however far the detail is scrolled
-      const at = el => { let x = 0, y = 0; for (let e = el; e && e !== peek; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; } return { l: x, t: y, r: x + el.offsetWidth, b: y + el.offsetHeight }; };
       o.fit = () => {
-        const c = at(fig), f = info && at(info), W = peek.clientWidth, H = peek.clientHeight;
+        const c = restBox(fig, peek), f = info && restBox(info, peek), W = peek.clientWidth, H = peek.clientHeight;
         let w, x, y;
         const side = !f || f.l >= c.r;
         layer.classList.toggle('is-side', side);
@@ -1533,6 +1534,484 @@ window.CardFx = (() => {
       peek.appendChild(layer);
       requestAnimationFrame(() => requestAnimationFrame(() => layer.classList.add('is-on')));
     }), delay);
+  }
+
+  /* --- Art Nouveau frame (the nine SP cards of EB-03): the card's own ornament, drawn out across the page as if by pen. An
+     oval behind the card in the card's order of lines with a band of the card's pattern (Hancock's paired scrolls, Uta's
+     zigzag, Vivi's lattice) between them; corner pieces with whiplash vines and petalled medallions (the one at the top right frames the
+     close button, like the card's attribute badge); and the card's charms (hearts, blossoms, orange slices), set on the oval
+     about where the card has them. The lines grow, charms and medallions open, then only the band goes on creeping round.
+     Colours, pattern and charm of each card are in NOUV.
+     The oval is sized to the gap between the card and the facts, so no line ever runs behind the text.
+     Reduced motion: the finished drawing fades in and stays still. */
+  const NV = { violet: '#4d43a6', pink: '#f4a6c3', blush: '#fbdcea', white: '#ffffff', crimson: '#b5263f', aqua: '#7fccd3', teal: '#1b9fbd', rose: '#f28fb1', lilac: '#dcd6f2' };
+  let nouv = null;
+  function nouvStop() {
+    if (!nouv) return;
+    const o = nouv; nouv = null;
+    clearTimeout(o.t); clearTimeout(o.rt); cancelAnimationFrame(o.raf); if (o.off) o.off();
+    if (!o.el) return;
+    o.el.classList.add('is-off');
+    setTimeout(() => o.el.remove(), 500);
+  }
+  // a whiplash curve: sets off along `ang` and winds up tighter and tighter; `turn` is how far it winds, in radians
+  const nvCurl = (x, y, ang, len, turn, w, tight = 2.1) => {
+    const n = Math.max(24, Math.round(len / 2)), pts = [[x, y, w]];
+    for (let i = 1; i <= n; i++) {
+      const s = i / n, a = ang + turn * Math.pow(s, tight);
+      x += Math.cos(a) * len / n; y += Math.sin(a) * len / n;
+      pts.push([x, y, w * (.3 + .7 * Math.pow(1 - s, .8)) * (s < .12 ? .55 + s / .12 * .45 : 1)]);
+    }
+    return pts;
+  };
+  // a curve through a polyline of width-carrying points, filled as one shape (no beads where segments overlap)
+  const nvRibbon = (c, pts, grow = 0) => {
+    const L = [], Rr = [];
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      const h = pts[i][2] / 2 + grow, nx = -(b[1] - a[1]) / l * h, ny = (b[0] - a[0]) / l * h;
+      L.push([pts[i][0] + nx, pts[i][1] + ny]); Rr.push([pts[i][0] - nx, pts[i][1] - ny]);
+    }
+    c.beginPath(); L.concat(Rr.reverse()).forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.fill();
+    for (const p of [pts[0], pts[pts.length - 1]]) { c.beginPath(); c.arc(p[0], p[1], p[2] / 2 + grow, 0, 7); c.fill(); }
+  };
+  const nvBez = (p0, p1, p2, p3, w0, w1, n = 40) => Array.from({ length: n + 1 }, (_, i) => {
+    const t = i / n, u = 1 - t, f = k => u * u * u * p0[k] + 3 * u * u * t * p1[k] + 3 * u * t * t * p2[k] + t * t * t * p3[k];
+    return [f(0), f(1), w0 + (w1 - w0) * t + Math.sin(t * Math.PI) * Math.max(w0, w1) * .35];
+  });
+  // a small still drawing on its own canvas, so it can open by transform alone; `draw` works in px with 0,0 in the middle
+  const nvPiece = (cls, size, dpr, draw) => {
+    const c = document.createElement('canvas'), x = c.getContext('2d');
+    c.className = cls; c.width = c.height = Math.round(size * dpr); c.style.width = c.style.height = `${size}px`;
+    x.scale(dpr, dpr); x.translate(size / 2, size / 2); draw(x);
+    return c;
+  };
+  // the card's heart, in a box of about -1..1: a swelling outline, a scroll winding into each lobe, a smaller heart inside
+  const nvHeart = (c, r, fill, inner) => {
+    const side = m => [...nvBez([0, -.46], [m * .2, -1.02], [m * 1.08, -1.02], [m * .98, -.2], .05, .12), ...nvBez([m * .98, -.2], [m * .9, .34], [m * .3, .6], [0, .98], .12, .05).slice(1)].map(p => p.map(v => v * r));
+    const l = side(-1), rr = side(1);
+    c.beginPath(); rr.concat(l.slice().reverse()).forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath();
+    c.lineJoin = 'round'; c.lineWidth = r * .24; c.strokeStyle = inner ? 'transparent' : NV.blush; c.stroke();
+    c.fillStyle = fill; c.fill();
+    c.fillStyle = NV.violet; nvRibbon(c, l); nvRibbon(c, rr);
+    if (r < 7) return;
+    for (const m of [-1, 1]) {
+      // up from the point along the side, over the lobe and round into the eye
+      const p = [...nvBez([0, .8], [m * .12, .5], [m * .74, .36], [m * .74, -.16], .03, .07, 34)];
+      const e = [m * .43, -.3], a0 = m > 0 ? Math.atan2(.14, .31) : Math.PI - Math.atan2(.14, .31);
+      for (let i = 1; i <= 60; i++) { const s = i / 60, a = a0 - m * s * 8.6, q = .34 - .2 * Math.min(1, s * 1.5); p.push([e[0] + Math.cos(a) * q, e[1] + Math.sin(a) * q, .075 - .03 * s]); }
+      nvRibbon(c, p.map(q => q.map(v => v * r)));
+    }
+    if (!inner) { c.save(); c.translate(0, r * .2); nvHeart(c, r * .36, fill, true); c.restore(); }
+  };
+  // the petalled medallion of the card's corner badges: pointed petals round a ring; the middle stays open for `core`
+  const nvMedal = (c, r, P, core) => {
+    const N = 12, d = Math.PI / N;
+    const petal = () => {           // a round-shouldered petal coming to a small point, pointing along x
+      const a = [Math.cos(d) * r * .74, Math.sin(d) * r * .74];
+      c.beginPath(); c.moveTo(a[0], -a[1]);
+      c.bezierCurveTo(r * .86, -r * .27, r * .97, -r * .17, r * 1.04, 0); c.bezierCurveTo(r * .97, r * .17, r * .86, r * .27, a[0], a[1]);
+      c.closePath();
+    };
+    const each = (half, go) => { for (let i = 0; i < N; i++) { c.save(); c.rotate((i + half) * 2 * d - Math.PI / 2); go(); c.restore(); } };
+    c.lineJoin = 'round';
+    each(0, () => { petal(); c.lineWidth = r * .15; c.strokeStyle = P.rim; c.stroke(); });
+    each(0, () => { petal(); c.lineWidth = r * .075; c.strokeStyle = P.main; c.stroke(); });
+    each(0, () => { petal(); c.fillStyle = P.petal; c.fill(); });
+    each(0, () => { c.beginPath(); c.ellipse(r * .86, 0, r * .07, r * .035, 0, 0, 7); c.fillStyle = P.seed; c.fill(); });
+    // a dark seed where two petals meet, its back hollowed like a little wing
+    each(.5, () => { c.beginPath(); c.moveTo(r * .98, 0); c.quadraticCurveTo(r * .86, r * .05, r * .76, r * .15); c.quadraticCurveTo(r * .82, 0, r * .76, -r * .15); c.quadraticCurveTo(r * .86, -r * .05, r * .98, 0); c.fillStyle = P.main; c.fill(); });
+    c.beginPath(); c.arc(0, 0, r * .72, 0, 7); c.fillStyle = '#f3f9fc'; c.fill();
+    for (const [q, w, col] of [[.755, .03, P.rim], [.72, .05, P.main]]) { c.beginPath(); c.arc(0, 0, r * q, 0, 7); c.lineWidth = r * w; c.strokeStyle = col; c.stroke(); }
+    if (core) core(c, r * .64);
+  };
+  // the card's gem: a hexagon cut in six
+  const nvGem = (c, r, G) => {
+    const P = k => [0, 1, 2, 3, 4, 5].map(i => [Math.cos(i * Math.PI / 3 - Math.PI / 2) * r * k, Math.sin(i * Math.PI / 3 - Math.PI / 2) * r * k]);
+    const O = P(.94), I = P(.3);
+    for (let i = 0; i < 6; i++) { const j = (i + 1) % 6; c.beginPath(); c.moveTo(...O[i]); c.lineTo(...O[j]); c.lineTo(...I[j]); c.lineTo(...I[i]); c.closePath(); c.fillStyle = G.tone[i]; c.fill(); c.lineWidth = r * .05; c.strokeStyle = G.line; c.stroke(); }
+    c.beginPath(); I.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.closePath(); c.fillStyle = G.mid; c.fill(); c.stroke();
+  };
+  // one pair of scrolls from the oval's band, two little snakes curled side by side like the card's: a coiled head with a
+  // light eye, a body swinging out behind, a fin on its back. `s` is the band's width; it sits on 0,0 with x along the band
+  const nvScroll = (c, s) => {
+    const arc = (x, y, r0, r1, a0, a1, w0, w1, n = 30) => Array.from({ length: n + 1 }, (_, i) => { const q = i / n, a = a0 + (a1 - a0) * q, r = r0 + (r1 - r0) * q; return [x + Math.cos(a) * r, y + Math.sin(a) * r, w0 + (w1 - w0) * q]; });
+    for (const [g, col] of [[s * .05, NV.pink], [0, NV.violet]]) {
+      c.fillStyle = col;
+      for (const m of [-1, 1]) {
+        const y = m * s * .235, x = m * s * .05;
+        nvRibbon(c, arc(x, y, s * .04, s * .2, -m * 2.2, m * 2.5, s * .15, s * .15), g);                              // the coil
+        nvRibbon(c, nvBez([x - s * .15, y + m * s * .11], [x - s * .3, y + m * s * .06], [x - s * .32, y - m * s * .1], [x - s * .5, y - m * s * .04], s * .13, s * .03, 18), g);   // the tail
+        c.beginPath(); c.ellipse(x + s * .3, y + m * s * .06, s * .095 + g, s * .052 + g, m * .9, 0, 7); c.fill();      // the fin
+      }
+    }
+  };
+  /* --- each SP card's own look --- the frame is one drawing; the colours, the pattern in the oval's band and the charms on
+     it come from the card. A charm draws in px with 0,0 in the middle, about `r` in reach; v: 0 the big one, 1 its small
+     companion, 2 a tiny one (badge, open corner) */
+  const nvLeaf = (c, r, ang, dist, len, fill, vein) => {
+    c.save(); c.rotate(ang); c.translate(dist * r, 0); const l = len * r;
+    c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(l * .2, -l * .42, l * .7, -l * .4, l, 0); c.bezierCurveTo(l * .7, l * .4, l * .2, l * .42, 0, 0); c.closePath();
+    c.lineWidth = r * .09; c.strokeStyle = '#fff4ee'; c.stroke(); c.fillStyle = fill; c.fill();
+    c.lineWidth = r * .03; c.strokeStyle = vein; c.beginPath(); c.moveTo(0, 0); c.lineTo(l * .9, 0);
+    for (const q of [.25, .45, .65]) for (const m of [-1, 1]) { c.moveTo(l * q, 0); c.lineTo(l * (q + .17), m * l * .2); }
+    c.stroke(); c.restore();
+  };
+  // the same shape n times round the middle, pointing along x
+  const nvRound = (c, n, go, half = 0) => { for (let i = 0; i < n; i++) { c.save(); c.rotate((i + half) * 2 * Math.PI / n - Math.PI / 2); go(i); c.restore(); } };
+  const nvDisc = (c, x, y, r, col) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = col; c.fill(); };
+  const nvStar = (c, r) => {
+    c.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * .44 : r * .84; c.lineTo(Math.cos(a) * q, Math.sin(a) * q); } c.closePath();
+    c.lineJoin = 'round';
+    for (const [w, col] of [[.5, '#fff1ea'], [.34, '#d9893f'], [.16, '#f6d774']]) { c.lineWidth = r * w; c.strokeStyle = col; c.stroke(); }
+    c.fillStyle = '#f6d774'; c.fill();
+  };
+  // Uta: the smiling cloud under its rainbow, and the star
+  const nvCloud = (c, r, v) => {
+    if (v) return nvStar(c, r);
+    const ink = '#4a5f5b';
+    c.save(); c.translate(-r * .12, -r * .2);
+    for (const [q, col] of [[.86, ink], [.81, '#eaa255'], [.63, '#f5dd8c'], [.45, '#a9c3c6'], [.27, '#fbe9e4']]) { c.beginPath(); c.arc(0, 0, r * q, Math.PI, 0); c.closePath(); c.fillStyle = col; c.fill(); }
+    c.restore();
+    const puffs = [[-.62, .12, .34], [-.3, -.16, .38], [.16, -.2, .4], [.58, .04, .36], [.5, .42, .32], [.08, .5, .36], [-.4, .46, .34]];
+    for (const [g, col] of [[.1, '#fff1ea'], [.045, ink], [0, '#fffdfb']]) for (const [x, y, q] of puffs) nvDisc(c, x * r, y * r, (q + g) * r, col);
+    c.fillRect(-r * .4, -r * .1, r * .8, r * .5);
+    c.strokeStyle = ink; c.lineWidth = r * .045; c.lineCap = 'round';
+    for (const x of [-.26, .24]) nvDisc(c, x * r, r * .04, r * .05, ink);
+    c.beginPath(); c.arc(0, -r * .08, r * .42, .75, Math.PI - .75); c.stroke();
+  };
+  // Tashigi: cherry blossom, five notched petals with fine stamens
+  const nvBlossom = (c, r, v) => {
+    const [a, b] = [['#a883d6', '#7a4ab4'], ['#e88cc0', '#d65fa6'], ['#f2cf74', '#e3b24c']][v], pale = '#fbe6ea';
+    const petal = () => { c.beginPath(); c.moveTo(r * .06, 0); c.bezierCurveTo(r * .2, -r * .42, r * .62, -r * .6, r * .95, -r * .2); c.lineTo(r * .84, 0); c.lineTo(r * .95, r * .2); c.bezierCurveTo(r * .62, r * .6, r * .2, r * .42, r * .06, 0); c.closePath(); };
+    const g = c.createRadialGradient(0, 0, r * .1, 0, 0, r); g.addColorStop(0, b); g.addColorStop(1, a);
+    c.lineJoin = 'round'; c.strokeStyle = pale;
+    c.lineWidth = r * .17; nvRound(c, 5, () => { petal(); c.stroke(); });
+    c.lineWidth = r * .035; c.fillStyle = g; nvRound(c, 5, () => { petal(); c.fill(); c.stroke(); });
+    if (r < 11) return nvDisc(c, 0, 0, r * .16, '#fff3ee');
+    c.lineWidth = r * .022;
+    nvRound(c, 5, () => { for (const [t, l] of [[-.34, .46], [0, .6], [.34, .46]]) { const x = Math.cos(t) * r * l, y = Math.sin(t) * r * l; c.beginPath(); c.moveTo(x * .35, y * .35); c.lineTo(x, y); c.stroke(); nvDisc(c, x, y, r * .036, pale); } });
+    nvDisc(c, 0, 0, r * .11, pale);
+  };
+  // Vivi: the tile flower of Alabasta, eight pointed petals over a ring of small ones
+  const nvTile = (c, r) => {
+    const aqua = '#4fb6cf', rose = '#ee7f97';
+    const petal = () => { c.beginPath(); c.moveTo(r * .3, 0); c.lineTo(r * .48, -r * .27); c.quadraticCurveTo(r * .78, -r * .36, r * .98, 0); c.quadraticCurveTo(r * .78, r * .36, r * .48, r * .27); c.closePath(); };
+    c.lineJoin = 'round';
+    for (const [w, col] of [[.2, '#fdeef0'], [.1, aqua]]) nvRound(c, 8, () => { petal(); c.lineWidth = r * w; c.strokeStyle = col; c.stroke(); });
+    nvRound(c, 8, () => {
+      petal(); c.fillStyle = '#fffafa'; c.fill();
+      c.beginPath(); c.moveTo(r * .92, 0); c.quadraticCurveTo(r * .78, -r * .26, r * .6, -r * .23); c.lineTo(r * .7, 0); c.lineTo(r * .6, r * .23); c.quadraticCurveTo(r * .78, r * .26, r * .92, 0); c.fillStyle = rose; c.fill();
+    });
+    nvDisc(c, 0, 0, r * .47, '#fffafa'); c.lineWidth = r * .04; c.strokeStyle = aqua; c.stroke();
+    nvRound(c, 8, () => { c.beginPath(); c.ellipse(r * .31, 0, r * .13, r * .075, 0, 0, 7); c.fillStyle = aqua; c.fill(); }, .5);
+    nvDisc(c, 0, 0, r * .15, '#f7d896'); c.strokeStyle = rose; c.stroke();
+  };
+  // Reiju: a butterfly in gold line over violet
+  const nvFly = (c, r) => {
+    const gold = '#f2c467', wing = [[.05, -.04], [.16, -.5, .62, -.98, .98, -.84], [1.06, -.5, .74, -.08, .05, .02]], tail = [[.05, .02], [.5, -.02, .86, .16, .74, .5], [.64, .86, .3, .72, .05, .12]];
+    const path = w => { c.beginPath(); for (const s of w) { const q = s.map(n => n * r); s.length < 3 ? c.moveTo(...q) : c.bezierCurveTo(...q); } c.closePath(); };
+    const both = go => { for (const m of [-1, 1]) { c.save(); c.scale(m, 1); go(); c.restore(); } };
+    c.lineJoin = c.lineCap = 'round';
+    for (const [w, col] of [[.2, '#fbdfe9'], [.1, gold]]) both(() => { for (const p of [tail, wing]) { path(p); c.lineWidth = r * w; c.strokeStyle = col; c.stroke(); } });
+    both(() => {
+      for (const p of [tail, wing]) { path(p); c.fillStyle = p === wing ? '#7d3aa6' : '#9a3fae'; c.fill(); }
+      c.strokeStyle = c.fillStyle = gold; c.lineWidth = r * .035;
+      for (const [x, y, u, v] of [[.84, -.78, .4, -.5], [.9, -.52, .5, -.34], [.72, -.26, .4, -.2], [.66, .2, .36, .04], [.64, .5, .36, .26], [.36, .62, .2, .34]]) { c.beginPath(); c.moveTo(r * .06, 0); c.quadraticCurveTo(u * r, v * r, x * r, y * r); c.stroke(); }
+      for (const [x, y, q] of [[.84, -.66, .075], [.82, -.42, .06], [.62, -.66, .055], [.66, .36, .065], [.48, .6, .055]]) { c.beginPath(); c.ellipse(x * r, y * r, q * r, q * r * .72, Math.atan2(y, x), 0, 7); c.fill(); }
+      c.lineWidth = r * .03; c.beginPath(); c.moveTo(r * .02, -r * .2); c.quadraticCurveTo(r * .06, -r * .56, r * .24, -r * .66); c.stroke(); nvDisc(c, r * .24, -r * .66, r * .035, gold);
+    });
+    c.beginPath(); c.ellipse(0, r * .06, r * .06, r * .3, 0, 0, 7); c.fillStyle = gold; c.fill();
+  };
+  // Koala: a round bubble, a window of light at its upper left
+  const nvBubble = (c, r, v) => {
+    const one = (x, y, q) => {
+      c.save(); c.translate(x * r, y * r); q *= r;
+      for (const [k, col] of [[1, '#f6c7d4'], [.95, '#c4ecf8'], [.72, '#49c0e2']]) nvDisc(c, 0, 0, q * k, col);
+      const g = c.createLinearGradient(0, -q * .7, 0, q * .7); g.addColorStop(0, 'rgb(20 120 170 / .28)'); g.addColorStop(1, 'rgb(150 236 250 / .5)'); nvDisc(c, 0, 0, q * .72, g);
+      nvDisc(c, -q * .36, -q * .38, q * .27, 'rgb(240 252 255 / .86)');
+      c.restore();
+    };
+    if (v === 2) return one(0, 0, .92);
+    one(0, 0, .86); if (!v) { one(.78, .7, .3); one(-.86, -.72, .16); }
+  };
+  // Perona: a full white rose drawn in pink line
+  const nvRose = (c, r) => {
+    const ring = (n, q, w, half, a, b) => nvRound(c, n, () => {
+      const g = c.createLinearGradient(r * q * .3, 0, r * (q + w), 0); g.addColorStop(0, b); g.addColorStop(1, a);
+      c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(r * q * .5, -r * w * 1.5, r * (q + w * .7), -r * w * 1.45, r * (q + w), -r * w * .25); c.quadraticCurveTo(r * (q + w * 1.06), 0, r * (q + w * .94), r * w * .3); c.bezierCurveTo(r * (q + w * .6), r * w * 1.5, r * q * .5, r * w * 1.4, 0, 0); c.closePath();
+      c.fillStyle = g; c.fill(); c.lineWidth = Math.max(.6, r * .028); c.strokeStyle = '#eeb6c6'; c.stroke();
+    }, half);
+    nvDisc(c, 0, 0, r * .9, '#f7cfdc');
+    ring(6, .56, .42, 0, '#ffffff', '#e9dfe8'); ring(5, .36, .36, .5, '#fffdfd', '#eadbe4'); ring(4, .18, .3, .2, '#ffffff', '#ecd5de');
+    nvDisc(c, 0, 0, r * .26, '#fbeef2');
+    c.strokeStyle = '#e58fab'; c.lineCap = 'round'; c.lineWidth = Math.max(.6, r * .032);
+    c.beginPath(); for (let i = 0; i <= 60; i++) { const s = i / 60, a = s * 12, q = r * (.03 + .24 * s); c.lineTo(Math.cos(a) * q, Math.sin(a) * q * .9); } c.stroke();
+  };
+  // Nami: a slice of orange with its leaf
+  const nvOrange = (c, r, v) => {
+    if (!v) nvLeaf(c, r, .62, .62, .78, '#2f8f6a', '#bfe3c4');
+    const q = r * .92, n = v === 2 ? 8 : 12, g = c.createRadialGradient(0, 0, q * .1, 0, 0, q * .84); g.addColorStop(0, '#f9b545'); g.addColorStop(1, '#f2992a');
+    for (const [k, col] of [[1.06, '#fff4e6'], [1, '#ea9136'], [.89, '#fffaf0']]) nvDisc(c, 0, 0, q * k, col);
+    nvRound(c, n, () => {
+      const h = Math.PI / n * .84, x = Math.cos(h) * q * .76, y = Math.sin(h) * q * .76;
+      c.beginPath(); c.moveTo(q * .1, 0); c.lineTo(x, -y); c.quadraticCurveTo(q * .86, 0, x, y); c.closePath(); c.fillStyle = g; c.fill();
+      if (r > 18) { c.strokeStyle = 'rgb(255 222 140 / .75)'; c.lineWidth = q * .018; c.beginPath(); for (const [a, b, d] of [[.34, .5, -.03], [.5, .68, .05], [.56, .72, -.07]]) { c.moveTo(q * a, q * d * .7); c.lineTo(q * b, q * d); } c.stroke(); }
+    });
+  };
+  // Robin: hibiscus, five ruffled petals, a pale star in the throat and a long stamen
+  const nvHibiscus = (c, r, v) => {
+    const [a, b] = v === 1 ? ['#f7a3c0', '#ee6f9f'] : ['#fbb28c', '#f2825f'], pale = '#fff6ea';
+    if (!v) { nvLeaf(c, r, 2.5, .5, .92, '#3fa35a', '#c9ecb4'); nvLeaf(c, r, -2.7, .55, .88, '#56b765', '#d5f0bd'); }
+    const petal = () => { c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(r * .2, -r * .5, r * .55, -r * .66, r * .82, -r * .44); c.quadraticCurveTo(r * .88, -r * .3, r * .97, -r * .22); c.quadraticCurveTo(r * .92, -r * .06, r, r * .06); c.quadraticCurveTo(r * .9, r * .18, r * .9, r * .32); c.bezierCurveTo(r * .68, r * .62, r * .26, r * .44, 0, 0); c.closePath(); };
+    const g = c.createRadialGradient(0, 0, r * .12, 0, 0, r); g.addColorStop(0, b); g.addColorStop(.55, a); g.addColorStop(1, a);
+    c.lineJoin = c.lineCap = 'round'; c.strokeStyle = '#fff3ea';
+    c.lineWidth = r * .13; nvRound(c, 5, () => { petal(); c.stroke(); });
+    c.lineWidth = r * .028; c.fillStyle = g; nvRound(c, 5, () => { petal(); c.fill(); c.stroke(); });
+    c.fillStyle = pale; nvRound(c, 5, () => { for (const [t, l] of [[-.3, .42], [0, .6], [.3, .42]]) { c.save(); c.rotate(t); c.beginPath(); c.moveTo(0, -r * .045); c.lineTo(r * l, 0); c.lineTo(0, r * .045); c.fill(); c.restore(); } });
+    if (r < 11) return;
+    c.save(); c.rotate(-1.1); c.strokeStyle = pale; c.lineWidth = r * .06; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(r * .3, -r * .06, r * .62, r * .04); c.stroke();
+    for (const [x, y] of [[.48, -.07], [.52, .09], [.6, -.06], [.64, .11], [.7, .02]]) nvDisc(c, x * r, y * r, r * .042, '#f6cf5a');
+    c.restore();
+  };
+
+  // the band's patterns: one repeat, `p` long and centred on 0,0 with x along the band; `s` is the band's width
+  const nvWave = (p, amp, ph, w) => Array.from({ length: 33 }, (_, i) => { const x = i / 32 * 1.08 - .54; return [x * p, Math.sin(x * Math.PI * 2 + ph) * amp, w]; });
+  const nvZig = (line, edge) => (c, s, p) => {
+    const y = s * .25; c.lineJoin = 'miter'; c.lineCap = 'butt';
+    for (const [w, col] of [[.2, edge], [.115, line]]) { c.lineWidth = s * w; c.strokeStyle = col; c.beginPath(); c.moveTo(-p * .55, -y * .8); c.lineTo(-p * .5, -y); c.lineTo(0, y); c.lineTo(p * .5, -y); c.lineTo(p * .55, -y * .8); c.stroke(); }
+    c.fillStyle = line; for (const [x, m] of [[0, -1], [-p / 2, 1], [p / 2, 1]]) { c.beginPath(); c.moveTo(x - p * .14, m * s * .43); c.lineTo(x + p * .14, m * s * .43); c.lineTo(x, m * s * .2); c.fill(); }
+  };
+  const nvMesh = (line, gem) => (c, s, p) => {
+    const at = [[0, -.21 * s], [0, .21 * s], [-p / 2, 0], [p / 2, 0]], dia = (x, y, q, col) => { c.beginPath(); c.moveTo(x - q, y); c.lineTo(x, y - q); c.lineTo(x + q, y); c.lineTo(x, y + q); c.fillStyle = col; c.fill(); };
+    c.lineWidth = s * .06; c.strokeStyle = line;
+    for (const [x, y] of at) { c.beginPath(); c.arc(x, y, s * .19, 0, 7); c.stroke(); }
+    for (const [x, y] of at) dia(x, y, s * .085, gem);
+    for (const x of [-p / 2, p / 2]) for (const y of [-.36, .36]) dia(x, y * s, s * .07, line);
+  };
+  const nvCross = (line, seed) => (c, s, p) => {
+    const leaf = (x0, y0, x1, y1) => { const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, nx = -(y1 - y0) * .3, ny = (x1 - x0) * .3; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(mx + nx, my + ny, x1, y1); c.quadraticCurveTo(mx - nx, my - ny, x0, y0); c.fill(); };
+    c.fillStyle = line; for (const a of [-1, 1]) for (const b of [-1, 1]) leaf(a * p * .05, b * s * .04, a * p * .48, b * s * .42);
+    for (const x of [-p / 2, p / 2]) nvDisc(c, x, 0, s * .07, seed);
+    for (const y of [-.33, .33]) nvDisc(c, 0, y * s, s * .055, seed);
+  };
+  const nvSprig = (line, seed) => (c, s, p) => {
+    c.fillStyle = line; nvRibbon(c, nvWave(p, s * .2, 0, s * .06));
+    for (const m of [-1, 1]) {
+      const x = m * p * .25, y = m * s * .2;            // a curl turning back into each bend, a leaf on the other side
+      nvRibbon(c, nvCurl(x - p * .14, y * .72, m * -.5, s * .95, m * -6.6, s * .075, 1.3));
+      c.beginPath(); c.ellipse(x + p * .1, y + m * s * .12, s * .13, s * .05, m * .7, 0, 7); c.fill();
+    }
+    for (const m of [-1, 1]) nvDisc(c, m * p * .25 - p * .02, -m * s * .28, s * .055, seed);
+  };
+  const nvTwist = (body, edge, shade) => (c, s, p) => {       // a flat ribbon turning over on itself, a bead where it crosses
+    for (const [g, col] of [[s * .045, edge], [0, body]]) { c.fillStyle = col; for (const h of [0, Math.PI]) nvRibbon(c, nvWave(p, s * .27, h, 0).map(q => [q[0], q[1], s * .07 + Math.abs(q[1]) * .55]), g); }
+    c.fillStyle = shade; for (const h of [0, Math.PI]) nvRibbon(c, nvWave(p, s * .27, h, s * .035));
+    for (const x of [0, -p / 2, p / 2]) for (const [q, col] of [[.15, edge], [.11, body], [.045, shade]]) nvDisc(c, x, 0, s * q, col);
+  };
+  const nvBraid = (line, thin) => (c, s, p) => {
+    for (const [amp, w, col] of [[.16, .035, thin], [.36, .035, thin], [.27, .085, line]]) { c.fillStyle = col; for (const h of [0, Math.PI]) nvRibbon(c, nvWave(p, s * amp, h, s * w)); }
+    for (const x of [-p / 4, p / 4]) { c.beginPath(); c.ellipse(x, 0, s * .085, s * .05, 0, 0, 7); c.fill(); }
+  };
+  // a gem's six faces, its edges and its table from one hue
+  const nvCut = (h, s, l) => ({ tone: [8, 0, -7, -3, 11, 20].map(d => `hsl(${h} ${s}% ${l + d}%)`), line: `hsl(${h} ${s}% ${l - 14}%)`, mid: `hsl(${h} ${s}% ${Math.min(86, l + 27)}%)` });
+  const NV_SUN = { white: '#fffdf6', vine: '#f08f9d', petal: '#f7e67c', rim: '#f3b0ae', disc: '#f9ec9c', fill: 'rgb(248 226 100 / .56)', tint: ['rgb(250 222 96 / .48)', 'rgb(252 234 150 / .42)', 'rgb(248 206 84 / .48)'], gem: nvCut(56, 58, 52) };
+  /* main, white, thin: the frame's lines, and `edge` their light rim · vine · petal, seed, rim: the badges · disc: behind a
+     badge's charm · fill: the corners · tint: three stops across the oval · band: ground of the pattern · unit: the pattern,
+     `rep` its repeat in band widths · side: the pair of charms sits at the upper left (1) or right (-1), the third opposite */
+  const NOUV = { eb03: {
+    'EB03-026 P2': { main: NV.violet, edge: NV.blush, white: NV.white, thin: NV.crimson, vine: NV.pink, petal: '#e9f4f8', seed: NV.aqua, rim: NV.pink, disc: NV.aqua,
+      fill: 'rgb(132 206 214 / .34)', tint: ['rgb(104 196 214 / .5)', 'rgb(128 206 208 / .42)', 'rgb(122 190 224 / .5)'], band: 'rgb(255 255 255 / .34)',
+      gem: { tone: ['#2fb0c6', '#1b95b4', '#1580a3', '#1a8fae', '#37b3c6', '#5cc6d2'], line: '#0f6f92', mid: '#7bd3db' },
+      unit: nvScroll, rep: 1.2, charm: (c, r, v, open) => nvHeart(c, r, v === 1 || open ? NV.lilac : NV.rose), side: 1 },
+    'EB03-003 P2': { main: '#efcf5e', edge: '#e8798f', white: '#fffaf4', thin: '#c4304f', vine: '#fff0d8', petal: '#f1718d', seed: '#ffe9b8', rim: '#e8798f', disc: '#f58aa0',
+      fill: 'rgb(240 96 128 / .62)', tint: ['rgb(255 150 160 / .5)', 'rgb(255 186 180 / .42)', 'rgb(250 140 160 / .5)'], band: 'rgb(238 84 112 / .62)',
+      gem: nvCut(343, 68, 46), unit: nvZig('#fdeeb0', '#d94a68'), rep: .8, charm: nvCloud, side: 1 },
+    'EB03-018 P2': { main: '#7c3fa6', edge: '#f5d9d6', white: '#fffdf8', thin: '#d8b04e', vine: '#fbe6cf', petal: '#25ab8b', seed: '#f6dfae', rim: '#f0cfc8', disc: '#25ab8b',
+      fill: 'rgb(22 160 130 / .64)', tint: ['rgb(60 188 156 / .46)', 'rgb(120 210 180 / .38)', 'rgb(50 176 150 / .46)'], band: 'rgb(253 243 214 / .78)',
+      gem: nvCut(160, 62, 38), unit: nvMesh('#8a4fb4', '#25a888'), rep: .62, charm: nvBlossom, side: -1 },
+    'EB03-024 P2': { main: '#2a9cc6', edge: '#f8d3d6', white: '#ffffff', thin: '#eeb26a', vine: '#f5a9b6', petal: '#b7dcea', seed: '#ffffff', rim: '#f2b3bf', disc: '#8fcfe2',
+      fill: 'rgb(140 200 222 / .5)', tint: ['rgb(96 196 220 / .46)', 'rgb(150 216 230 / .4)', 'rgb(110 190 220 / .46)'], band: 'rgb(98 190 216 / .6)',
+      gem: nvCut(193, 72, 42), unit: nvCross('#ffe3bd', '#fff4e2'), rep: .86, charm: nvTile, side: 1 },
+    'EB03-031 P2': { main: '#cc2ea2', edge: '#f8cfe0', white: '#fffafc', thin: '#efb25f', vine: '#fbd9dc', petal: '#8f49b6', seed: '#f6c9dc', rim: '#f3b9d3', disc: '#d9b3e6',
+      fill: 'rgb(134 64 172 / .66)', tint: ['rgb(160 104 206 / .46)', 'rgb(196 150 222 / .38)', 'rgb(140 90 200 / .46)'], band: 'rgb(98 52 156 / .7)',
+      gem: nvCut(292, 38, 44), unit: nvSprig('#f6cf86', '#f7b6cf'), rep: 1.7, charm: nvFly, side: -1 },
+    'EB03-042 P2': { main: '#42bede', edge: '#f6c9d3', white: '#ffffff', thin: '#f0a3b6', vine: '#f8cdd2', petal: '#211f33', seed: '#8bdcf0', rim: '#f2b7c5', disc: '#2c2c48',
+      fill: 'rgb(26 24 42 / .82)', tint: ['rgb(60 92 128 / .42)', 'rgb(104 164 190 / .34)', 'rgb(50 74 118 / .42)'], band: 'rgb(24 24 42 / .8)',
+      gem: nvCut(232, 30, 28), unit: nvTwist('#6fcde6', '#f6ccd6', '#e9fafe'), rep: 1.5, charm: nvBubble, side: 1 },
+    'EB03-045 P2': { main: '#e03a92', edge: '#f9cbdf', white: '#fffafc', thin: '#f187b4', vine: '#fbcdd9', petal: '#26202f', seed: '#f59cc4', rim: '#f5a9ca', disc: '#c93a80',
+      fill: 'rgb(30 22 36 / .82)', tint: ['rgb(176 72 124 / .4)', 'rgb(226 146 184 / .34)', 'rgb(120 56 108 / .42)'], band: 'rgb(72 18 50 / .8)',
+      gem: nvCut(232, 30, 28), unit: nvBraid('#f596bf', '#c95a8e'), rep: 1.25, charm: nvRose, side: -1 },
+    'EB03-053 P2': { ...NV_SUN, main: '#1f9c7b', edge: '#f9d2c8', thin: '#ec8f30', seed: '#f3a24a', band: 'rgb(240 146 48 / .74)', unit: nvZig('#fff0a8', '#e47f22'), rep: .7, charm: nvOrange, side: -1 },
+    'EB03-055 P2': { ...NV_SUN, main: '#3d62b4', edge: '#f9d0c8', thin: '#ee9a48', seed: '#8fb4e6', band: 'rgb(44 168 168 / .66)', unit: nvTwist('#fbd45a', '#f29a4e', '#fff6cf'), rep: 1.5, charm: nvHibiscus, side: 1 },
+  } };
+  const nouvLook = (code, set) => set ? (NOUV[set] || {})[code] : Object.values(NOUV).map(m => m[code]).find(Boolean);
+  function nouvFor(peek, card, code, set, delay) {
+    nouvStop();
+    const P = nouvLook(code, set || '');
+    if (!P || !card) return;
+    const fig = card.closest('.peek-card') || card, info = peek.querySelector('.peek-info'), shut = peek.querySelector('.peek-close, .cp-close');
+    const o = nouv = { t: 0, rt: 0, raf: 0, el: null, off: null };
+    const build = still => {
+      const layer = document.createElement('div');
+      layer.className = 'fx-nouv' + (still ? ' is-still' : ''); layer.setAttribute('aria-hidden', 'true');
+      const c = restBox(fig, peek), f = info && restBox(info, peek), W = peek.clientWidth, VH = peek.clientHeight, H = Math.max(VH, peek.scrollHeight);
+      const dpr = Math.min(devicePixelRatio || 1, 2), under = !!f && f.l < c.r, u = under ? .64 : Math.min(1.15, Math.max(.85, (c.b - c.t) / 587));
+      layer.style.height = `${H}px`;
+      const sheet = cls => { const v = document.createElement('canvas'); v.className = cls; v.width = Math.round(W * dpr); v.height = Math.round(H * dpr); layer.append(v); const x = v.getContext('2d'); x.scale(dpr, dpr); x.lineCap = x.lineJoin = 'round'; return x; };
+      const wash = sheet('fx-nouv-wash'), low = sheet('fx-nouv-line'), top = sheet('fx-nouv-line'), band = sheet('fx-nouv-line');
+
+      // the oval: as wide as the gap beside the card allows, as tall as it takes to clear the card's corners
+      const cx = (c.l + c.r) / 2, cy = (c.t + c.b) / 2, hw = (c.r - c.l) / 2, hh = (c.b - c.t) / 2;
+      const gap = under ? W / 2 - hw - 5 : Math.min((f ? f.l : W) - c.r - 16, c.l - 8, hw * .5);
+      const rx = hw + Math.max(24, gap), ry = under ? Math.min(f.t - 12 - cy, cy - 12) : Math.max(hh + 46 * u, Math.min(hh / Math.sqrt(1 - (hw / rx) ** 2) * 1.01, cy - 34, rx * 1.55));
+      const oval = d => { const n = 360, a0 = -2.24; return Array.from({ length: n + 1 }, (_, i) => { const a = a0 + i / n * Math.PI * 2; return [cx + Math.cos(a) * (rx - d), cy + Math.sin(a) * (ry - d), 0]; }); };
+      const lines = [];            // { pts, w, col, edge, e: edge width, at, for } with at / for in ms
+      const line = (pts, w, col, edge, e, at, dur) => { let l = 0; const len = pts.map((p, i) => l += i ? Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0); lines.push({ pts: pts.map(p => [p[0], p[1], p[2] || w]), len, w, col, edge, e, at, dur, i: 0, flat: !pts[0][2] }); };
+      line(oval(2 * u), 3.2 * u, P.main, P.edge, 1.5 * u, 0, 2100);
+      line(oval(7.5 * u), 2.2 * u, P.white, 0, 0, 140, 2100);
+      line(oval(12 * u), 1.5 * u, P.thin, P.edge, 1.1 * u, 260, 2100);
+      line(oval(33 * u), 1.5 * u, P.thin, P.edge, 1.1 * u, 360, 2100);
+      line(oval(37.5 * u), 2.4 * u, P.white, 0, 0, 460, 2100);
+      line(oval(42 * u), 2.6 * u, P.main, P.edge, 1.3 * u, 560, 2100);
+
+      // the corners: a right angle and a hollow long side, vines inside, the outer line running on along the edge
+      const m = under ? 9 : 20, S = under ? 92 : Math.min(205, Math.max(160, VH * .23)), k = under ? .62 : 1;
+      const sb = shut && restBox(shut, peek), mx = sb ? W - (sb.l + sb.r) / 2 : m + 42, my = sb ? (sb.t + sb.b) / 2 : m + 34, medR = under ? 24 : 34;
+      const spand = [], pieces = [];
+      const corner = (sx, sy, at, run, medal, core) => {
+        const X = v => sx > 0 ? v : W - v, Y = v => sy > 0 ? v : H - v, lx = S * 1.32, ly = S, map = pts => pts.map(p => [X(p[0]), Y(p[1]), p[2]]);
+        const seg = (a, b, n = 60) => Array.from({ length: n + 1 }, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n, 0]);
+        const hyp = d => Array.from({ length: 81 }, (_, i) => { const t = i / 80, v = 1 - t, A = [m + lx - d * 3.2, m + d], B = [m + d, m + ly - d * 2.6], q = [m + lx * .36 + d * .2, m + ly * .36 + d * .2]; return [v * v * A[0] + 2 * v * t * q[0] + t * t * B[0], v * v * A[1] + 2 * v * t * q[1] + t * t * B[1], 0]; });
+        for (const [d, w, col, edge, e, dt] of [[0, 2.8 * k, P.main, P.edge, 1.4 * k, 0], [5.5 * k, 1.7 * k, P.white, 0, 0, 160]]) {
+          line(map(seg([m + d, m + d], [m + lx - d * 3.2, m + d])), w, col, edge, e, at + dt, 900);
+          line(map(seg([m + d, m + d], [m + d, m + ly - d * 2.6])), w, col, edge, e, at + dt, 900);
+          line(map(hyp(d)), w, col, edge, e, at + dt + 520, 1100);
+        }
+        // the rim line runs on along the top or bottom edge and thins away
+        if (run) line(map(seg([m + lx, m], [m + lx + run, m], 90).map((p, i) => [p[0], p[1], 2.6 * k * (1 - i / 90) + .15])), 0, P.main, P.edge, .9 * k, at + 780, 1500);
+        spand.push(() => { wash.beginPath(); map([[m, m], [m + lx, m], ...hyp(0), [m, m + ly]]).forEach((p, i) => i ? wash.lineTo(p[0], p[1]) : wash.moveTo(p[0], p[1])); wash.closePath(); });
+        // vines: one along each leg, throwing off curls; every curl is shrunk until it lies clear of the lines, the badge and
+        // the curls before it, so nothing crosses
+        const hy = hyp(0), edgeAtX = x => { for (let i = 1; i < hy.length; i++) if (hy[i][0] <= x) { const a = hy[i - 1], b = hy[i], q = (x - a[0]) / ((b[0] - a[0]) || 1); return a[1] + (b[1] - a[1]) * q; } return m + ly; };
+        const badge = medal ? [mx, my, medR * 1.16] : [m, m, 4], taken = [], pad = 5.5 * k;
+        const clear = (pts, from) => pts.every(([x, y], i) => x > m + pad + 5 * k && y > m + pad + 5 * k && y < edgeAtX(x) - pad - 4 * k && x < m + lx &&
+          (i < from || (Math.hypot(x - badge[0], y - badge[1]) > badge[2] + 3 * k && taken.every(q => Math.hypot(q[0] - x, q[1] - y) > pad))));
+        const ball = (p, when) => pieces.push({ dot: map([p])[0], r: 2 * k, at: when });
+        // both vines spring from one root: the badge's inner side, or the middle of an open corner
+        const dg = Math.hypot(lx, ly), root = medal ? [badge[0] + ly / dg * medR * 1.02, badge[1] + lx / dg * medR * 1.02] : [m + lx * .25, m + ly * .31];
+        const vine = flip => {
+          const F = p => flip ? [p[1], p[0], p[2]] : p, L = flip ? ly : lx;
+          const wide = flip ? y => { let x = m; while (x < m + lx && edgeAtX(x) > y) x += 1; return x; } : edgeAtX;
+          const R0 = flip ? [root[1], root[0]] : root, along0 = R0[0], along1 = m + L * .8, stem = [];
+          for (let i = 0; i <= 70; i++) { const q = i / 70, v = along0 + (along1 - along0) * q, h = wide(v) - m; const b = Math.min(1, q / .34), z = b * b * (3 - 2 * b); stem.push([v, R0[1] * (1 - z) + (m + 5 * k + h * (.46 + .15 * Math.sin(q * Math.PI * 2.6 + .5))) * z, (3.2 - 1.9 * q) * k]); }
+          // on a phone the badge covers the long side: the stem starts where it comes back inside the corner
+          let i0 = 0; while (i0 < 60 && stem.slice(i0, i0 + 12).some(p => { const q = F(p); return q[1] > edgeAtX(q[0]) - 3.5 * k; })) i0++;
+          line(map(stem.slice(i0).map(F)), 0, P.vine, 0, 0, at + 620, 1150);
+          const own = stem.map(F); let side = medal ? 1 : -1;
+          (medal ? [.24, .42, .6, .78, 1] : [.08, .26, .44, .6, .78, 1]).forEach((q, j) => {
+            const i = Math.round(q * 70), p = stem[i], b = stem[Math.max(0, i - 2)], e = stem[Math.min(70, i + 2)], ang = Math.atan2(e[1] - b[1], e[0] - b[0]);
+            let best = null;
+            for (const d of [side, -side]) for (let len = (wide(p[0]) - m) * 1.9; len > 15 * k; len *= .9) {
+              const pts = nvCurl(p[0], p[1], ang + d * (q === 1 ? 0 : .35), len, d * 8.2, (2.6 - q) * k, 1.45).map(F), from = Math.ceil(pts.length * .2);
+              if (clear(pts, from) && pts.slice(from).every(z => own.every(w => Math.hypot(w[0] - z[0], w[1] - z[1]) > 3.6 * k))) { if (!best || len > best.len * 1.25) best = { pts, len, d }; break; }
+            }
+            if (!best) return;
+            side = -best.d; taken.push(...best.pts.slice(Math.ceil(best.pts.length * .2)));
+            line(map(best.pts), 0, P.vine, 0, 0, at + 780 + j * 130, 800);
+            ball(best.pts[best.pts.length - 1], at + 1540 + j * 130);
+          });
+          taken.push(...own);
+        };
+        vine(false); vine(true);
+        // in an open corner a small charm sits where the two vines part
+        if (!medal) pieces.push({ el: nvPiece('fx-nouv-heart', 42 * k, dpr, x => P.charm(x, 15 * k, 2, true)), x: X(root[0]), y: Y(root[1]), at: at + 900, rot: -sx * sy * 52 * (sy < 0 ? 1 : -1), size: 42 * k });
+        if (medal) pieces.push({ el: nvPiece('fx-nouv-medal', medR * 2.5, dpr, x => nvMedal(x, medR, P, core)), x: X(mx), y: Y(my), at: at + 260, size: medR * 2.5 });
+      };
+      const charmCore = (x, r) => { nvDisc(x, 0, 0, r, P.disc); x.translate(0, r * .04); P.charm(x, r * .62, 2); };
+      const gemCore = (x, r) => { nvDisc(x, 0, 0, r, P.edge); nvGem(x, r, P.gem); };
+      const run = under ? 0 : W * .09;
+      corner(1, 1, 500, run, true, charmCore); corner(-1, 1, 620, run, !!sb, null);
+      if (!under) { corner(1, -1, 740, run, true, gemCore); corner(-1, -1, 860, run, false, null); }
+
+      // the charms sit on the oval about where the card has them: a pair at one shoulder, one at the opposite foot
+      const hr = under ? 25 : 50 * u, sd = P.side, on = a => [cx + sd * Math.cos(a) * (rx - 21 * u), cy + Math.sin(a) * (ry - 21 * u)];
+      const charm = (x, y, r, rot, v, at) => pieces.push({ el: nvPiece('fx-nouv-heart', r * 3.2, dpr, c => P.charm(c, r, v)), x, y, at, rot, size: r * 3.2 });
+      const h1 = on(under ? -2.0 : -2.22), h2 = on(under ? 1.14 : 1.06);
+      charm(h1[0], h1[1], hr, sd * -14, 0, 1500); charm(h1[0] - sd * hr * 1.02, h1[1] + hr * .86, hr * .56, sd * -24, 1, 1700); charm(h2[0], h2[1], hr * .86, sd * 12, 0, 1850);
+      for (const p of pieces) if (p.el) { p.el.style.cssText += `;left:${(p.x - p.size / 2).toFixed(1)}px;top:${(p.y - p.size / 2).toFixed(1)}px;--r:${p.rot || 0}deg;--at:${p.at}ms`; layer.append(p.el); }
+
+      // colour behind the lines: the card's own, thin as a glaze
+      const g = wash.createLinearGradient(cx - rx, cy - ry, cx + rx, cy + ry);
+      P.tint.forEach((col, i) => g.addColorStop(i / 2, col));
+      wash.fillStyle = g; wash.beginPath(); wash.ellipse(cx, cy, rx - 2 * u, ry - 2 * u, 0, 0, 7); wash.fill();
+      wash.fillStyle = P.band; wash.beginPath(); wash.ellipse(cx, cy, rx - 12 * u, ry - 12 * u, 0, 0, 7); wash.ellipse(cx, cy, rx - 33 * u, ry - 33 * u, 0, 0, 7); wash.fill('evenodd');
+      wash.fillStyle = P.fill; for (const s of spand) { s(); wash.fill(); }
+
+      // the band's pattern: evenly spaced by length along the oval, drawn from one small picture
+      const mid = oval(22.5 * u), cum = [0]; for (let i = 1; i < mid.length; i++) cum.push(cum[i - 1] + Math.hypot(mid[i][0] - mid[i - 1][0], mid[i][1] - mid[i - 1][1]));
+      const total = cum[cum.length - 1], ss = 19 * u, count = Math.round(total / (ss * P.rep)), step = total / count, uw = Math.max(ss * 1.6, step * 1.25);
+      const unit = nvPiece('', uw, Math.max(2, dpr), x => P.unit(x, ss, step));
+      const spot = d => { d = (d % total + total) % total; let a = 0, b = cum.length - 1; while (b - a > 1) { const q = a + b >> 1; cum[q] <= d ? a = q : b = q; } const f = (d - cum[a]) / (cum[b] - cum[a]); return [mid[a][0] + (mid[b][0] - mid[a][0]) * f, mid[a][1] + (mid[b][1] - mid[a][1]) * f, Math.atan2(mid[b][1] - mid[a][1], mid[b][0] - mid[a][0])]; };
+      const bx = [cx - rx - 4, cy - ry - 4, rx * 2 + 8, ry * 2 + 8];
+      const scrolls = (ms, shift) => {
+        band.clearRect(...bx);
+        for (let i = 0; i < count; i++) {
+          const q = Math.min(1, Math.max(0, (ms - 420 - i / count * 2000) / 520)); if (!q) continue;
+          const [x, y, a] = spot(i * step + shift), z = 1 - Math.pow(1 - q, 3);
+          // hidden behind the card: skip
+          if (x > c.l + uw && x < c.r - uw && y > c.t + uw && y < c.b - uw) continue;
+          band.save(); band.globalAlpha = z; band.translate(x, y); band.rotate(a); band.scale(.5 + .5 * z, .5 + .5 * z); band.drawImage(unit, -uw / 2, -uw / 2, uw, uw); band.restore();
+        }
+      };
+      const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      const ink = (l, i0, i1) => {
+        const part = l.pts.slice(Math.max(0, i0 - 1), i1 + 1); if (part.length < 2) return;
+        for (const [x, col, gr] of [[low, l.edge, l.e], [top, l.col, 0]]) {
+          if (!col) continue;
+          if (l.flat) { x.strokeStyle = col; x.lineWidth = l.w + gr * 2; x.beginPath(); part.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.stroke(); }
+          else { x.fillStyle = col; nvRibbon(x, part, gr); }
+        }
+      };
+      const dots = pieces.filter(p => p.dot), END = 4200;
+      // the finished drawing once more in whole strokes: no seams where one frame's ink met the next
+      const finish = () => { for (const x of [low, top]) x.clearRect(0, 0, W, H); for (const l of lines) ink(l, 1, l.pts.length - 1); for (const d of dots) d.done = false; draw(1e6); };
+      const draw = ms => {
+        for (const l of lines) {
+          if (ms < l.at || l.i >= l.pts.length - 1) continue;
+          const want = ease(Math.min(1, (ms - l.at) / l.dur)) * l.len[l.len.length - 1]; let n = l.i; while (n < l.pts.length - 1 && l.len[n + 1] <= want + .01) n++;
+          if (n > l.i) { ink(l, l.i, n); l.i = n; }
+        }
+        for (const d of dots) if (!d.done && ms >= d.at) { d.done = true; top.fillStyle = P.vine; top.beginPath(); top.arc(d.dot[0], d.dot[1], d.r, 0, 7); top.fill(); }
+      };
+      return { layer, draw, finish, scrolls, END, pace: 5 * u };
+    };
+    const show = still => {
+      if (o.el) o.el.remove();
+      cancelAnimationFrame(o.raf);
+      const b = build(still); o.el = b.layer; peek.appendChild(b.layer);
+      if (still) { b.draw(1e6); b.finish(); b.scrolls(1e6, 0); }
+      requestAnimationFrame(() => requestAnimationFrame(() => b.layer.classList.add('is-on')));
+      if (reduce) return;
+      // once drawn, the scrolls creep on round the oval, redrawn thirty times a second
+      const t0 = performance.now() - (still ? b.END : 0); let last = 0;
+      const tick = now => {
+        if (nouv !== o) return;
+        o.raf = requestAnimationFrame(tick);
+        const ms = now - t0;
+        if (ms < b.END) b.draw(ms); else if (!b.full) { b.full = true; b.draw(1e6); b.finish(); }
+        if (ms < b.END || now - last > 32) { last = now; b.scrolls(ms, ms / 1000 * b.pace); }
+      };
+      o.raf = requestAnimationFrame(tick);
+    };
+    o.t = setTimeout(() => {
+      if (nouv !== o || peek.hidden) return;
+      show(reduce);
+      const fit = () => { clearTimeout(o.rt); o.rt = setTimeout(() => { if (nouv === o) show(true); }, 160); };
+      let w = peek.clientWidth, h = peek.clientHeight;      // a phone's address bar sliding away is not a resize
+      const on = () => { const W = peek.clientWidth, H = peek.clientHeight; if (W === w && Math.abs(H - h) < 120) return; w = W; h = H; fit(); };
+      addEventListener('resize', on); o.off = () => removeEventListener('resize', on);
+    }, delay);
   }
 
   /* --- Poncho Pikachu shapes: the shapes from the card's own background pop into the detail view's background. The
@@ -3461,5 +3940,5 @@ window.CardFx = (() => {
     }, delay);
   }
 
-  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, pawFor, pawStop, starsFor, starsStop, stampFor, stampStop, munchFor, munchStop, vgFor, vgStop, quotesFor, quotesStop, gunkoFor, gunkoStop, skyFor, skyStop, weddingFor, weddingStop, bellFor, bellStop, wantedFor, wantedStop, toss, bindToss, gyro };
+  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, pawFor, pawStop, nouvFor, nouvStop, starsFor, starsStop, stampFor, stampStop, munchFor, munchStop, vgFor, vgStop, quotesFor, quotesStop, gunkoFor, gunkoStop, skyFor, skyStop, weddingFor, weddingStop, bellFor, bellStop, wantedFor, wantedStop, toss, bindToss, gyro };
 })();

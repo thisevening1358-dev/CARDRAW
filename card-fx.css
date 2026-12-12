@@ -245,6 +245,18 @@
   .fx-paw-paw { transform: none; }
   .fx-paw.is-on .fx-paw-light { animation: none; }
 }
+/* Art Nouveau frame round Boa Hancock (CardFx.nouvFor, EB03-026 P2): pen lines on canvases, hearts and medallions that open */
+.fx-nouv { position: fixed; inset: 0 0 auto; z-index: 0; pointer-events: none; overflow: hidden; transition: opacity .45s ease; }
+.fx-nouv.is-off { opacity: 0; }
+.fx-nouv canvas { position: absolute; display: block; }
+.fx-nouv-wash, .fx-nouv-line { left: 0; top: 0; width: 100%; height: 100%; }
+.fx-nouv-wash { opacity: 0; transition: opacity 2.6s ease .7s; }
+.fx-nouv-line { opacity: .82; }
+.fx-nouv-heart, .fx-nouv-medal { opacity: 0; transform: rotate(calc(var(--r) - 50deg)) scale(.4); transition: opacity .7s ease var(--at), transform 1.3s cubic-bezier(.16, 1, .3, 1) var(--at); }
+.fx-nouv.is-on .fx-nouv-wash { opacity: 1; }
+.fx-nouv.is-on :is(.fx-nouv-heart, .fx-nouv-medal) { opacity: 1; transform: rotate(var(--r)); }
+.fx-nouv.is-still :is(.fx-nouv-wash, .fx-nouv-heart, .fx-nouv-medal) { transition: none; }
+@media (prefers-reduced-motion: reduce) { .fx-nouv.is-still { opacity: 0; transition: opacity 1s ease; } .fx-nouv.is-still.is-on { opacity: 1; } .fx-nouv.is-still.is-off { opacity: 0; } }
 /* Poncho Pikachu stars: the card's plump yellow stars popping in and out round the detail's background */
 .fx-stars { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; transition: opacity .5s ease; }
 .fx-star {
