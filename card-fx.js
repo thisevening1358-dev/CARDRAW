@@ -16,7 +16,8 @@ window.CardFx = (() => {
   }, true);
   const HAKI_CARDS = {
     op13: new Set(['OP13-076 P1',                                      // Kamusari, Roger's and Oden's blades clashing
-      'OP13-080 P2', 'OP13-083 P2', 'OP13-084 P2', 'OP13-089 P2']),    // the Five Elders: Nusjuro, Saturn, Peter, Warcury
+      'OP13-080 P2', 'OP13-083 P2', 'OP13-084 P2', 'OP13-089 P2', 'OP13-091 P2']),    // the Five Elders
+    op17: new Set(['EB04-007 P2', 'OP12-056 P2', 'P-107 P1', 'OP14-108 P1', 'OP16-098 P2', 'ST32-002 P1']),    // SP
   };
   const HALO_CARDS = {
     op13: { 'OP09-004 P5': 'gold', 'OP09-004 P6': 'silver' },                                                          // Shanks
