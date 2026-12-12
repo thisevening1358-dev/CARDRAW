@@ -3013,6 +3013,51 @@ window.CardFx = (() => {
     { ko: "레이디는 부드럽게 다뤄야 된다고.", ja: "レディは優しく扱うもんだぜ。", en: "A lady should always be treated gently." },
     { ko: "여자의··· 눈물이 떨어지는 소리가 났다.", ja: "女の··· 涙の落ちる音がした。", en: "I heard the sound... of a woman's tears falling." }
   ];
+  const USOPP = [
+    { ko: "난 이 마을에 군림하는 대해적단을 이끄는 우솝!!! 사람들은 날 칭송하며 말하기를 캡틴 우솝이라 부르지!! 이 마을을 습격할 생각이라면 관두는 게 좋을 거다. 이 몸의 8,000명의 부하들이 가만있지 않을 테니깐!!", ja: "おれはこの村に君臨する大海賊団を率いるウソップ！！！ 人はおれを称えてキャプテン・ウソップと呼ぶ！！ この村を襲うつもりならやめた方がいい。このおれの8,000人の部下達が黙っちゃいねェからな！！", en: "I am Usopp, leader of the great pirate crew that reigns over this village!!! People praise me and call me Captain Usopp!! If you're thinking of attacking this village, you'd better forget it. Because my 8,000 followers won't stand for it!!" },
+    { ko: "난 긍지 높은 사나이다!! 그 높은 긍지 때문에 사람들은 날 「긍지의 우솝」이라 부를 정도로 말이다!!", ja: "おれは誇り高き男だ！！ その高い誇りゆえに人はおれを『誇りのウソップ』と呼ぶほどにな！！", en: "I am a man of great pride!! So much so that people call me 'Usopp the Proud'!!" },
+    { ko: "나··· 나··· 난 용감한 바다의 전사가 되기 위해!!", ja: "お··· お··· おれは勇敢なる海の戦士になる為に！！", en: "I... I... In order for me to become a brave warrior of the sea!!" },
+    { ko: "내 이름은, '저격왕'!!!!", ja: "おれの名は、『そげキング』！！！！", en: "My name is 'Sogeking'!!!!" },
+    { ko: "··제발, 너희들과 함께 있게 해 줘!!! 한 번만 더!! 날 동료로 받아들여 줘!!!", ja: "··頼む、お前達と一緒にいさせてくれ！！！ もう一度だけ！！ おれを仲間に入れてくれ！！！", en: "..Please, let me stay with you guys!!! Just one more time!! Take me back as your crewmate!!!" }
+  ];
+  const NIKA = [
+    { ko: "내가 하고 싶던 거 전부 할 수 있어···!! 좀 더 싸울 수 있겠네. 심장 소리도 재밌고!! 이게 내 최고 지점이야·········!! 이거다···!!! '기어 5'!!!", ja: "おれのやりたかった事全部できる···！！ もう少し戦えそうだ。心臓の音も面白ェし！！ これがおれの最高地点だ·········！！ これだ···！！！ 『ギア5（フィフス）』！！！", en: "I can do everything I've ever wanted to do...!! Looks like I can keep fighting a little longer. Even my heartbeat sounds hilarious!! This is my peak.........!! This is it...!!! 'Gear Fifth'!!!" },
+    { ko: "친구가······!!! 배불리!!! 밥을 먹을 수 있는~~!!! 세계!!!", ja: "友達が······！！！ 腹いっぱい！！！ 飯を食える〜〜！！！ 世界！！！", en: "A world... where my friends...!!! Can eat... as much food as they want~~!!!" },
+    { ko: "나는 몽키 D. 루피. 너희를 뛰어넘어······ '해적왕'이 될 남자다!!!", ja: "おれはモンキー・D・ルフィ。お前らを超えて······ 『海賊王』になる男だ！！！", en: "I am Monkey D. Luffy. The man who will surpass you guys... and become 'King of the Pirates'!!!" },
+    { ko: "키자루!! 우리는 2년 전보다 100배는 강하다구.", ja: "黄猿！！ おれ達は2年前より100倍強ェんだぞ。", en: "Kizaru!! We're a hundred times stronger than we were two years ago, you know." },
+    { ko: "'패왕색'도······ 휘감을 수 있는 거지······?!", ja: "『覇王色』も······ 纏えるんだな······？！", en: "You can coat things... in 'Color of the Supreme King' too, right......?!" }
+  ];
+  const ZORO = [
+    { ko: "넌 악마의 자식이냐… 아무렴 어떠냐… 여기서 죽을 바에야 어디 한 번 돼 보자 이거야…. 해적이!!!", ja: "お前悪魔の子か… どうでもいいや… ここで死ぬくらいならいっそのことなってやろうじゃねェか…. 海賊に！！！", en: "Are you the devil's son or something... Whatever... If the alternative is dying right here, then I might as well become one.... A pirate!!!" },
+    { ko: "등짝의 상처는 검사의 수치다.", ja: "背中の傷は剣士の恥だ。", en: "Scars on the back are a swordsman's shame." },
+    { ko: "난 이제!! 두 번 다시 패배하지 않을 테다!!!! 저 자를 이기고 대검호가 되는 그날까지 절대로 두 번 다시 난 지지 않을 거라고!!!! 불만 있나? 해적왕!", ja: "おれはもう！！ 二度と敗けねェから！！！！ あいつに勝って大剣豪になる日まで、絶対にもうおれは敗けねェ！！！！ 文句あるか？ 海賊王！", en: "I will never!! Lose again!!!! Until the day I defeat him and become the greatest swordsman, I will never be defeated again!!!! Any objections? King of the Pirates!" },
+    { ko: "마음에 들었어!!! 이걸로 하지!!! 그럼 이렇게 하지 내 '운'과…… 이 녀석의 '저주'…. 어느 쪽이 더 센 지 시험해 보자고….", ja: "気に入った！！！ これにする！！！ じゃあこうしよう、おれの『運』と…… こいつの『呪い』…. どっちが強ェか試してみようぜ….", en: "I like it!!! I'll take this one!!! Then let's do this—my 'luck' versus...... this thing's 'curse'.... Let's test which one is stronger...." },
+    { ko: "…아무 일도!!! 없었다…!!!!", ja: "…なにも！！！ なかっ…た…！！！！", en: "...Nothing... happened at all...!!!!" },
+    { ko: "되어주겠다 이거야. 지옥의 왕이!!!", ja: "なってやろうじゃねェか。地獄の王に！！！", en: "Then I'll become it. The King of Hell!!!" },
+    { ko: "미안하지만 우리 선장은 바쁜 몸이거든… 네깟 놈의 상대는 나 정도면 충분하다 이 말이야.", ja: "悪いがおれ達の船長は忙しい身でな… てめェ程度の相手はおれで十分だって言ってんだ。", en: "Sorry, but our captain is a busy man... I'm saying someone like me is more than enough to handle the likes of you." }
+  ];
+  const LAW = [
+    { ko: "'D'는 반드시 또 폭풍우를 부른다···", ja: "『D』は必ずまた嵐を呼ぶ···", en: "'D' will surely bring forth a storm once again..." },
+    { ko: "내가 죽을 때까지 벌이는 모든 게 코라 씨가 남긴 흔적이야!", ja: "おれが死ぬまでにやる事全てが、コラさんの残した足跡だ！", en: "Everything I do until the day I die is nothing more than the footprints Cora-san left behind!" },
+    { ko: "너희의 시대는 끝이다!!!", ja: "お前達の時代は終わりだ！！！", en: "Your era is over!!!" },
+    { ko: "'사황' 한 명을···!!! 끌어내릴 '묘책'이 있다.", ja: "『四皇』一人を···！！！ 引きずり降ろす『策』がある。", en: "I have a 'plan'...!!! To take down one of the 'Four Emperors'." },
+    { ko: "안달하지 마라, '원피스'는 달아나지 않아··· 차지해야 할 자리는··· 반드시 빼앗는다!!!", ja: "焦るな、『ひとつなぎの大秘宝（ワンピース）』は逃げねェ··· 奪うべき座は··· 必ず奪う！！！", en: "Don't be impatient, the 'One Piece' isn't going anywhere... The throne that must be claimed... we will take it without fail!!!" }
+  ];
+  const KID = [
+    { ko: "균형이 무너진 지금, 어떤 일이 벌어질지 모르지!! 시작되는 거라구!!! 아무도 본 적 없는 '새로운 시대'가!!!", ja: "均衡が崩れた今、何が起こるか分からねェぞ！！ 始まるんだ！！！ 誰も見たことのねェ『新しい時代』が！！！", en: "Now that the balance has crumbled, there's no telling what's going to happen!! It's beginning!!! A 'New Era' that no one has ever seen before!!!" },
+    { ko: "'낙원'? 따뜻한 가정을 말하냐···? 죽느냐 사느냐!!! 그런 각오도 없는 놈들이 이 바다에 오지 말란 말이다!!!", ja: "『楽園』？ 温かい家庭のことか···？ 生きるか死ぬか！！！ そんな覚悟もねェ奴らがこの海に来るんじゃねェってんだ！！！", en: "'Paradise'? Are you talking about some cozy home...? Live or die!!! Guys who don't even have that kind of resolve have no business coming out onto this sea!!!" },
+    { ko: "너희들의 시대는 끝났다!", ja: "お前達の時代は終わった！", en: "Your era is over!" },
+    { ko: "깨끗이 단념할 줄 모르는 '황제'구만···!!! 도와주마, 너의 지옥행을!!!", ja: "往生際の悪い『皇帝』だ···！！！ 手伝ってやるよ、てめェの地獄行きを！！！", en: "You're an 'Emperor' who just doesn't know when to give up...!!! Let me give you a hand with your trip to hell!!!" },
+    { ko: "상대가 누구든 간에 알 바냐!! 10초 만에 전멸시켜주지!!!", ja: "相手が誰だろうと知ったことか！！ 10秒で全滅させてやる！！！", en: "What do I care who the opponent is!! I'll wipe them all out in ten seconds!!!" }
+  ];
+  const NAMI = [
+    { ko: "난 해적 전문 도둑!! 나미라고 해. 나랑 손잡지 않을래?", ja: "あたしは海賊専門の泥棒！！ ナミって言うの。あたしと手を組まない？", en: "I'm a thief who specializes in robbing pirates!! The name's Nami. Wanna team up with me?" },
+    { ko: "루피···. 도와줘···.", ja: "ルフィ···。助けて···。", en: "Luffy... Help me..." },
+    { ko: "난 세계지도를 그리기 위해서!!", ja: "あたしは世界地図を描く為に！！", en: "In order for me to draw a map of the world!!" },
+    { ko: "네가 '사황'의 뭔지는 몰라도!! 루피는 '해적왕'이 될 남자야!!!!", ja: "あんたが『四皇』の何だか知らないけど！！ ルフィは『海賊王』になる男よ！！！！", en: "I don't care what part of the 'Four Emperors' you are!! Luffy is the man who will become 'King of the Pirates'!!!!" },
+    { ko: "루피는······ '해적왕'이······ 될 거예요···. 반드시·········.", ja: "ルフィは······ 『海賊王』に······ なるわ···。必ず·········。", en: "Luffy... is going to become... 'King of the Pirates'... Without fail........." },
+    { ko: "이 싸움··· 절대로··· 질 수 없어!! 보물을 위해서···", ja: "この戦い··· 絶対に··· 負けられない！！ 宝の為に···", en: "This fight... I absolutely... cannot lose!! For the sake of our treasure..." }
+  ];
   // Luffy at Enies Lobby, the moment of Gear Second
   const GEAR2 = [
     { ko: "빼앗긴 동료를, 되찾아왔을 뿐이야!!!!", ja: "奪われた仲間を、取り戻しに来ただけだ！！！！", en: "We just came to take back the crewmate you stole from us!!!!" },
@@ -3029,14 +3074,17 @@ window.CardFx = (() => {
   // the pinks of Shirahoshi's hair (EB05-014 P2) and Koby's (EB04-044 P2), and scarlet for Uta (EB03-061 P2)
   // and Gear Second Luffy (EB02-061 P2), and the pink of Chopper's hat (EB01-006 P2),
   // and a clear sky blue for Sanji (OP06-119 P3). The Best vol.1 reprints (prb01) of Shanks, Chopper, Ace and Sabo speak
-  // the same lines in the same flash as their first cards
+  // the same lines in the same flash as their first cards; Sogeking (OP03-122_r1) there speaks Usopp's, in yellow-green, Zoro (OP06-118_r1) his own in green, Law (OP05-069_r1) in sky blue, Kid (OP05-074_r2) in violet, Nami (OP01-016 P7) in orange,
+  // and Gear Fifth Luffy (OP05-119_r2) his own, each letter cut in white running down into violet (`fade`)
   const QUOTE_CARDS = {
     eb01: { 'EB01-006 P2': { lines: CHOPPER, flash: '#f0568f' } },
     eb02: { 'EB02-061 P2': { lines: GEAR2, flash: '#ee4035' } },
     eb03: { 'EB03-061 P2': { lines: UTA, flash: '#ee4035' } },
     eb04: { 'EB04-044 P2': { lines: KOBY, flash: '#ee5f93' } },
     eb05: { 'EB05-014 P2': { lines: SHIRAHOSHI, flash: '#f2689c' } },
-    prb01: { 'OP01-120_r2': { lines: SHANKS, flash: '#d8262e' }, 'EB01-006_r1': { lines: CHOPPER, flash: '#f0568f' }, 'OP02-013_r1': { lines: ACE, flash: '#ee7a1a' }, 'OP04-083_r1': { lines: SABO, flash: '#24408e' } },
+    prb01: { 'OP01-120_r2': { lines: SHANKS, flash: '#d8262e' }, 'EB01-006_r1': { lines: CHOPPER, flash: '#f0568f' }, 'OP02-013_r1': { lines: ACE, flash: '#ee7a1a' }, 'OP04-083_r1': { lines: SABO, flash: '#24408e' },
+      'OP03-122_r1': { lines: USOPP, flash: '#7ab51d' }, 'OP06-118_r1': { lines: ZORO, flash: '#1f8f3f' }, 'OP05-069_r1': { lines: LAW, flash: '#35b4ec' },
+      'OP05-074_r2': { lines: KID, flash: '#8a3fd1' }, 'OP01-016 P7': { lines: NAMI, flash: '#f0811a' }, 'OP05-119_r2': { lines: NIKA, flash: '#7a3fc8', fade: true } },
     prb02: { 'OP06-119 P3': { lines: SANJI, flash: '#2f9fe8' } },
     op18: { 'OP18-031 P2': { lines: ROBIN, flash: '#22a88c' } },
     op13: { 'OP13-120 P2': { lines: SABO, flash: '#24408e' }, 'OP13-119 P2': { lines: ACE, flash: '#ee7a1a' }, 'OP13-118 P2': { lines: LUFFY, flash: '#d8262e' }, 'OP13-118 P3': { lines: LUFFY, flash: '#c61c28', fire: true },
@@ -3292,7 +3340,7 @@ window.CardFx = (() => {
     o.t = setTimeout(() => {
       if (quotes !== o || peek.hidden) return;
       const layer = o.el = document.createElement('div');
-      layer.className = 'fx-quotes' + (q.fire ? ' is-fire' : '') + (reduce ? ' is-still' : '');
+      layer.className = 'fx-quotes' + (q.fire ? ' is-fire' : '') + (q.fade ? ' is-fade' : '') + (reduce ? ' is-still' : '');
       layer.style.setProperty('--flash', q.flash);
       layer.setAttribute('aria-hidden', 'true');
       peek.appendChild(layer);

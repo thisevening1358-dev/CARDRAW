@@ -362,6 +362,17 @@
   100% { opacity: 1; filter: blur(0);   color: var(--ink); }
 }
 .fx-quote.is-off { opacity: 0; filter: blur(2px); }
+/* Gear Fifth (OP05-119_r2): the cut letter is white at the top and violet at the foot, held by a thin violet edge, before the ink fills it */
+.fx-quotes.is-fade .fx-quote.is-on span {
+  background: linear-gradient(to bottom, #fff 40%, #c39bf0 62%, var(--flash) 86%) no-repeat 0 0 / 100% 100%;
+  -webkit-background-clip: text; background-clip: text; animation: fx-carve-fade 1.15s cubic-bezier(.3, .6, .4, 1) var(--d) forwards;
+}
+@keyframes fx-carve-fade {
+  0%   { opacity: 0; color: transparent; text-shadow: none; filter: blur(4px) drop-shadow(0 0 .45px #5a2aa6) drop-shadow(0 .5px .3px rgb(90 42 166 / .55)); }
+  22%, 58% { opacity: 1; color: transparent; text-shadow: none; filter: blur(0) drop-shadow(0 0 .45px #5a2aa6) drop-shadow(0 .5px .3px rgb(90 42 166 / .55)); background-size: 100% 100%; }
+  99%  { background-size: 100% 100%; }
+  100% { opacity: 1; color: var(--ink); filter: blur(0) drop-shadow(0 0 0 transparent) drop-shadow(0 0 0 transparent); background-size: 100% 0; }
+}
 .fx-quotes.is-still .fx-quote span { opacity: 1; }
 /* Burning quotes (Luffy, Ace and Sabo, OP13-118/119/120 P3): the letters are drawn and burnt on a canvas in place of the hidden text; once
    the colour has cooled the line gets the same pressed-in edge as the carved ones */
