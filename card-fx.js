@@ -2543,12 +2543,23 @@ window.CardFx = (() => {
     { ko: "샹크스... 언젠간 말했었지? 내 노래엔 모두를 행복하게 만들 힘이 있다고... 난... 빨간 머리 해적단의 음악가, 우타야...!", ja: "シャンクス… いつか言ってくれたよね？ 私の歌にはみんなを幸せにする力があるって… 私は… 赤髪海賊団の音楽家、ウタだよ…！", en: "Shanks... You told me once, didn't you? That my singing has the power to make everyone happy... I am... Uta, the musician of the Red Hair Pirates...!" },
     { ko: "내게도 소중한 모자... 언젠가 분명 이 모자에 어울리는 사내가 되어줘", ja: "私にとっても大切な帽子… いつかきっとこの帽子に似合う男になってね。", en: "It's a hat that's precious to me too... Someday, make sure you become a man worthy of this hat." }
   ];
+  // Luffy at Enies Lobby, the moment of Gear Second
+  const GEAR2 = [
+    { ko: "빼앗긴 동료를, 되찾아왔을 뿐이야!!!!", ja: "奪われた仲間を、取り戻しに来ただけだ！！！！", en: "We just came to take back the crewmate you stole from us!!!!" },
+    { ko: "...고무고무 제트 게틀링건!!!", ja: "…ゴムゴムの ジェット銃乱打（ガトリング）！！！", en: "...Gum-Gum Jet Gatling!!!" },
+    { ko: "나에겐 강함따위 없어도 함께 있길 바라는 동료가 있기 때문에, 내가 누구보다 강해지지 못하면 녀석들을 모두 잃게 돼.", ja: "おれには強くなくても一緒にいてほしい仲間がいるから、おれが誰よりも強くならなきゃそいつらをみんな失っちまう。", en: "Because I have crewmates who aren't strong yet whom I still want by my side, if I don't become stronger than anyone else, I'll lose every single one of them." },
+    { ko: "누구도 잃어버리지 않기 위해서. 누구도 멀리 가지 못하게 하기 위해서.", ja: "誰も失わないように。誰も遠くへ行かないように。", en: "So that I never lose anyone. So that no one ever goes far away from me." },
+    { ko: "너는 이제, 나를 따라오지 못해. 내 기술은 모두 한단계씩 진화한다, 기어 세컨드.", ja: "お前はもう、おれについて来れねェ。おれの技はみんな一段階進化する、ギア2（セカンド）。", en: "You won't be able to keep up with me anymore. All of my techniques evolve one step further—Gear Second." },
+    { ko: "나는 여기서 너희들과 만나서 다행이야. 덕분에 난 동료들을 잃지 않고 나갈수 있어. 나는 아직 동료를 지킬 수 있어.", ja: "おれはここでお前らに会えてよかった。おかげでおれは仲間を失わずに済む。おれはまだ仲間を守れる。", en: "I'm glad I ran into you guys here. Thanks to you, I'll be able to keep going without losing my crew. I can still protect my friends." }
+  ];
   // Kizaru (OP16-073 P2), Kuzan (OP16-063 P2), Enel (OP15-118 P2), Mihawk (OP14-119 P2), Sabo (OP13-120 P2), Ace
   // (OP13-119 P2) and Luffy (OP13-118 P2) carve the same way, each in their own flash instead of Robin's teal: blood red
   // for Whitebeard, Shanks's hair red, Big Mom's candy pink, Kaido's dragon violet, Akainu's magma red, Kizaru's light
   // gold, Kuzan's ice blue, Enel's bright sky blue, Mihawk's blade green, Sabo's navy, Ace's fire orange, Luffy's vest red,
   // the pinks of Shirahoshi's hair (EB05-014 P2) and Koby's (EB04-044 P2), and scarlet for Uta (EB03-061 P2)
+  // and Gear Second Luffy (EB02-061 P2)
   const QUOTE_CARDS = {
+    eb02: { 'EB02-061 P2': { lines: GEAR2, flash: '#ee4035' } },
     eb03: { 'EB03-061 P2': { lines: UTA, flash: '#ee4035' } },
     eb04: { 'EB04-044 P2': { lines: KOBY, flash: '#ee5f93' } },
     eb05: { 'EB05-014 P2': { lines: SHIRAHOSHI, flash: '#f2689c' } },
