@@ -2278,6 +2278,140 @@ window.CardFx = (() => {
     }, delay);
   }
 
+  /* --- The golden bell (OP15-116 P1, 고무고무 황금 라이플): one stroke of a colossal, thick bell half a second after the detail opens,
+     ringing out over a long distance. No audio file: the sound is built here, once, in an OfflineAudioContext, then kept.
+       strike: a short low thud and a burst of struck metal, opening from dark to bright ("뚜앙");
+       body:   a bell's own partials (hum, prime, minor tierce, quint, nominal and up), each a slightly detuned pair so
+               the ring slowly beats as heavy bronze does, the high ones dying first and the hum lasting longest;
+       air:    a light, smooth reverb, wide in stereo, with no echoes.
+     Pitched between a temple-sized bell and a church bell: weight below, a clear singing tone on top.
+     A speaker button beside the heart turns it off (remembered in localStorage) or rings it again. If the browser has
+     not allowed sound yet, the stroke is skipped, never held back to go off later. */
+  const BELL_CARDS = { op15: ['OP15-116 P1'] };
+  const BELL_KEY = 'cardraw.sound';
+  let bell = null, bellCtx = null, bellBuf = null;
+  const soundOn = () => { try { return localStorage.getItem(BELL_KEY) !== 'off'; } catch { return true; } };
+  function bellRender() {
+    if (bellBuf) return bellBuf;
+    const SR = 32000, LEN = 18, OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    const ac = new OAC(2, SR * LEN, SR), T = 0.02;
+    const gain = v => { const g = ac.createGain(); g.gain.value = v; return g; };
+    const filt = (type, f, q) => { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; if (q) b.Q.value = q; return b; };
+    const noise = (sec, shape) => {
+      const b = ac.createBuffer(2, Math.ceil(SR * sec), SR);
+      for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * shape(i / SR); }
+      return b;
+    };
+    const dry = gain(1), out = gain(1);
+    // the mouth of the bell opening: dark at the blow, bright a moment later, then slowly closing again
+    const mouth = filt('lowpass', 420, 0.8);
+    mouth.frequency.setValueAtTime(900, T);
+    mouth.frequency.exponentialRampToValueAtTime(9200, T + 0.05);
+    mouth.frequency.exponentialRampToValueAtTime(3700, T + 5);
+    mouth.connect(dry);
+    // [ratio to the prime, level, seconds to fall 60 dB]
+    const F = 156;
+    [[0.5, 0.62, 24], [1, 0.95, 20], [1.19, 0.62, 16], [1.5, 0.24, 12], [2, 1, 15], [2.52, 0.2, 8], [2.67, 0.16, 7], [3, 0.55, 10],
+     [4, 0.51, 8.5], [5.1, 0.26, 5.5], [6.2, 0.2, 4], [7.6, 0.13, 2.8], [9.1, 0.1, 2], [11.4, 0.07, 1.3], [14.2, 0.05, 0.8]
+    ].forEach(([r, lv, sec], i) => {
+      for (const side of [-1, 1]) {
+        const o = ac.createOscillator(), g = gain(0), p = ac.createStereoPanner ? ac.createStereoPanner() : gain(1);
+        o.frequency.value = F * r + side * (0.12 + i * 0.05);
+        if (p.pan) p.pan.value = side * Math.min(0.7, 0.12 + i * 0.05);
+        g.gain.setValueAtTime(0, T);
+        g.gain.linearRampToValueAtTime(lv * 0.5, T + (r < 1 ? 0.09 : r < 2 ? 0.022 : 0.006));   // the hum swells in behind the blow
+        g.gain.setTargetAtTime(0, T + 0.1, sec / 6.9);
+        o.connect(g); g.connect(p); p.connect(mouth); o.start(T); o.stop(Math.min(LEN, T + sec * 1.1));
+      }
+    });
+    // the blow itself: a falling low thud, and struck metal
+    const th = ac.createOscillator(), tg = gain(0);
+    th.frequency.setValueAtTime(170, T); th.frequency.exponentialRampToValueAtTime(52, T + 0.16);
+    tg.gain.setValueAtTime(0, T); tg.gain.linearRampToValueAtTime(0.76, T + 0.004); tg.gain.setTargetAtTime(0, T + 0.02, 0.055);
+    th.connect(tg); tg.connect(dry); th.start(T); th.stop(T + 1);
+    const cl = ac.createBufferSource(), cf = filt('bandpass', 2600, 0.8), cg = gain(0.7);
+    cl.buffer = noise(0.3, t => Math.exp(-t / 0.028)); cl.connect(cf); cf.connect(cg); cg.connect(dry); cl.start(T);
+    // the air: no echoes, only a light, smooth reverb under the ring so it still carries
+    dry.connect(out);
+    const rv = ac.createConvolver(), rl = filt('lowpass', 4200), rg = gain(0.26);
+    rv.buffer = noise(3, t => (t < 0.02 ? t / 0.02 : 1) * Math.exp(-t / 0.75) * Math.min(1, 3 - t));
+    dry.connect(rv); rv.connect(rl); rl.connect(rg); rg.connect(out);
+    out.connect(ac.destination);
+    bellBuf = new Promise((ok, no) => { ac.oncomplete = e => ok(e.renderedBuffer); const p = ac.startRendering(); p && p.catch && p.catch(no); }).then(buf => {
+      // loud but never clipped: soft-saturate to thicken the blow, level to -7 dB, let the very end fade to nothing
+      const chs = [buf.getChannelData(0), buf.getChannelData(1)];
+      let pk = 0, top = 0;
+      for (const d of chs) for (let i = 0; i < d.length; i++) pk = Math.max(pk, Math.abs(d[i]));
+      for (const d of chs) for (let i = 0; i < d.length; i++) { d[i] = Math.tanh(d[i] / pk * 1.2); top = Math.max(top, Math.abs(d[i])); }
+      const n = buf.length, tail = SR * 5;
+      for (const d of chs) for (let i = 0; i < n; i++) d[i] *= 0.434 / top * Math.min(1, (n - 1 - i) / tail);
+      return buf;
+    });
+    bellBuf.catch(() => { bellBuf = null; });
+    return bellBuf;
+  }
+  // built as the pointer reaches (or a finger lands on) the card, so the stroke is ready in time
+  for (const ev of ['pointerover', 'pointerdown', 'focusin']) document.addEventListener(ev, e => {
+    if (bellBuf || !soundOn() || !(window.OfflineAudioContext || window.webkitOfflineAudioContext)) return;
+    const el = e.target.closest && e.target.closest('[data-code]');
+    if (el && Object.values(BELL_CARDS).some(l => l.includes(el.dataset.code))) bellRender().catch(() => {});
+  }, { passive: true });
+  function bellHush(o, sec) {
+    if (!o.src) return;
+    const { src, g } = o, t = bellCtx.currentTime; o.src = null;
+    g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.setTargetAtTime(0, t, sec / 4);
+    src.stop(t + sec * 1.5);
+  }
+  // called straight from the tap that opens the card: iOS only unlocks sound inside the tap, not a moment later
+  function bellWake() {
+    bellCtx = bellCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (bellCtx.state !== 'running') bellCtx.resume().catch(() => {});
+  }
+  async function bellRing(o) {
+    const asked = performance.now();
+    try {
+      bellWake();
+      const buf = await bellRender();
+      for (let k = 0; k < 10 && bellCtx.state !== 'running'; k++) await new Promise(r => setTimeout(r, 50));
+      if (bell !== o || !soundOn() || bellCtx.state !== 'running' || performance.now() - asked > 4000) return;
+      bellHush(o, 0.15);
+      const src = bellCtx.createBufferSource(), g = bellCtx.createGain();
+      src.buffer = buf; src.connect(g); g.connect(bellCtx.destination); src.start();
+      o.src = src; o.g = g;
+      src.onended = () => { if (o.src === src) o.src = null; };
+    } catch { /* no Web Audio here: the card simply stays silent */ }
+  }
+  function bellStop() {
+    if (!bell) return;
+    const o = bell; bell = null;
+    clearTimeout(o.t); o.btn && o.btn.remove();
+    bellHush(o, 0.9);
+  }
+  function bellFor(peek, card, code, set, delay) {
+    bellStop();
+    if (!(BELL_CARDS[set || ''] || []).includes(code) || !card || !(window.AudioContext || window.webkitAudioContext)) return;
+    const o = bell = { t: 0, src: null, g: null, btn: null };
+    const act = peek.querySelector('.peek-act');
+    if (act) {
+      const b = o.btn = document.createElement('button');
+      b.type = 'button'; b.className = 'fx-sound';
+      const paint = () => {
+        const on = soundOn();
+        b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', '종소리'); b.title = on ? '종소리 끄기' : '종소리 켜기';
+        b.innerHTML = `<i class="ph ph-speaker-${on ? 'high' : 'slash'}" aria-hidden="true"></i>`;
+      };
+      b.addEventListener('click', e => {
+        e.stopPropagation();
+        const on = !soundOn();
+        try { localStorage.setItem(BELL_KEY, on ? 'on' : 'off'); } catch { /* private mode */ }
+        paint();
+        on ? bellRing(o) : bellHush(o, 0.3);
+      });
+      paint(); act.appendChild(b);
+    }
+    if (soundOn()) { try { bellWake(); } catch { /* no Web Audio */ } bellRender().catch(() => {}); o.t = setTimeout(() => { if (bell === o) bellRing(o); }, delay); }
+  }
+
   /* --- Coin toss: click the card in a detail view and it hops a little while it spins twice side over side ---
      One smooth motion: the spin eases in and out over the whole flight (no hang at the top), the hop is a low arc,
      and a slight squash on landing springs back. Runs on the figure, so the halo behind the card goes with it, and
@@ -2516,5 +2650,5 @@ window.CardFx = (() => {
     };
   })();
 
-  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, starsFor, starsStop, stampFor, stampStop, munchFor, munchStop, vgFor, vgStop, quotesFor, quotesStop, gunkoFor, gunkoStop, skyFor, skyStop, weddingFor, weddingStop, toss, bindToss, gyro };
+  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, starsFor, starsStop, stampFor, stampStop, munchFor, munchStop, vgFor, vgStop, quotesFor, quotesStop, gunkoFor, gunkoStop, skyFor, skyStop, weddingFor, weddingStop, bellFor, bellStop, toss, bindToss, gyro };
 })();

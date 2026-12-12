@@ -1282,8 +1282,8 @@
   /* phones: the quick menu's glyph block ends on the 20px page margin (44px hit area, 9px inset) */
   @media (max-width: 768px) { .qnav { right: 10px; } }
 </style>
-<link rel="stylesheet" href="card-fx.css?v=20261213b">
-<script src="card-fx.js?v=20261213q"></script>
+<link rel="stylesheet" href="card-fx.css?v=20261213c">
+<script src="card-fx.js?v=20261213w"></script>
 <script src="en-names.js?v=20261205e"></script>
 <script src="en-tcg.js?v=20261206a"></script>
 <script src="onepiece-cards.js?v=20261209c"></script>
@@ -4880,6 +4880,8 @@ render();
     CardFx.skyFor(peek, face, c.code, c.set, peek.hidden ? 360 : 160);
     // Wedding Nami (OP15-086 P1): a page-sized bridal veil lowers and stirs, petals drift down
     CardFx.weddingFor(peek, face, c.code, c.set, peek.hidden ? 320 : 140);
+    // The golden bell (OP15-116 P1): one far-carrying stroke, half a second after the detail opens
+    CardFx.bellFor(peek, face, c.code, c.set, 500);
     return true;
   }
 
@@ -4895,7 +4897,7 @@ render();
     peek.querySelector('.peek-close').focus({ preventScroll: true });
   }
   function closePeek() {
-    CardFx.shroomStop(); CardFx.orbsStop(); CardFx.muralStop(); CardFx.sunStop(); CardFx.starsStop(); CardFx.stampStop(); CardFx.munchStop(); CardFx.vgStop(); CardFx.quotesStop(); CardFx.gunkoStop(); CardFx.skyStop(); CardFx.weddingStop();
+    CardFx.shroomStop(); CardFx.orbsStop(); CardFx.muralStop(); CardFx.sunStop(); CardFx.starsStop(); CardFx.stampStop(); CardFx.munchStop(); CardFx.vgStop(); CardFx.quotesStop(); CardFx.gunkoStop(); CardFx.skyStop(); CardFx.weddingStop(); CardFx.bellStop();
     if (peek.hidden) return;
     CardFx.gyro.stop();
     peek.classList.remove('is-open');
