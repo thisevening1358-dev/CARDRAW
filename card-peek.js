@@ -112,6 +112,7 @@
       FX.orbsFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 520 : 280);   // 30th CELEBRATION Futuristic Rare orbs
       FX.muralFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 420 : 200);   // Ancient Mew carved wall
       FX.sunFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 360 : 160);   // Arceus V sunlight
+      FX.pawFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 420 : 200);   // Kuma's paw
       FX.starsFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 420 : 200);   // Poncho Pikachu stars
       FX.stampFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 360 : 160);   // Pokémon stamp box
       FX.munchFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 360 : 160);   // Munch 「절규」
@@ -154,7 +155,7 @@
   }
   function close() {
     if (!el || el.hidden) return;
-    window.CardFx?.shroomStop(); window.CardFx?.orbsStop?.(); window.CardFx?.muralStop?.(); window.CardFx?.sunStop?.(); window.CardFx?.starsStop?.(); window.CardFx?.stampStop?.(); window.CardFx?.munchStop?.(); window.CardFx?.vgStop?.(); window.CardFx?.quotesStop?.(); window.CardFx?.gunkoStop?.(); window.CardFx?.skyStop?.(); window.CardFx?.weddingStop?.(); window.CardFx?.bellStop?.(); window.CardFx?.wantedStop?.();
+    window.CardFx?.shroomStop(); window.CardFx?.orbsStop?.(); window.CardFx?.muralStop?.(); window.CardFx?.sunStop?.(); window.CardFx?.pawStop?.(); window.CardFx?.starsStop?.(); window.CardFx?.stampStop?.(); window.CardFx?.munchStop?.(); window.CardFx?.vgStop?.(); window.CardFx?.quotesStop?.(); window.CardFx?.gunkoStop?.(); window.CardFx?.skyStop?.(); window.CardFx?.weddingStop?.(); window.CardFx?.bellStop?.(); window.CardFx?.wantedStop?.();
     window.CardFx?.gyro?.stop();
     el.classList.remove('is-open');
     document.documentElement.classList.remove('cp-lock');

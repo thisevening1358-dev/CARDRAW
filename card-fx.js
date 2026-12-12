@@ -1481,17 +1481,100 @@ window.CardFx = (() => {
     }, delay);
   }
 
+  /* --- Kuma's paw (Jewelry Bonney EB04-001 P1): a warm orange light comes up behind the card, then the pad of Kuma's
+     palm slowly surfaces in it, and last, faint inside the pad, the shape of the family: Kuma, Ginny and little Bonney.
+     The card would hide them if the paw sat dead centre, so it slides out from behind the card to the open side: to the
+     right on a wide screen, below on a phone. The light breathes very slowly. Reduced motion: everything just fades in. */
+  const PAW_CARDS = { eb04: ['EB04-001 P1'] };
+  const hasPaw = (code, set) => set ? (PAW_CARDS[set] || []).includes(code) : Object.values(PAW_CARDS).some(l => l.includes(code));
+  const PAW_RATIO = 840 / 812;                                     // height / width of paw.webp
+  let paw = null;
+  function pawStop() {
+    if (!paw) return;
+    const o = paw; paw = null;
+    clearTimeout(o.t); if (o.fit) removeEventListener('resize', o.fit);
+    if (!o.el) return;
+    o.el.classList.add('is-off');
+    setTimeout(() => o.el.remove(), 500);
+  }
+  function pawFor(peek, card, code, set, delay) {
+    pawStop();
+    if (!hasPaw(code, set || '') || !card) return;
+    const fig = card.closest('.peek-card') || card, info = peek.querySelector('.peek-info');
+    const o = paw = { t: 0, el: null, fit: null };
+    const imgs = ['light', 'paw', 'family'].map(n => { const im = new Image(); im.src = `assets/fx/paw/${n}.webp?v=4`; im.alt = ''; im.className = `fx-paw-${n}`; return im; });
+    o.t = setTimeout(() => Promise.all(imgs.map(im => im.decode().catch(() => {}))).then(() => {
+      if (paw !== o || peek.hidden) return;
+      const layer = o.el = document.createElement('div');
+      layer.className = 'fx-paw'; layer.setAttribute('aria-hidden', 'true');
+      const box = document.createElement('div');
+      box.className = 'fx-paw-box'; box.append(...imgs); layer.append(box);
+      // where things rest in the detail, whatever the card's own tilt or landing move and however far the detail is scrolled
+      const at = el => { let x = 0, y = 0; for (let e = el; e && e !== peek; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; } return { l: x, t: y, r: x + el.offsetWidth, b: y + el.offsetHeight }; };
+      o.fit = () => {
+        const c = at(fig), f = info && at(info), W = peek.clientWidth, H = peek.clientHeight;
+        let w, x, y;
+        const side = !f || f.l >= c.r;
+        layer.classList.toggle('is-side', side);
+        if (side) {                                // the facts beside the card
+          w = Math.min(H * .97 / PAW_RATIO, (W - c.r) * 1.28);
+          x = c.r - w * .24; y = (c.t + c.b) / 2 - w * PAW_RATIO * .52;
+        } else {                                               // the facts under it
+          w = Math.min(W * .97, 620);
+          x = (W - w) / 2; y = c.b - w * PAW_RATIO * .17;
+        }
+        layer.style.height = `${Math.max(H, peek.scrollHeight)}px`;
+        box.style.cssText = `left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${w.toFixed(1)}px;height:${(w * PAW_RATIO).toFixed(1)}px`;
+        // the lamp right behind the card, spilling out past its edges
+        for (const [k, v] of [['--cx', (c.l + c.r) / 2], ['--cy', (c.t + c.b) / 2], ['--cw', (c.r - c.l) * 1.02], ['--ch', (c.b - c.t) * .9]]) layer.style.setProperty(k, `${v.toFixed(0)}px`);
+        layer.style.setProperty('--x', `${(x + w / 2).toFixed(0)}px`); layer.style.setProperty('--y', `${(y + w * PAW_RATIO * .55).toFixed(0)}px`);
+      };
+      o.fit(); addEventListener('resize', o.fit);
+      peek.appendChild(layer);
+      requestAnimationFrame(() => requestAnimationFrame(() => layer.classList.add('is-on')));
+    }), delay);
+  }
+
   /* --- Poncho Pikachu shapes: the shapes from the card's own background pop into the detail view's background. The
      plump yellow stars of 207/208 XY-P (the Mega Charizard X and Y ponchos) and the pale yellow rings of 230/231 XY-P
      (the Rayquaza and shiny Rayquaza ponchos). One at a time, every fraction of a second, a star
      appears at a random clear spot (not over the card or the facts) and at a random angle: it pops up a touch past full
      size with a quick white glint, holds and turns a few degrees, then shrinks away. It keeps going while the detail is
-     open. One fixed layer under the detail's stage. Reduced motion: a few still stars. */
+     open. One fixed layer under the detail's stage. Reduced motion: a few still stars.
+     Nami EB05-055 P3 scatters the hearts of her card the same way, but they move like slime (heartMoves). */
   // set id -> card code -> which shape it scatters
-  const STAR_CARDS = { promo: { '207/XY-P 일본판': 'star', '208/XY-P 일본판': 'star', '230/XY-P 일본판': 'ring', '231/XY-P 일본판': 'ring' } };
+  const STAR_CARDS = { promo: { '207/XY-P 일본판': 'star', '208/XY-P 일본판': 'star', '230/XY-P 일본판': 'ring', '231/XY-P 일본판': 'ring' }, eb05: { 'EB05-055 P3': 'heart' } };
   const starKind = (code, set) => set ? (STAR_CARDS[set] || {})[code] : Object.values(STAR_CARDS).map(m => m[code]).find(Boolean);
   // a five-point star with round joins (the stroke in the same yellow plumps its points like the card's)
   const STAR_SVG = '<svg viewBox="-12 -12 24 24"><path d="M0.0 -10.4 2.9 -4.0 9.9 -3.2 4.7 1.5 6.1 8.4 0.0 4.9 -6.1 8.4 -4.7 1.5 -9.9 -3.2 -2.9 -4.0Z"/></svg>';
+  // the hearts printed on EB05-055 P3: [look, how often, smallest and largest size in px]. Most wear a thin pink outline,
+  // the magenta ones are always tiny, `soft` is the big blurred one at the back, `cost` the yellow one under the cost
+  const HEARTS = [['sky', 3, 30, 74], ['navy', 2.4, 20, 46], ['teal', 2, 18, 38], ['rose', 2, 28, 66], ['coral', 3, 24, 58], ['peach', 2, 24, 54],
+    ['magenta', 3.4, 11, 19], ['line', 2, 24, 56], ['cost', 1.5, 30, 62], ['soft', 1.6, 90, 160]];
+  const HEART_FILL = { sky: ['#b9aede', '#a3c9e6'], navy: ['#6f78ad', '#5b86ad'], teal: ['#86a6cf', '#5fb0c4'], rose: ['#e3bfc6', '#d8cdbf'],
+    coral: ['#ff9a72', '#f2608f'], peach: ['#ffb07c', '#f58a98'], cost: ['#f7ee62', '#efdf3c'], soft: ['#ffa793', '#f5819a'] };
+  const HEART_D = 'M0 10.4C-1.2 8.3-10.7 2.7-10.7-4.1C-10.7-7.9-8-10-5.2-10C-2.8-10-.8-8.6 0-6.2C.8-8.6 2.8-10 5.2-10C8-10 10.7-7.9 10.7-4.1C10.7 2.7 1.2 8.3 0 10.4Z';
+  const HEART_DEFS = `<svg class="fx-heart-defs" width="0" height="0">${Object.entries(HEART_FILL).map(([k, [a, b]]) =>
+    `<linearGradient id="fxh-${k}" x1=".3" y1="0" x2=".6" y2="1"><stop offset=".1" stop-color="${a}"/><stop offset=".9" stop-color="${b}"/></linearGradient>`).join('')}</svg>`;
+  const heartSVG = look => `<svg viewBox="-12 -12 24 24"><path d="${HEART_D}"${look === 'line' || look === 'magenta' ? '' : ` fill="url(#fxh-${look})"`}/></svg>`;
+  /* slime: the heart lands flat, springs up tall with a little hop on the spot, lands, and goes on wobbling less and less.
+     Wide and tall trade off so its volume stays the same, it stands on its tip, and the top sways a beat behind. Big hearts
+     wobble slower. To leave, it ducks, stretches and is gone. Returns keyframes and their length in ms */
+  const heartMoves = (size, tilt, hold) => {
+    const T = 230 + 15 * Math.sqrt(size), IN = T * 5, OUT = 300, all = IN + hold + OUT, f = [];
+    const A = R(.38, .48), hop = size * R(.14, .24), sway = R(5, 9) * (Math.random() < .5 ? -1 : 1);
+    const put = (ms, s, q, y, k) => f.push({ offset: Math.min(1, ms / all), transform: `translateY(${y.toFixed(2)}px) scale(${(s * (1 + q)).toFixed(4)}, ${(s / (1 + q)).toFixed(4)}) skewX(${k.toFixed(2)}deg) rotate(${tilt}deg)` });
+    for (let i = 0; i <= 60; i++) {
+      const u = i / 12, fade = Math.exp(-.72 * u) * (1 - (u / 5) ** 4);             // u: wobbles since it appeared
+      const air = u > .28 && u < 1 ? (u - .28) / .72 : 0, air2 = u > 1.18 && u < 1.86 ? (u - 1.18) / .68 : 0;
+      put(u * T, 1 - Math.exp(-7 * u) * (1 - (u / 5) ** 4), A * fade * Math.cos(2 * Math.PI * u), -hop * 4 * (air * (1 - air) + .28 * air2 * (1 - air2)), sway * fade * Math.sin(2 * Math.PI * (u * .5 - .12)) * Math.min(1, u * 3));
+    }
+    for (let i = 0; i <= 12; i++) {
+      const v = i / 12, duck = Math.sin(Math.PI * Math.min(1, v / .5)), go = Math.max(0, (v - .42) / .58);
+      put(IN + hold + v * OUT, 1 - go ** 1.7, .24 * duck * (1 - go) - .3 * Math.sin(Math.PI * Math.min(1, go * .9)), -size * .12 * go, 0);
+    }
+    return [f, all];
+  };
   let stars = null;
   function starsStop() {
     if (!stars) return;
@@ -1512,12 +1595,15 @@ window.CardFx = (() => {
       const layer = o.el = document.createElement('div');
       layer.className = 'fx-stars'; layer.setAttribute('aria-hidden', 'true');
       peek.appendChild(layer);
+      // a phone scrolls the detail and the layer goes with it: it is as tall as the detail, and spots are looked for on screen
+      if (peek.scrollHeight > peek.clientHeight) { layer.style.bottom = 'auto'; layer.style.height = `${peek.scrollHeight}px`; }
       const info = (fig.closest('.peek-stage') || peek).querySelector('.peek-info');
       const live = [];
       // a random spot clear of the card, the facts and the stars already out
       const spot = size => {
-        const W = layer.clientWidth, H = layer.clientHeight, pad = 10;
-        const keep = [fig, info].filter(Boolean).map(e => e.getBoundingClientRect()).filter(r => r.width);
+        const W = layer.clientWidth, H = peek.clientHeight, pad = 10, top = layer.getBoundingClientRect().top;
+        // (hearts also keep off the close button and the dex's index rail)
+        const keep = [fig, info, ...(kind === 'heart' ? [peek.querySelector('.peek-close, .cp-close'), document.getElementById('ticks')] : [])].filter(Boolean).map(e => e.getBoundingClientRect()).filter(r => r.width);
         let best = null, bestGap = -Infinity;
         for (let k = 0; k < 30; k++) {
           const x = R(size, W - size), y = R(size, H - size);
@@ -1526,14 +1612,34 @@ window.CardFx = (() => {
             const dx = Math.max(r.left - pad - x, 0, x - r.right - pad), dy = Math.max(r.top - pad - y, 0, y - r.bottom - pad);
             gap = Math.min(gap, Math.hypot(dx, dy) - size / 2);
           }
-          for (const s of live) gap = Math.min(gap, Math.hypot(x - s.x, y - s.y) - (size + s.size) / 2 - 12);
-          if (gap > bestGap) { bestGap = gap; best = [x, y]; }
+          for (const s of live) gap = Math.min(gap, Math.hypot(x - s.x, y - top - s.y) - (size + s.size) / 2 - 12);
+          if (gap > bestGap) { bestGap = gap; best = [x, y - top]; }
           if (gap > 24) break;
         }
         return bestGap > 0 ? best : null;
       };
       const small = innerWidth < 700;
+      if (kind === 'heart') layer.innerHTML = HEART_DEFS;
+      const heart = still => {
+        let roll = Math.random() * HEARTS.reduce((n, h) => n + h[1], 0), h = HEARTS[0];
+        for (const x of HEARTS) if ((roll -= x[1]) < 0) { h = x; break; }
+        const look = h[0], soft = look === 'soft';
+        if (soft && live.filter(s => s.soft).length > (small ? 0 : 1)) return;
+        const size = R(h[2], h[3]) * (small ? .66 : 1), at = spot(size);
+        if (!at) return;
+        const el = document.createElement('span'), tilt = R(-16, 16).toFixed(1);
+        el.className = `fx-heart is-${look}`;
+        el.style.cssText = `left:${at[0].toFixed(0)}px;top:${at[1].toFixed(0)}px;--s:${size.toFixed(1)}px`;
+        el.innerHTML = heartSVG(look);
+        layer.appendChild(el);
+        const rec = { x: at[0], y: at[1], size: soft ? size * .45 : size, soft };     // others may sit on a soft one, as on the card
+        live.push(rec);
+        if (still) { el.style.transform = `rotate(${tilt}deg)`; return; }
+        const [frames, ms] = heartMoves(size, tilt, R(700, 1900));
+        el.animate(frames, { duration: ms, fill: 'both' }).onfinish = () => { el.remove(); live.splice(live.indexOf(rec), 1); };
+      };
       const make = (still) => {
+        if (kind === 'heart') { heart(still); return; }
         const size = kind === 'ring' ? (small ? R(18, 40) : R(22, 58)) : (small ? R(13, 26) : R(15, 34)), at = spot(size);
         if (!at) return;
         const el = document.createElement('span');
@@ -1549,11 +1655,11 @@ window.CardFx = (() => {
           el.remove(); live.splice(live.indexOf(rec), 1);
         });
       };
-      if (reduce) { for (let i = 0; i < 9; i++) make(true); return; }
+      if (reduce) { for (let i = 0; i < (kind === 'heart' ? 14 : 9); i++) make(true); return; }
       const next = () => {
         if (stars !== o) return;
-        if (!document.hidden && live.length < (small ? 7 : 12)) make(false);
-        o.t = setTimeout(next, R(170, 420));
+        if (!document.hidden && live.length < (kind === 'heart' ? (small ? 10 : 18) : small ? 7 : 12)) make(false);
+        o.t = setTimeout(next, kind === 'heart' ? R(130, 340) : R(170, 420));
       };
       next();
     }, delay);
@@ -1936,11 +2042,28 @@ window.CardFx = (() => {
     { ko: "느려.", ja: "遅い。", en: "Too slow." },
     { ko: "상디, ──네가 없으면···!! 난 해적왕이 될 수 없어!!!!", ja: "サンジ、──お前がいねェと···！！ おれは海賊王になれねェ！！！！", en: "Sanji, ──without you...!! I can't become King of the Pirates!!!!" }
   ];
+  const SHIRAHOSHI = [
+    { ko: "당신도 저의 목숨을 빼앗으러 오셨군요!!! 하지만 전혀 두렵지 않아요!!! 저는 넵튠의 딸이니까요!!! 두려움 따위.....!!", ja: "あなた様もわたくしの命を奪いに来られたのですね！！！ でもちっとも怖くありませんわ！！！ わたくしはネプチューンの娘ですから！！！ 恐怖など………！！", en: "You have come to take my life as well, haven't you!!! Yet I am not afraid at all!!! For I am Neptune's daughter!!! Fear means nothing to me.....!!" },
+    { ko: "다시 돌아왔을 때는 울보라는 별명 고칠 수 있도록 노력할 테니 또 데리고 산책을 가주세요.", ja: "また戻ってこられました時には、泣き虫というあだ名を直せるよう努力いたしますので、またお散歩に連れて行ってくださいませ。", en: "When you return again, I will try my very best to get rid of my 'crybaby' nickname, so please take me out for a walk once more." },
+    { ko: "제 타입이 아니에요.", ja: "タイプではありませんので。", en: "You're just not my type." },
+    { ko: "어머님께서 슬퍼하십니다......!! 어머님과 나눈... 마지막 약속이니까요.........!! 범인님께서 어떠한 곳의 어떠한 분일지라도 결코 증오해서는 아니 된다고.........!!", ja: "お母様が悲しまれます……！！ お母様と交わした… 最後の約束ですから………！！ 犯人様がどこのどなたであっても、決して憎んではならぬと………！！", en: "Mother will be saddened......!! Because it was... the final promise I made with Mother.........!! That no matter where the culprit is from or who they may be, I must never hate them.........!!" }
+  ];
+  const KOBY = [
+    { ko: "난! 해군 장교가 될 사람이야!!", ja: "おれは！ 海軍将校になる男だ！！", en: "I'm! Going to become a Marine officer!!" },
+    { ko: "루피 씨!! 우리, 꼭 그곳에서 다시 만나죠!!! 다시 만날 때 전 당신을 체포하겠습니다!! 더욱 더 강해져서!! 전 언젠가!! 해군의··· 대···!!! '대장' 자리에 오르고 말 겁니다!!!", ja: "ルフィさん！！ おれ達、必ずそこでまた会いましょう！！！ 次会う時はおれがあなたを捕まえます！！ もっともっと強くなって！！ おれはいつか！！ 海軍の··· 大···！！！ 『大将』になってみせます！！！", en: "Luffy-san!! Let's definitely meet again out there!!! Next time we meet, I will be the one to arrest you!! I'll get stronger and stronger!! Someday, I'm going to become... a Marine... Ad...!!! An 'Admiral'!!!" },
+    { ko: "그마아아안~~~~!!!! 이제 멈추자구요!!! 앞으로 쓰러져 갈 병사들은·········!!! 완전히!!! 바보 천치 아니겠습니까?!!", ja: "やめろォォォォ~~~~！！！！ もうやめましょうよ！！！ これから倒れていく兵士達は·········！！！ まるで！！！ バカじゃないですか？！！", en: "Stooooop~~~~!!!! Let's stop this right now!!! The soldiers who are going to keep falling from here on out.........!!! Aren't they just!!! Complete fools?!!" },
+    { ko: "전 남들보다 싸움에 재능이 없으니까 10배로는 안돼요!! 남들의 100배, 200배!! 더욱 훈련하지 않으면!! 누군가를 지키는 해병이 될 수 없어요!!", ja: "おれは人より戦いの才能がないから10倍じゃダメなんです！！ 人の100倍、200倍！！ もっと訓練しなきゃ！！ 誰かを守る海兵になれないんです！！", en: "Since I have less talent for fighting than anyone else, ten times harder isn't enough!! One hundred, two hundred times harder than everyone else!! If I don't train even more than that!! I'll never become a Marine who can protect people!!" },
+    { ko: "루피 씨... 저는...... 당신의 꿈을 저지해야만 해요!!!", ja: "ルフィさん… おれは…… あなたの夢を阻止しなきゃならないんです！！！", en: "Luffy-san... I...... have to put a stop to your dream!!!" },
+    { ko: "어니스티.... 임팩트!!!", ja: "実直拳骨（オネスティ・インパクト）！！！", en: "Honesty.... Impact!!!" }
+  ];
   // Kizaru (OP16-073 P2), Kuzan (OP16-063 P2), Enel (OP15-118 P2), Mihawk (OP14-119 P2), Sabo (OP13-120 P2), Ace
   // (OP13-119 P2) and Luffy (OP13-118 P2) carve the same way, each in their own flash instead of Robin's teal: blood red
   // for Whitebeard, Shanks's hair red, Big Mom's candy pink, Kaido's dragon violet, Akainu's magma red, Kizaru's light
-  // gold, Kuzan's ice blue, Enel's bright sky blue, Mihawk's blade green, Sabo's navy, Ace's fire orange, Luffy's vest red
+  // gold, Kuzan's ice blue, Enel's bright sky blue, Mihawk's blade green, Sabo's navy, Ace's fire orange, Luffy's vest red,
+  // and the pinks of Shirahoshi's hair (EB05-014 P2) and Koby's (EB04-044 P2)
   const QUOTE_CARDS = {
+    eb04: { 'EB04-044 P2': { lines: KOBY, flash: '#ee5f93' } },
+    eb05: { 'EB05-014 P2': { lines: SHIRAHOSHI, flash: '#f2689c' } },
     op18: { 'OP18-031 P2': { lines: ROBIN, flash: '#22a88c' } },
     op13: { 'OP13-120 P2': { lines: SABO, flash: '#24408e' }, 'OP13-119 P2': { lines: ACE, flash: '#ee7a1a' }, 'OP13-118 P2': { lines: LUFFY, flash: '#d8262e' }, 'OP13-118 P3': { lines: LUFFY, flash: '#c61c28', fire: true },
       'OP13-119 P3': { lines: ACE, flash: '#de6510', fire: true }, 'OP13-120 P3': { lines: SABO, flash: '#24408e', fire: true } },
@@ -3329,5 +3452,5 @@ window.CardFx = (() => {
     }, delay);
   }
 
-  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, starsFor, starsStop, stampFor, stampStop, munchFor, munchStop, vgFor, vgStop, quotesFor, quotesStop, gunkoFor, gunkoStop, skyFor, skyStop, weddingFor, weddingStop, bellFor, bellStop, wantedFor, wantedStop, toss, bindToss, gyro };
+  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, pawFor, pawStop, starsFor, starsStop, stampFor, stampStop, munchFor, munchStop, vgFor, vgStop, quotesFor, quotesStop, gunkoFor, gunkoStop, skyFor, skyStop, weddingFor, weddingStop, bellFor, bellStop, wantedFor, wantedStop, toss, bindToss, gyro };
 })();

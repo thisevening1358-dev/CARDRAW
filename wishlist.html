@@ -459,8 +459,8 @@
   /* phones: the back link's text sits on the 20px margin; its pill padding hangs outside */
   @media (max-width: 768px) { .back { margin-right: -12px; } }
 </style>
-<link rel="stylesheet" href="card-fx.css?v=20261215i">
-<script src="card-fx.js?v=20261215u"></script>
+<link rel="stylesheet" href="card-fx.css?v=20261216e">
+<script src="card-fx.js?v=20261216f"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="games.js?v=20261206a"></script>
 <script src="auth.js?v=20261209c"></script>
@@ -841,7 +841,7 @@
     CardFx.muralFor(peek, peekCard.querySelector('.dcard'), c.code, c.set, peek.hidden ? 420 : 200);
     // Arceus V (029/SV-P promo): warm daylight slants in from the top right
     CardFx.sunFor(peek, peekCard.querySelector('.dcard'), c.code, c.set, peek.hidden ? 360 : 160);
-    // Poncho Pikachu (207/208 and 230/231 XY-P promos): the card's yellow stars or rings pop in and out round the background
+    // Poncho Pikachu (207/208 and 230/231 XY-P promos): the card's yellow stars or rings pop in and out round the background; Nami EB05-055 P3: her hearts, like slime
     CardFx.starsFor(peek, peekCard.querySelector('.dcard'), c.code, c.set, peek.hidden ? 420 : 200);
     // Pokémon stamp box (226/227 S-P promos): washi paper and a red postmark behind the card
     CardFx.stampFor(peek, peekCard.querySelector('.dcard'), c.code, c.set, peek.hidden ? 360 : 160);
@@ -849,6 +849,7 @@
     CardFx.munchFor(peek, peekCard.querySelector('.dcard'), c.code, c.set, peek.hidden ? 360 : 160);
     // Van Gogh Pikachu (SVP 085): the Starry Night brush burst as the detail opens, not only on a toss
     CardFx.vgFor(peek, peekCard.querySelector('.dcard'), c.code, c.set, peek.hidden ? 480 : 260);
+    CardFx.pawFor(peek, peekCard.querySelector('.dcard'), c.code, c.set, peek.hidden ? 420 : 200);   // Kuma's paw behind Jewelry Bonney
     // Nico Robin (OP18-031 P2): her lines carved letter by letter round the background, in Korean, Japanese or English
     CardFx.quotesFor(peek, peekCard.querySelector('.dcard'), c.code, c.set, peek.hidden ? 420 : 200);
     // Gunko (OP18-065 P2): her magic circle behind the card, crackling with Conqueror's Haki lightning
@@ -904,7 +905,7 @@
     startGlint();
   }
   function closePeek() {
-    CardFx.shroomStop(); CardFx.orbsStop(); CardFx.muralStop(); CardFx.sunStop(); CardFx.starsStop(); CardFx.stampStop(); CardFx.munchStop(); CardFx.vgStop(); CardFx.quotesStop(); CardFx.gunkoStop(); CardFx.skyStop(); CardFx.weddingStop(); CardFx.bellStop(); CardFx.wantedStop();
+    CardFx.shroomStop(); CardFx.orbsStop(); CardFx.muralStop(); CardFx.sunStop(); CardFx.pawStop(); CardFx.starsStop(); CardFx.stampStop(); CardFx.munchStop(); CardFx.vgStop(); CardFx.quotesStop(); CardFx.gunkoStop(); CardFx.skyStop(); CardFx.weddingStop(); CardFx.bellStop(); CardFx.wantedStop();
     if (peek.hidden) return;
     CardFx.gyro.stop();
     peek.classList.remove('is-open');
