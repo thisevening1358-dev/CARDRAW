@@ -2056,12 +2056,21 @@ window.CardFx = (() => {
     { ko: "루피 씨... 저는...... 당신의 꿈을 저지해야만 해요!!!", ja: "ルフィさん… おれは…… あなたの夢を阻止しなきゃならないんです！！！", en: "Luffy-san... I...... have to put a stop to your dream!!!" },
     { ko: "어니스티.... 임팩트!!!", ja: "実直拳骨（オネスティ・インパクト）！！！", en: "Honesty.... Impact!!!" }
   ];
+  const UTA = [
+    { ko: "나왔다, 억지부리기!", ja: "出た、負け惜しみ！", en: "There it is, being a sore loser!" },
+    { ko: "알고 있어, 알고 있어 모두들. 내가 모두가 행복해질 수 있는 신시대를 만들어 줄게.", ja: "分かってる、分かってるよみんな。私がみんなが幸せになれる新時代を作ってあげる。", en: "I know, I know, everyone. I'll create a New Era where everyone can be happy." },
+    { ko: "나한텐 용기가 부족했던 거야... 이걸 쓸 용기가... 하지만 이제 망설이지 않아!!", ja: "私には勇気が足りなかったんだ… これを使う勇気が… でももう迷わない！！", en: "I just didn't have enough courage... the courage to use this... But I won't hesitate anymore!!" },
+    { ko: "...샹크스 때문이야... 난 샹크스를... 친아버지처럼 여기고 있었다고!!!", ja: "…シャンクスのせいだよ… 私はシャンクスを… 本当のお父さんみたいに思ってたのに！！！", en: "...It's all because of Shanks... Even though I thought of Shanks... just like my real father!!!" },
+    { ko: "샹크스... 언젠간 말했었지? 내 노래엔 모두를 행복하게 만들 힘이 있다고... 난... 빨간 머리 해적단의 음악가, 우타야...!", ja: "シャンクス… いつか言ってくれたよね？ 私の歌にはみんなを幸せにする力があるって… 私は… 赤髪海賊団の音楽家、ウタだよ…！", en: "Shanks... You told me once, didn't you? That my singing has the power to make everyone happy... I am... Uta, the musician of the Red Hair Pirates...!" },
+    { ko: "내게도 소중한 모자... 언젠가 분명 이 모자에 어울리는 사내가 되어줘", ja: "私にとっても大切な帽子… いつかきっとこの帽子に似合う男になってね。", en: "It's a hat that's precious to me too... Someday, make sure you become a man worthy of this hat." }
+  ];
   // Kizaru (OP16-073 P2), Kuzan (OP16-063 P2), Enel (OP15-118 P2), Mihawk (OP14-119 P2), Sabo (OP13-120 P2), Ace
   // (OP13-119 P2) and Luffy (OP13-118 P2) carve the same way, each in their own flash instead of Robin's teal: blood red
   // for Whitebeard, Shanks's hair red, Big Mom's candy pink, Kaido's dragon violet, Akainu's magma red, Kizaru's light
   // gold, Kuzan's ice blue, Enel's bright sky blue, Mihawk's blade green, Sabo's navy, Ace's fire orange, Luffy's vest red,
-  // and the pinks of Shirahoshi's hair (EB05-014 P2) and Koby's (EB04-044 P2)
+  // the pinks of Shirahoshi's hair (EB05-014 P2) and Koby's (EB04-044 P2), and scarlet for Uta (EB03-061 P2)
   const QUOTE_CARDS = {
+    eb03: { 'EB03-061 P2': { lines: UTA, flash: '#ee4035' } },
     eb04: { 'EB04-044 P2': { lines: KOBY, flash: '#ee5f93' } },
     eb05: { 'EB05-014 P2': { lines: SHIRAHOSHI, flash: '#f2689c' } },
     op18: { 'OP18-031 P2': { lines: ROBIN, flash: '#22a88c' } },
