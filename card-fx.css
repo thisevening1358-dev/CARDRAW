@@ -397,12 +397,15 @@
 .fx-wed.is-on { opacity: 1; }
 .fx-wed canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
-/* The golden bell (CardFx.bellFor, OP15-116 P1): the sound switch beside the heart */
-.fx-sound { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; transition: background-color .2s, color .3s ease, transform .15s; }
+/* The golden bell (CardFx.bellFor, OP15-116 P1): the sound switch beside the heart, the size
+   and colour of the heart and tick before they are pressed (the dex draws those smaller and grey: .wish) */
+.fx-sound { display: grid; place-items: center; flex: none; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink); cursor: pointer; transition: background-color .2s, color .3s ease, transform .15s; }
 .fx-sound i { font-size: 23px; line-height: 1; }
+.wish ~ .fx-sound { color: var(--ink-soft); }
+.wish ~ .fx-sound i { font-size: 21px; }
 .fx-sound:active { transform: scale(.92); }
-.fx-sound:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-@media (hover: hover) { .fx-sound:hover { background: rgb(18 20 24 / .06); } }
+.fx-sound:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (hover: hover) { .fx-sound:hover { background: rgb(18 20 24 / .06); } .wish ~ .fx-sound:hover { color: var(--brand, var(--ink)); } }
 
 /* Bounties (CardFx.wantedFor, the wanted-poster cards): the berry sign and the spinning sum, one canvas below the card */
 .fx-wanted { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; opacity: 0; transition: opacity .35s ease; }
@@ -457,3 +460,44 @@
 .is-blizzard .peek-card .dcard { box-shadow: 0 0 0 1px rgb(8 14 34 / .3), 0 40px 70px -30px rgb(4 8 24 / .8), 0 12px 24px -14px rgb(4 8 24 / .6); }
 @media (hover: hover) { .is-blizzard :is(button, .peek-close, .cp-close):hover:not(:disabled) { background-color: rgb(220 234 255 / .13); } }
 @media (prefers-reduced-motion: reduce) { .fx-snow-bank { transform: none; transition: none; } }
+
+/* "DON!!" (CardFx.panelFor, OP09-020 P2): the page as the rest of the card's manga panel. Paper, screentone and focus lines
+   behind the card; the gold-edged lettering */
+.fx-panel { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .6s ease; }
+.fx-panel-front { z-index: 1; }
+.fx-panel.is-on { opacity: 1; }
+.fx-panel.is-off { opacity: 0; transition: opacity .4s ease; }
+.fx-panel-view { position: sticky; top: 0; height: 100vh; height: 100dvh; background: rgb(250 245 246 / .86); }
+.fx-panel-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.fx-panel-don { position: absolute; display: block; max-width: none; will-change: transform, opacity; }
+
+/* The big top (CardFx.bigtopFor, OP09-057 P2): the engraved ground, the stage (beams, drapes, smoke, confetti) behind the card,
+   a little confetti in front of it, and the pieces of the card when Buggy takes it apart */
+.fx-bigtop { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .45s ease; }
+.fx-bigtop-front { z-index: 1; }
+.fx-bigtop.is-on { opacity: 1; }
+.fx-bigtop.is-off { opacity: 0; transition: opacity .4s ease; }
+.fx-bigtop-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+.fx-bigtop canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.fx-bigtop-piece { position: absolute; top: 0; left: 0; z-index: 1; will-change: transform; filter: drop-shadow(0 1.5px 0 #c99c48) drop-shadow(0 12px 12px rgb(16 52 84 / .3)); }
+.fx-bigtop-piece .dcard { box-shadow: none !important; transition: none !important; }
+.is-bigtop :is(.peek-close, .cp-close) { background-color: rgb(250 253 248 / .9); }
+
+/* The giant (CardFx.giantFor, OP09-078 P2): the print's hatched sky as one rubber sheet, and the curls a landing kicks up */
+.fx-giant { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .55s ease; }
+.fx-giant.is-on { opacity: 1; }
+.fx-giant.is-off { opacity: 0; transition: opacity .4s ease; }
+.fx-giant-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+.fx-giant canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.fx-giant.is-flat canvas:first-child { display: none; }
+.is-giant :is(.peek-close, .cp-close) { background-color: rgb(251 249 254 / .88); }
+
+/* Darkness and the crack (CardFx.yamiFor, OP09-096 P1): ink, lines and hole in one shader, the cracked pane above it */
+.fx-yami { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .4s ease; }
+.fx-yami.is-on { opacity: 1; }
+.fx-yami.is-off { opacity: 0; }
+.fx-yami-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+.fx-yami canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.fx-yami.is-flat canvas:first-child { display: none; }
+.fx-yami.is-flat { background: radial-gradient(circle at var(--x) var(--y), #1c1622 calc(var(--w) * .5), rgb(74 33 128 / .3) calc(var(--w) * .72), transparent calc(var(--w) * .95)), #f7f5f9; }
+.is-yami :is(.peek-close, .cp-close) { background-color: rgb(250 248 252 / .9); }

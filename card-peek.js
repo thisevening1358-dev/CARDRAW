@@ -117,6 +117,10 @@
       FX.filmFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 620 : 280);   // Sanji & Pudding: the memory film
       FX.snowFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 620 : 280);   // Rosinante & Law: the blizzard
       FX.cryFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 620 : 280);   // Laboon: the calf's call
+      FX.panelFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 620 : 280);   // Red Hair Pirates: the DON!! panel
+      FX.bigtopFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 620 : 280);   // Cross Guild: the big top
+      FX.giantFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 620 : 280);   // Gomu Gomu no Gigant: the rubber sky
+      FX.yamiFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 620 : 280);   // My era begins: the dark and the cracked pane
       FX.starsFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 420 : 200);   // Poncho Pikachu stars
       FX.stampFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 360 : 160);   // Pokémon stamp box
       FX.munchFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 360 : 160);   // Munch 「절규」
@@ -159,7 +163,7 @@
   }
   function close() {
     if (!el || el.hidden) return;
-    window.CardFx?.shroomStop(); window.CardFx?.orbsStop?.(); window.CardFx?.muralStop?.(); window.CardFx?.sunStop?.(); window.CardFx?.pawStop?.(); window.CardFx?.nouvStop?.(); window.CardFx?.filmStop?.(); window.CardFx?.snowStop?.(); window.CardFx?.cryStop?.(); window.CardFx?.starsStop?.(); window.CardFx?.stampStop?.(); window.CardFx?.munchStop?.(); window.CardFx?.vgStop?.(); window.CardFx?.quotesStop?.(); window.CardFx?.gunkoStop?.(); window.CardFx?.skyStop?.(); window.CardFx?.weddingStop?.(); window.CardFx?.bellStop?.(); window.CardFx?.wantedStop?.();
+    window.CardFx?.shroomStop(); window.CardFx?.orbsStop?.(); window.CardFx?.muralStop?.(); window.CardFx?.sunStop?.(); window.CardFx?.pawStop?.(); window.CardFx?.nouvStop?.(); window.CardFx?.filmStop?.(); window.CardFx?.snowStop?.(); window.CardFx?.cryStop?.(); window.CardFx?.panelStop?.(); window.CardFx?.bigtopStop?.(); window.CardFx?.giantStop?.(); window.CardFx?.yamiStop?.(); window.CardFx?.starsStop?.(); window.CardFx?.stampStop?.(); window.CardFx?.munchStop?.(); window.CardFx?.vgStop?.(); window.CardFx?.quotesStop?.(); window.CardFx?.gunkoStop?.(); window.CardFx?.skyStop?.(); window.CardFx?.weddingStop?.(); window.CardFx?.bellStop?.(); window.CardFx?.wantedStop?.();
     window.CardFx?.gyro?.stop();
     el.classList.remove('is-open');
     document.documentElement.classList.remove('cp-lock');

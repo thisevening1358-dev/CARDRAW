@@ -85,7 +85,7 @@ html.cp-lock { overflow: hidden; }
 .cp.is-open.is-swapping .peek-card, .cp.is-open.is-swapping .peek-info > :not(.peek-nav) { opacity: 0; translate: none; transition: opacity .16s ease; transition-delay: 0s; }
 @media (max-width: 760px) {
   .cp { place-items: start center; overflow-y: auto; overflow-x: hidden; padding-top: 72px; }
-  .cp .peek-stage { grid-template-columns: 1fr; gap: 64px; }
+  .cp .peek-stage { grid-template-columns: minmax(0, 1fr); gap: 64px; }
   .cp .peek-card { justify-self: center; width: min(300px, 78vw); }
   .cp .peek-card.is-wide { width: min(420px, 92vw); }
   .cp .peek-info { max-width: none; }

@@ -973,7 +973,7 @@
 
   @media (max-width: 760px) {
     .peek { place-items: start center; overflow-y: auto; overflow-x: hidden; padding-top: 72px; }
-    .peek-stage { grid-template-columns: 1fr; gap: 64px; }
+    .peek-stage { grid-template-columns: minmax(0, 1fr); gap: 64px; }
     .peek-card { justify-self: center; width: min(300px, 78vw); }
     .peek-card.is-wide { width: min(420px, 92vw); }
     .peek-info { max-width: none; }
@@ -1282,8 +1282,8 @@
   /* phones: the quick menu's glyph block ends on the 20px page margin (44px hit area, 9px inset) */
   @media (max-width: 768px) { .qnav { right: 10px; } }
 </style>
-<link rel="stylesheet" href="card-fx.css?v=20261217f">
-<script src="card-fx.js?v=20261217q"></script>
+<link rel="stylesheet" href="card-fx.css?v=20261218j">
+<script src="card-fx.js?v=20261218k"></script>
 <script src="en-names.js?v=20261205e"></script>
 <script src="en-tcg.js?v=20261206a"></script>
 <script src="onepiece-cards.js?v=20261209c"></script>
@@ -4875,6 +4875,10 @@ render();
     CardFx.filmFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // Sanji & Pudding: the memory film
     CardFx.snowFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // Rosinante & Law: the blizzard
     CardFx.cryFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // Laboon: the calf's call
+    CardFx.panelFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // Red Hair Pirates: the DON!! panel
+    CardFx.bigtopFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // Cross Guild: the big top
+    CardFx.giantFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // Gomu Gomu no Gigant: the rubber sky
+    CardFx.yamiFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // My era begins: the dark and the cracked pane
     // Poncho Pikachu (207/208 and 230/231 XY-P promos): the card's yellow stars or rings pop in and out round the background; Nami EB05-055 P3: her hearts, like slime
     CardFx.starsFor(peek, face, c.code, c.set, peek.hidden ? 420 : 200);
     // Pokémon stamp box (226/227 S-P promos): washi paper and a red postmark behind the card
@@ -4910,7 +4914,7 @@ render();
     peek.querySelector('.peek-close').focus({ preventScroll: true });
   }
   function closePeek() {
-    CardFx.shroomStop(); CardFx.orbsStop(); CardFx.muralStop(); CardFx.sunStop(); CardFx.pawStop(); CardFx.nouvStop(); CardFx.filmStop(); CardFx.snowStop(); CardFx.cryStop(); CardFx.starsStop(); CardFx.stampStop(); CardFx.munchStop(); CardFx.vgStop(); CardFx.quotesStop(); CardFx.gunkoStop(); CardFx.skyStop(); CardFx.weddingStop(); CardFx.bellStop(); CardFx.wantedStop();
+    CardFx.shroomStop(); CardFx.orbsStop(); CardFx.muralStop(); CardFx.sunStop(); CardFx.pawStop(); CardFx.nouvStop(); CardFx.filmStop(); CardFx.snowStop(); CardFx.cryStop(); CardFx.panelStop(); CardFx.bigtopStop(); CardFx.giantStop(); CardFx.yamiStop(); CardFx.starsStop(); CardFx.stampStop(); CardFx.munchStop(); CardFx.vgStop(); CardFx.quotesStop(); CardFx.gunkoStop(); CardFx.skyStop(); CardFx.weddingStop(); CardFx.bellStop(); CardFx.wantedStop();
     if (peek.hidden) return;
     CardFx.gyro.stop();
     peek.classList.remove('is-open');
