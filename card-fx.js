@@ -1992,6 +1992,237 @@ window.CardFx = (() => {
     }, delay);
   }
 
+  /* --- Drum Rockies (Drum Kingdom, OP08-020 P1): the art's ink-wash night takes the page, and in it the drum-shaped mountain
+     that became a cherry tree. It opens bare, under white snow; then the pink breaks from the summit and rolls out into the
+     crown, and the snow turns pink with it. After that the crown only breathes and the snow comes down slowly, with a few of
+     the print's magenta slivers close to the eye. A toss stirs the flakes round the card. Mountain, crown and pines are each
+     painted once into a texture; a frame only lays them over one another. Text turns pale (--ink), and whatever is bright
+     behind the facts is held down. Reduced motion: the tree in full bloom and a still snowfall. Without WebGL: the night
+     and the snow. */
+  const DRUM_CARDS = { promo: ['OP08-020 P1'] };
+  const DRUM_NOISE = `precision highp float;
+    float h1(vec2 p) { vec3 a = fract(vec3(p.xyx) * .1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); }
+    float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + 1.), f.x), f.y); }
+    float fbm(vec2 p) { float s = 0., a = .5; for (int i = 0; i < 6; i++) { s += a * vn(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.3; a *= .5; } return s; }`;
+  // uPart 0: sky, mountain and snowfields. uPart 1: the crown, colour and cover. uTree: centre x, summit y, half width, foot y
+  const DRUM_PAINT = DRUM_NOISE + `
+    uniform vec2 uR; uniform float uD, uPart, uLift; uniform vec4 uTree, uCrown;
+    float ridge(float x, float s, float f) { float n = 0., a = .5; vec2 p = vec2(x * f, s); for (int i = 0; i < 5; i++) { n += a * (1. - abs(2. * vn(p) - 1.)); p = p * 2.07 + 3.1; a *= .5; } return n; }
+    // a snowfield in ink: white paper, strokes running down the slope
+    vec3 field(vec2 q, float y0, float k, float s) {
+      float d = q.y - y0, side = vn(vec2(q.x * .012, s)) - .5; vec2 r = vec2(q.x + d * side * 2.4, d);
+      float st = fbm(vec2(r.x * .13 + fbm(q * .02) * 1.3, r.y * .022 + s)), fine = vn(vec2(r.x * .42, r.y * .05 + s));
+      float l = .9 - smoothstep(.46, .64, st) * .62 * (.45 + .55 * fine) - .12 * fbm(q * .03 + s);
+      l = mix(l, 1., (1. - smoothstep(0., 7., d)) * .7);
+      return mix(vec3(.075, .055, .11), vec3(.86, .82, .91), l * k);
+    }
+    void main() {
+      vec2 q = vec2(gl_FragCoord.x, uR.y * uD - gl_FragCoord.y) / uD; float X = uTree.x, top = uTree.y, w = uTree.z, foot = uTree.w, g = h1(gl_FragCoord.xy) - .5;
+      if (uPart > .5) {
+        vec2 u = q / w, wp = vec2(fbm(u * 1.3), fbm(u * 1.3 + 5.2)) - .5; float n = fbm(u * 1.5 + wp * 1.9), m = fbm(u * 1.5 + wp * 1.9 + vec2(-.1, -.14)), puff = 1. - abs(2. * fbm(u * 2.6 + wp * 2.6 + 3.) - 1.);
+        vec2 e = (q - uCrown.xy) / uCrown.zw; float d = 1. - length(e) + (n - .5) * .95 + (puff - .75) * .22, sum = length((q - vec2(X, top)) / vec2(1.9, 1.) / w), ax = (q.x - X) / (w * 1.75);
+        d -= uLift * exp(-ax * ax * ax * ax);                                         // on a wide page it lifts over the mountain, clear of the facts, and hangs low at the sides
+        float a = smoothstep(.0, .2, d + g * .075), lit = (n - m) * 3.1, heart = exp(-sum * sum * .55);
+        vec3 c = mix(vec3(.25, .09, .31), vec3(.66, .29, .6), smoothstep(.02, .26, d)); c = mix(c, vec3(.93, .7, .86), smoothstep(.16, .56, d + lit * .35));
+        c = mix(c, vec3(.7, .33, .64), smoothstep(.53, .66, fbm(u * .95 + wp + 11.)) * .72 * (1. - heart)); c *= 1. + lit * .62;
+        c = mix(c, vec3(.995, .93, .97), clamp(heart * .95 + smoothstep(.1, .3, lit) * .2, 0., 1.)); c += g * .07 * (1. - heart * .6);
+        gl_FragColor = vec4(clamp(c, 0., 1.), a); return;
+      }
+      // the sky: near black, a breath of violet, a few stars
+      vec3 c = mix(vec3(.032, .024, .05), vec3(.092, .062, .135), smoothstep(0., 1., fbm(q / w * .8 + 2.) * .8 + q.y / uR.y * .45 - .2));
+      vec2 sc = floor(q / 26.), sp = (vec2(h1(sc), h1(sc + 91.)) * .8 + .1) * 26.; float sr = h1(sc + 17.);
+      c += vec3(.86, .82, .95) * step(.72, sr) * (1. - smoothstep(.35, .35 + sr * .9, length(q - sc * 26. - sp))) * (sr - .5) * 1.5;
+      // ranges far off, in haze
+      float y1 = foot + w * .16 - ridge(q.x, 3., .85 / w) * w * .74; if (q.y > y1) c = mix(field(q, y1, .42, 3.), vec3(.2, .16, .26), .45);
+      // the mountain: a drum, its sides going straight up, spread at the foot. Beds of rock run round it, lit from the left
+      float t = clamp((q.y - top) / (foot - top), 0., 1.2), rag = (fbm(vec2(q.y * .05, 4.)) - .5) * w * .1, hw = w * (.9 + .16 * t + 1.25 * pow(t, 5.5)) + rag, x = (q.x - X) / hw, edge = (1. - abs(x)) * hw;
+      if (edge > -1. && q.y > top - 2.) {
+        float bend = q.y + x * x * w * .11 * (1. - t * .5), run = q.x + sin(q.y * .02) * 30., bed = fbm(vec2(run * .0065, bend * .085)), thin = fbm(vec2(run * .016 + 9., bend * .33)), crag = fbm(vec2(x * 5. + 3., q.y * .012));
+        float l = .7 - .38 * smoothstep(-.25, 1., x) - .16 * smoothstep(.7, 1., -x); l *= .62 + .75 * smoothstep(.3, .62, bed); l -= .3 * smoothstep(.5, .68, thin) + .16 * smoothstep(.5, .72, crag);
+        l += (1. - smoothstep(0., w * .34, q.y - top + (fbm(vec2(q.x * .05, 1.)) - .5) * w * .5)) * .6 + smoothstep(.62, 1., t) * .16 + g * .05;
+        c = mix(c, mix(vec3(.085, .062, .12), vec3(.9, .86, .94), clamp(l, 0., 1.)), smoothstep(-1., 1., edge) * smoothstep(-2., 1., q.y - top - x * x * 5. - (vn(vec2(q.x * .06, 2.)) - .5) * 8.));
+      }
+      // snow smoke round its foot, then the near fields
+      float my = (q.y - foot + w * .06) / (w * .26), mx = (q.x - X) / (w * 4.5), mist = exp(-my * my - mx * mx) * smoothstep(.25, .75, fbm(q / w * vec2(1.1, 2.6))); c = mix(c, vec3(.78, .73, .85), mist * .5);
+      float y2 = foot + w * .3 - ridge(q.x, 8., .5 / w) * w * .42, y3 = foot + w * .62 - ridge(q.x, 15., .34 / w) * w * .36;
+      if (q.y > y2) c = field(q, y2, .72, 8.); if (q.y > y3) c = field(q, y3, .9, 15.);
+      gl_FragColor = vec4(c + g * .02, 1.);
+    }`;
+  const DRUM_LAY = DRUM_NOISE + `
+    uniform sampler2D uScene, uBloom, uPines; uniform vec2 uR; uniform float uD, uTime, uFront, uAmt; uniform vec4 uTree, uInfo;
+    void main() {
+      vec2 px = gl_FragCoord.xy / uD, q = vec2(px.x, uR.y - px.y), uv = px / uR; float w = uTree.z;
+      vec3 c = texture2D(uScene, uv).rgb;
+      // the crown drifts outward for ever: two copies, each carried a little way and swapped while the other is clear
+      vec2 from = q - vec2(uTree.x, uTree.y - w * .2), dir = from / (length(from) + w), wob = vec2(sin(q.y / w * 2.1 + uTime * .23), cos(q.x / w * 1.8 - uTime * .19)) * w * .022;
+      float p0 = fract(uTime / 17.), p1 = fract(p0 + .5), k = abs(2. * p0 - 1.), far = w * .17; vec2 o0 = wob - dir * (p0 - .5) * far, o1 = wob - dir * (p1 - .5) * far;
+      vec4 b = mix(texture2D(uBloom, uv + vec2(o0.x, -o0.y) / uR), texture2D(uBloom, uv + vec2(o1.x, -o1.y) / uR), k);
+      // the bloom breaks from the summit, white where it is new
+      float r = length(from * vec2(1., 1.25)) * (.7 + .6 * (vn(q / w * 2.3) * .65 + vn(q / w * 6.) * .35)), in0 = uFront - r, on = smoothstep(0., w * .5, in0);
+      c += vec3(.3, .12, .28) * exp(-max(0., length(from / vec2(2.6, 1.5)) - w * .4) / (w * .8)) * smoothstep(0., w * 2., uFront) * .55;
+      c = mix(c, mix(vec3(1., .95, .98), b.rgb, smoothstep(w * .15, w * 1.5, in0)), b.a * on);
+      vec4 pn = texture2D(uPines, uv); c = c * (1. - pn.a) + pn.rgb;
+      // behind the facts the light is held down, so pale text reads on mountain and crown alike
+      vec2 f = max(abs(q - uInfo.xy) - uInfo.zw, 0.); float hush = uAmt * (1. - smoothstep(0., 1., length(f) / 120. + (vn(q / w * 3.) - .5) * .5)), l = dot(c, vec3(.3, .59, .11));
+      c = mix(c, c * (.36 / (.36 + l)) * vec3(1.04, .82, 1.12) + vec3(.014, .002, .024), hush);
+      c *= mix(vec3(1.), vec3(.98, .68, .95), 4. * hush * (1. - hush) * smoothstep(.2, .7, l));      // the edge of that shade falls on the crown as violet, not grey
+      gl_FragColor = vec4(c + (h1(gl_FragCoord.xy) - .5) * .012, 1.);
+    }`;
+  let drum = null, drumDots = null;
+  function drumStop() {
+    if (!drum) return;
+    const o = drum; drum = null;
+    clearTimeout(o.t); cancelAnimationFrame(o.raf); if (o.off) o.off();
+    o.peek.classList.remove('is-drum');
+    if (!o.els.length) return;
+    o.peek.classList.add('is-dawn');
+    o.els.forEach(e => e.classList.add('is-off'));
+    setTimeout(() => { o.els.forEach(e => e.remove()); if (!drum) o.peek.classList.remove('is-dawn'); const x = o.gl && o.gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }, 520);
+  }
+  // soft flakes: white, then the pinks of the crown; and the print's petals, torn at the edge
+  function drumSprites() {
+    if (drumDots) return drumDots;
+    const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+    const dot = rgb => { const c = cv(48, 48), x = c.getContext('2d'), g = x.createRadialGradient(24, 24, 0, 24, 24, 24); [[0, 1], [.42, .95], [.68, .42], [1, 0]].forEach(([p, a]) => g.addColorStop(p, `rgb(${rgb} / ${a})`)); x.fillStyle = g; x.fillRect(0, 0, 48, 48); return c; };
+    const petal = (fill, long, blur) => {
+      const c = cv(160, 160), x = c.getContext('2d'), n = 26, a = 62, b = long ? 11 : 33, P = [];
+      for (let i = 0; i < n; i++) { const t = i / n * 6.283, k = 1 + (Math.random() - .5) * .2; P.push([80 + Math.cos(t) * a * k, 80 + Math.sin(t) * b * k * (1 - .3 * Math.cos(t)) + Math.cos(t) ** 2 * 7]); }
+      if (blur) x.filter = `blur(${blur}px)`;
+      x.fillStyle = fill; x.beginPath(); P.forEach((p, i) => { const q = P[(i + 1) % n], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; if (i) x.quadraticCurveTo(...p, ...m); else x.moveTo(...m); }); x.closePath(); x.fill();
+      return c;
+    };
+    return drumDots = { white: dot('250 246 252'), pink: ['255 224 241', '250 184 220', '240 146 202', '214 112 186'].map(dot), petals: ['#d784c4', '#b95cad', '#eba9d5'].map(c => petal(c)), slivers: [petal('#b660b4', 1, 2), petal('#c873bd', 1, 4)] };
+  }
+  // the wood along the bottom: ink strokes for boughs, snow lying on them
+  function drumPines(W, H, D, under, I) {
+    const c = document.createElement('canvas'), x = c.getContext('2d'), R = Math.random; c.width = Math.round(W * D); c.height = Math.round(H * D); x.scale(D, D); x.lineCap = 'round';
+    // a fir is a ragged dark mass first; then snow in clots on its boughs, thicker on the lit side, and loose needles at the edge
+    const pine = (px, base, h) => {
+      const half = h * (.19 + R() * .06), tiers = Math.round(7 + h / 15), L = [], Q = [];
+      for (let i = 0; i <= tiers; i++) { const t = i / tiers, y = base - h + t * h, a = half * (.05 + .95 * t ** .9); for (const [S, s] of [[L, -1], [Q, 1]]) { const k = a * (.72 + R() * .5); if (i) S.push([px + s * k, y + h * .022 * R()]); S.push([px + s * k * .58, y - h * .004]); } }
+      x.globalAlpha = 1; x.fillStyle = '#0d0a13'; x.beginPath(); x.moveTo(px, base - h * 1.04); Q.forEach(p => x.lineTo(...p)); x.lineTo(px, base + 3); L.reverse().forEach(p => x.lineTo(...p)); x.closePath(); x.fill();
+      const n = Math.round(60 + h * 2.1);
+      for (let i = 0; i < n; i++) {
+        const t = R() ** .72, s = R() * 2 - 1, a = half * t ** .9, at = px + s * a * 1.02, y = base - h + t * h, out = Math.sign(s || 1), len = (1.5 + h * .03) * (.5 + R()), edge = Math.abs(s) > .8;
+        const snow = !edge && Math.sin(t * tiers * 6.283 + s * 2) > -.15 && R() < (s < .2 ? .74 : .4);
+        x.strokeStyle = snow ? (R() < .55 ? '#d8cfe2' : '#9c91ad') : '#0d0a13'; x.globalAlpha = snow ? .5 + R() * .45 : 1; x.lineWidth = snow ? .7 + h * .011 * R() : .7 + h * .006;
+        x.beginPath(); x.moveTo(at, y); x.lineTo(at + out * len, y + len * (.3 + .35 * R())); x.stroke();
+      }
+    };
+    const T = [], mid = I ? (I.l + I.r) / 2 : W / 2, n = Math.round(under ? 15 : 12 + W / 42);
+    for (let i = 0; i < n; i++) {                                                  // tall at both ends of the page, low before the mountain
+      const a = (i + R() * .9) / n * W, e = Math.min(1, Math.abs(a - mid) / (W * (under ? .5 : .62))), near = R();
+      T.push({ x: a, y: H * (under ? .985 : .965) + near * H * .05, h: H * (under ? .06 + .1 * e ** 1.5 : .07 + .2 * e ** 1.6) * (.75 + near * .5) });
+    }
+    T.sort((a, b) => a.y - b.y).forEach(p => pine(p.x, p.y, p.h));
+    return c;
+  }
+  function drumFor(peek, card, code, set, delay) {
+    drumStop();
+    if (!card || !(set ? DRUM_CARDS[set] || [] : Object.values(DRUM_CARDS).flat()).includes(code)) return;
+    const fig = card.closest('.peek-card') || card, info = peek.querySelector('.peek-info'), R = Math.random, S = drumSprites();
+    const o = drum = { peek, t: 0, raf: 0, els: [], off: null, gl: null }, lin = (k, a, b) => Math.min(1, Math.max(0, (k - a) / (b - a)));
+    o.t = setTimeout(() => {
+      if (drum !== o || peek.hidden) return;
+      const make = (cls, html) => { const e = document.createElement('div'); e.className = `fx-drum ${cls}`; e.setAttribute('aria-hidden', 'true'); e.innerHTML = `<div class="fx-drum-view">${html}</div>`; peek.append(e); o.els.push(e); return e; };
+      const back = make('fx-drum-back', '<canvas></canvas><canvas></canvas>'), front = make('fx-drum-front', '<canvas></canvas>'), [land, cb] = back.querySelectorAll('canvas'), cf = front.querySelector('canvas'), b = cb.getContext('2d'), f = cf.getContext('2d');
+      const gl = o.gl = land.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
+      let W, H, D, C, I, under, tree, reach, far, mid, near, w0 = 0, gust = 0, gx = 0, gy = 0, paintP, layP, fbo;
+      const tex = [];
+      if (gl) {
+        const sh = (t, s) => { const q = gl.createShader(t); gl.shaderSource(q, s); gl.compileShader(q); return q; };
+        const prog = src => {
+          const p = gl.createProgram(), u = {}; gl.attachShader(p, sh(gl.VERTEX_SHADER, 'attribute vec2 a; void main() { gl_Position = vec4(a, 0., 1.); }')); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, src)); gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p);
+          if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { console.warn('drum:', gl.getProgramInfoLog(p)); return null; }
+          for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i--;) { const n = gl.getActiveUniform(p, i).name; u[n] = gl.getUniformLocation(p, n); }
+          return { p, u };
+        };
+        paintP = prog(DRUM_PAINT); layP = prog(DRUM_LAY);
+        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+        fbo = gl.createFramebuffer();
+        for (let i = 0; i < 3; i++) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tex[i] = gl.createTexture()); for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v); }
+      }
+      const ok = !!(gl && paintP && layP); if (!ok) back.classList.add('is-flat');
+      const flake = (r0, r1, v) => { const z = R(); return { x: R() * W, y: R() * H, r: r0 + z * (r1 - r0), v: v * (.7 + z * .6), ph: R() * 6.28, sw: .4 + R() * .7, a: R(), c: Math.min(3, R() ** 1.25 * 4 | 0), kx: 0, ky: 0 }; };
+      const fit = () => {
+        const pt = getComputedStyle(peek).paddingTop; W = peek.clientWidth; H = peek.clientHeight; D = Math.min(devicePixelRatio || 1, 1.5);
+        for (const e of o.els) { e.style.height = '0'; e.firstElementChild.style.top = `-${pt}`; }
+        const h = Math.max(H, peek.scrollHeight); for (const e of o.els) e.style.height = `${h}px`;
+        for (const c of [cb, cf]) { c.width = Math.round(W * D); c.height = Math.round(H * D); }
+        C = restBox(fig, peek); I = info && restBox(info, peek); under = !I || I.l < C.r; w0 = W;
+        // the mountain stands behind the facts on a wide page, behind the card on a narrow one, the crown over all of it
+        const w = under ? W * .27 : Math.min(W * .135, H * .25), X = under ? W / 2 : (I.l + I.r) / 2, crown = under ? [X, H * .22, W * .92, H * .42] : [X - W * .04, -H * .02, W * .66, H * .42];
+        tree = [X, H * (under ? .46 : .17), w, H * (under ? .86 : .8)]; reach = Math.hypot(Math.max(X, W - X), H) * 1.45;
+        if (ok) {
+          land.width = Math.round(W * D); land.height = Math.round(H * D); gl.viewport(0, 0, land.width, land.height); gl.useProgram(paintP.p);
+          const u = paintP.u, v = layP.u, HH = land.height / D; gl.uniform2f(u.uR, W, HH); gl.uniform1f(u.uD, D); gl.uniform4f(u.uTree, ...tree); gl.uniform4f(u.uCrown, ...crown); gl.uniform1f(u.uLift, under ? 0 : .3);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+          for (let i = 0; i < 2; i++) {
+            gl.activeTexture(gl.TEXTURE0 + i); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, land.width, land.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+            gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex[i], 0); gl.uniform1f(u.uPart, i); gl.drawArrays(gl.TRIANGLES, 0, 3);
+          }
+          gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+          gl.activeTexture(gl.TEXTURE2); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, drumPines(W, H, D, under, I));
+          gl.useProgram(layP.p); gl.uniform2f(v.uR, W, HH); gl.uniform1f(v.uD, D); gl.uniform4f(v.uTree, ...tree); gl.uniform1i(v.uScene, 0); gl.uniform1i(v.uBloom, 1); gl.uniform1i(v.uPines, 2); gl.uniform1f(v.uAmt, I ? 1 : 0);
+        }
+        const A = W * H;
+        far = Array.from({ length: Math.min(420, A / 3000 | 0) }, () => flake(.7, 1.5, 26)); mid = Array.from({ length: Math.min(260, A / 4300 | 0) }, () => flake(1.7, 4.4, 44));
+        near = Array.from({ length: under ? 9 : 18 }, (_, i) => Object.assign(flake(under ? 6 : 8, under ? 11 : 16, 74), { kind: i % 3 }));
+      };
+      fit();
+      const scene = (t, front) => {
+        if (!ok) return;
+        const u = layP.u, sy = peek.scrollTop; gl.uniform1f(u.uTime, t); gl.uniform1f(u.uFront, front);
+        if (I) gl.uniform4f(u.uInfo, (I.l + I.r) / 2, (I.t + I.b) / 2 - sy, (I.r - I.l) / 2 - (under ? 30 : 0), (I.b - I.t) / 2 - 10);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      };
+      // one air for every flake: a slow wandering breeze, and the swirl a toss leaves
+      const move = (p, t, dt) => {
+        const s = 2 ** -(dt * 1.6), m = p.r * 4 + 10;
+        if (gust > .02) { const dx = p.x - gx, dy = p.y - gy, d = Math.hypot(dx, dy) + 40, k = gust * 900 * Math.exp(-d / 300) * dt; p.kx += (dx / d - dy / d * .8) * k; p.ky += (dy / d + dx / d * .8 - .5) * k; }
+        p.kx *= s; p.ky *= s;
+        p.x += ((Math.sin(t * p.sw + p.ph) * 16 + Math.sin(t * .17 + p.y * .003) * 15 - 5) * (p.v / 40) + p.kx) * dt; p.y += (p.v + p.ky) * dt;
+        if (p.y > H + m) { p.y = -m; p.x = R() * W; } else if (p.y < -m * 2) p.y = H + m;
+        if (p.x < -m) p.x = W + m; else if (p.x > W + m) p.x = -m;
+      };
+      // over the facts the snow thins to a whisper
+      const calm = (p, sy) => { if (!I) return 1; const dx = Math.max(0, I.l - p.x, p.x - I.r), dy = Math.max(0, I.t - sy - p.y, p.y - I.b + sy); return .3 + .7 * lin(Math.hypot(dx, dy), 0, 90); };
+      const paint = (t, dt, age) => {
+        const sy = peek.scrollTop; for (const c of [b, f]) { c.setTransform(D, 0, 0, D, 0, 0); c.clearRect(0, 0, W, H); }
+        const turn = p => lin(age, 1500 + p.y / H * 900 + p.a * 500, 2500 + p.y / H * 900 + p.a * 500);    // the colour reaches the high flakes first
+        const dot = (c, p, al, r = p.r) => { const k = turn(p), q = r * 1.35; if (k < 1) { c.globalAlpha = al * (1 - k); c.drawImage(S.white, p.x - q, p.y - q, q * 2, q * 2); } if (k > 0) { c.globalAlpha = al * k; c.drawImage(S.pink[p.c], p.x - q, p.y - q, q * 2, q * 2); } };
+        const leaf = (c, p, img, al, q, rot, flat) => { c.save(); c.globalAlpha = al * turn(p); c.translate(p.x, p.y); c.rotate(rot); c.scale(1, flat); c.drawImage(img, -q, -q, q * 2, q * 2); c.restore(); };
+        for (const p of far) { if (dt) move(p, t, dt); dot(b, p, (.4 + .45 * p.a) * calm(p, sy)); }
+        for (const p of mid) {
+          if (dt) move(p, t, dt); const al = (.6 + .38 * p.a) * calm(p, sy);
+          if (p.ph > 5) leaf(b, p, S.petals[p.c % 3], al, p.r * 2.5, p.ph + t * (p.a - .5) * 1.4, .45 + .55 * Math.abs(Math.cos(t * p.sw * .9 + p.ph))); else dot(b, p, al);
+        }
+        for (const p of near) {
+          if (dt) move(p, t, dt); const al = calm(p, sy);
+          if (!p.kind) leaf(f, p, S.slivers[p.a > .5 ? 1 : 0], al * (.5 + .35 * p.a), p.r * 2.6, -.75 + Math.sin(t * .35 + p.ph) * .5, .5 + .5 * Math.abs(Math.cos(t * .5 + p.ph)));
+          else if (p.kind === 1) dot(f, p, (.34 + .3 * p.a) * al, p.r * .5); else dot(f, p, (.13 + .13 * p.a) * al);
+        }
+      };
+      requestAnimationFrame(() => { if (drum === o) { o.els.forEach(e => e.classList.add('is-on')); peek.classList.add('is-drum'); } });
+      const still = () => { scene(4, 1e5); paint(3, 0, 1e5); }, born = performance.now();
+      let rt = 0, last = 0, t = R() * 30, n = 0, sy0 = 0;
+      const onSize = () => { clearTimeout(rt); rt = setTimeout(() => { if (drum === o && (peek.clientWidth !== w0 || Math.abs(peek.clientHeight - H) > 120)) { fit(); if (reduce) still(); } }, 160); };
+      const onToss = e => { if (reduce || e.target.closest('button, a')) return; gust = 1; gx = (C.l + C.r) / 2; gy = (C.t + C.b) / 2 - peek.scrollTop; };
+      const onScroll = () => { if (reduce) still(); };
+      fig.addEventListener('click', onToss); addEventListener('resize', onSize); peek.addEventListener('scroll', onScroll, { passive: true });
+      o.off = () => { clearTimeout(rt); fig.removeEventListener('click', onToss); removeEventListener('resize', onSize); peek.removeEventListener('scroll', onScroll); };
+      if (reduce) { still(); return; }
+      const tick = now => {
+        if (drum !== o) return;
+        o.raf = requestAnimationFrame(tick);
+        const dt = last ? Math.min(.05, (now - last) / 1000) : 0, age = now - born, g = lin(age, 900, 4300), sy = peek.scrollTop; last = now; t += dt; gust *= 2 ** -(dt * 3.2);
+        if (g < 1 || sy !== sy0 || !(n++ & 1)) scene(t, g < 1 ? (1 - (1 - g) ** 2.6) * reach * 1.25 : 1e5);      // in full bloom the crown moves so slowly that every other frame will do
+        sy0 = sy; paint(t, dt, age);
+      };
+      o.raf = requestAnimationFrame(tick);
+    }, delay);
+  }
+
   /* --- Art Nouveau frame (the nine SP cards of EB-03): the card's own ornament, drawn out across the page as if by pen. An
      oval behind the card in the card's order of lines with a band of the card's pattern (Hancock's paired scrolls, Uta's
      zigzag, Vivi's lattice) between them; corner pieces with whiplash vines and petalled medallions (the one at the top right frames the
@@ -5374,5 +5605,5 @@ window.CardFx = (() => {
     }, delay);
   }
 
-  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, pawFor, pawStop, nouvFor, nouvStop, filmFor, filmStop, snowFor, snowStop, cryFor, cryStop, panelFor, panelStop, bigtopFor, bigtopStop, giantFor, giantStop, yamiFor, yamiStop, starsFor, starsStop, stampFor, stampStop, munchFor, munchStop, vgFor, vgStop, quotesFor, quotesStop, gunkoFor, gunkoStop, skyFor, skyStop, weddingFor, weddingStop, bellFor, bellStop, wantedFor, wantedStop, toss, bindToss, gyro };
+  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, pawFor, pawStop, nouvFor, nouvStop, filmFor, filmStop, snowFor, snowStop, cryFor, cryStop, panelFor, panelStop, bigtopFor, bigtopStop, giantFor, giantStop, yamiFor, yamiStop, drumFor, drumStop, starsFor, starsStop, stampFor, stampStop, munchFor, munchStop, vgFor, vgStop, quotesFor, quotesStop, gunkoFor, gunkoStop, skyFor, skyStop, weddingFor, weddingStop, bellFor, bellStop, wantedFor, wantedStop, toss, bindToss, gyro };
 })();

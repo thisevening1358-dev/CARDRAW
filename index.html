@@ -1282,11 +1282,11 @@
   /* phones: the quick menu's glyph block ends on the 20px page margin (44px hit area, 9px inset) */
   @media (max-width: 768px) { .qnav { right: 10px; } }
 </style>
-<link rel="stylesheet" href="card-fx.css?v=20261218s">
-<script src="card-fx.js?v=20261218s"></script>
+<link rel="stylesheet" href="card-fx.css?v=20261219c">
+<script src="card-fx.js?v=20261219c"></script>
 <script src="en-names.js?v=20261205e"></script>
 <script src="en-tcg.js?v=20261206a"></script>
-<script src="onepiece-cards.js?v=20261209c"></script>
+<script src="onepiece-cards.js?v=20261219a"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="games.js?v=20261206a"></script>
 <script src="auth.js?v=20261209c"></script>
@@ -4879,6 +4879,7 @@ render();
     CardFx.bigtopFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // Cross Guild: the big top
     CardFx.giantFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // Gomu Gomu no Gigant: the rubber sky
     CardFx.yamiFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // My era begins: the dark and the cracked pane
+    CardFx.drumFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // Drum Kingdom: the mountain in bloom, pink snow
     // Poncho Pikachu (207/208 and 230/231 XY-P promos): the card's yellow stars or rings pop in and out round the background; Nami EB05-055 P3: her hearts, like slime
     CardFx.starsFor(peek, face, c.code, c.set, peek.hidden ? 420 : 200);
     // Pokémon stamp box (226/227 S-P promos): washi paper and a red postmark behind the card
@@ -4914,7 +4915,7 @@ render();
     peek.querySelector('.peek-close').focus({ preventScroll: true });
   }
   function closePeek() {
-    CardFx.shroomStop(); CardFx.orbsStop(); CardFx.muralStop(); CardFx.sunStop(); CardFx.pawStop(); CardFx.nouvStop(); CardFx.filmStop(); CardFx.snowStop(); CardFx.cryStop(); CardFx.panelStop(); CardFx.bigtopStop(); CardFx.giantStop(); CardFx.yamiStop(); CardFx.starsStop(); CardFx.stampStop(); CardFx.munchStop(); CardFx.vgStop(); CardFx.quotesStop(); CardFx.gunkoStop(); CardFx.skyStop(); CardFx.weddingStop(); CardFx.bellStop(); CardFx.wantedStop();
+    CardFx.shroomStop(); CardFx.orbsStop(); CardFx.muralStop(); CardFx.sunStop(); CardFx.pawStop(); CardFx.nouvStop(); CardFx.filmStop(); CardFx.snowStop(); CardFx.cryStop(); CardFx.panelStop(); CardFx.bigtopStop(); CardFx.giantStop(); CardFx.yamiStop(); CardFx.drumStop(); CardFx.starsStop(); CardFx.stampStop(); CardFx.munchStop(); CardFx.vgStop(); CardFx.quotesStop(); CardFx.gunkoStop(); CardFx.skyStop(); CardFx.weddingStop(); CardFx.bellStop(); CardFx.wantedStop();
     if (peek.hidden) return;
     CardFx.gyro.stop();
     peek.classList.remove('is-open');

@@ -115,10 +115,11 @@ def rows_for(set_id, cards):
 
 
 # Promo sources left out of the dex (as the user asked): every standard battle pack, the July issues' magazine
-# extras below, and every meetup (交流会) except the four kept here.
+# extras below, the promotion packs in PACK_DROP, and every meetup (交流会) except the four kept here.
 MEET_KEEP = {'교류회 2025년 11월 개최 기념품', '교류회 2025년 7월 개최 기념품', '교류회 2024년 9월 개최 기념품',
              '교류회 2023년 9월 개최 기념품'}
 MAG_DROP = ('최강 점프 7월호 부록', 'V점프 7월 특대호 부록')   # all years
+PACK_DROP = {'프로모션 카드 세트 2026', *(f'프로모션 팩 Vol.{n}' for n in range(4, 10))}   # their images are deleted too
 
 
 # English-only promo products (the user asked for them): their cards are on the US official list of other products'
@@ -171,7 +172,7 @@ USER_EXTRA = [
 
 def promo_dropped(r):
     kind, sub = r[6], r[7]
-    return kind == 'op-sbp' or (kind == 'op-meet' and sub not in MEET_KEEP) or sub.startswith(MAG_DROP)
+    return kind == 'op-sbp' or (kind == 'op-meet' and sub not in MEET_KEEP) or sub.startswith(MAG_DROP) or sub in PACK_DROP
 
 
 def main():
@@ -188,6 +189,7 @@ def main():
     assert not missing, f'promo cards with no source on the official list: {missing}'
     for r in out['promo']:
         r.extend(src[r[4]])
+    ids -= {r[4] for r in out['promo'] if r[7] in PACK_DROP}
     out['promo'] = [r for r in out['promo'] if not promo_dropped(r)]
     extra = en_extra(out)
     out['promo'] += extra

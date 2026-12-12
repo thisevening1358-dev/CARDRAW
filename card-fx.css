@@ -468,6 +468,24 @@
 @media (hover: hover) { .is-blizzard :is(button, .peek-close, .cp-close):hover:not(:disabled) { background-color: rgb(220 234 255 / .13); } }
 @media (prefers-reduced-motion: reduce) { .fx-snow-bank { transform: none; transition: none; } }
 
+/* Drum Rockies (CardFx.drumFor, OP08-020 P1): the ink-wash night with the mountain in bloom and the pink snow, behind the card
+   and a little of it in front; pale text while it lasts */
+.fx-drum { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity 1s ease; }
+.fx-drum-front { z-index: 1; }
+.fx-drum.is-on { opacity: 1; }
+.fx-drum.is-off { opacity: 0; transition: opacity .42s ease; }
+.fx-drum-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+.fx-drum-back .fx-drum-view { background: #0c0912; }
+.fx-drum canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.fx-drum-back.is-flat canvas:first-child { display: none; }
+.fx-drum-back.is-flat .fx-drum-view { background: radial-gradient(ellipse 90% 46% at 60% -6%, #a5589b, #5b2a63 46%, transparent 78%), linear-gradient(#150d1f, #1d1529 60%, #3b3148); }
+.is-drum { --ink: #fbf3fa; --ink-soft: #d9c6dd; transition: opacity .38s ease, --ink .7s ease .1s, --ink-soft .7s ease .1s !important; }
+.is-dawn:not(.is-drum) { transition: opacity .38s ease, --ink .35s ease, --ink-soft .35s ease !important; }
+.is-drum .peek-specs, .is-drum .peek-specs div { border-color: rgb(244 214 240 / .22); }
+.is-drum .peek-card .dcard { box-shadow: 0 0 0 1px rgb(12 6 20 / .35), 0 40px 70px -30px rgb(8 3 14 / .85), 0 12px 24px -14px rgb(8 3 14 / .6); }
+.is-drum :is(.peek-close, .cp-close) { background-color: rgb(42 20 52 / .62); }
+@media (hover: hover) { .is-drum :is(button, .peek-close, .cp-close):hover:not(:disabled) { background-color: rgb(92 48 104 / .7); } }
+
 /* "DON!!" (CardFx.panelFor, OP09-020 P2): the page as the rest of the card's manga panel. Paper, screentone and focus lines
    behind the card; the gold-edged lettering */
 .fx-panel { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .6s ease; }
