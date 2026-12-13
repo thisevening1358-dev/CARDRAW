@@ -569,6 +569,14 @@
 .fx-kyoko-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
 .fx-kyoko canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
+/* Two lights and a cape (CardFx.omegaFor, Digimon BT22-015 P1): the cape and the lights behind the card, the flash before it */
+.fx-omega { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .3s ease; }
+.fx-omega-front { z-index: 1; }
+.fx-omega.is-on { opacity: 1; }
+.fx-omega.is-off { opacity: 0; transition: opacity .42s ease; }
+.fx-omega-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+.fx-omega canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
 /* "DON!!" (CardFx.panelFor, OP09-020 P2): the page as the rest of the card's manga panel. Paper, screentone and focus lines
    behind the card; the gold-edged lettering */
 .fx-panel { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .6s ease; }

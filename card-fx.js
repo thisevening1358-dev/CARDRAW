@@ -3704,6 +3704,157 @@ window.CardFx = (() => {
     }, delay);
   }
 
+  /* --- Two lights and a cape (Omegamon, Digimon BT22-015 P1): two become one. A thread of flame climbs the left side of the card
+     and a thread of ice the right, the one WarGreymon, the other MetalGarurumon; above the card they wind round each other and
+     meet in one white flash, and out of it the cape of the knight is thrown open behind the card, its red lining
+     towards the viewer as on the print, in deep pleats; the white outside shows only here and there, where the hem curls over. Afterwards it hangs in a slow wind, with an ember rising now and then on
+     the left and a grain of ice on the right. A toss lets a gust into it. The cloth is a mesh drawn with WebGL; where there is
+     none, the lights play alone. Reduced motion: the cape at rest, still. */
+  const OMEGA_CARDS = { bt22: ['BT22-015 P1'] };
+  const OMEGA_VERT = `precision highp float;
+    attribute vec2 a; uniform float t, o, g, h, sy; uniform vec2 c, res; uniform vec3 room; varying vec3 n; varying vec2 q; varying vec2 px; varying float fold, curl;
+    vec2 bez(vec2 a, vec2 b, vec2 c, vec2 d, float k) { float m = 1. - k; return a * m * m * m + 3. * b * m * m * k + 3. * c * m * k * k + d * k * k * k; }
+    // the pleats: how near the cloth is, and how far it leans over its neighbour
+    vec2 pleat(float u, float v) { float w = u + .040 * sin(u * 9. + 1.) + .014 * sin(u * 23.), x = w * 33. + .9 * sin(v * 2.1 - t * .5) + t * .2, k = .74 + .26 * sin(w * 13. + 2.); x += .5 * sin(x); return vec2(sin(x), -cos(x)) * k; }
+    // the cloth before its hem curls: from the shoulders, behind the card, out to the left and down
+    vec3 cloth(float u, float v) {
+      float k = smoothstep(0., 1., clamp(o * 1.75 - .75 * v, 0., 1.)), w = v * mix(.05, 1., k), s = 1. - u, e = w * w * (3. - 2. * w);
+      vec2 A = vec2(mix(-.29, .31, u), -.43 + .03 * sin(3.14 * u)), H = bez(vec2(-.72, .25), vec2(-.55, .70), vec2(.0, .68), vec2(.42, .585), u), p = bez(A, A + vec2(-.03 * s + .02 * u, .25), H + vec2(.25 * s * s - .02, -.20 + .02 * s), H, w), f = pleat(u, w);
+      float b = sin(w * 4.4 - t * 1.05 + u * 3.2), b2 = sin(w * 7. - t * 1.5 - u * 4.), d = mix(w, e, .5);
+      float z = d * (.062 * f.x + .009 * sin(u * 71. + w * 4. + t * .4)) + e * ((.034 + .05 * g) * b + (.010 + .022 * g) * b2) + (1. - k) * .04 * sin(u * 37. + t * 3.);
+      p += vec2(d * .027 * f.y + e * .012 * b, e * (.026 * f.x + .012 * b2)) + g * w * w * vec2(-.055, -.105) * (1. - .5 * u);
+      return vec3(p, z);
+    }
+    // the hem curls over towards the viewer on some of the pleats, and at the corner the wind lifts
+    float edge(float u) {
+      float tip = smoothstep(.05, .85, pleat(u, 1.).x) * (.35 + .65 * smoothstep(-.5, .7, sin(u * 11. + 1.2 + t * .23)));
+      return 1. - .078 * tip - (.068 + .04 * g) * (1. - smoothstep(.0, .19, u)) - .03 * smoothstep(.93, 1., u);
+    }
+    vec3 at(float u, float v) {
+      float from = edge(u);
+      if (v <= from) return cloth(u, v);
+      vec3 B = cloth(u, from), T = normalize(B - cloth(u, from - .03)); float r = .017, s = (v - from) * 1.02 * smoothstep(0., 1., o), th = s / r, lift = (cloth(u, v).z - B.z) * .35;
+      if (th < 3.1416) return B + T * r * sin(th) + vec3(0., 0., r * (1. - cos(th)) + lift);
+      return B - T * (s - 3.1416 * r) + vec3(0., 0., 2. * r + .01 + lift);
+    }
+    vec2 put(vec2 p) { float x = p.x < -.358 ? -.358 + (p.x + .358) * room.x : p.x > .358 ? .358 + (p.x - .358) * room.y : p.x, y = p.y > .5 ? .5 + (p.y - .5) * room.z : p.y; return vec2(x, y); }
+    void main() {
+      float u = a.x, v = a.y, d = .003; vec3 P = at(u, v), U = at(u + d, v) - at(u - d, v), V = at(u, v + d) - at(u, v - d); n = normalize(cross(U, V)); q = a; fold = pleat(u, v).x; curl = smoothstep(0., .012, v - edge(u));
+      px = c + put(P.xy) * h; vec2 s = (px - vec2(0., sy)) / res * 2. - 1.; gl_Position = vec4(s.x, -s.y, -P.z * 1.4, 1.);
+    }`;
+  const OMEGA_FRAG = `precision highp float;
+    varying vec3 n; varying vec2 q; varying vec2 px; varying float fold, curl; uniform float show; uniform vec4 stop; uniform vec3 shut;
+    void main() {
+      vec3 N = normalize(n); bool white = N.z < .34 * curl; if (N.z < 0.) N = -N;
+      float d = dot(N, normalize(vec3(-.56, -.42, .72))), l = smoothstep(-.35, 1., d), deep = smoothstep(.04, .7, q.y), dip = mix(1., smoothstep(-1.15, .35, fold), deep), half1 = max(0., dot(N, normalize(vec3(-.30, -.25, .92)))), gloss = pow(half1, 34.); vec3 col;
+      if (white) { col = mix(vec3(.50, .53, .70), vec3(.975, .975, .99), smoothstep(.18, 1.02, l)); col = mix(col, vec3(.56, .58, .74), .75 * pow(1. - N.z, 1.6)); }
+      // the lining: wine in the valleys, the red of the print on the slopes, a satin light along the ridges
+      else { l *= .38 + .62 * dip; col = l < .5 ? mix(vec3(.15, .012, .035), vec3(.52, .055, .095), l / .5) : mix(vec3(.52, .055, .095), vec3(.83, .165, .19), (l - .5) / .5); col += vec3(.30, .17, .16) * gloss * dip * dip; }
+      // the stitched border
+      float e = min(min(q.x, 1. - q.x) * .9, 1. - q.y), w = fwidth(e) + .0004, seam = 1. - smoothstep(w * .6, w * 1.6, abs(e - .017)), hem = 1. - smoothstep(0., .0035 + w, e);
+      col = mix(col, col * (white ? vec3(.80, .82, .88) : vec3(.70)), seam * .6); col = mix(col, white ? vec3(.60, .63, .76) : vec3(.30, .035, .07), hem * .7);
+      float k = show * (stop.x > 0. ? 1. - smoothstep(stop.x, stop.y, px.x) : 1.) * (1. - smoothstep(stop.z, stop.w, px.y)); if (shut.z > 0.) k *= smoothstep(shut.z * .5, shut.z, distance(px, shut.xy));
+      gl_FragColor = vec4(col * k, k);
+    }`;
+  let omega = null;
+  function omegaStop() {
+    if (!omega) return;
+    const o = omega; omega = null;
+    clearTimeout(o.t); cancelAnimationFrame(o.raf); if (o.off) o.off();
+    o.els.forEach(e => e.classList.add('is-off'));
+    setTimeout(() => { o.els.forEach(e => e.remove()); o.gl?.getExtension('WEBGL_lose_context')?.loseContext(); }, 520);
+  }
+  function omegaFor(peek, card, code, set, delay) {
+    omegaStop();
+    if (!card || !(set ? OMEGA_CARDS[set] || [] : Object.values(OMEGA_CARDS).flat()).includes(code)) return;
+    const fig = card.closest('.peek-card') || card, info = peek.querySelector('.peek-info'), R = Math.random, TAU = Math.PI * 2, span = (a, b) => a + R() * (b - a), lin = (k, a, b) => Math.min(1, Math.max(0, (k - a) / (b - a))), soft = k => k * k * (3 - 2 * k), mix = (a, b, k) => a + (b - a) * k, bell = (x, c, w) => Math.exp(-(((x - c) / w) ** 2));
+    const cv = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return [c, c.getContext('2d')]; };
+    const CLIMB = 1650, MEET = 2150, OPEN = 2130, SPREAD = 1500;
+    const o = omega = { peek, t: 0, raf: 0, els: [], off: null, gl: null };
+    o.t = setTimeout(() => {
+      if (omega !== o || peek.hidden) return;
+      const make = (cls, n) => { const e = document.createElement('div'); e.className = `fx-omega ${cls}`; e.setAttribute('aria-hidden', 'true'); e.innerHTML = `<div class="fx-omega-view">${'<canvas></canvas>'.repeat(n)}</div>`; peek.append(e); o.els.push(e); return [...e.querySelectorAll('canvas')]; };
+      const [cg, cb] = make('fx-omega-back', 2), [cf] = make('fx-omega-front', 1), b = cb.getContext('2d'), f = cf.getContext('2d');
+      let W, H, D, C, I, under, h, z, mx, my, shut, room, w0 = 0, bits = [], meet, gl = null, U = null, ready = null, count = 0;
+      // the cloth: one mesh
+      const weave = () => {
+        gl = o.gl = cg.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true }); if (!gl) return;
+        gl.getExtension('OES_standard_derivatives'); const p = gl.createProgram(); for (const [k, s] of [[gl.VERTEX_SHADER, OMEGA_VERT], [gl.FRAGMENT_SHADER, '#extension GL_OES_standard_derivatives : enable\n' + OMEGA_FRAG]]) { const x = gl.createShader(k); gl.shaderSource(x, s); gl.compileShader(x); gl.attachShader(p, x); }
+        gl.linkProgram(p);
+        const nx = 240, ny = 96, v = new Float32Array((nx + 1) * (ny + 1) * 2), e = new Uint16Array(nx * ny * 6); let i = 0; for (let y = 0; y <= ny; y++) for (let x = 0; x <= nx; x++) { v[i++] = x / nx; v[i++] = y / ny; } i = 0; for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { const k = y * (nx + 1) + x; e.set([k, k + 1, k + nx + 1, k + 1, k + nx + 2, k + nx + 1], i); i += 6; } count = e.length;
+        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, e, gl.STATIC_DRAW);         gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.clearColor(0, 0, 0, 0);
+        // the driver compiles while the lights climb; it is asked for the result only when the cape is nearly due
+        ready = () => { ready = null; if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { gl = null; return; } gl.useProgram(p); U = new Proxy({}, { get: (m, k) => k in m ? m[k] : m[k] = gl.getUniformLocation(p, k) }); const at = gl.getAttribLocation(p, 'a'); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0); };
+      };
+      const cape = (t, open, gust, age) => {
+        if (ready && (open > 0 || age > CLIMB)) ready(); if (!gl || ready) return; gl.viewport(0, 0, cg.width, cg.height); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); if (open <= 0) return;
+        gl.uniform1f(U.t, t); gl.uniform1f(U.o, open); gl.uniform1f(U.g, gust); gl.uniform1f(U.h, h); gl.uniform1f(U.sy, peek.scrollTop); gl.uniform2f(U.c, mx, my); gl.uniform2f(U.res, W, H); gl.uniform3f(U.room, ...room); gl.uniform1f(U.show, lin(open, 0, .08));
+        if (under) gl.uniform4f(U.stop, 0, 0, I.t - 34, I.t - 12); else gl.uniform4f(U.stop, I.l - 46, I.l - 30, 1e5, 1e5 + 1); gl.uniform3f(U.shut, shut ? shut[0] : 0, shut ? shut[1] : 0, shut ? 32 : 0);
+        gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
+      };
+      const fit = () => {
+        const pt = getComputedStyle(peek).paddingTop; W = peek.clientWidth; H = peek.clientHeight; D = Math.min(devicePixelRatio || 1, 1.5); w0 = W;
+        for (const e of o.els) { e.style.height = '0'; e.firstElementChild.style.top = `-${pt}`; }
+        const full = Math.max(H, peek.scrollHeight); for (const e of o.els) e.style.height = `${full}px`;
+        for (const c of [cg, cb, cf]) { c.width = Math.round(W * D); c.height = Math.round(H * D); }
+        C = restBox(fig, peek); I = info ? restBox(info, peek) : { l: C.l, r: C.r, t: C.b + 64, b: C.b + 64 }; under = I.l < C.r; h = C.b - C.t; z = h / 586; mx = (C.l + C.r) / 2; my = (C.t + C.b) / 2;
+        const p0 = peek.getBoundingClientRect(), k = peek.querySelector('.peek-close, .cp-close')?.getBoundingClientRect(); shut = k && k.width ? [k.left - p0.left + k.width / 2, k.top - p0.top + k.height / 2 + peek.scrollTop] : null;
+        // what stands out past the card is drawn in, or let out a little, to the room there is on each side
+        const fill = (px, need, low, top) => Math.max(low, Math.min(top, px / h / need)); room = [fill(C.l - 6, .375, .34, 1.15), under ? fill(W - C.r - 6, .075, .5, 1.2) : fill(I.l - 48 - C.r, .075, .1, 1.2), fill((under ? I.t - 20 : H - 10) - C.b, .185, .3, 1)];
+        meet = [mx, Math.max(C.t - 34 * z, C.t * .52)];
+      };
+      // the two threads: up from below, along the side of the card, then once round each other above it
+      const path = (s, k) => {
+        const edge = s < 0 ? C.l : C.r, off = Math.min(s < 0 ? C.l - 16 : (under ? W : I.l - 16) - C.r - 12, (s < 0 ? 62 : 34) * z), low = under ? Math.min(I.t - 16, C.b + 40) : H + 30, turn = Math.min(34 * z, C.t * .36), P = [[mx + s * .16 * h, low + 8], [mx + s * .2 * h, low], [edge + s * off * .86, C.b - .13 * h], [edge + s * off, my + .02 * h], [edge + s * off * .74, C.t + .07 * h], [meet[0] + s * turn * 2.6, meet[1] + turn * .5], [meet[0] + s * turn, meet[1]]], K = .8;
+        if (k >= K) { const e = (k - K) / (1 - K), a = (s < 0 ? Math.PI : 0) + e * TAU * 1.1, r = turn * (1 - e) ** .8; return [meet[0] + Math.cos(a) * r, meet[1] + Math.sin(a) * r * .72]; }
+        const u = k / K * (P.length - 2) , i = Math.min(P.length - 3, Math.floor(u)) , q = u - i, w = [P[i], P[i + 1], P[i + 2], P[Math.min(P.length - 1, i + 3)]], cr = j => .5 * (2 * w[1][j] + (w[2][j] - w[0][j]) * q + (2 * w[0][j] - 5 * w[1][j] + 4 * w[2][j] - w[3][j]) * q * q + (3 * w[1][j] - w[0][j] - 3 * w[2][j] + w[3][j]) * q ** 3), sway = Math.sin(k * 21) * 5 * z * lin(k, .1, .3) * (1 - lin(k, .6, .78)); return [cr(0) + sway, cr(1)];
+      };
+      const thread = (s, k, t) => {
+        const hot = s < 0, a0 = Math.max(0, k - .36), a1 = Math.min(1, k); if (a1 <= a0) return; const n = 44, pts = []; for (let i = 0; i <= n; i++) pts.push(path(s, mix(a0, a1, i / n)));
+        for (const [w, col, al] of hot ? [[17, '#ff7a26', .2], [9.5, '#f9852b', .55], [5, '#ffb648', .95], [2, '#fff3cf', 1]] : [[16, '#4aa8f2', .2], [8.5, '#58b4f4', .55], [4.6, '#a5dcfb', .95], [1.9, '#ffffff', 1]]) {
+          const l = [], r = []; for (let i = 0; i <= n; i++) { const p = pts[i], q = pts[Math.min(n, i + 1)], v = pts[Math.max(0, i - 1)], dx = q[0] - v[0], dy = q[1] - v[1], m = Math.hypot(dx, dy) || 1, e = i / n, rough = hot ? 1 + .42 * Math.sin(i * 1.9 - t * 17) * (1 - e * .6) : .72 + .62 * ((i * 7 + 3) % 5) / 4, wd = w * z * e ** 1.25 * Math.min(1, (1 - e) * 14 + .25) * (w > 3 ? rough : 1) * .5; l.push([p[0] - dy / m * wd, p[1] + dx / m * wd]); r.push([p[0] + dy / m * wd, p[1] - dx / m * wd]); }
+          b.globalAlpha = al; b.fillStyle = col; b.beginPath(); l.forEach((p, i) => b[i ? 'lineTo' : 'moveTo'](...p)); r.reverse().forEach(p => b.lineTo(...p)); b.closePath(); b.fill();
+        } b.globalAlpha = 1;
+      };
+      // an ember, and a grain of ice with its facets
+      const EMBER = (() => { const [c, x] = cv(40, 40), g = x.createRadialGradient(20, 20, 0, 20, 20, 19); g.addColorStop(0, '#fff6da'); g.addColorStop(.16, '#ffc860'); g.addColorStop(.34, 'rgb(250 130 40 / .62)'); g.addColorStop(1, 'rgb(250 120 40 / 0)'); x.fillStyle = g; x.fillRect(0, 0, 40, 40); return c; })();
+      const ICE = [0, 1, 2].map(v => { const [c, x] = cv(40, 56), P = [[[20, 2], [30, 20], [24, 52], [12, 34]], [[18, 4], [32, 26], [20, 50], [9, 22]], [[22, 3], [29, 30], [17, 53], [13, 18]]][v], m = [20, 25]; P.forEach((p, i) => { const q = P[(i + 1) % 4]; x.fillStyle = ['rgb(196 231 252 / .95)', 'rgb(122 190 238 / .9)', 'rgb(92 160 222 / .85)', 'rgb(242 251 255 / .97)'][i]; x.beginPath(); x.moveTo(...m); x.lineTo(...p); x.lineTo(...q); x.closePath(); x.fill(); }); x.strokeStyle = 'rgb(70 136 200 / .6)'; x.lineWidth = 1.2; x.lineJoin = 'round'; x.beginPath(); P.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](...p)); x.closePath(); x.stroke(); return c; });
+      const spark = (hot, x, y, vx, vy, life, s, front = false) => bits.push({ hot, x, y, vx, vy, age: 0, life, s, rot: R() * TAU, vr: span(-1.4, 1.4), ph: R() * TAU, kind: R() * 3 | 0, front });
+      const clear = (x, y) => under ? lin(I.t - 12 - y, 0, 30) : lin(I.l - 14 - x, 0, 22);
+      const star = (x, y, r, a) => { if (a <= .01) return; f.save(); f.translate(x, y); f.globalAlpha = a; f.fillStyle = '#fff'; for (const [p, q] of [[1, .05], [.05, .7]]) { f.beginPath(); f.moveTo(-r * p, 0); f.quadraticCurveTo(0, 0, 0, -r * q); f.quadraticCurveTo(0, 0, r * p, 0); f.quadraticCurveTo(0, 0, 0, r * q); f.quadraticCurveTo(0, 0, -r * p, 0); f.fill(); } f.restore(); };
+      const paint = (t, age, gust) => {
+        const sy = peek.scrollTop; cape(t, reduce ? 1 : 1 - (1 - lin(age, OPEN, OPEN + SPREAD)) ** 2.2, gust, age); for (const c of [b, f]) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, c.canvas.width, c.canvas.height); c.setTransform(D, 0, 0, D, 0, -sy * D); }
+        if (!reduce && age < MEET + 900) {
+          const k = age < CLIMB ? .8 * (1 - (1 - age / CLIMB) ** 1.7) : .8 + .2 * lin(age, CLIMB, MEET) ** 1.2 + .4 * lin(age, MEET, MEET + 420); for (const s of [-1, 1]) thread(s, k, t);
+          // the flash, and one ring, half of either light
+          const a = bell(age, MEET + 70, 190), e = lin(age, MEET, MEET + 820); if (a > .01) { const r = 250 * z, g = f.createRadialGradient(...meet, 0, ...meet, r); g.addColorStop(0, 'rgb(255 255 255 / 1)'); g.addColorStop(.2, 'rgb(255 255 255 / .92)'); g.addColorStop(.5, 'rgb(255 255 255 / .42)'); g.addColorStop(1, 'rgb(255 255 255 / 0)'); f.globalAlpha = a; f.fillStyle = g; f.fillRect(meet[0] - r, meet[1] - r, r * 2, r * 2); }
+          star(...meet, 170 * z, bell(age, MEET + 90, 210)); if (e > 0 && e < 1) { const r = 210 * z * (1 - (1 - e) ** 2.4); b.lineCap = 'butt'; b.lineWidth = 2.6 * (1 - e) + .4; for (const [s, col] of [[1, '#f58a34'], [0, '#4fadf0']]) { b.globalAlpha = (1 - e) * .8; b.strokeStyle = col; b.beginPath(); b.arc(meet[0], meet[1], r, s ? Math.PI / 2 : -Math.PI / 2, s ? Math.PI * 1.5 : Math.PI / 2); b.stroke(); } b.globalAlpha = 1; }
+        }
+        for (const q of bits) { const x = q.front ? f : b, k = q.age / q.life, a = Math.min(1, q.age * 5) * (1 - soft(lin(k, .55, 1))) * clear(q.x, q.y); if (a <= .01) continue; x.globalAlpha = a; if (q.hot) { const s = q.s * (1 - k * .45) * (1 + .16 * Math.sin(q.age * 13 + q.ph)); x.drawImage(EMBER, q.x - s, q.y - s, s * 2, s * 2); } else { x.save(); x.translate(q.x, q.y); x.rotate(q.rot); x.scale(.45 + .55 * Math.abs(Math.cos(q.ph + q.age * 1.5)), 1); x.drawImage(ICE[q.kind], -q.s * .72, -q.s, q.s * 1.44, q.s * 2); x.restore(); } }
+        for (const c of [b, f]) { c.globalAlpha = 1; c.globalCompositeOperation = 'destination-out'; if (shut && shut[1] - sy > -30) { const [x, y] = shut, g = c.createRadialGradient(x, y, 15, x, y, 32); g.addColorStop(0, 'rgb(0 0 0 / .95)'); g.addColorStop(1, 'rgb(0 0 0 / 0)'); c.fillStyle = g; c.fillRect(x - 32, y - 32, 64, 64); } c.globalCompositeOperation = 'source-over'; }
+      };
+      weave(); fit();
+      requestAnimationFrame(() => { if (omega === o) o.els.forEach(e => e.classList.add('is-on')); });
+      const born = performance.now(); let rt = 0, last = 0, t = 1.4, age = 0, kick = -1e9, shed = 0, next = 0, side = 0;
+      const still = () => paint(2.2, 1e6, 0), pose = () => { bits = []; for (const [hot, x, y, s] of [[1, C.l - 40 * z, my + 40 * z, 9], [1, C.l - 84 * z, my - 120 * z, 7], [0, C.r + 24 * z, my - 60 * z, 7], [0, C.r + 14 * z, my + 130 * z, 8]]) { spark(hot, x, y, 0, 0, 10, s * Math.max(.8, z)); bits.at(-1).age = 1; } };
+      const onSize = () => { clearTimeout(rt); rt = setTimeout(() => { if (omega === o && (peek.clientWidth !== w0 || Math.abs(peek.clientHeight - H) > 120)) { fit(); if (reduce) { pose(); still(); } } }, 160); }, onScroll = () => { if (reduce) still(); };
+      const onToss = e => { if (reduce || e.target.closest('button, a') || age < OPEN + SPREAD || age - kick < 1200) return; kick = age; for (let i = 0; i < 14; i++) { const hot = i % 2, s = hot ? -1 : 1; spark(hot, hot ? C.l + span(-10, 30) : C.r + span(-30, 4), span(my, C.b), s * span(20, hot ? 130 : 46) * z, -span(60, 210) * z, span(1.2, 2.4), span(5, 10) * Math.max(.8, z)); } };
+      fig.addEventListener('click', onToss); addEventListener('resize', onSize); peek.addEventListener('scroll', onScroll, { passive: true });
+      o.off = () => { clearTimeout(rt); fig.removeEventListener('click', onToss); removeEventListener('resize', onSize); peek.removeEventListener('scroll', onScroll); };
+      if (reduce) { pose(); still(); return; }
+      const tick = now => {
+        if (omega !== o) return; o.raf = requestAnimationFrame(tick); const dt = last ? Math.min(.05, (now - last) / 1000) : 0; last = now; age = now - born;
+        const puff = (x, up, down) => x < 0 ? 0 : soft(lin(x, 0, up)) * (1 - soft(lin(x, up, up + down))), gust = Math.max(puff(age - OPEN - 250, 520, 2100), puff(age - kick, 380, 2300)), z1 = Math.max(.8, z); t += dt * (1 + 1.3 * gust);
+        if (age < MEET && age > shed) { shed = age + 34; const k = age < CLIMB ? .8 * (1 - (1 - age / CLIMB) ** 1.7) : .8 + .2 * lin(age, CLIMB, MEET); for (const s of [-1, 1]) { const p = path(s, k); spark(s < 0, p[0] + span(-4, 4), p[1] + span(-4, 4), span(-22, 22) * z, s < 0 ? -span(10, 60) * z : span(-16, 34) * z, span(.5, 1.1), span(3, s < 0 ? 8 : 6) * z1); } }
+        if (age > MEET && !o.met) { o.met = true; for (let i = 0; i < 22; i++) { const a = span(0, TAU), v = span(60, 260) * z, hot = Math.cos(a) < 0; spark(hot, meet[0], meet[1], Math.cos(a) * v, Math.sin(a) * v * .7, span(.6, 1.3), span(4, 8) * z1, i % 3 === 0); } }
+        if (age > OPEN + SPREAD + 400 && age > next) { next = age + span(420, 900); side ^= 1; const y = span(my - .1 * h, C.b + 10 * z); if (side) spark(1, span(Math.max(8, C.l - 150 * z), C.l - 6), y, span(-8, 4), -span(16, 34), span(2.6, 4.2), span(5, 9) * z1); else spark(0, C.r + span(4, Math.max(8, Math.min(34 * z, (under ? W : I.l - 20) - C.r - 8))), y, span(-3, 3), -span(9, 20), span(3, 4.6), span(4.5, 7.5) * z1); }
+        for (const q of bits) { q.age += dt; const s = Math.exp(-dt * 1.3); q.vx *= s; if (q.age < 1.2) q.vy *= Math.exp(-dt * .9); q.x += (q.vx + Math.sin(q.ph + q.age * 2.3) * 7) * dt; q.y += (q.vy - (q.hot ? 12 : 6)) * dt; q.rot += q.vr * dt; } bits = bits.filter(q => q.age < q.life);
+        paint(t, age, gust);
+      };
+      o.raf = requestAnimationFrame(tick);
+    }, delay);
+  }
+
   /* --- Art Nouveau frame (the nine SP cards of EB-03): the card's own ornament, drawn out across the page as if by pen. An
      oval behind the card in the card's order of lines with a band of the card's pattern (Hancock's paired scrolls, Uta's
      zigzag, Vivi's lattice) between them; corner pieces with whiplash vines and petalled medallions (the one at the top right frames the
@@ -7086,5 +7237,5 @@ window.CardFx = (() => {
     }, delay);
   }
 
-  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, pawFor, pawStop, nouvFor, nouvStop, filmFor, filmStop, snowFor, snowStop, cryFor, cryStop, panelFor, panelStop, bigtopFor, bigtopStop, giantFor, giantStop, yamiFor, yamiStop, drumFor, drumStop, ouryuFor, ouryuStop, olympFor, olympStop, digiFor, digiStop, belleFor, belleStop, aegisFor, aegisStop, inoriFor, inoriStop, adamasFor, adamasStop, hudieFor, hudieStop, mastiFor, mastiStop, kyokoFor, kyokoStop, starsFor, starsStop, stampFor, stampStop, munchFor, munchStop, vgFor, vgStop, quotesFor, quotesStop, gunkoFor, gunkoStop, skyFor, skyStop, weddingFor, weddingStop, bellFor, bellStop, wantedFor, wantedStop, toss, bindToss, gyro };
+  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, pawFor, pawStop, nouvFor, nouvStop, filmFor, filmStop, snowFor, snowStop, cryFor, cryStop, panelFor, panelStop, bigtopFor, bigtopStop, giantFor, giantStop, yamiFor, yamiStop, drumFor, drumStop, ouryuFor, ouryuStop, olympFor, olympStop, digiFor, digiStop, belleFor, belleStop, aegisFor, aegisStop, inoriFor, inoriStop, adamasFor, adamasStop, hudieFor, hudieStop, mastiFor, mastiStop, kyokoFor, kyokoStop, omegaFor, omegaStop, starsFor, starsStop, stampFor, stampStop, munchFor, munchStop, vgFor, vgStop, quotesFor, quotesStop, gunkoFor, gunkoStop, skyFor, skyStop, weddingFor, weddingStop, bellFor, bellStop, wantedFor, wantedStop, toss, bindToss, gyro };
 })();
