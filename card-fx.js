@@ -3975,6 +3975,118 @@ window.CardFx = (() => {
     o.t = setTimeout(() => art.then(begin), delay);
   }
 
+  /* --- A name in gold (Beelzemon: Blast Mode, Digimon EX2-074 P2): the print carries the signature of its artist, Amemiya Keita, in
+     gold foil brushwork. The same signature is written large on the page behind, stroke after stroke in the order of the brush: short touches for the first three characters, then the long sweep of the last,
+     pressed down slowly and thrown off to the right. The shape is traced from the print and filled with smooth gold, without the
+     marks of the hairs; flakes of gold leaf come off the tip. Written, it fades back to a tone one can read over,
+     with a gleam passing now and then. A toss wipes it off in gold dust and it is written again. Reduced motion: the name, still. */
+  const BRUSH_CARDS = { bt21: ['EX2-074 P2'] };
+  // the outline, in tenths of a pixel of the 400 x 558 print, and the strokes in writing order: x, y and width, in pixels
+  const BRUSH_SHAPE = 'M1716 2073l-7-2-11-1-10 1-9 2-8 3-8 6-6 6-5 7-4 7-4 12-1 8 1 8 2 8 5 9 7 7 7 6 14 5 9 1 7-2 12-9 14-17 8-19 3-12 1-8-2-9-3-8-4-5zM935 1739l-5 3 0 6 17 36 11 12 1 4-1 6-3 8-8 10-3 6-9 45-9 15-12 29-10 15-2 20-4 13-3 6-10 10-8 13-11 12-2 7 0 10 3 8 16 15 6 14 8 13 6 4 9 3 8 7 4 2 4-1 3-4 6-12 3-12-1-7-2-6-4-4-7-5-2-3 1-23 3-6 5-1 5 4 6 11 9 7 4 5 3 6 2 8 2 20-2 6-3 7-7 8-6 6-21 11-3 3-3 6-2 14 9-6 4 0 4 1 2 2 1 4 0 12-2 9-10 10-8 18-2 12 1 18-2 4-10 9-1 4 2 4 11 11 5 3 5 0 6-1 4-2 3-4 5-10 4-2 3 1 3 2 7 10 12 7 4 4 1 7-4 10 2 5 5 2 7-3 4 0 20 10 14 14 7 1 6-2 3-5 2-6 0-9-4-10-12-13-1-3 1-3 3-5 18-13 5 0 10 7 4-1 3-3 24-46-1-4-6-3-3-2-1-3 1-3 3-3 3-1 11 1 4-1 13-13 4-6 1-4-1-29 0-18-3-8-8-5-13-7-14-8-27-7-5 0-5 2-9 13-5 4-6 1-5-2-6-6-9-21-1-6 2-12-2-11 3-2 9-3 8-10 13-10 10-10 12-6 7-2 5 0 18 7 8 2 12-2 4-3 3-3 2-8-1-10-8-24-9-15-8-15-4-4-10-6-4-6 0-8 5-7 6-3 6 1 9 3 9 6 6 8 6 20 3 3 4 2 13 0 19-4 4-3 2-3 1-4-3-16-12-27-7-11-6-11-8-10-11-7-14-13-8-3-20-1-15 1-13 5-4-1-31-23-15-20-19-18-12-5-7-2zM1044 2125l1 5-3 8-16 23-6 13-11 14-9 5-8 9-5 3-15 0-5-1-4-3-3-4-1-5 1-5 2-5 17-18 18-12 6-8 7-14 13-10 5-2 5 1zM1036 1908l3 4 0 6-6 16-6 12-8 26-3 5-4 3-5 2-4-1-5-5-2-8 0-9 5-17 3-5 9-8 6-9 8-9 4-3zM1079 1840l3 4 0 5-1 4-4 4-6 3-21 7-11 10-15 8-23 18-8 10-11 10-16 21-3 6-5 22-3 7-4 4-4 1-3 0-4-2-3-5-1-9 2-26 4-14 4-10 8-14 14-13 7-9 4-3 9-2 4-3 10-13 6-4 20-5 14-8 25-6 7 0zM835 1720l-8-3-19 5-29-1-15 3-8 4-5 6-18 33-30 33-9 15-12 10-8 10-10 8-10 13-14 18-14 11-9 13-11 10-7 18-14 12-3 2-11-4-14 0-6-3-18-13-5-1-3 3-1 6 6 20 8 15 11 10 21 9 8 0 41-11 15-9 10-14 4-3 6-2 7 1 8 7 5 11 0 6-4 23-13 26-4 3-9 5-8 9-4 2-4 0-3-1-7-12-7-4-5 0-17 4-18-4-5 1-3 3-2 7 1 8 14 19 4 9 2 12 0 14-2 22-5 15-3 5-8 8-9 19 1 4 5 5 2 4-4 20-4 5-11 9-11 15-8 8-5 4-12 6-4 4-3 4-4 11-3 5-8 6-17 8-14 16-11 7-1 3 0 4 1 3 2 3 3 1 8-3 1 2 0 5 2 2 22 2 5-2 9-7 18-3 12-4 19-8 17-10 5-5 4-6 3-6 3-10 3-5 21-18 12-5 4-4 2-5 1-19 4-19 3-6 6-3 6 2 13 10 24 25 4 6 2 6-2 6-4 5-12 6-12 8-14 3-5 3-2 5 1 5 3 5 4 4 12 2 20-2 4-3 7-13 6-6 20-8 14-3 14-6 19-1 4 2 3 3 0 4-2 4-4 4-5 2-26 4-8-4-6 2-4 4-3 9-2 3-10 5-11 3-3 2-1 6 2 3 3 0 4-1 12-8 6 1 10-2 5 4 5 14 5 5 11 3 9-5 8 0 5 4-1 8 2 3 10 4 18 2 4-1 11-7 21-4 15-13 11-5 21-5 6-3 4-6 7-16 2-10-1-7-16-23-16-12-15-14-4-6-3-12 0-19-3-5-9-10-3-7-10-66 0-7 4-19-2-20 5-20 0-18 2-11 4-12 12-22 6-6 10-9 5-9 2-8 1-8-1-12-2-8-7-7-16-6-17-10-23-7-7 0-4 2-4 5-8 18-8 12-17 19-9 16-3 3-4 1-6-2-4-6-8-31 1-5 3-5 15-10 9-11 10-9 9-10 5-3 13-6 8-11 10-8 9-10 20-17 14-9 13-7 6-6 3-5 0-7 0-6-3-7-7-9zM741 2178l2 2 0 35-3 5-3 4-3 2-4 0-4-3-5-6-2-8 1-6 7-17 7-5zM791 2173l4 3 3 5 3 13 6 10-1 5-4 10-10 14-14 8-8 0-4-3-1-4 1-5 7-7 2-4-1-4-4-7 1-5 9-23 5-5zM668 2112l5 2 4 6 2 16 3 11 0 4-2 3-7 3-7-1-6-3-3-4-1-7 0-6 2-7 6-14zM634 2071l3 1 3 2 2 9-2 4-2 4-3 2-3 0-3-1-2-2-1-8 3-9 2-2zM725 2051l5 2 3 6 6 30-4 23-3 4-5 2-4-1-4-3-2-5-1-5 3-18-1-15 0-12 3-6zM668 2045l4 2 1 4-3 4-5 0-3-2-1-4 3-3zM753 1956l4 1 3 2 3 8 1 8-3 14 2 25-1 8-2 5-4 4-5 2-4-1-3-3-10-15-15-15-2-7 1-4 4-5 16-10 9-14 2-2zM1681 1656l-4 5-2 7-17 68-11 52-3 1-13 1-22 3-23 8-12 7-13 10-10 13-7 13-4 15 0 6 2 5 4 6 5 5 7 3 8 4 15 2 8-1 10-4 4-4 7-13 5-5 11-7 4-1 2 1-1 6-21 49-14 42-5 24-6 42-5 59-1 42 2 37 3 46 4 28 4 20 5 17 8 16 8 10 5 4 3 1 4 0 4-3 5-6 9-13 7-18-1-16-4-21-14-46-3-22 0-20 4-48 9-53 12-44 3-3 3-1 21 6 9 4 9 7 11 12 10 20 10 28 4 22 4 36 2 39 4 27 4 17 6 18 13 26 10 14 11 13 21 19 31 23 33 20 40 19 30 11 34 11 53 11 57 7 43 2 72 2 63 5 103 11 87 11 30 1 8-1 4-2 1-2-2-2-8-5-71-26-86-36-176-72-85-37-128-62-57-25-29-15-41-23-21-16-9-11-7-13-17-38-14-27-10-15-9-9-15-13-14-8-10-3-9 0-8 1-8 2-2 0 0-5 6-17 20-53 2-4 4 2 35 31 51 40 38 34 32 27 23 18 20 12 7 3 5 0 4-1 5-3 21-31 1-5 0-6-4-10-8-14-25-35-28-33-13-13-15-12-19-13-104-62-1-3 1-4 8-15 32-36 14-23 6-17 1-8-1-7-7-17-7-10-17-15-16-11-13-4-15-1-14 2zM1279 1629l-4 3-1 6 8 31 9 24 4 9 6 6 6 4 10 4 1 3 0 15-5 22-8 14 1 6 5 10-1 5-7 14-7 26-10 13-8 12-4 3-3 1-5 0-4-3-3-6-3-15-3-6-11-10-9-14-15-17-14-12-17-10-23-7-6-1-4 4 0 5 4 23 6 17 32 61 2 10 1 12 0 21-3 20-2 25-6 29 1 6 6 14 2 10-1 64-3 10-10 11-4 7-4 22-3 5-2 3-7 1-3 3-11 22-19 32-11 16-7 7-15 8-3 3 3 0 13-6 4 0 4 2 1 2 0 4-12 12-1 4 0 4 4 6 5 5 9 4 7 2 11-1 29-8 4-3 9-10 11-9 3-6 6-15 13-16 7-21 8-9 4-7 4-13 0-20 4-8 5-4 5-1 17 2 15 0 5 0 4-4 7-14 1-6 0-7-6-21-2-5-3-2-4-1-12 1-5-1-6-4-3-6-2-11 1-10 4-6 6-1 5 3 5 9 3 4 15 7 15 12 4 5 3 5 1 6-2 18 1 13-3 8-5 7-15 10-7 7-18 35-12 15-6 13-7 12-1 8 4 5 3 1 4-1 14-9 17-13 5-2 5-1 12 0 6 3 3 6 0 8-6 11-4 6-12 10-15 15-20 16-6 3-9 2-7-1-10-5-19-14-5-3-4 0-3 2-1 3 1 4 19 19 13 10 12 5 11 1 24-7 77-40 4-1 17 11 9 11 10 8 9 14 21 17 6 3 8-1 30-13 6-4 3-6 5-16 12-14 9-14 3-2 14-8 8-9 31-53 2-5-1-4-4-4-7-1-42 8-19 6-8 3-6 5-12 15-7 2-13 1-23 3-23-1-7-3-5-3-2-5 1-5 6-8 15-7 4-4 2-5 2-12 2-8 5-6 5-3 6-1 14 1 12-5 19 7 34 0 24-3 4-2 4-3 2-4 0-6 0-8-2-5-3-5-5-3-5-2-8-2-2-2-7-19-11-12-3-6-6-22-11-15-1-7 2-6 6-3 25-1 25-7 7-3 8-8 7-11 9-20 1-8-3-7-7-11-25-28-8-3-21 1-6-1-4-3-8-14-6-14-10-15-9-8-7-13-5-5-7-2-13 1-23 0-18 3-4-2-3-4-2-7 3-6 16-11 12-11 6-4 8-2 10 0 15 2 14 3 14-3 4-4 1-10-2-7-3-6-6-4-10-4-23-19-9-4-21-7-5 0-14 4-6 0-5-2-17-18-9-15-10-10-11-17-7-7-9-6-18-6-17-8zM1356 2140l4 4 1 5 0 16-3 7-3 4-6 3-13 4-6 0-4-5 0-6 15-26 4-4 4-2 3-1zM1344 1966l0 3-2 2-4 1-2-2 0-2 2-3 4 0zM1294 1951l4 2 2 4 2 5-1 5-7 14-3 2-3 1-4-2-3-4-2-4 0-5 7-14 4-3zM1334 1899l5 2 3 2 1 4 0 5-2 7-4 6-4 4-4 1-4-3-3-5-2-6 0-7 1-4 3-4 5-2zM1291 1897l2 2 1 4-2 5-4 1-2-2-1-4 3-5zM1500 1920l4 6 0 7-11 23-12 15-13 13-7 15-3 5-5 4-11 5-5 6-1 7 3 18-1 10-1 8-5 6-4 3-6 2-14 1-23-7-34-6-6-3-4-3-4-10-2-14 3-8 6-6 6-2 6 2 5 5 7 13 5 2 6 1 13-3 12-16 16-8 3-5-2-13 1-7 3-5 8-7 3-4 6-25 10-7 4-4 0-4-2-3-3-1-5 2-8 12-10 6-10 12-7 4-7 1-21-4-17 0-12 3-4 0-1-3 1-5 10-13 6-4 15-3 5-3 2-5 3-17 4-6 7-4 22-6 4-3 5-6 5-1 6 2 8 4 25 23 5 2 12 2zM1397 1862l4 4-1 5-5 4-5 0-3-4 0-5 5-4zM1352 1837l3 3 1 5 0 4-2 5-11 9-9 10-4 2-4-2-3-4-2-8 1-9 2-5 5-5 12-4 6-2zM1369 1744l2 5-1 4-15 19-14 7-14 10-3 1-2-1-2-5-1-6 2-5 3-4 16-9 10-12 6-4 7-2z';
+  const BRUSH_LINES = [[[53,192.5,1.5],[55.5,195.5,4],[59,195,5.5],[64,191,8],[70,185.5,10],[76,179.5,12],[81,176,11],[86,174.5,6]], [[56,202.5,2],[60,203.5,5],[61.5,208,6.5],[61,214,7],[59,220,8],[55.5,225,8],[51,229,5],[46,230.5,2]], [[64,201,3],[69,197.5,6],[75,192.5,8],[81,188.5,8],[83,191,8],[80,197,8],[78,204,9],[78,212,9],[80,219,9],[83,225,11],[79,228.3,7],[72,228.3,2]], [[69,191,5],[69,198,5.5],[69.5,206,6],[70,214,7],[70,221,7],[68,226,4]], [[64,203.5,3],[66,210,3.5]], [[63.5,211,3],[66,217,3.5]], [[76.5,214,3],[74,223,3.5]], [[63,226,2],[67.5,227,3.5]], [[93.5,174.5,1.5],[97,177,6],[99,181,8],[100,184,6]], [[96.5,181,6],[94.5,188,5],[92,195,6],[90,201,9],[92,206,4.5],[92.5,208.5,1.5]], [[95,187.5,3],[99,184.5,5],[104,182.5,4.5],[109,182.5,5.5],[113,186,6.5],[115,190,4],[113.5,191.5,1.5]], [[103,189,3],[98.5,194,6],[96,200,6],[98,205,5],[97,210,7],[95.5,215,7],[93,220,5.5],[94,223,3]], [[102,190,4],[106,188,6],[108.5,191,8],[110,196,6],[111.5,198.5,2]], [[101.5,199,4],[105,195.5,7],[109,196.5,5]], [[101,209,6],[106,208,7],[110,210,7],[107.5,215,5.2],[104.5,220,5.6],[102,226,5],[104,229,2]], [[95,221.5,4],[99,223,6.5],[103,227.5,4.5]], [[128,163.5,1.5],[131.5,168,6],[134.5,173,7]], [[130.5,180,3],[134,176.5,5],[138,173.5,7],[142,173.5,6.5],[146,176,5],[147.8,177.5,1.5]], [[116,176.5,1.5],[119,180,6],[122,185,7],[122.5,193,7],[121.5,202,7],[121.5,211,7],[118.5,219,7],[114.5,224.5,6.5],[110.5,224.3,2]], [[125,189,6],[130,184,7],[136,180,6],[141,177,4]], [[132,181,5],[131,190,5],[130,199,5]], [[126.5,194,5],[133,188,5.5],[139,184.5,5],[145,184.8,5.5],[148.5,188,4],[147.3,189.6,1.5]], [[137,180,5],[136,188,5],[134,195,4]], [[126.5,202,5],[133,196,5],[138,191.5,4],[140.5,187.5,4]], [[125.5,208.5,7],[130.5,206.5,6],[132.5,203,4]], [[134,201,5],[138,199.5,8],[142,198,6],[146,193,4],[150,190.5,4],[153.5,192,7],[153,196,8],[148.5,199,4],[143,199.8,2.5]], [[133,205.5,4],[140,208.8,6],[145,206,9],[149,208,10],[152.5,211.5,4.5],[154,212.8,1]], [[133.5,206,6],[133,211,7],[130.5,216,5],[125.5,221.7,2]], [[141.5,210,8],[139,215,7],[136,221,7],[131,226,3.5],[125,229,2.4],[120.5,226.2,1.5]], [[135,220,7],[140,224,11],[145,225,14],[150,221,8],[155.5,217,2]], [[154.5,186.5,5],[160,183.5,7],[166,183,8],[173,187,10],[181,193.5,10],[188,199.5,9.5],[192,202.5,5]], [[171,164.5,3],[172,170,12],[169.5,176,9],[167,183,9],[163,192,7],[160.5,202,6],[160.5,212,5.5],[161.5,221,6.5],[162.5,227,6],[162,229.8,2.5]], [[165,197.5,2],[168.5,197.7,3],[172.5,200.5,5],[175,207,6],[178.5,215,10],[185,222,14.5],[195,227.5,17],[207,231.5,14.5],[220,235,11.5],[233,238.3,7.5],[243,241,4],[249,242.5,1.5]], [[170.5,207.5,5],[168.5,211,10],[166,215,7]]];
+  // the first stroke of each character, and the part of it that belongs to no neighbour
+  const BRUSH_SIGNS = [[0, 44, 86], [8, 90, 110], [16, 118, 152], [30, 157, 251]];
+  let brush = null;
+  function brushStop() {
+    if (!brush) return;
+    const o = brush; brush = null;
+    clearTimeout(o.t); cancelAnimationFrame(o.raf); if (o.off) o.off();
+    o.els.forEach(e => e.classList.add('is-off'));
+    setTimeout(() => o.els.forEach(e => e.remove()), 520);
+  }
+  function brushFor(peek, card, code, set, delay) {
+    brushStop();
+    if (!card || !(set ? BRUSH_CARDS[set] || [] : Object.values(BRUSH_CARDS).flat()).includes(code)) return;
+    const fig = card.closest('.peek-card') || card, info = peek.querySelector('.peek-info'), R = Math.random, TAU = Math.PI * 2, span = (a, b) => a + R() * (b - a), lin = (k, a, b) => Math.min(1, Math.max(0, (k - a) / (b - a))), soft = k => k * k * (3 - 2 * k), mix = (a, b, k) => a + (b - a) * k;
+    const X0 = 41, Y0 = 160, SW = 212, SH = 86, START = 120, o = brush = { peek, t: 0, raf: 0, els: [], off: null };
+    o.t = setTimeout(() => {
+      if (brush !== o || peek.hidden) return;
+      const make = cls => { const e = document.createElement('div'); e.className = `fx-brush ${cls}`; e.setAttribute('aria-hidden', 'true'); e.innerHTML = '<div class="fx-brush-view"><canvas></canvas></div>'; peek.append(e); o.els.push(e); return e.querySelector('canvas'); };
+      const cb = make('fx-brush-back'), b = cb.getContext('2d'), shape = new Path2D(); shape.addPath(new Path2D(BRUSH_SHAPE), new DOMMatrix([.1, 0, 0, .1, 0, 0]));
+      const sheet = () => { const c = document.createElement('canvas'); return [c, c.getContext('2d')]; }, [foil, fx] = sheet(), [wet, wx] = sheet(), [mix2, mx] = sheet(), [veil, vx] = sheet();
+      // the strokes as close points with their direction, and when each is written
+      const S = BRUSH_LINES.map(l => {
+        const p = []; for (let i = 0; i < l.length - 1; i++) { const a = l[Math.max(0, i - 1)], c = l[i], d = l[i + 1], e = l[Math.min(l.length - 1, i + 2)], n = Math.max(2, Math.ceil(Math.hypot(d[0] - c[0], d[1] - c[1]) / .6)); for (let j = 0; j < n; j++) { const t = j / n; p.push([0, 1, 2].map(k => k === 2 ? mix(c[2], d[2], t) : .5 * (2 * c[k] + (d[k] - a[k]) * t + (2 * a[k] - 5 * c[k] + 4 * d[k] - e[k]) * t * t + (3 * c[k] - a[k] - 3 * d[k] + e[k]) * t ** 3))); } } p.push([...l.at(-1)]);
+        p.forEach((q, i) => { const a = p[Math.max(0, i - 1)], c = p[Math.min(p.length - 1, i + 1)], m = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; q[3] = -(c[1] - a[1]) / m; q[4] = (c[0] - a[0]) / m; }); return { p, n: p.length, len: p.length * .6 };
+      });
+      let END = 0; S.forEach((s, i) => { const big = i >= 30, k = BRUSH_SIGNS.findIndex(g => g[0] === i); if (k > 0) END += k === 3 ? 240 : 110; s.at = END; s.ms = i === 32 ? 950 : big ? 70 + s.len / .2 : 26 + s.len / .38; END += s.ms + (big ? 90 : 8); s.hairs = Array.from({ length: 13 }, (_, j) => ({ u: (j + .5) / 13 * 2 - 1, lag: (Math.abs(j - 6) * .5 + R() * 3.5) * Math.min(1.6, Math.max(...s.p.map(q => q[2])) / 7), at: 0 })); });
+      let W, H, D, C, I, under, u, ox, oy, rest, peak = 1, w0 = 0, flakes = [];
+      const at = (x, y) => [ox + x * u, oy + y * u];
+      // the whole name as smooth gold leaf: the body and the light on its edges
+      const gild = () => {
+        for (const c of [foil, wet, mix2]) { c.width = Math.ceil(SW * u * D); c.height = Math.ceil(SH * u * D); } const k = u * D;
+        fx.setTransform(k, 0, 0, k, -X0 * k, -Y0 * k); const g = fx.createLinearGradient(48, 168, 226, 262); [[0, '#a87820'], [.14, '#d6ab45'], [.27, '#f0d583'], [.4, '#cf9f39'], [.55, '#e6c468'], [.66, '#f5e19a'], [.8, '#cc9a35'], [1, '#93661a']].forEach(s => g.addColorStop(...s)); fx.fillStyle = g; fx.fill(shape);
+        fx.save(); fx.clip(shape); fx.lineCap = 'round'; fx.lineJoin = 'round';
+        for (const [d, c, w] of [[.34, 'rgb(255 248 214 / .8)', .55], [-.34, 'rgb(92 58 8 / .6)', .6]]) { fx.save(); fx.translate(d, d); fx.strokeStyle = c; fx.lineWidth = w; fx.stroke(shape); fx.restore(); }
+        fx.restore();
+      };
+      const fit = () => {
+        const pt = getComputedStyle(peek).paddingTop; W = peek.clientWidth; H = peek.clientHeight; D = Math.min(devicePixelRatio || 1, 2); w0 = W;
+        for (const e of o.els) { e.style.height = '0'; e.firstElementChild.style.top = `-${pt}`; } const full = Math.max(H, peek.scrollHeight); for (const e of o.els) e.style.height = `${full}px`; cb.width = Math.round(W * D); cb.height = Math.round(H * D);
+        C = restBox(fig, peek); I = info ? restBox(info, peek) : { l: C.l, r: C.r, t: C.b + 64, b: C.b + 64 }; under = I.l < C.r;
+        // as large as the free part of the page allows: beside the card at the foot of the page, or under it; on a phone across the width
+        const beside = Math.min((W - 12 - C.r + Math.min(64, (C.r - C.l) * .15)) / 208, H * .5 / 81), below = Math.min((W - 24) / 208, (H - 14 - C.b) / 81);
+        if (under) { u = Math.min((W - 10) / 208, 2.7); ox = (W - 208 * u) / 2 - 43 * u; oy = C.b + 4 - 163 * u; rest = .3; }
+        else if (below > beside * .95) { u = below; ox = (W - 208 * u) / 2 - 43 * u; oy = (C.b + H - 80 * u) / 2 - 163 * u; rest = .5; }
+        else { u = beside; ox = W - 10 - 251 * u; oy = H - 12 - 243.5 * u; rest = .36; } peak = H < 520 ? .55 : 1; if (H < 520) rest = .24; gild();
+        // behind the words of the page the gold is thinner, so that they stay readable: their boxes, drawn small and stretched soft
+        veil.width = Math.ceil(W / 12); veil.height = Math.ceil(full / 12); vx.scale(1 / 12, 1 / 12); vx.fillStyle = '#000'; const p0 = peek.getBoundingClientRect();
+        if (info) for (const e of info.querySelectorAll('*')) { if (!e.matches('button, svg') && ![...e.childNodes].some(n => n.nodeType === 3 && n.data.trim())) continue; const q = document.createRange(); q.selectNodeContents(e); const z = e.matches('button, svg') ? e.getBoundingClientRect() : q.getBoundingClientRect(); if (z.width) vx.fillRect(z.left - p0.left - 8, z.top - p0.top + peek.scrollTop - 5, z.width + 16, z.height + 10); }
+      };
+      const reset = () => { wx.setTransform(1, 0, 0, 1, 0, 0); wx.clearRect(0, 0, wet.width, wet.height); for (const s of S) { s.done = false; for (const h of s.hairs) h.at = 0; } o.upto = 0; o.fill = [0, 0, 0, 0]; };
+      // the brush moves on: each of its hairs uncovers the gold a little behind or ahead of the next
+      const write = ms => {
+        const k = u * D; wx.setTransform(k, 0, 0, k, -X0 * k, -Y0 * k); wx.lineCap = 'round'; wx.strokeStyle = '#000'; wx.globalAlpha = 1; let head = null;
+        S.forEach((s, i) => {
+          if (s.done || ms < s.at) return; const t = lin(ms, s.at, s.at + s.ms), e = i === 32 ? (t < .62 ? .56 * soft(t / .62) ** .85 : .56 + .44 * (1 - (1 - (t - .62) / .38) ** 2.2)) : t * .45 + soft(t) * .55, to = e * (s.n + 10);
+          for (const h of s.hairs) { const z = Math.min(s.n - 1, Math.floor(t >= 1 ? s.n : to - h.lag)); if (z <= h.at) continue; wx.beginPath(); let w = 0; for (let j = h.at; j <= z; j++) { const q = s.p[j], d = h.u * (q[2] * .6 + .8); w = Math.max(w, q[2]); wx[j === h.at ? 'moveTo' : 'lineTo'](q[0] + q[3] * d, q[1] + q[4] * d); } wx.lineWidth = (w * 1.2 + 1.6) / 13 * 1.9; wx.stroke(); h.at = z; }
+          const q = s.p[Math.min(s.n - 1, Math.floor(e * (s.n - 1)))]; if (t < 1) head = [q[0], q[1], q[2], i]; else s.done = true;
+        });
+        // what the hairs missed of a finished character comes up by itself
+        BRUSH_SIGNS.forEach(([a, x0, x1], g) => { const z = (BRUSH_SIGNS[g + 1] || [S.length])[0] - 1; if (S[z].done && o.fill[g] < 26) { o.fill[g]++; wx.globalAlpha = .16; wx.fillRect(x0, Y0, x1 - x0, SH); if (g === 3) wx.fillRect(X0, Y0, SW, SH); } }); wx.globalAlpha = 1; return head;
+      };
+      const diamond = (x, q, a) => { x.save(); x.translate(q.x, q.y); x.rotate(q.rot); x.scale(1, .25 + .75 * Math.abs(Math.cos(q.ph + q.age * 5))); x.globalAlpha = a; x.fillStyle = q.c; x.beginPath(); x.moveTo(-q.s, -q.s * .3); x.lineTo(q.s * .2, -q.s * .8); x.lineTo(q.s, q.s * .2); x.lineTo(-q.s * .3, q.s * .7); x.closePath(); x.fill(); x.restore(); };
+      const flake = (x, y, vx, vy, s, life) => flakes.push({ x, y, vx, vy, s, life, age: 0, rot: R() * TAU, vr: span(-3, 3), ph: R() * TAU, c: ['#b98729', '#e3bf5e', '#f4df9a', '#9a6d1c'][R() * 4 | 0] });
+      const band = (x, e, x0, x1, y, r, a) => { const c = mix(x0 - r, x1 + r, e), g = x.createLinearGradient(c - r, y - r * .5, c + r, y + r * .5); g.addColorStop(0, 'rgb(255 252 236 / 0)'); g.addColorStop(.5, `rgb(255 252 236 / ${a})`); g.addColorStop(1, 'rgb(255 252 236 / 0)'); return g; };
+      let trail = [];
+      const paint = (a, gleam, head, done, now) => {
+        const top = peek.scrollTop, k = u * D; b.setTransform(1, 0, 0, 1, 0, 0); b.globalAlpha = 1; b.clearRect(0, 0, cb.width, cb.height); b.setTransform(D, 0, 0, D, 0, -top * D);
+        if (a > .003) {
+          let src = foil; if (!done || gleam > 0) {
+            mx.setTransform(1, 0, 0, 1, 0, 0); mx.globalCompositeOperation = 'source-over'; mx.globalAlpha = 1; mx.clearRect(0, 0, mix2.width, mix2.height); if (done) mx.drawImage(foil, 0, 0); else { mx.drawImage(wet, 0, 0); mx.globalCompositeOperation = 'source-in'; mx.drawImage(foil, 0, 0); } mx.globalCompositeOperation = 'source-atop'; mx.setTransform(k, 0, 0, k, -X0 * k, -Y0 * k);
+            if (gleam > 0 && gleam < 1) { mx.fillStyle = band(mx, gleam, X0, X0 + SW, 203, 26, .85); mx.fillRect(X0, Y0, SW, SH); }
+            // fresh gold is wet, and dries behind the brush
+            if (head) trail.push([...head, now]); trail = trail.filter(q => now - q[4] < 420); for (const q of trail) { const e = 1 - (now - q[4]) / 420, r = q[2] * 1.1 + 4, g = mx.createRadialGradient(q[0], q[1], 0, q[0], q[1], r); g.addColorStop(0, `rgb(255 250 224 / ${(.2 * e).toFixed(3)})`); g.addColorStop(1, 'rgb(255 250 224 / 0)'); mx.fillStyle = g; mx.fillRect(q[0] - r, q[1] - r, r * 2, r * 2); } src = mix2;
+          }
+          b.globalAlpha = a; b.drawImage(src, ox + X0 * u, oy + Y0 * u, SW * u, SH * u); b.globalCompositeOperation = 'destination-out'; b.globalAlpha = .62; b.imageSmoothingQuality = 'high'; b.drawImage(veil, 0, 0, veil.width * 12, veil.height * 12); b.globalCompositeOperation = 'source-over';
+        }
+        for (const q of flakes) { const e = q.age / q.life; diamond(b, q, Math.min(1, q.age * 9) * (1 - soft(lin(e, .5, 1))) * .95); } b.globalAlpha = 1;
+      };
+      fit(); reset(); requestAnimationFrame(() => { if (brush === o) o.els.forEach(e => e.classList.add('is-on')); });
+      const still = () => paint(rest, 0, null, true, 0); let rt = 0, last = 0, age = 0, from = START, speed = 1, wiped = 0, over = 0, shine = 0;
+      const onSize = () => { clearTimeout(rt); rt = setTimeout(() => { if (brush === o && (peek.clientWidth !== w0 || Math.abs(peek.clientHeight - H) > 120)) { fit(); reset(); if (reduce) still(); } }, 160); }, onScroll = () => { if (reduce) still(); };
+      const onToss = e => {
+        if (reduce || e.target.closest('button, a') || !over || wiped) return; wiped = age;
+        for (let i = 0; i < 150; i++) { const s = S[R() * S.length | 0], q = s.p[R() * s.n | 0], [x, y] = at(q[0] + span(-1, 1) * q[2] * .4, q[1] + span(-1, 1) * q[2] * .4); flake(x, y, span(8, 70), span(-46, 14), span(1.1, 3), span(.6, 1.5)); }
+      };
+      fig.addEventListener('click', onToss); addEventListener('resize', onSize); peek.addEventListener('scroll', onScroll, { passive: true });
+      o.off = () => { clearTimeout(rt); fig.removeEventListener('click', onToss); removeEventListener('resize', onSize); peek.removeEventListener('scroll', onScroll); };
+      if (reduce) { still(); return; }
+      const tick = now => {
+        if (brush !== o) return; o.raf = requestAnimationFrame(tick); const dt = last ? Math.min(.05, (now - last) / 1000) : 0; last = now; age += dt * 1000;
+        let a = over ? mix(peak, rest, soft(lin(age, over + 500, over + 2300))) : peak;
+        if (wiped) { a *= 1 - soft(lin(age, wiped, wiped + 480)); if (age > wiped + 620) { wiped = over = shine = 0; from = age; speed = 1.3; reset(); a = 0; } }
+        const ms = (age - from) * speed, head = over ? null : write(ms); if (!over && ms > END + 460) { over = age; shine = age + 150; } if (shine && age > shine + 1700) shine = age + 8200;
+        if (head) { const [x, y] = at(head[0], head[1]), n = head[3] >= 30 ? .55 : .3; if (R() < n) flake(x + span(-1, 1) * head[2] * u * .4, y + span(-1, 1) * head[2] * u * .3, span(-16, 26), span(-14, 20), span(1, 2.4), span(.6, 1.3)); }
+        // the last stroke is thrown off the page
+        if (!o.upto && !over && S[32].done) { o.upto = 1; const [x, y] = at(247, 242); for (let i = 0; i < 16; i++) flake(x + span(-14, 4), y + span(-4, 3), span(30, 210), span(-16, 60), span(1, 2.8), span(.4, 1)); }
+        for (const q of flakes) { q.age += dt; const z = Math.exp(-dt * 2.2); q.vx *= z; q.vy = q.vy * z + 26 * dt; q.x += (q.vx + Math.sin(q.ph + q.age * 3) * 6) * dt; q.y += q.vy * dt; q.rot += q.vr * dt; } flakes = flakes.filter(q => q.age < q.life);
+        paint(a, shine && age > shine ? lin(age, shine, shine + 1700) : 0, head, !!over, now);
+      };
+      o.raf = requestAnimationFrame(tick);
+    }, delay);
+  }
+
   /* --- Art Nouveau frame (the nine SP cards of EB-03): the card's own ornament, drawn out across the page as if by pen. An
      oval behind the card in the card's order of lines with a band of the card's pattern (Hancock's paired scrolls, Uta's
      zigzag, Vivi's lattice) between them; corner pieces with whiplash vines and petalled medallions (the one at the top right frames the
@@ -7357,5 +7469,5 @@ window.CardFx = (() => {
     }, delay);
   }
 
-  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, pawFor, pawStop, nouvFor, nouvStop, filmFor, filmStop, snowFor, snowStop, cryFor, cryStop, panelFor, panelStop, bigtopFor, bigtopStop, giantFor, giantStop, yamiFor, yamiStop, drumFor, drumStop, ouryuFor, ouryuStop, olympFor, olympStop, digiFor, digiStop, belleFor, belleStop, aegisFor, aegisStop, inoriFor, inoriStop, adamasFor, adamasStop, hudieFor, hudieStop, mastiFor, mastiStop, kyokoFor, kyokoStop, omegaFor, omegaStop, memoryFor, memoryStop, starsFor, starsStop, stampFor, stampStop, munchFor, munchStop, vgFor, vgStop, quotesFor, quotesStop, gunkoFor, gunkoStop, skyFor, skyStop, weddingFor, weddingStop, bellFor, bellStop, wantedFor, wantedStop, toss, bindToss, gyro };
+  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, pawFor, pawStop, nouvFor, nouvStop, filmFor, filmStop, snowFor, snowStop, cryFor, cryStop, panelFor, panelStop, bigtopFor, bigtopStop, giantFor, giantStop, yamiFor, yamiStop, drumFor, drumStop, ouryuFor, ouryuStop, olympFor, olympStop, digiFor, digiStop, belleFor, belleStop, aegisFor, aegisStop, inoriFor, inoriStop, adamasFor, adamasStop, hudieFor, hudieStop, mastiFor, mastiStop, kyokoFor, kyokoStop, omegaFor, omegaStop, memoryFor, memoryStop, brushFor, brushStop, starsFor, starsStop, stampFor, stampStop, munchFor, munchStop, vgFor, vgStop, quotesFor, quotesStop, gunkoFor, gunkoStop, skyFor, skyStop, weddingFor, weddingStop, bellFor, bellStop, wantedFor, wantedStop, toss, bindToss, gyro };
 })();
