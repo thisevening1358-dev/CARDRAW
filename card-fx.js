@@ -3483,6 +3483,150 @@ window.CardFx = (() => {
     }, delay);
   }
 
+  /* --- What the pink lenses see (Kuremi Kyoko, Digimon BT22-101 P2): the print hides Alphamon in gold line behind the detective.
+     Her sunglasses catch the light, lift off the print and go round the card in one piece, a stop at a time. Behind the card a
+     great figure comes up out of focus, and only through the two lenses are its lines sharp: the crest, the plates of the
+     shoulders, the cape. Above the card the focus clicks and for a moment all of it is clear; then it goes soft again and stays so,
+     the cape moving in a slow wind, while the glasses keep drifting past and show what they pass over. A toss sends them out for a
+     quicker look. Reduced motion: the soft figure, and the glasses at rest on the shoulder. */
+  const KYOKO_CARDS = { bt22: ['BT22-101 P2'] };
+  let kyoko = null;
+  function kyokoStop() {
+    if (!kyoko) return;
+    const o = kyoko; kyoko = null;
+    clearTimeout(o.t); cancelAnimationFrame(o.raf); if (o.off) o.off();
+    o.els.forEach(e => e.classList.add('is-off'));
+    setTimeout(() => o.els.forEach(e => e.remove()), 520);
+  }
+  function kyokoFor(peek, card, code, set, delay) {
+    kyokoStop();
+    if (!card || !(set ? KYOKO_CARDS[set] || [] : Object.values(KYOKO_CARDS).flat()).includes(code)) return;
+    const fig = card.closest('.peek-card') || card, info = peek.querySelector('.peek-info'), TAU = Math.PI * 2, lin = (k, a, b) => Math.min(1, Math.max(0, (k - a) / (b - a))), soft = k => k * k * (3 - 2 * k), out3 = k => 1 - (1 - k) ** 3, mix = (a, b, k) => a + (b - a) * k, bell = (x, c, w) => Math.exp(-(((x - c) / w) ** 2));
+    const cv = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return [c, c.getContext('2d')]; };
+    // the search, in ms: the glint, the way out, the stops, the meeting; a drawing unit is the card's height from its middle
+    const LEAVE = 520, MEET = 4750, CLICK = 5000, HOME = [.157, -.376], LENSES = [[.112, -.366], [.2, -.386]];
+    const ROUTE = [[LEAVE, ...HOME], [1300, .2, -.55], [2200, -.5, -.4], [3000, -.52, .12], [3800, -.16, .56], [MEET, 0, -.535]];
+    const o = kyoko = { peek, t: 0, raf: 0, els: [], off: null };
+    o.t = setTimeout(() => {
+      if (kyoko !== o || peek.hidden) return;
+      const make = cls => { const e = document.createElement('div'); e.className = `fx-kyoko ${cls}`; e.setAttribute('aria-hidden', 'true'); e.innerHTML = '<div class="fx-kyoko-view"><canvas></canvas></div>'; peek.append(e); o.els.push(e); return e.querySelector('canvas'); };
+      const cb = make('fx-kyoko-back'), cf = make('fx-kyoko-front'), b = cb.getContext('2d'), f = cf.getContext('2d');
+      let W, H, D, C, I, under, h, z, mx, my, R, shut, plates, capes, warp, glass, rim, w0 = 0;
+      // the armour: the crest of the helmet and the plates of both shoulders, with their ridges, seams and rivets
+      const armour = () => {
+        plates = []; const px = (x, y) => warp(x, y), add = (pts, w, o2 = {}) => { const p = new Path2D(); pts.forEach((q, i) => { const v = px(q[0], q[1]); if (q.length > 2) { const c = px(q[2], q[3]); p.quadraticCurveTo(c[0], c[1], v[0], v[1]); } else p[i ? 'lineTo' : 'moveTo'](v[0], v[1]); }); if (o2.shut !== false) p.closePath(); plates.push({ p, w, ...o2 }); }, open = { shut: false };
+        for (const s of [-1, 1]) {
+          const S = pts => pts.map(q => q.map((v, i) => i % 2 ? v : v * s)), inset = (pts, c, k) => pts.map(q => q.map((v, i) => mix(c[i % 2], v, k)));
+          const spike = [[.43, -.565], [.6, -.665, .5, -.6], [.552, -.47, .548, -.58]], arm = [[.45, -.15], [.558, -.215], [.612, -.125], [.586, -.02], [.6, .07], [.5, .02], [.4, .05], [.36, -.1]], big = [[.2, -.5], [.34, -.592, .26, -.585], [.5, -.54, .43, -.59], [.582, -.385, .565, -.48], [.562, -.215], [.44, -.12], [.28, -.1]], o1 = [.4, -.35];
+          add(S(spike), 1.8, { solid: 1 }); add(S([[.6, -.665], [.52, -.545], [.548, -.5]]), .7, { tone: .4 }); add(S([[.6, -.665], [.5, -.52, .55, -.59]]), .9, open);
+          add(S(arm), 1.5, { solid: 1 }); add(S(inset(arm, [.47, -.07], .72)), .9); add(S([[.36, -.1], [.47, -.07], [.6, .07]]), 1, open); add(S([[.47, -.07], [.612, -.125]]), 1, open); add(S([[.478, -.1], [.585, -.155], [.565, -.085]]), .7, { tone: .5 });
+          add(S(big), 2.3, { solid: 1 }); add(S(inset(big, o1, .93)), .7); add(S(inset(big, o1, .86)), 1); add(S(inset(big, o1, .56)), 1.2, { tone: .2 }); add(S(inset(big, o1, .46)), .7);
+          for (const i of [2, 3, 4, 5]) { const q = big[i], e = [q[0], q[1]], a = [0, 1].map(j => mix(o1[j], e[j], .56)), c = [0, 1].map(j => mix(o1[j], e[j], .86)); add(S([a, c]), 1, open); }
+          // the print's dark bars between the ridges
+          for (const [i, j] of [[2, 3], [4, 5]]) { const at = (n, k) => [0, 1].map(m => mix(o1[m], big[n][m], k)), side = (k, t) => at(i, k).map((v, m) => mix(v, at(j, k)[m], t)); add(S([side(.6, .18), side(.81, .18), side(.81, .82), side(.6, .82)]), .7, { tone: .5 }); }
+          for (const i of [1, 2, 3, 4]) { const q = big[i], v = px(s * mix(o1[0], q[0], .895), mix(o1[1], q[1], .895)), p = new Path2D(); p.arc(v[0], v[1], 1.7 * z, 0, TAU); plates.push({ p, w: .8 }); }
+          const horn = [[.062, -.47], [.112, -.552, .07, -.53], [.19, -.655, .165, -.58], [.16, -.53, .188, -.585], [.118, -.45, .14, -.48]]; add(S(horn), 1.9, { solid: 1 }); add(S([[.09, -.49], [.176, -.625, .142, -.555]]), .9, open); add(S([[.118, -.495], [.168, -.575, .15, -.53]]), .7, open);
+          // under the card, for the lenses only: the cheek, the collar and the breast
+          add(S([[.05, -.44], [.12, -.42], [.15, -.31], [.1, -.2], [.03, -.16]]), 1.4, open); add(S([[.035, -.33], [.115, -.365], [.1, -.325], [.045, -.305]]), 1, { tone: .5 }); add(S([[.16, -.2], [.26, -.12], [.23, .06], [.02, .12]]), 1.4, open); add(S([[.3, -.08], [.28, .12], [.1, .26], [0, .28]]), 1.1, open);
+        }
+        add([[0, -.668], [.034, -.56, .022, -.61], [.052, -.45], [0, -.415], [-.052, -.45], [-.034, -.56], [0, -.668, -.022, -.61]], 1.7, { solid: 1 }); add([[0, -.655], [0, -.5]], .9, open); add([[0, -.452], [.026, -.515], [-.026, -.515]], 1.1, { tone: .45 });
+      };
+      // the cape: u runs along the hem, v from the shoulder to the hem; uneven folds fan out from the shoulder, each ends in a torn
+      // point of the hem, and the wind moves the hem most
+      const CAPE = [{ s: -1, a: [[-.35, -.3], [-.2, -.25]], hem: [[-.655, .3], [-.61, .6], [-.3, .7], [.02, .6]], at: [0, .13, .22, .38, .47, .66, .79, 1], deep: [.05, .03, .062, .03, .07, .045, .06] }, { s: 1, a: [[.35, -.3], [.2, -.25]], hem: [[.61, .38], [.55, .62], [.3, .69], [.02, .6]], at: [0, .16, .29, .52, .64, .84, 1], deep: [.05, .034, .068, .034, .06, .05] }];
+      const bez = (a, c, d, e, k) => { const m = 1 - k; return a * m * m * m + 3 * c * m * m * k + 3 * d * m * k * k + e * k * k * k; };
+      const capeAt = (q, u, v, t) => {
+        let i = 0; while (i < q.deep.length - 1 && u > q.at[i + 1]) i++; const l = (u - q.at[i]) / (q.at[i + 1] - q.at[i]), sag = 4 * l * (1 - l) * q.deep[i];
+        const a = [0, 1].map(j => mix(q.a[0][j], q.a[1][j], u)), e = [0, 1].map(j => bez(q.hem[0][j], q.hem[1][j], q.hem[2][j], q.hem[3][j], u)), out = q.s * (1 - u), x = bez(a[0], a[0] + out * .24, e[0] - out * .17 + q.s * .03, e[0], v), y = bez(a[1], a[1] + .1, e[1] - .3, e[1], v), g = v * v;
+        const wind = Math.sin(t * .62 - v * 2.6 + u * 3.1 + (q.s > 0 ? 1.4 : 0)) * .013 + Math.sin(t * .37 - v * 1.5 + u * 1.2) * .01; return warp(x + g * wind, y - sag * v ** 5 + g * Math.sin(t * .5 + u * 5) * .006);
+      };
+      const weave = t => { capes = CAPE.map(q => { const line = (u, a, c, n = 18, bend = 0) => { const p = new Path2D(); for (let i = 0; i <= n; i++) { const k = capeAt(q, u + bend * (i / n) ** 2, mix(a, c, i / n), t); p[i ? 'lineTo' : 'moveTo'](k[0], k[1]); } return p; }, tones = new Path2D(), folds = [], hems = [1, .95].map(v => { const p = new Path2D(); q.deep.forEach((_, i) => { for (let j = i ? 1 : 0; j <= 8; j++) { const k = capeAt(q, mix(q.at[i], q.at[i + 1], Math.min(.999, j / 8)), v, t); p[i || j ? 'lineTo' : 'moveTo'](k[0], k[1]); } }); return p; });
+        q.deep.forEach((_, i) => { const u = q.at[i + 1], w = q.at[i + 1] - q.at[i], top = .06 + .2 * (i * 5 % 4) / 3; if (u < 1) folds.push([line(u, top, 1), 1.3]); folds.push([line(u - w * .3, .34 + .1 * (i % 3), .95, 12, -w * .12), .85]); if (w > .12) folds.push([line(u - w * .62, .6, .93, 10, w * .1), .7]);
+          // the shadow in the fold, widening to the hem
+          for (const back of [0, 1]) for (let j = 0; j <= 12; j++) { const n = (back ? 12 - j : j) / 12, v = mix(top + .05, .95, n), k = capeAt(q, u - .001 - back * w * .3 * n ** 1.3, v, t); tones[j || back ? 'lineTo' : 'moveTo'](k[0], k[1]); } tones.closePath(); });
+        return { edge: line(0, 0, 1, 26), hems, folds, tones }; }); };
+      // the whole drawing; the plates stand before the cape, so the cape is kept out of them
+      const draw = (x, cape, plate, ink, fat = 1) => {
+        x.lineJoin = x.lineCap = 'round'; x.strokeStyle = x.fillStyle = ink; const A = x.globalAlpha;
+        if (cape > .004) { x.save(); for (const q of plates) if (q.solid) { const p = new Path2D(); p.rect(-4000, -4000, 12000, 12000); p.addPath(q.p); x.clip(p, 'evenodd'); } for (const c of capes) { x.globalAlpha = A * cape * .24; x.fill(c.tones); x.globalAlpha = A * cape; x.lineWidth = 2 * fat; x.stroke(c.edge); x.lineWidth = 1.8 * fat; x.stroke(c.hems[0]); x.lineWidth = .8 * fat; x.stroke(c.hems[1]); for (const [p, w] of c.folds) { x.globalAlpha = A * cape * (w > 1 ? .95 : .65); x.lineWidth = w * fat; x.stroke(p); } } x.restore(); }
+        if (plate > .004) for (const q of plates) { if (q.tone) { x.globalAlpha = A * plate * q.tone; x.fill(q.p); } x.globalAlpha = A * plate; x.lineWidth = q.w * fat; x.stroke(q.p); }
+        x.globalAlpha = A;
+      };
+      // a lens as on her forehead: white behind it as on the print, pink glass that is deepest at the brow and clear below, a dark
+      // frame with its hinge and the stub of the bridge, a glint; both lenses in one piece, joined by the bridge
+      const shape = (x, k = 1, dx = 0, more = 0) => { if (!more) x.beginPath(); for (let i = 0; i <= 72; i++) { const a = i / 72 * TAU, c = Math.cos(a), n = Math.sin(a), e = n < 0 ? 2.7 : 2.15, q = (Math.abs(c) ** e + Math.abs(n) ** e) ** (-1 / e) * R * k; x[i ? 'lineTo' : 'moveTo'](dx + c * q, n * q * (n < 0 ? .78 : .9)); } x.closePath(); };
+      const GAP = 1.17, lens = () => {
+        const pic = fn => { const [c, x] = cv(R * 5.8 * D, R * 2.8 * D); x.setTransform(D, 0, 0, D, c.width / 2, c.height / 2); fn(x); return c; }, both = (x, fn) => { for (const m of [1, -1]) { x.save(); x.translate(-m * GAP * R, 0); fn(m); x.restore(); } }, w = Math.max(2.4, R * .07);
+        glass = pic(x => both(x, () => { shape(x); x.fillStyle = 'rgb(255 252 253 / .93)'; x.fill(); x.save(); x.clip(); let g = x.createLinearGradient(0, -R * .8, 0, R * .85); g.addColorStop(0, 'rgb(214 58 116 / .62)'); g.addColorStop(.42, 'rgb(234 104 150 / .3)'); g.addColorStop(1, 'rgb(246 150 184 / .2)'); x.fillStyle = g; x.fillRect(-R * 1.2, -R, R * 2.4, R * 2); g = x.createRadialGradient(0, R * .08, R * .5, 0, 0, R * 1.04); g.addColorStop(0, 'rgb(200 44 104 / 0)'); g.addColorStop(1, 'rgb(200 44 104 / .34)'); x.fillStyle = g; x.fillRect(-R * 1.2, -R, R * 2.4, R * 2); x.restore(); }));
+        rim = pic(x => {
+          const bridge = () => { x.strokeStyle = '#2b2530'; x.lineCap = 'round'; x.lineWidth = w * 1.35; x.beginPath(); x.moveTo(-R * .3, -R * .34); x.quadraticCurveTo(0, -R * .66, R * .3, -R * .34); x.stroke(); };
+          x.save(); x.shadowColor = 'rgb(70 40 62 / .36)'; x.shadowBlur = R * .24 * D; x.shadowOffsetY = R * .15 * D; bridge(); x.fillStyle = '#2b2530'; both(x, () => { shape(x, 1.04); x.fill(); }); x.restore();
+          x.globalCompositeOperation = 'destination-out'; both(x, () => { shape(x); x.fill(); }); x.globalCompositeOperation = 'source-over'; bridge(); x.strokeStyle = 'rgb(255 240 246 / .4)'; x.lineWidth = Math.max(.6, w * .22); x.beginPath(); x.moveTo(-R * .2, -R * .45); x.quadraticCurveTo(0, -R * .57, R * .2, -R * .45); x.stroke();
+          both(x, m => {
+            x.save(); x.scale(m, 1); x.fillStyle = '#2b2530'; x.beginPath(); x.moveTo(-R * .86, -R * .5); x.lineTo(-R * 1.24, -R * .6); x.quadraticCurveTo(-R * 1.3, -R * .46, -R * 1.22, -R * .38); x.lineTo(-R * .95, -R * .2); x.closePath(); x.fill(); x.fillStyle = '#d9b95f'; x.beginPath(); x.arc(-R * 1.1, -R * .47, w * .36, 0, TAU); x.fill(); x.restore();
+            x.save(); shape(x); x.clip(); const g = x.createLinearGradient(-R, -R, R * .1, R * .5); g.addColorStop(0, 'rgb(255 255 255 / .62)'); g.addColorStop(1, 'rgb(255 255 255 / .06)'); x.fillStyle = g; for (const [p, q] of [[-.14, .2], [.3, .38]]) { x.beginPath(); x.moveTo(R * (p - 1), R); x.lineTo(R * p, -R); x.lineTo(R * q, -R); x.lineTo(R * (q - 1), R); x.closePath(); x.fill(); } x.restore();
+            x.strokeStyle = '#2b2530'; x.lineWidth = w; x.lineJoin = 'round'; shape(x, 1.015); x.stroke(); x.strokeStyle = 'rgb(255 240 246 / .55)'; x.lineWidth = Math.max(.7, w * .22); x.save(); x.beginPath(); x.rect(-R * 1.2, -R * 1.2, R * 1.5, R * 1.1); x.clip(); shape(x, 1.028); x.stroke(); x.restore(); }); });
+      };
+      const look = (x, y, k, tilt, a) => {
+        if (a <= .01 || k <= .01) return; const sw = glass.width / D * k, sh = glass.height / D * k; f.save(); f.globalAlpha = a; f.translate(x, y); f.rotate(tilt); f.drawImage(glass, -sw / 2, -sh / 2, sw, sh);
+        f.save(); shape(f, k, -GAP * R * k); shape(f, k, GAP * R * k, 1); f.clip(); f.rotate(-tilt); f.scale(1.04, 1.04); f.translate(-x, -y); draw(f, 1, 1, '#86620d', 1.1); f.restore();
+        f.drawImage(rim, -sw / 2, -sh / 2, sw, sh); f.restore();
+      };
+      const fit = () => {
+        const pt = getComputedStyle(peek).paddingTop; W = peek.clientWidth; H = peek.clientHeight; D = Math.min(devicePixelRatio || 1, 1.5); w0 = W;
+        for (const e of o.els) { e.style.height = '0'; e.firstElementChild.style.top = `-${pt}`; }
+        const full = Math.max(H, peek.scrollHeight); for (const e of o.els) e.style.height = `${full}px`;
+        for (const c of [cb, cf]) { c.width = Math.round(W * D); c.height = Math.round(H * D); }
+        C = restBox(fig, peek); I = info ? restBox(info, peek) : { l: C.l, r: C.r, t: C.b + 64, b: C.b + 64 }; under = I.l < C.r; h = C.b - C.t; z = h / 586; mx = (C.l + C.r) / 2; my = (C.t + C.b) / 2; R = Math.max(33, Math.min(56, 45 * z));
+        const p0 = peek.getBoundingClientRect(), k = peek.querySelector('.peek-close, .cp-close')?.getBoundingClientRect(); shut = k && k.width ? [k.left - p0.left + k.width / 2, k.top - p0.top + k.height / 2 + peek.scrollTop] : null;
+        // what stands out past the card is drawn in to the room there is on each side
+        const half = (C.r - C.l) / 2 / h, room = (px, need, low) => Math.max(low, Math.min(1, px / h / need)), kl = room(C.l - 8, .29, .42), kr = under ? room(W - C.r - 8, .29, .42) : room(I.l - 42 - C.r, .25, .1), kt = room(C.t - 8, .17, .3), kb = room((under ? I.t - 14 : H - 10) - C.b, .17, .3);
+        const pull = (v, e, k0) => v > e ? e + (v - e) * k0 : v; warp = (x, y) => [mx + h * (x < 0 ? -pull(-x, half, kl) : pull(x, half, kr)), my + h * (y < 0 ? -pull(-y, .5, kt) : pull(y, .5, kb))];
+        armour(); lens(); weave(0);
+      };
+      // where the glasses may be: never over the facts, nor at the close button on a phone; where there is room beside the card they are all on the screen
+      const tie = (x, y) => [Math.max(R * (C.l > 120 ? 2.45 : .7), Math.min(under ? W - R * .7 : I.l - 22 - R * 2.45, x)), Math.max(R * .9, Math.min((under ? I.t - 10 : 1e5) - R * .95, y))], keep = (x, y) => { const p = tie(...warp(x, y)); if (under && shut && p[1] < shut[1] + 30 + R) p[0] = Math.min(p[0], shut[0] - 24 - R * 2.45); return p; };
+      // the last way, from under the card up to the crest, goes round by the left
+      const along = q => { let i = 0; while (i < ROUTE.length - 2 && q > ROUTE[i + 1][0]) i++; const a = ROUTE[i], c = ROUTE[i + 1], k = soft(lin(q, a[0], a[0] + (c[0] - a[0]) * (i === 4 ? 1 : .86))), p = keep(a[1], a[2]), e = keep(c[1], c[2]), w = Math.sin(k * Math.PI) * h * (i === 4 ? -.6 : i === 2 || i === 3 ? -.05 : 0); return tie(mix(p[0], e[0], k) + w, mix(p[1], e[1], k)); };
+      const star = (x, y, r, a) => { if (a <= .01) return; f.save(); f.translate(x, y); f.rotate(.2); f.globalAlpha = a; f.fillStyle = '#fff'; for (const [p, q] of [[1, .07], [.07, .62]]) { f.beginPath(); f.moveTo(-r * p, 0); f.quadraticCurveTo(0, -r * .04, 0, -r * q); f.quadraticCurveTo(0, -r * .04, r * p, 0); f.quadraticCurveTo(0, r * .04, 0, r * q); f.quadraticCurveTo(0, r * .04, -r * p, 0); f.fill(); } f.restore(); };
+      const REST = .46, SOFT = 4.2, run = { at: 0, v: 1, first: true }; let drift = null, next = 1e9, was = -1;
+      const paint = (t, age) => {
+        const sy = peek.scrollTop; for (const c of [b, f]) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, c.canvas.width, c.canvas.height); c.setTransform(D, 0, 0, D, 0, -sy * D); }
+        weave(t); const q = reduce ? 1e6 : (age - run.at) * run.v, hit = q - CLICK, [cx, cy] = keep(0, -.535);
+        // on the page: out of focus, sharp at the click, then out of focus again; blurred lines are drawn broader or they would be lost
+        const bl = 1 - soft(lin(q, CLICK - 140, CLICK + 120)) * (1 - soft(lin(hit, 950, 2300))), here = reduce || !run.first ? 1 : soft(lin(q, 900, 3000)), px = Math.round(bl * SOFT * Math.max(.75, z) * 4) / 4;
+        if (px !== was) { was = px; cb.style.filter = px ? `blur(${px}px)` : 'none'; } const al = here * mix(.95, REST, bl); if (al > 0) draw(b, al, al, '#a67f26', 1 + bl * 1.25);
+        if (!reduce && q < CLICK + 1000) {
+          // the glint on her glasses, once on each lens
+          if (run.first) LENSES.forEach((p, i) => { const k = warp(p[0], p[1]); star(k[0] - 8 * z, k[1] - 3 * z, 26 * z, bell(q, 230 + i * 150, 110)); });
+          const join = soft(lin(q, MEET - 160, MEET + 60)), gone = soft(lin(hit, 420, 950));
+          if (q >= LEAVE) { const p = along(q), back = along(q - 60), out = out3(lin(q, LEAVE, LEAVE + 760)), k = mix(.42, 1, out) * (1 + .16 * join - .1 * bell(q, CLICK, 90) + .08 * gone); look(p[0], p[1], k, mix(-.24, 0, out) + Math.max(-.16, Math.min(.16, (p[0] - back[0]) * .008)), lin(q, LEAVE, LEAVE + 160) * (1 - gone)); }
+          // the focus closing on the place where the search ends
+          const foc = lin(q, MEET, CLICK); if (foc > 0 && hit < 420) { const k = R * 1.16 * mix(1.45, 1.12, out3(foc)), a = soft(foc) * (1 - lin(hit, 60, 420)); f.save(); f.translate(cx, cy); f.globalAlpha = a * .85; f.strokeStyle = '#d9487f'; f.lineWidth = 1.6; f.lineCap = 'round'; for (const u of [-1, 1]) for (const v of [-1, 1]) { const X = u * k * 2.35, Y = v * k * 1.02, l = R * .34; f.beginPath(); f.moveTo(X - u * l, Y); f.quadraticCurveTo(X, Y, X, Y - v * l); f.stroke(); } f.restore(); }
+          for (const u of [-1, 1]) star(cx + u * GAP * R * 1.16 - R * .5, cy - R * .42, 30 * z, bell(hit, 70 + u * 45, 110));
+        }
+        if (drift) { const k = reduce ? .5 : lin(age, drift.at, drift.at + drift.ms), e = soft(k), m = 1 - e, p = drift.path, x = m * m * p[0][0] + 2 * m * e * p[1][0] + e * e * p[2][0], y = m * m * p[0][1] + 2 * m * e * p[1][1] + e * e * p[2][1], s = keep(x, y); look(s[0], s[1], 1, (e - .5) * .12, reduce ? 1 : Math.min(soft(lin(k, 0, .1)), 1 - soft(lin(k, .9, 1)))); }
+        b.globalCompositeOperation = f.globalCompositeOperation = 'destination-out'; b.globalAlpha = f.globalAlpha = 1; if (shut && shut[1] - sy > -30) for (const c of [b, f]) { const [x, y] = shut, g = c.createRadialGradient(x, y, 15, x, y, 32); g.addColorStop(0, 'rgb(0 0 0 / .95)'); g.addColorStop(1, 'rgb(0 0 0 / 0)'); c.fillStyle = g; c.fillRect(x - 32, y - 32, 64, 64); }
+        { const g = under ? b.createLinearGradient(0, I.t - 30, 0, I.t - 8) : b.createLinearGradient(I.l - 44, 0, I.l - 26, 0); g.addColorStop(0, 'rgb(0 0 0 / 0)'); g.addColorStop(1, '#000'); b.fillStyle = g; if (under) b.fillRect(0, I.t - 30, W, H * 3); else b.fillRect(I.l - 44, sy, W, H); } b.globalCompositeOperation = f.globalCompositeOperation = 'source-over';
+      };
+      fit();
+      requestAnimationFrame(() => { if (kyoko === o) o.els.forEach(e => e.classList.add('is-on')); });
+      const WALKS = [[[-.5, -.42], [-.56, 0], [-.48, .42]], [[-.4, .57], [-.1, .6], [.2, .57]], [[.26, -.55], [0, -.6], [-.36, -.52]]], born = performance.now(); let rt = 0, last = 0, t = 0, age = 0, walk = 0;
+      const still = () => paint(0, 1e6), onSize = () => { clearTimeout(rt); rt = setTimeout(() => { if (kyoko === o && (peek.clientWidth !== w0 || Math.abs(peek.clientHeight - H) > 120)) { fit(); if (reduce) still(); } }, 160); };
+      const END = () => run.at + (CLICK + 1300) / run.v, onToss = e => { if (reduce || e.target.closest('button, a') || age < END()) return; run.first = false; run.v = 1.55; run.at = age + 260 - LEAVE / run.v; drift = null; next = END() + 500; }, onScroll = () => { if (reduce) still(); };
+      fig.addEventListener('click', onToss); addEventListener('resize', onSize); peek.addEventListener('scroll', onScroll, { passive: true });
+      o.off = () => { clearTimeout(rt); fig.removeEventListener('click', onToss); removeEventListener('resize', onSize); peek.removeEventListener('scroll', onScroll); };
+      if (reduce) { drift = { at: 0, ms: 1, path: [[-.48, -.44], [-.48, -.4], [-.48, -.36]] }; still(); return; }
+      next = END() + 300;
+      const tick = now => {
+        if (kyoko !== o) return; o.raf = requestAnimationFrame(tick); const dt = last ? Math.min(.05, (now - last) / 1000) : 0; last = now; t += dt; age = now - born;
+        if (age > next) { drift = { at: age, ms: 8200, path: WALKS[walk++ % 3] }; next = age + 8200 + 900; } if (drift && age > drift.at + drift.ms) drift = null;
+        paint(t, age);
+      };
+      o.raf = requestAnimationFrame(tick);
+    }, delay);
+  }
+
   /* --- Art Nouveau frame (the nine SP cards of EB-03): the card's own ornament, drawn out across the page as if by pen. An
      oval behind the card in the card's order of lines with a band of the card's pattern (Hancock's paired scrolls, Uta's
      zigzag, Vivi's lattice) between them; corner pieces with whiplash vines and petalled medallions (the one at the top right frames the
@@ -6865,5 +7009,5 @@ window.CardFx = (() => {
     }, delay);
   }
 
-  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, pawFor, pawStop, nouvFor, nouvStop, filmFor, filmStop, snowFor, snowStop, cryFor, cryStop, panelFor, panelStop, bigtopFor, bigtopStop, giantFor, giantStop, yamiFor, yamiStop, drumFor, drumStop, ouryuFor, ouryuStop, olympFor, olympStop, digiFor, digiStop, belleFor, belleStop, aegisFor, aegisStop, inoriFor, inoriStop, adamasFor, adamasStop, hudieFor, hudieStop, mastiFor, mastiStop, starsFor, starsStop, stampFor, stampStop, munchFor, munchStop, vgFor, vgStop, quotesFor, quotesStop, gunkoFor, gunkoStop, skyFor, skyStop, weddingFor, weddingStop, bellFor, bellStop, wantedFor, wantedStop, toss, bindToss, gyro };
+  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, pawFor, pawStop, nouvFor, nouvStop, filmFor, filmStop, snowFor, snowStop, cryFor, cryStop, panelFor, panelStop, bigtopFor, bigtopStop, giantFor, giantStop, yamiFor, yamiStop, drumFor, drumStop, ouryuFor, ouryuStop, olympFor, olympStop, digiFor, digiStop, belleFor, belleStop, aegisFor, aegisStop, inoriFor, inoriStop, adamasFor, adamasStop, hudieFor, hudieStop, mastiFor, mastiStop, kyokoFor, kyokoStop, starsFor, starsStop, stampFor, stampStop, munchFor, munchStop, vgFor, vgStop, quotesFor, quotesStop, gunkoFor, gunkoStop, skyFor, skyStop, weddingFor, weddingStop, bellFor, bellStop, wantedFor, wantedStop, toss, bindToss, gyro };
 })();

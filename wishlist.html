@@ -459,8 +459,8 @@
   /* phones: the back link's text sits on the 20px margin; its pill padding hangs outside */
   @media (max-width: 768px) { .back { margin-right: -12px; } }
 </style>
-<link rel="stylesheet" href="card-fx.css?v=20261219zg">
-<script src="card-fx.js?v=20261219zg"></script>
+<link rel="stylesheet" href="card-fx.css?v=20261219zm">
+<script src="card-fx.js?v=20261219zm"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="games.js?v=20261206a"></script>
 <script src="auth.js?v=20261209c"></script>
@@ -868,6 +868,7 @@
     CardFx.adamasFor(peek, peekCard.querySelector('.dcard'), c.code, c.set, peek.hidden ? 620 : 280);   // Yuki Dan & Yuki Kanan: meshing gears, a green and a red circuit that meet above the card
     CardFx.hudieFor(peek, peekCard.querySelector('.dcard'), c.code, c.set, peek.hidden ? 620 : 280);   // Hudiemon: a blue butterfly leaves the hand and draws a great pair of wings in gold round the card
     CardFx.mastiFor(peek, peekCard.querySelector('.dcard'), c.code, c.set, peek.hidden ? 620 : 280);   // Mastemon: white and black feathers wind round the card and the gold halo of the print opens behind it
+    CardFx.kyokoFor(peek, peekCard.querySelector('.dcard'), c.code, c.set, peek.hidden ? 620 : 280);   // Kuremi Kyoko: the pink lenses slide out, search round the card and show Alphamon in gold line
     // Nico Robin (OP18-031 P2): her lines carved letter by letter round the background, in Korean, Japanese or English
     CardFx.quotesFor(peek, peekCard.querySelector('.dcard'), c.code, c.set, peek.hidden ? 420 : 200);
     // Gunko (OP18-065 P2): her magic circle behind the card, crackling with Conqueror's Haki lightning
@@ -923,7 +924,7 @@
     startGlint();
   }
   function closePeek() {
-    CardFx.shroomStop(); CardFx.orbsStop(); CardFx.muralStop(); CardFx.sunStop(); CardFx.pawStop(); CardFx.nouvStop(); CardFx.filmStop(); CardFx.snowStop(); CardFx.cryStop(); CardFx.panelStop(); CardFx.bigtopStop(); CardFx.giantStop(); CardFx.yamiStop(); CardFx.drumStop(); CardFx.ouryuStop(); CardFx.olympStop(); CardFx.digiStop(); CardFx.belleStop(); CardFx.aegisStop(); CardFx.inoriStop(); CardFx.adamasStop(); CardFx.hudieStop(); CardFx.mastiStop(); CardFx.starsStop(); CardFx.stampStop(); CardFx.munchStop(); CardFx.vgStop(); CardFx.quotesStop(); CardFx.gunkoStop(); CardFx.skyStop(); CardFx.weddingStop(); CardFx.bellStop(); CardFx.wantedStop();
+    CardFx.shroomStop(); CardFx.orbsStop(); CardFx.muralStop(); CardFx.sunStop(); CardFx.pawStop(); CardFx.nouvStop(); CardFx.filmStop(); CardFx.snowStop(); CardFx.cryStop(); CardFx.panelStop(); CardFx.bigtopStop(); CardFx.giantStop(); CardFx.yamiStop(); CardFx.drumStop(); CardFx.ouryuStop(); CardFx.olympStop(); CardFx.digiStop(); CardFx.belleStop(); CardFx.aegisStop(); CardFx.inoriStop(); CardFx.adamasStop(); CardFx.hudieStop(); CardFx.mastiStop(); CardFx.kyokoStop(); CardFx.starsStop(); CardFx.stampStop(); CardFx.munchStop(); CardFx.vgStop(); CardFx.quotesStop(); CardFx.gunkoStop(); CardFx.skyStop(); CardFx.weddingStop(); CardFx.bellStop(); CardFx.wantedStop();
     if (peek.hidden) return;
     CardFx.gyro.stop();
     peek.classList.remove('is-open');
