@@ -123,6 +123,14 @@
       FX.yamiFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 620 : 280);   // My era begins: the dark and the cracked pane
       FX.drumFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 620 : 280);   // Drum Kingdom: the mountain in bloom, pink snow
       FX.ouryuFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 620 : 280);   // Alphamon Ouryuken: the two streaks and the green circle
+      FX.olympFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 620 : 280);   // Jupitermon Wrath Mode: the temple on Olympus
+      FX.digiFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 620 : 280);   // Burst modes (Rosemon, ShineGreymon): the words, then the digisoul
+      FX.belleFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 620 : 280);   // Beelstarmon: shots round the card, then ink thrown out behind it
+      FX.aegisFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 620 : 280);   // Aegiomon: the fists meet, glass flies and winds back into a barrier
+      FX.inoriFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 620 : 280);   // Misono Inori: a light in the hands, crystals growing round the card
+      FX.adamasFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 620 : 280);   // Yuki Dan & Yuki Kanan: meshing gears, a green and a red circuit that meet above the card
+      FX.hudieFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 620 : 280);   // Hudiemon: a blue butterfly leaves the hand and draws a great pair of wings in gold round the card
+      FX.mastiFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 620 : 280);   // Mastemon: white and black feathers wind round the card and the gold halo of the print opens behind it
       FX.starsFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 420 : 200);   // Poncho Pikachu stars
       FX.stampFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 360 : 160);   // Pokémon stamp box
       FX.munchFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 360 : 160);   // Munch 「절규」
@@ -165,7 +173,7 @@
   }
   function close() {
     if (!el || el.hidden) return;
-    window.CardFx?.shroomStop(); window.CardFx?.orbsStop?.(); window.CardFx?.muralStop?.(); window.CardFx?.sunStop?.(); window.CardFx?.pawStop?.(); window.CardFx?.nouvStop?.(); window.CardFx?.filmStop?.(); window.CardFx?.snowStop?.(); window.CardFx?.cryStop?.(); window.CardFx?.panelStop?.(); window.CardFx?.bigtopStop?.(); window.CardFx?.giantStop?.(); window.CardFx?.yamiStop?.(); window.CardFx?.drumStop?.(); window.CardFx?.ouryuStop?.(); window.CardFx?.starsStop?.(); window.CardFx?.stampStop?.(); window.CardFx?.munchStop?.(); window.CardFx?.vgStop?.(); window.CardFx?.quotesStop?.(); window.CardFx?.gunkoStop?.(); window.CardFx?.skyStop?.(); window.CardFx?.weddingStop?.(); window.CardFx?.bellStop?.(); window.CardFx?.wantedStop?.();
+    window.CardFx?.shroomStop(); window.CardFx?.orbsStop?.(); window.CardFx?.muralStop?.(); window.CardFx?.sunStop?.(); window.CardFx?.pawStop?.(); window.CardFx?.nouvStop?.(); window.CardFx?.filmStop?.(); window.CardFx?.snowStop?.(); window.CardFx?.cryStop?.(); window.CardFx?.panelStop?.(); window.CardFx?.bigtopStop?.(); window.CardFx?.giantStop?.(); window.CardFx?.yamiStop?.(); window.CardFx?.drumStop?.(); window.CardFx?.ouryuStop?.(); window.CardFx?.olympStop?.(); window.CardFx?.digiStop?.(); window.CardFx?.belleStop?.(); window.CardFx?.aegisStop?.(); window.CardFx?.inoriStop?.(); window.CardFx?.adamasStop?.(); window.CardFx?.hudieStop?.(); window.CardFx?.mastiStop?.(); window.CardFx?.starsStop?.(); window.CardFx?.stampStop?.(); window.CardFx?.munchStop?.(); window.CardFx?.vgStop?.(); window.CardFx?.quotesStop?.(); window.CardFx?.gunkoStop?.(); window.CardFx?.skyStop?.(); window.CardFx?.weddingStop?.(); window.CardFx?.bellStop?.(); window.CardFx?.wantedStop?.();
     window.CardFx?.gyro?.stop();
     el.classList.remove('is-open');
     document.documentElement.classList.remove('cp-lock');

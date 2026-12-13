@@ -495,6 +495,72 @@
 .fx-ouryu-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
 .fx-ouryu canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
+/* Olympus (CardFx.olympFor, Digimon BT26-103 P2): the temple front and the light behind the card, a few motes before it */
+.fx-olymp { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .5s ease; }
+.fx-olymp-front { z-index: 1; }
+.fx-olymp.is-on { opacity: 1; }
+.fx-olymp.is-off { opacity: 0; transition: opacity .42s ease; }
+.fx-olymp-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+.fx-olymp canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* Burst evolution (CardFx.digiFor, Digimon BT26-050 P2, BT25-104 P2): the written words and the digisoul behind the card, a few squares
+   over its edge */
+.fx-digi { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .3s ease; }
+.fx-digi-front { z-index: 1; }
+.fx-digi.is-on { opacity: 1; }
+.fx-digi.is-off { opacity: 0; transition: opacity .42s ease; }
+.fx-digi-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+.fx-digi canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* Fly bullet (CardFx.belleFor, Digimon BT25-085 P2): ink, fire and smoke behind the card, a few embers
+   over its edge */
+.fx-belle { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .3s ease; }
+.fx-belle-front { z-index: 1; }
+.fx-belle.is-on { opacity: 1; }
+.fx-belle.is-off { opacity: 0; transition: opacity .42s ease; }
+.fx-belle-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+.fx-belle canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* Fist and barrier (CardFx.aegisFor, Digimon BT24-034 P2): the barrier behind the card, the flash at the fists over it */
+.fx-aegis { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .3s ease; }
+.fx-aegis-front { z-index: 1; }
+.fx-aegis.is-on { opacity: 1; }
+.fx-aegis.is-off { opacity: 0; transition: opacity .42s ease; }
+.fx-aegis-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+.fx-aegis canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* Crystals from a prayer (CardFx.inoriFor, Digimon BT24-084 P2): the crystals behind the card, the light in the hands over it */
+.fx-inori { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .3s ease; }
+.fx-inori-front { z-index: 1; }
+.fx-inori.is-on { opacity: 1; }
+.fx-inori.is-off { opacity: 0; transition: opacity .42s ease; }
+.fx-inori-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+.fx-inori canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* Gears and two circuits (CardFx.adamasFor, Digimon BT24-085 P2): gears and lines behind the card, the flash where they meet over it */
+.fx-adamas { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .3s ease; }
+.fx-adamas-front { z-index: 1; }
+.fx-adamas.is-on { opacity: 1; }
+.fx-adamas.is-off { opacity: 0; transition: opacity .42s ease; }
+.fx-adamas-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+.fx-adamas canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* A butterfly from the hand (CardFx.hudieFor, Digimon BT23-101 P2): the wings behind the card, the butterflies and their dust over it */
+.fx-hudie { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .3s ease; }
+.fx-hudie-front { z-index: 1; }
+.fx-hudie.is-on { opacity: 1; }
+.fx-hudie.is-off { opacity: 0; transition: opacity .42s ease; }
+.fx-hudie-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+.fx-hudie canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* Feathers and the halo (CardFx.mastiFor, Digimon BT23-102 P2): halo and feathers behind the card, a feather now and then before it */
+.fx-masti { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .3s ease; }
+.fx-masti-front { z-index: 1; }
+.fx-masti.is-on { opacity: 1; }
+.fx-masti.is-off { opacity: 0; transition: opacity .42s ease; }
+.fx-masti-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+.fx-masti canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
 /* "DON!!" (CardFx.panelFor, OP09-020 P2): the page as the rest of the card's manga panel. Paper, screentone and focus lines
    behind the card; the gold-edged lettering */
 .fx-panel { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .6s ease; }
