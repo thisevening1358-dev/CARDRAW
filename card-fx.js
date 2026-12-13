@@ -3485,11 +3485,105 @@ window.CardFx = (() => {
 
   /* --- What the pink lenses see (Kuremi Kyoko, Digimon BT22-101 P2): the print hides Alphamon in gold line behind the detective.
      Her sunglasses catch the light, lift off the print and go round the card in one piece, a stop at a time. Behind the card a
-     great figure comes up out of focus, and only through the two lenses are its lines sharp: the crest, the plates of the
-     shoulders, the cape. Above the card the focus clicks and for a moment all of it is clear; then it goes soft again and stays so,
+     great figure comes up out of focus, Alphamon from the waist up, and only through the two lenses are its lines sharp: the
+     face, the plates of the shoulders, the fist, the torn cape. Above the card the focus clicks and for a moment all of it is clear; then it goes soft again and stays so,
      the cape moving in a slow wind, while the glasses keep drifting past and show what they pass over. A toss sends them out for a
      quicker look. Reduced motion: the soft figure, and the glasses at rest on the shoulder. */
   const KYOKO_CARDS = { bt22: ['BT22-101 P2'] };
+  // Alphamon from the waist up, drawn on a sheet of 1000 x 1000, from the back to the front: S a piece with its outline, which hides
+  // what is behind it, L lines, T a tone; the second value is the width of the line or the strength of the tone
+  const ALPHAMON = [
+    ['S', 1.6, 'M503 112 L504 65 L509 60 L523 47 L531 42 L554 43 L561 51 L563 82 L560 112 Z'],
+    ['L', .8, 'M541 42 L523 60 L522 98 M504 66 L522 64 M554 43 L553 56 M510 78 L521 78'],
+    ['T', .4, 'M507 59 Q508 52 515 50 L527 49 L528 57 L509 59 Z M531 57 L531 50 L546 50 Q553 53 553 60 L553 88 L549 88 L549 62 Q547 55 541 55 Z'],
+    ['S', 1.8, 'M768 140 L880 360 L879 385 L862 424 L820 398 L742 292 L736 255 L750 205 Z'],
+    ['L', 1.1, 'M763 178 L872 374 M770 172 L880 362 M872 374 L862 424'],
+    ['L', .9, 'M766 204 L740 255 M752 234 L778 272 L766 300 M806 275 L797 296 L812 320 L806 336 M826 340 L846 376'],
+    ['S', 1, 'M742 284 L754 292 L753 306 L766 308 L768 324 L781 324 L783 340 L797 340 L799 357 L812 357 L814 373 L827 373 L830 396 L818 396 L744 300 Z'],
+    ['S', 1.6, 'M638 130 L629 84 L645 72 L655 61 L687 40 Q697 35 706 38 L718 41 Q724 45 728 51 L740 72 L700 102 L650 124 Z'],
+    ['L', .8, 'M638 86 L643 124 M629 84 L638 86 L658 74 M655 89 L660 116 M655 89 L672 78 M661 66 L702 40 M690 76 L728 51'],
+    ['T', .4, 'M644 66 L657 61 L672 64 Q679 70 684 88 L720 71 L725 74 L682 95 Q676 76 668 70 L646 72 Z'],
+    ['S', 1.5, 'M690 185 L716 196 L728 215 Q738 245 745 290 L748 308 L706 320 L650 268 Z'],
+    ['L', .9, 'M696 222 Q714 230 722 252 L733 296 M700 238 Q712 252 714 270 L704 292 M720 198 L700 214 L735 240'],
+    ['T', .42, 'M703 219 L718 211 L718 231 Z M721 213 L732 226 L722 233 Z M723 240 L733 236 L734 252 Z'],
+    ['S', 1.7, 'M648 333 Q655 325 690 318 L704 326 L716 324 L736 318 L747 338 Q743 365 735 378 Q715 402 700 416 L682 432 L634 407 Q643 370 648 333 Z'],
+    ['T', .3, 'M712 329 L738 320 L747 338 L741 345 L732 327 L720 337 Q712 350 714 362 Q706 395 682 430 L672 424 Q695 395 702 370 Q702 348 712 329 Z'],
+    ['L', 1, 'M741 345 L732 327 L720 337 Q712 350 714 362 Q706 395 682 430 M712 329 Q702 348 702 370 Q695 395 672 424 M741 345 Q738 365 730 375 Q705 405 690 418'],
+    ['L', .8, 'M650 336 L662 334 L702 343 M662 334 Q658 370 646 402 M700 366 Q680 395 664 420'],
+    ['T', .5, 'M688 349 L702 353 L701 360 L686 355 Z M684 364 L700 369 L698 376 L681 371 Z'],
+    ['S', 1.5, 'M625 266 L633 289 L662 288 L704 331 L716 330 L748 316 L750 302 L746 293 L711 306 L666 265 Z'],
+    ['T', .28, 'M625 266 L633 289 L662 288 L704 331 L716 330 L748 316 L750 302 L746 293 L711 306 L666 265 Z'],
+    ['L', .8, 'M632 269 L637 283 L663 282 L706 324 L748 309 M641 268 L643 274 L664 273 L709 314 L748 301'],
+    ['S', 1.8, 'M592 438 Q590 425 602 415 Q612 402 630 403 Q668 410 684 432 Q694 450 691 462 Q686 474 680 478 Q676 494 655 491 L600 452 Z'],
+    ['T', .3, 'M592 438 Q594 425 612 425 Q650 430 672 456 Q682 470 679 482 Q672 494 650 491 Q648 482 655 481 Q662 477 659 464 Q648 448 622 438 Q604 437 606 448 L600 452 Q592 446 592 438 Z'],
+    ['L', 1.2, 'M592 438 Q594 425 612 425 Q650 430 672 456 Q682 470 679 482 M606 448 Q604 437 622 438 Q648 448 659 464 Q662 477 655 481'],
+    ['L', .9, 'M601 420 Q612 408 628 410 Q662 418 682 442 Q688 455 688 466 M606 424 L615 411 L622 425 L639 415 L648 434 L667 432 L672 450 L685 449 L682 466'],
+    ['S', 1.6, 'M600 452 L622 446 L646 466 L650 480 L640 505 Q632 520 615 522 Q598 520 582 505 L570 490 Q574 470 590 458 Z'],
+    ['L', .9, 'M570 490 L590 478 L606 484 M582 505 L600 492 L616 500 M598 518 L612 508 L630 511 M580 474 L594 466'],
+    ['S', 1.5, 'M595 470 L622 448 L643 466 L650 482 L634 509 L618 499 Z'],
+    ['L', .8, 'M602 470 L621 453 L638 468 L644 482 L632 503 L620 494 Z'],
+    ['T', .5, 'M606 475 L618 463 L624 468 L612 480 Z M617 485 L627 473 L632 476 L622 489 Z M625 493 L634 481 L639 483 L630 498 Z'],
+    ['S', 1.5, 'M424 198 Q428 192 436 192 L460 180 L500 165 L560 175 L583 200 L586 262 L600 268 L598 280 Q580 282 570 300 L561 318 L573 345 L566 394 L532 394 L504 370 L459 388 L458 356 L476 345 L455 330 L450 290 L430 262 L427 240 Z'],
+    ['L', 1, 'M460 188 Q478 165 500 162 Q520 165 530 183 L460 188 M530 183 Q546 181 575 197 M530 183 L524 203'],
+    ['T', .34, 'M424 200 L436 193 L532 207 L584 198 L584 204 L533 216 L438 204 Z'],
+    ['L', 1.2, 'M436 193 L532 207 L584 198 M438 204 L533 216 L584 204'],
+    ['L', .85, 'M430 206 Q428 228 434 242 M458 206 L455 216 L451 220 L448 236 M464 207 L463 213 L471 222 L472 238 M479 209 L478 212 L471 215 M447 208 L441 212 L444 220 L446 236'],
+    ['L', 1, 'M505 213 L504 217 L493 226 L493 247 L503 254 M518 215 L517 221 L505 231 L504 250 M524 216 L524 229 L511 237 L511 253 L545 268 M536 216 L536 229 L551 246 L552 256 M540 215 L541 222 L553 234 L572 233 L572 206 M553 236 L571 236 L571 250 L562 262 L552 252 Z M500 255 L545 270 L586 262'],
+    ['S', 1.2, 'M551 255 L560 268 L549 283 L542 268 Z M572 257 L579 265 L568 284 L562 272 Z'],
+    ['T', .45, 'M551 255 L549 283 L542 268 Z M572 257 L568 284 L562 272 Z'],
+    ['L', 1, 'M494 320 L560 315 L561 333 L520 345 L490 350 L478 344 M505 320 L500 346 M520 319 L519 344 M538 318 L538 340 M550 317 L552 336'],
+    ['S', 1, 'M531 291 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0 Z M526 316 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0 Z'],
+    ['L', 1.3, 'M562 328 Q577 340 572 353 Q560 366 527 369 L533 394 L566 394 M562 337 Q567 346 556 353 Q545 360 530 364 M537 375 L545 388 L560 386'],
+    ['S', 1.3, 'M484 271 Q496 260 512 269 Q523 287 512 304 Q500 314 490 306 Z'],
+    ['L', .9, 'M484 271 Q495 275 497 286 Q495 295 486 298'],
+    ['S', 1.9, 'M438 239 L445 236 L461 235 L494 248 L498 260 L483 270 L484 290 L494 303 L494 333 L478 345 L473 343 L459 318 L453 290 L455 283 L449 265 L440 253 Z'],
+    ['L', 1, 'M444 243 L461 243 L486 253 L487 259 L475 267 L474 291 L481 301 L481 330 L474 335 L462 312 L460 288 L455 262 Z'],
+    ['T', .32, 'M438 239 L445 236 L461 235 L494 248 L498 260 L483 270 L484 290 L494 303 L494 333 L478 345 L473 343 L459 318 L453 290 L455 283 L449 265 L440 253 Z M444 243 L461 243 L486 253 L487 259 L475 267 L474 291 L481 301 L481 330 L474 335 L462 312 L460 288 L455 262 Z'],
+    ['S', 1.4, 'M458 357 L466 354 L505 368 L458 389 Z'],
+    ['T', .5, 'M462 377 L467 357 L493 366 Z'],
+    ['S', 1.5, 'M378 208 L400 212 L424 203 L427 260 L434 290 L420 300 L400 312 L376 300 L380 270 Z'],
+    ['L', .9, 'M402 262 Q420 275 439 257 M408 284 L428 288 M404 296 L424 300'],
+    ['T', .32, 'M402 217 L415 220 L414 255 L396 255 L385 292 L379 290 L380 268 L390 234 L401 236 Z'],
+    ['L', 1.2, 'M415 220 L414 255 L396 255 L385 292 M402 217 L401 236 L390 234 L380 268 M408 221 L407 242 L392 241 L383 280'],
+    ['S', 1.7, 'M380 283 Q362 300 358 330 L355 378 L380 388 L402 400 L436 332 L447 299 L438 298 L428 296 L400 310 Z'],
+    ['T', .35, 'M380 284 Q362 298 359 322 L355 376 L362 376 L363 338 Q364 305 384 293 Z M441 299 L446 300 L443 325 L434 340 L429 338 Z'],
+    ['L', .9, 'M362 376 L363 338 Q364 305 384 293 M374 314 L394 312 L378 382 M399 313 L381 384 M374 314 L364 376 M410 320 L386 386 M410 320 Q422 330 429 340 L402 396'],
+    ['S', 1.8, 'M324 408 Q326 396 334 388 Q346 372 370 377 Q396 386 405 404 Q412 420 401 430 Q404 440 394 446 Q386 450 380 448 L331 427 Z'],
+    ['T', .3, 'M331 427 Q322 414 324 406 Q330 392 352 392 Q386 398 400 425 Q404 440 394 446 Q386 450 380 448 L380 440 Q390 436 386 428 Q374 410 350 406 Q336 408 338 419 Z'],
+    ['L', 1.2, 'M324 406 Q330 392 352 392 Q386 398 400 425 M338 419 Q336 408 350 406 Q374 410 386 428 Q390 436 380 440'],
+    ['L', .9, 'M334 389 Q350 378 372 384 Q394 393 405 412 M334 392 L345 381 L354 392 L368 383 L378 400 L392 395 L398 416 L405 410'],
+    ['S', 1.6, 'M338 418 Q350 414 362 422 L379 438 Q382 452 376 466 Q370 482 360 483 Q346 480 338 475 Q330 474 328 466 Q320 464 321 455 Q322 446 330 442 L331 428 Z'],
+    ['L', .9, 'M330 442 Q342 436 357 452 Q356 460 350 463 M321 456 Q333 450 345 463 Q343 472 338 475 M345 463 Q356 458 364 470 Q363 478 360 483 M357 450 Q362 440 371 441 L377 454 M364 466 Q370 460 376 463 M344 424 L350 440'],
+    ['S', 1.3, 'M556 172 L570 161 L600 166 L586 200 L552 187 Z'],
+    ['L', .8, 'M567 166 L594 174 M563 184 L577 190'],
+    ['S', 1.2, 'M486 152 L487 136 L499 125 L504 146 Z'],
+    ['S', 1.4, 'M560 110 Q576 114 583 130 L595 166 L572 160 Z'],
+    ['S', 1.2, 'M534 183 L543 156 L553 178 L552 185 Z'],
+    ['L', .8, 'M543 158 L541 184 M521 169 L537 171 M522 174 L536 176'],
+    ['S', 2, 'M500 129 L498 114 Q502 106 510 106 L516 97 Q528 90 545 95 L560 101 L561 110 Q575 115 579 128 Q582 140 574 149 L555 167 L545 156 L537 168 L519 170 L511 164 L508 150 L501 142 Z'],
+    ['S', 1.5, 'M511 98 L535 57 L540 52 L539 60 L523 95 Z'],
+    ['L', .7, 'M517 95 L538 57'],
+    ['S', 1.7, 'M538 99 L557 87 L602 60 L606 62 L603 69 L562 102 Q550 104 538 99 Z'],
+    ['L', .8, 'M546 99 L603 65'],
+    ['S', 1.3, 'M500 129 L498 114 Q502 106 510 106 Q518 108 524 113 L516 122 Z'],
+    ['T', .55, 'M501 121 Q499 112 506 108 Q513 107 518 111 Z'],
+    ['L', 1.3, 'M516 122 L534 120 L552 118 L561 110 M552 118 L541 129 L533 139 Q520 142 510 141 L501 137'],
+    ['T', .6, 'M514 135 L529 131 Q526 139 519 140 Z'],
+    ['L', .9, 'M514 135 L529 131 Q526 139 519 140 Z M541 129 Q556 124 563 114 M546 138 Q552 150 562 152 M533 139 Q536 148 545 156 M553 101 L552 118'],
+    ['T', .45, 'M562 133 L566 131 L576 141 L571 148 Z M567 121 L575 124 L580 134 L577 137 Z'],
+    ['T', .5, 'M511 151 L524 149 L531 156 L524 157 L521 161 L514 160 Z'],
+    ['L', .8, 'M511 151 L524 149 L531 156 M514 160 L515 165 M521 161 L522 166'],
+    ['S', 2.3, 'M424 199 L414 223 L333 190 Q324 140 325 95 Q327 40 352 38 L378 44 Q394 52 400 58 Q440 84 470 132 L485 152 L462 157 Q440 168 428 192 Z'],
+    ['T', .26, 'M414 223 L333 190 Q324 140 325 95 Q327 40 352 38 L385 48 Q370 48 361 59 Q352 75 352 110 Q353 140 357 164 L425 196 Z'],
+    ['L', 1.4, 'M392 53 Q374 44 361 59 Q352 75 352 110 Q353 140 357 164 L425 196'],
+    ['L', .8, 'M348 41 Q331 50 330 95 Q332 150 339 185 L416 216 M364 43 Q345 48 343 90 Q344 140 350 172 L420 204'],
+    ['L', .8, 'M372 60 Q415 80 444 118 M452 136 L460 130 L472 133 L466 142 L456 142 Z M458 144 L463 156 M471 142 L477 153'],
+    ['S', 2.3, 'M582 240 L582 215 Q585 195 600 170 Q620 130 680 96 L712 78 Q725 73 745 70 Q765 61 772 78 Q778 100 775 130 L766 185 L757 212 L733 216 L726 205 L704 195 Q692 240 679 263 L588 270 Z'],
+    ['T', .26, 'M582 240 L655 227 Q672 185 682 140 Q692 95 716 78 L745 70 L763 65 Q745 75 735 98 Q722 130 704 195 Q692 240 679 263 L588 270 Z'],
+    ['L', 1.5, 'M582 240 L655 227 Q672 185 682 140 Q692 95 716 78 M704 195 Q722 130 735 98 Q745 75 763 65'],
+    ['L', .8, 'M584 247 L663 235 Q680 190 690 145 Q700 100 725 76 M587 262 L671 254 Q690 215 700 170 Q712 115 738 74 M602 196 Q632 142 686 112'],
+    ['L', 1, 'M735 98 Q745 80 756 85 Q762 95 758 130 Q752 170 744 192 L705 196 M742 95 Q745 120 742 150 L735 192 M757 212 L744 192'],
+    ['T', .2, 'M735 98 Q745 75 763 65 Q776 70 776 100 Q776 150 766 185 L757 212 L733 216 L722 198 L744 192 Q752 170 758 130 Q762 95 756 85 Q745 80 735 98 Z']];
   let kyoko = null;
   function kyokoStop() {
     if (!kyoko) return;
@@ -3505,52 +3599,36 @@ window.CardFx = (() => {
     const cv = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return [c, c.getContext('2d')]; };
     // the search, in ms: the glint, the way out, the stops, the meeting; a drawing unit is the card's height from its middle
     const LEAVE = 520, MEET = 4750, CLICK = 5000, HOME = [.157, -.376], LENSES = [[.112, -.366], [.2, -.386]];
-    const ROUTE = [[LEAVE, ...HOME], [1300, .2, -.55], [2200, -.5, -.4], [3000, -.52, .12], [3800, -.16, .56], [MEET, 0, -.535]];
+    // the stops on the sheet: the far shoulder, the near one, the fist, the cape, the face (in the right lens, so the pair stands to its left)
+    const ROUTE = [[LEAVE], [1300, 690, 88], [2200, 385, 112], [3000, 372, 372], [3800, 250, 400], [MEET, 547, 124, -1]];
     const o = kyoko = { peek, t: 0, raf: 0, els: [], off: null };
     o.t = setTimeout(() => {
       if (kyoko !== o || peek.hidden) return;
       const make = cls => { const e = document.createElement('div'); e.className = `fx-kyoko ${cls}`; e.setAttribute('aria-hidden', 'true'); e.innerHTML = '<div class="fx-kyoko-view"><canvas></canvas></div>'; peek.append(e); o.els.push(e); return e.querySelector('canvas'); };
       const cb = make('fx-kyoko-back'), cf = make('fx-kyoko-front'), b = cb.getContext('2d'), f = cf.getContext('2d');
-      let W, H, D, C, I, under, h, z, mx, my, R, shut, plates, capes, warp, glass, rim, w0 = 0;
-      // the armour: the crest of the helmet and the plates of both shoulders, with their ridges, seams and rivets
-      const armour = () => {
-        plates = []; const px = (x, y) => warp(x, y), add = (pts, w, o2 = {}) => { const p = new Path2D(); pts.forEach((q, i) => { const v = px(q[0], q[1]); if (q.length > 2) { const c = px(q[2], q[3]); p.quadraticCurveTo(c[0], c[1], v[0], v[1]); } else p[i ? 'lineTo' : 'moveTo'](v[0], v[1]); }); if (o2.shut !== false) p.closePath(); plates.push({ p, w, ...o2 }); }, open = { shut: false };
-        for (const s of [-1, 1]) {
-          const S = pts => pts.map(q => q.map((v, i) => i % 2 ? v : v * s)), inset = (pts, c, k) => pts.map(q => q.map((v, i) => mix(c[i % 2], v, k)));
-          const spike = [[.43, -.565], [.6, -.665, .5, -.6], [.552, -.47, .548, -.58]], arm = [[.45, -.15], [.558, -.215], [.612, -.125], [.586, -.02], [.6, .07], [.5, .02], [.4, .05], [.36, -.1]], big = [[.2, -.5], [.34, -.592, .26, -.585], [.5, -.54, .43, -.59], [.582, -.385, .565, -.48], [.562, -.215], [.44, -.12], [.28, -.1]], o1 = [.4, -.35];
-          add(S(spike), 1.8, { solid: 1 }); add(S([[.6, -.665], [.52, -.545], [.548, -.5]]), .7, { tone: .4 }); add(S([[.6, -.665], [.5, -.52, .55, -.59]]), .9, open);
-          add(S(arm), 1.5, { solid: 1 }); add(S(inset(arm, [.47, -.07], .72)), .9); add(S([[.36, -.1], [.47, -.07], [.6, .07]]), 1, open); add(S([[.47, -.07], [.612, -.125]]), 1, open); add(S([[.478, -.1], [.585, -.155], [.565, -.085]]), .7, { tone: .5 });
-          add(S(big), 2.3, { solid: 1 }); add(S(inset(big, o1, .93)), .7); add(S(inset(big, o1, .86)), 1); add(S(inset(big, o1, .56)), 1.2, { tone: .2 }); add(S(inset(big, o1, .46)), .7);
-          for (const i of [2, 3, 4, 5]) { const q = big[i], e = [q[0], q[1]], a = [0, 1].map(j => mix(o1[j], e[j], .56)), c = [0, 1].map(j => mix(o1[j], e[j], .86)); add(S([a, c]), 1, open); }
-          // the print's dark bars between the ridges
-          for (const [i, j] of [[2, 3], [4, 5]]) { const at = (n, k) => [0, 1].map(m => mix(o1[m], big[n][m], k)), side = (k, t) => at(i, k).map((v, m) => mix(v, at(j, k)[m], t)); add(S([side(.6, .18), side(.81, .18), side(.81, .82), side(.6, .82)]), .7, { tone: .5 }); }
-          for (const i of [1, 2, 3, 4]) { const q = big[i], v = px(s * mix(o1[0], q[0], .895), mix(o1[1], q[1], .895)), p = new Path2D(); p.arc(v[0], v[1], 1.7 * z, 0, TAU); plates.push({ p, w: .8 }); }
-          const horn = [[.062, -.47], [.112, -.552, .07, -.53], [.19, -.655, .165, -.58], [.16, -.53, .188, -.585], [.118, -.45, .14, -.48]]; add(S(horn), 1.9, { solid: 1 }); add(S([[.09, -.49], [.176, -.625, .142, -.555]]), .9, open); add(S([[.118, -.495], [.168, -.575, .15, -.53]]), .7, open);
-          // under the card, for the lenses only: the cheek, the collar and the breast
-          add(S([[.05, -.44], [.12, -.42], [.15, -.31], [.1, -.2], [.03, -.16]]), 1.4, open); add(S([[.035, -.33], [.115, -.365], [.1, -.325], [.045, -.305]]), 1, { tone: .5 }); add(S([[.16, -.2], [.26, -.12], [.23, .06], [.02, .12]]), 1.4, open); add(S([[.3, -.08], [.28, .12], [.1, .26], [0, .28]]), 1.1, open);
-        }
-        add([[0, -.668], [.034, -.56, .022, -.61], [.052, -.45], [0, -.415], [-.052, -.45], [-.034, -.56], [0, -.668, -.022, -.61]], 1.7, { solid: 1 }); add([[0, -.655], [0, -.5]], .9, open); add([[0, -.452], [.026, -.515], [-.026, -.515]], 1.1, { tone: .45 });
+      let W, H, D, C, I, under, h, z, mx, my, R, shut, S, ox, oy, RW, RH, body, mask, art, glass, rim, w0 = 0;
+      const onCard = p => [mx + h * p[0], my + h * p[1]], sheet = (x, y) => [ox + x * S, oy + y * S];
+      // the figure, once in fine lines for the lenses and once in broad ones that can stand the blur
+      const figure = () => {
+        const n = () => cv(RW * D, RH * D), to = x => { x.setTransform(D * S, 0, 0, D * S, ox * D, oy * D); x.lineJoin = x.lineCap = 'round'; }, paths = ALPHAMON.map(([k, w, d]) => [k, w, new Path2D(d)]), low = Math.max(1, .8 / S);
+        body = [[1.2, '#8a6611'], [2.1, '#a67f26']].map(([fat, ink]) => { const [c, x] = n(); to(x); for (const [k, w, p] of paths) { if (k === 'S') { x.globalCompositeOperation = 'destination-out'; x.fill(p); x.globalCompositeOperation = 'source-over'; } x.strokeStyle = x.fillStyle = ink; if (k === 'T') { x.globalAlpha = w; x.fill(p, 'evenodd'); x.globalAlpha = 1; } else { x.lineWidth = w * fat * low; x.stroke(p); } } return c; });
+        const [m, y] = n(); to(y); for (const [k, , p] of paths) if (k === 'S') y.fill(p); mask = m; art = [n(), n()];
       };
-      // the cape: u runs along the hem, v from the shoulder to the hem; uneven folds fan out from the shoulder, each ends in a torn
-      // point of the hem, and the wind moves the hem most
-      const CAPE = [{ s: -1, a: [[-.35, -.3], [-.2, -.25]], hem: [[-.655, .3], [-.61, .6], [-.3, .7], [.02, .6]], at: [0, .13, .22, .38, .47, .66, .79, 1], deep: [.05, .03, .062, .03, .07, .045, .06] }, { s: 1, a: [[.35, -.3], [.2, -.25]], hem: [[.61, .38], [.55, .62], [.3, .69], [.02, .6]], at: [0, .16, .29, .52, .64, .84, 1], deep: [.05, .034, .068, .034, .06, .05] }];
-      const bez = (a, c, d, e, k) => { const m = 1 - k; return a * m * m * m + 3 * c * m * m * k + 3 * d * m * k * k + e * k * k * k; };
-      const capeAt = (q, u, v, t) => {
-        let i = 0; while (i < q.deep.length - 1 && u > q.at[i + 1]) i++; const l = (u - q.at[i]) / (q.at[i + 1] - q.at[i]), sag = 4 * l * (1 - l) * q.deep[i];
-        const a = [0, 1].map(j => mix(q.a[0][j], q.a[1][j], u)), e = [0, 1].map(j => bez(q.hem[0][j], q.hem[1][j], q.hem[2][j], q.hem[3][j], u)), out = q.s * (1 - u), x = bez(a[0], a[0] + out * .24, e[0] - out * .17 + q.s * .03, e[0], v), y = bez(a[1], a[1] + .1, e[1] - .3, e[1], v), g = v * v;
-        const wind = Math.sin(t * .62 - v * 2.6 + u * 3.1 + (q.s > 0 ? 1.4 : 0)) * .013 + Math.sin(t * .37 - v * 1.5 + u * 1.2) * .01; return warp(x + g * wind, y - sag * v ** 5 + g * Math.sin(t * .5 + u * 5) * .006);
-      };
-      const weave = t => { capes = CAPE.map(q => { const line = (u, a, c, n = 18, bend = 0) => { const p = new Path2D(); for (let i = 0; i <= n; i++) { const k = capeAt(q, u + bend * (i / n) ** 2, mix(a, c, i / n), t); p[i ? 'lineTo' : 'moveTo'](k[0], k[1]); } return p; }, tones = new Path2D(), folds = [], hems = [1, .95].map(v => { const p = new Path2D(); q.deep.forEach((_, i) => { for (let j = i ? 1 : 0; j <= 8; j++) { const k = capeAt(q, mix(q.at[i], q.at[i + 1], Math.min(.999, j / 8)), v, t); p[i || j ? 'lineTo' : 'moveTo'](k[0], k[1]); } }); return p; });
-        q.deep.forEach((_, i) => { const u = q.at[i + 1], w = q.at[i + 1] - q.at[i], top = .06 + .2 * (i * 5 % 4) / 3; if (u < 1) folds.push([line(u, top, 1), 1.3]); folds.push([line(u - w * .3, .34 + .1 * (i % 3), .95, 12, -w * .12), .85]); if (w > .12) folds.push([line(u - w * .62, .6, .93, 10, w * .1), .7]);
-          // the shadow in the fold, widening to the hem
-          for (const back of [0, 1]) for (let j = 0; j <= 12; j++) { const n = (back ? 12 - j : j) / 12, v = mix(top + .05, .95, n), k = capeAt(q, u - .001 - back * w * .3 * n ** 1.3, v, t); tones[j || back ? 'lineTo' : 'moveTo'](k[0], k[1]); } tones.closePath(); });
-        return { edge: line(0, 0, 1, 26), hems, folds, tones }; }); };
-      // the whole drawing; the plates stand before the cape, so the cape is kept out of them
-      const draw = (x, cape, plate, ink, fat = 1) => {
-        x.lineJoin = x.lineCap = 'round'; x.strokeStyle = x.fillStyle = ink; const A = x.globalAlpha;
-        if (cape > .004) { x.save(); for (const q of plates) if (q.solid) { const p = new Path2D(); p.rect(-4000, -4000, 12000, 12000); p.addPath(q.p); x.clip(p, 'evenodd'); } for (const c of capes) { x.globalAlpha = A * cape * .24; x.fill(c.tones); x.globalAlpha = A * cape; x.lineWidth = 2 * fat; x.stroke(c.edge); x.lineWidth = 1.8 * fat; x.stroke(c.hems[0]); x.lineWidth = .8 * fat; x.stroke(c.hems[1]); for (const [p, w] of c.folds) { x.globalAlpha = A * cape * (w > 1 ? .95 : .65); x.lineWidth = w * fat; x.stroke(p); } } x.restore(); }
-        if (plate > .004) for (const q of plates) { if (q.tone) { x.globalAlpha = A * plate * q.tone; x.fill(q.p); } x.globalAlpha = A * plate; x.lineWidth = q.w * fat; x.stroke(q.p); }
-        x.globalAlpha = A;
+      // the cape streams off to the left in folds from the shoulder, its hem in rags; a second piece hangs behind the far arm
+      const HEM = [[30, 322], [80, 341], [122, 352], [168, 380], [217, 387], [190, 430], [208, 471], [243, 500], [234, 537], [292, 560], [306, 602], [346, 640], [382, 641], [422, 692]], N = HEM.length - 1;
+      const capeAt = (u, v, t) => { const i = Math.min(N - 1, Math.floor(u * N)), l = u * N - i, rag = v ** 6 * (.1 + .05 * (i * 7 % 3)) * (1 - Math.abs(2 * l - 1)), k = v - rag, e = [0, 1].map(j => mix(HEM[i][j], HEM[i + 1][j], l)), g = v * v; return [mix(436 + 16 * u, e[0], k) + g * (Math.sin(t * .6 - v * 2.4 + u * 4) * 5 + Math.sin(t * .37 + u * 2) * 4), mix(222 + 198 * u, e[1], k) + Math.sin(v * Math.PI) * 13 * (1 - u) + g * (Math.sin(t * .62 - v * 2.8 + u * 5) * 8 + Math.sin(t * .41 + u * 3) * 4)]; };
+      const compose = (which, t) => {
+        const [c, x] = art[which], fat = which ? 2 : 1.2, low = fat * Math.max(1, .8 / S), trace = (p, u, a, e, n, bend = 0) => { for (let i = 0; i <= n; i++) { const q = capeAt(Math.min(1, u + bend * (i / n) ** 2), mix(a, e, i / n), t); p[i ? 'lineTo' : 'moveTo'](q[0], q[1]); } };
+        x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.clearRect(0, 0, c.width, c.height); x.setTransform(D * S, 0, 0, D * S, ox * D, oy * D); x.lineJoin = x.lineCap = 'round'; x.strokeStyle = x.fillStyle = which ? '#a67f26' : '#8a6611';
+        const main = new Path2D(), thin = new Path2D(), tone = new Path2D(), hem = new Path2D(), edge = new Path2D(); trace(edge, 0, 0, 1, 16); trace(thin, .016, .2, .985, 12);
+        for (let i = 0; i <= N; i++) { if (i) trace(main, i / N, .08, 1, 12); if (i < N) { trace(thin, (i + .62) / N, .3 + .16 * (i % 3), .86, 9, -.18 / N); trace(thin, (i + .3) / N, .5 + .1 * (i * 5 % 4), .88, 7, .1 / N); for (const back of [0, 1]) for (let j = 0; j <= 9; j++) { const n = (back ? 9 - j : j) / 9, v = mix(.2, .94, n), q = capeAt((i + (back ? .42 * n ** 1.3 : 0)) / N, v, t); tone[j || back ? 'lineTo' : 'moveTo'](q[0], q[1]); } tone.closePath(); } }
+        for (let i = 0; i <= N * 6; i++) { const q = capeAt(i / N / 6, 1 - .012 * (i * 5 % 4), t); hem[i ? 'lineTo' : 'moveTo'](q[0], q[1]); }
+        // the holes in the rags
+        for (const [u, v, w] of [[.2, .8, 8], [.34, .86, 7], [.47, .8, 9], [.63, .85, 8]]) { const q = capeAt(u, v, t), e = capeAt(u, v + .05, t), d = [e[0] - q[0], e[1] - q[1]], l = Math.hypot(...d) || 1, k = w / l; hem.moveTo(q[0] - d[0] * k, q[1] - d[1] * k); hem.lineTo(q[0] - d[1] * k * .4, q[1] + d[0] * k * .4); hem.lineTo(q[0] + d[0] * k, q[1] + d[1] * k); hem.lineTo(q[0] + d[1] * k * .3, q[1] - d[0] * k * .3); hem.closePath(); }
+        for (let i = 0; i < 8; i++) { const a = i / 7, w = Math.sin(t * .5 + i) * 4; (i % 2 ? thin : main).moveTo(mix(590, 708, a), mix(272, 400, a * a)); (i % 2 ? thin : main).quadraticCurveTo(mix(584, 716, a), 480, mix(556, 742, a) + w, 640); }
+        x.globalAlpha = .2; x.fill(tone); x.globalAlpha = 1; x.lineWidth = 1.9 * low; x.stroke(edge); x.lineWidth = 1.5 * low; x.stroke(hem); x.globalAlpha = .9; x.lineWidth = 1.1 * low; x.stroke(main); x.globalAlpha = .6; x.lineWidth = .8 * low; x.stroke(thin); x.globalAlpha = 1;
+        // only the upper half of him: the cape is gone by the height of the fists
+        x.globalCompositeOperation = 'destination-out'; const g = x.createLinearGradient(0, 430, 0, 575); g.addColorStop(0, 'rgb(0 0 0 / 0)'); g.addColorStop(1, '#000'); x.fillStyle = g; x.fillRect(-1500, 430, 5000, 3000); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(mask, 0, 0); x.globalCompositeOperation = 'source-over'; x.drawImage(body[which], 0, 0); return c;
       };
       // a lens as on her forehead: white behind it as on the print, pink glass that is deepest at the brow and clear below, a dark
       // frame with its hinge and the stub of the bridge, a glint; both lenses in one piece, joined by the bridge
@@ -3567,9 +3645,9 @@ window.CardFx = (() => {
             x.save(); shape(x); x.clip(); const g = x.createLinearGradient(-R, -R, R * .1, R * .5); g.addColorStop(0, 'rgb(255 255 255 / .62)'); g.addColorStop(1, 'rgb(255 255 255 / .06)'); x.fillStyle = g; for (const [p, q] of [[-.14, .2], [.3, .38]]) { x.beginPath(); x.moveTo(R * (p - 1), R); x.lineTo(R * p, -R); x.lineTo(R * q, -R); x.lineTo(R * (q - 1), R); x.closePath(); x.fill(); } x.restore();
             x.strokeStyle = '#2b2530'; x.lineWidth = w; x.lineJoin = 'round'; shape(x, 1.015); x.stroke(); x.strokeStyle = 'rgb(255 240 246 / .55)'; x.lineWidth = Math.max(.7, w * .22); x.save(); x.beginPath(); x.rect(-R * 1.2, -R * 1.2, R * 1.5, R * 1.1); x.clip(); shape(x, 1.028); x.stroke(); x.restore(); }); });
       };
-      const look = (x, y, k, tilt, a) => {
+      const look = (x, y, k, tilt, a, fine) => {
         if (a <= .01 || k <= .01) return; const sw = glass.width / D * k, sh = glass.height / D * k; f.save(); f.globalAlpha = a; f.translate(x, y); f.rotate(tilt); f.drawImage(glass, -sw / 2, -sh / 2, sw, sh);
-        f.save(); shape(f, k, -GAP * R * k); shape(f, k, GAP * R * k, 1); f.clip(); f.rotate(-tilt); f.scale(1.04, 1.04); f.translate(-x, -y); draw(f, 1, 1, '#86620d', 1.1); f.restore();
+        f.save(); shape(f, k, -GAP * R * k); shape(f, k, GAP * R * k, 1); f.clip(); f.rotate(-tilt); f.scale(1.04, 1.04); f.translate(-x, -y); f.drawImage(fine, 0, 0, RW, RH); f.restore();
         f.drawImage(rim, -sw / 2, -sh / 2, sw, sh); f.restore();
       };
       const fit = () => {
@@ -3579,44 +3657,43 @@ window.CardFx = (() => {
         for (const c of [cb, cf]) { c.width = Math.round(W * D); c.height = Math.round(H * D); }
         C = restBox(fig, peek); I = info ? restBox(info, peek) : { l: C.l, r: C.r, t: C.b + 64, b: C.b + 64 }; under = I.l < C.r; h = C.b - C.t; z = h / 586; mx = (C.l + C.r) / 2; my = (C.t + C.b) / 2; R = Math.max(33, Math.min(56, 45 * z));
         const p0 = peek.getBoundingClientRect(), k = peek.querySelector('.peek-close, .cp-close')?.getBoundingClientRect(); shut = k && k.width ? [k.left - p0.left + k.width / 2, k.top - p0.top + k.height / 2 + peek.scrollTop] : null;
-        // what stands out past the card is drawn in to the room there is on each side
-        const half = (C.r - C.l) / 2 / h, room = (px, need, low) => Math.max(low, Math.min(1, px / h / need)), kl = room(C.l - 8, .29, .42), kr = under ? room(W - C.r - 8, .29, .42) : room(I.l - 42 - C.r, .25, .1), kt = room(C.t - 8, .17, .3), kb = room((under ? I.t - 14 : H - 10) - C.b, .17, .3);
-        const pull = (v, e, k0) => v > e ? e + (v - e) * k0 : v; warp = (x, y) => [mx + h * (x < 0 ? -pull(-x, half, kl) : pull(x, half, kr)), my + h * (y < 0 ? -pull(-y, .5, kt) : pull(y, .5, kb))];
-        armour(); lens(); weave(0);
+        // the face looks over the top edge of the card and the near shoulder stands out on its left; with more room he is larger, but both shoulders
+        // have to end before the facts
+        S = Math.max(.8 * z, Math.min((C.t - 8) / 100, 1.35 * z)); if (!under) S = Math.min(S, (I.l - 44 - C.l) / 356, (I.l - 50) / 451); ox = C.l - Math.min(C.l - 6, 95 * S) - 325 * S; oy = Math.max(-2 - 37 * S, C.t - 178 * S); RW = Math.min(W, Math.ceil(ox + 890 * S)); RH = Math.ceil(oy + 600 * S);
+        figure(); lens();
       };
       // where the glasses may be: never over the facts, nor at the close button on a phone; where there is room beside the card they are all on the screen
-      const tie = (x, y) => [Math.max(R * (C.l > 120 ? 2.45 : .7), Math.min(under ? W - R * .7 : I.l - 22 - R * 2.45, x)), Math.max(R * .9, Math.min((under ? I.t - 10 : 1e5) - R * .95, y))], keep = (x, y) => { const p = tie(...warp(x, y)); if (under && shut && p[1] < shut[1] + 30 + R) p[0] = Math.min(p[0], shut[0] - 24 - R * 2.45); return p; };
-      // the last way, from under the card up to the crest, goes round by the left
-      const along = q => { let i = 0; while (i < ROUTE.length - 2 && q > ROUTE[i + 1][0]) i++; const a = ROUTE[i], c = ROUTE[i + 1], k = soft(lin(q, a[0], a[0] + (c[0] - a[0]) * (i === 4 ? 1 : .86))), p = keep(a[1], a[2]), e = keep(c[1], c[2]), w = Math.sin(k * Math.PI) * h * (i === 4 ? -.6 : i === 2 || i === 3 ? -.05 : 0); return tie(mix(p[0], e[0], k) + w, mix(p[1], e[1], k)); };
+      const tie = (x, y) => [Math.max(R * (C.l > 120 ? 2.45 : .7), Math.min(under ? W - R * .7 : I.l - 22 - R * 2.45, x)), Math.max(R * .9, Math.min((under ? I.t - 10 : 1e5) - R * .95, y))], keep = (x, y, off = 0) => { const q = sheet(x, y), p = tie(q[0] + off * GAP * R, q[1]); if (under && shut && p[1] < shut[1] + 30 + R) p[0] = Math.min(p[0], shut[0] - 24 - R * 2.45); return p; }, stop = q => q.length > 1 ? keep(q[1], q[2], q[3]) : onCard(HOME);
+      const along = q => { let i = 0; while (i < ROUTE.length - 2 && q > ROUTE[i + 1][0]) i++; const a = ROUTE[i], c = ROUTE[i + 1], k = soft(lin(q, a[0], a[0] + (c[0] - a[0]) * (i === 4 ? 1 : .86))), p = stop(a), e = stop(c), w = Math.sin(k * Math.PI) * h * (i === 4 ? -.06 : i === 2 ? -.04 : 0); return tie(mix(p[0], e[0], k) + w, mix(p[1], e[1], k)); };
       const star = (x, y, r, a) => { if (a <= .01) return; f.save(); f.translate(x, y); f.rotate(.2); f.globalAlpha = a; f.fillStyle = '#fff'; for (const [p, q] of [[1, .07], [.07, .62]]) { f.beginPath(); f.moveTo(-r * p, 0); f.quadraticCurveTo(0, -r * .04, 0, -r * q); f.quadraticCurveTo(0, -r * .04, r * p, 0); f.quadraticCurveTo(0, r * .04, 0, r * q); f.quadraticCurveTo(0, r * .04, -r * p, 0); f.fill(); } f.restore(); };
-      const REST = .46, SOFT = 4.2, run = { at: 0, v: 1, first: true }; let drift = null, next = 1e9, was = -1;
+      const REST = .72, SOFT = 2.9, run = { at: 0, v: 1, first: true }; let drift = null, next = 1e9, was = -1;
       const paint = (t, age) => {
         const sy = peek.scrollTop; for (const c of [b, f]) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, c.canvas.width, c.canvas.height); c.setTransform(D, 0, 0, D, 0, -sy * D); }
-        weave(t); const q = reduce ? 1e6 : (age - run.at) * run.v, hit = q - CLICK, [cx, cy] = keep(0, -.535);
+        const q = reduce ? 1e6 : (age - run.at) * run.v, hit = q - CLICK, [cx, cy] = stop(ROUTE[5]), fine = compose(0, t);
         // on the page: out of focus, sharp at the click, then out of focus again; blurred lines are drawn broader or they would be lost
-        const bl = 1 - soft(lin(q, CLICK - 140, CLICK + 120)) * (1 - soft(lin(hit, 950, 2300))), here = reduce || !run.first ? 1 : soft(lin(q, 900, 3000)), px = Math.round(bl * SOFT * Math.max(.75, z) * 4) / 4;
-        if (px !== was) { was = px; cb.style.filter = px ? `blur(${px}px)` : 'none'; } const al = here * mix(.95, REST, bl); if (al > 0) draw(b, al, al, '#a67f26', 1 + bl * 1.25);
+        const bl = 1 - soft(lin(q, CLICK - 140, CLICK + 120)) * (1 - soft(lin(hit, 1900, 3300))), here = reduce || !run.first ? 1 : soft(lin(q, 900, 3000)), px = Math.round(bl * SOFT * Math.max(.75, z) * 4) / 4;
+        if (px !== was) { was = px; cb.style.filter = px ? `blur(${px}px)` : 'none'; } const al = here * mix(.95, REST, bl); if (al > 0) { if (bl > .01) { b.globalAlpha = al * Math.min(1, bl * 1.6); b.drawImage(compose(1, t), 0, 0, RW, RH); } if (bl < .99) { b.globalAlpha = al * (1 - bl); b.drawImage(fine, 0, 0, RW, RH); } }
         if (!reduce && q < CLICK + 1000) {
           // the glint on her glasses, once on each lens
-          if (run.first) LENSES.forEach((p, i) => { const k = warp(p[0], p[1]); star(k[0] - 8 * z, k[1] - 3 * z, 26 * z, bell(q, 230 + i * 150, 110)); });
-          const join = soft(lin(q, MEET - 160, MEET + 60)), gone = soft(lin(hit, 420, 950));
-          if (q >= LEAVE) { const p = along(q), back = along(q - 60), out = out3(lin(q, LEAVE, LEAVE + 760)), k = mix(.42, 1, out) * (1 + .16 * join - .1 * bell(q, CLICK, 90) + .08 * gone); look(p[0], p[1], k, mix(-.24, 0, out) + Math.max(-.16, Math.min(.16, (p[0] - back[0]) * .008)), lin(q, LEAVE, LEAVE + 160) * (1 - gone)); }
+          if (run.first) LENSES.forEach((p, i) => { const k = onCard(p); star(k[0] - 8 * z, k[1] - 3 * z, 26 * z, bell(q, 230 + i * 150, 110)); });
+          const join = soft(lin(q, MEET - 160, MEET + 60)), gone = soft(lin(hit, 300, 760));
+          if (q >= LEAVE) { const p = along(q), back = along(q - 60), out = out3(lin(q, LEAVE, LEAVE + 760)), k = mix(.42, 1, out) * (1 + .16 * join - .1 * bell(q, CLICK, 90) + .08 * gone); look(p[0], p[1], k, mix(-.24, 0, out) + Math.max(-.16, Math.min(.16, (p[0] - back[0]) * .008)), lin(q, LEAVE, LEAVE + 160) * (1 - gone), fine); }
           // the focus closing on the place where the search ends
           const foc = lin(q, MEET, CLICK); if (foc > 0 && hit < 420) { const k = R * 1.16 * mix(1.45, 1.12, out3(foc)), a = soft(foc) * (1 - lin(hit, 60, 420)); f.save(); f.translate(cx, cy); f.globalAlpha = a * .85; f.strokeStyle = '#d9487f'; f.lineWidth = 1.6; f.lineCap = 'round'; for (const u of [-1, 1]) for (const v of [-1, 1]) { const X = u * k * 2.35, Y = v * k * 1.02, l = R * .34; f.beginPath(); f.moveTo(X - u * l, Y); f.quadraticCurveTo(X, Y, X, Y - v * l); f.stroke(); } f.restore(); }
           for (const u of [-1, 1]) star(cx + u * GAP * R * 1.16 - R * .5, cy - R * .42, 30 * z, bell(hit, 70 + u * 45, 110));
         }
-        if (drift) { const k = reduce ? .5 : lin(age, drift.at, drift.at + drift.ms), e = soft(k), m = 1 - e, p = drift.path, x = m * m * p[0][0] + 2 * m * e * p[1][0] + e * e * p[2][0], y = m * m * p[0][1] + 2 * m * e * p[1][1] + e * e * p[2][1], s = keep(x, y); look(s[0], s[1], 1, (e - .5) * .12, reduce ? 1 : Math.min(soft(lin(k, 0, .1)), 1 - soft(lin(k, .9, 1)))); }
+        if (drift) { const k = reduce ? .5 : lin(age, drift.at, drift.at + drift.ms), e = soft(k), m = 1 - e, p = drift.path, x = m * m * p[0][0] + 2 * m * e * p[1][0] + e * e * p[2][0], y = m * m * p[0][1] + 2 * m * e * p[1][1] + e * e * p[2][1], s = keep(x, y); look(s[0], s[1], 1, (e - .5) * .12, reduce ? 1 : Math.min(soft(lin(k, 0, .1)), 1 - soft(lin(k, .9, 1))), fine); }
         b.globalCompositeOperation = f.globalCompositeOperation = 'destination-out'; b.globalAlpha = f.globalAlpha = 1; if (shut && shut[1] - sy > -30) for (const c of [b, f]) { const [x, y] = shut, g = c.createRadialGradient(x, y, 15, x, y, 32); g.addColorStop(0, 'rgb(0 0 0 / .95)'); g.addColorStop(1, 'rgb(0 0 0 / 0)'); c.fillStyle = g; c.fillRect(x - 32, y - 32, 64, 64); }
         { const g = under ? b.createLinearGradient(0, I.t - 30, 0, I.t - 8) : b.createLinearGradient(I.l - 44, 0, I.l - 26, 0); g.addColorStop(0, 'rgb(0 0 0 / 0)'); g.addColorStop(1, '#000'); b.fillStyle = g; if (under) b.fillRect(0, I.t - 30, W, H * 3); else b.fillRect(I.l - 44, sy, W, H); } b.globalCompositeOperation = f.globalCompositeOperation = 'source-over';
       };
       fit();
       requestAnimationFrame(() => { if (kyoko === o) o.els.forEach(e => e.classList.add('is-on')); });
-      const WALKS = [[[-.5, -.42], [-.56, 0], [-.48, .42]], [[-.4, .57], [-.1, .6], [.2, .57]], [[.26, -.55], [0, -.6], [-.36, -.52]]], born = performance.now(); let rt = 0, last = 0, t = 0, age = 0, walk = 0;
+      const WALKS = [[[395, 100], [320, 250], [372, 440]], [[710, 90], [560, 70], [400, 110]], [[260, 420], [330, 330], [520, 300]]], born = performance.now(); let rt = 0, last = 0, t = 0, age = 0, walk = 0;
       const still = () => paint(0, 1e6), onSize = () => { clearTimeout(rt); rt = setTimeout(() => { if (kyoko === o && (peek.clientWidth !== w0 || Math.abs(peek.clientHeight - H) > 120)) { fit(); if (reduce) still(); } }, 160); };
-      const END = () => run.at + (CLICK + 1300) / run.v, onToss = e => { if (reduce || e.target.closest('button, a') || age < END()) return; run.first = false; run.v = 1.55; run.at = age + 260 - LEAVE / run.v; drift = null; next = END() + 500; }, onScroll = () => { if (reduce) still(); };
+      const END = () => run.at + (CLICK + 3000) / run.v, onToss = e => { if (reduce || e.target.closest('button, a') || age < END()) return; run.first = false; run.v = 1.55; run.at = age + 260 - LEAVE / run.v; drift = null; next = END() + 500; }, onScroll = () => { if (reduce) still(); };
       fig.addEventListener('click', onToss); addEventListener('resize', onSize); peek.addEventListener('scroll', onScroll, { passive: true });
       o.off = () => { clearTimeout(rt); fig.removeEventListener('click', onToss); removeEventListener('resize', onSize); peek.removeEventListener('scroll', onScroll); };
-      if (reduce) { drift = { at: 0, ms: 1, path: [[-.48, -.44], [-.48, -.4], [-.48, -.36]] }; still(); return; }
+      if (reduce) { drift = { at: 0, ms: 1, path: [[385, 110], [385, 110], [385, 110]] }; still(); return; }
       next = END() + 300;
       const tick = now => {
         if (kyoko !== o) return; o.raf = requestAnimationFrame(tick); const dt = last ? Math.min(.05, (now - last) / 1000) : 0; last = now; t += dt; age = now - born;
