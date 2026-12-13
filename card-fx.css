@@ -584,7 +584,7 @@
 .fx-memory-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
 .fx-memory canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
-/* A name in gold (CardFx.brushFor, Digimon EX2-074 P2): the signature behind the card and the text */
+/* Names in gold (CardFx.brushFor, seven signed Digimon prints): the signature behind the card and the text */
 .fx-brush { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .3s ease; }
 .fx-brush.is-on { opacity: 1; }
 .fx-brush.is-off { opacity: 0; transition: opacity .42s ease; }

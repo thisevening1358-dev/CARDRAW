@@ -134,7 +134,7 @@
       FX.kyokoFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 620 : 280);   // Kuremi Kyoko: the pink lenses slide out, search round the card and show Alphamon in gold line
       FX.omegaFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 620 : 280);   // Omegamon: flame and ice climb the sides, meet above the card, and the red-lined cape opens behind it
       FX.memoryFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 620 : 280);   // Taichi: the gold-ruled scenes of the print go on past the card, one box after another
-      FX.brushFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 620 : 280);   // Beelzemon: Blast Mode: the gold signature of the print is written large behind the card, stroke by stroke
+      FX.brushFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 620 : 280);   // seven signed prints: the gold signature of the card is written large behind it, stroke by stroke
       FX.starsFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 420 : 200);   // Poncho Pikachu stars
       FX.stampFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 360 : 160);   // Pokémon stamp box
       FX.munchFor?.(el, card.querySelector('.dcard'), c.code, c.set, el.hidden ? 360 : 160);   // Munch 「절규」
