@@ -1282,8 +1282,8 @@
   /* phones: the quick menu's glyph block ends on the 20px page margin (44px hit area, 9px inset) */
   @media (max-width: 768px) { .qnav { right: 10px; } }
 </style>
-<link rel="stylesheet" href="card-fx.css?v=20261219zy">
-<script src="card-fx.js?v=20261219zy"></script>
+<link rel="stylesheet" href="card-fx.css?v=20261220j">
+<script src="card-fx.js?v=20261220j"></script>
 <script src="en-names.js?v=20261205e"></script>
 <script src="en-tcg.js?v=20261206a"></script>
 <script src="onepiece-cards.js?v=20261219a"></script>
@@ -4893,6 +4893,12 @@ render();
     CardFx.omegaFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // Omegamon: flame and ice climb the sides, meet above the card, and the red-lined cape opens behind it
     CardFx.memoryFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // Taichi: the gold-ruled scenes of the print go on past the card, one box after another
     CardFx.brushFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // seven signed prints: the gold signature of the card is written large behind it, stroke by stroke
+    CardFx.runeFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // Omegamon X BT20-102 P2: the Digimoji of the blade come up softly beside it from top to bottom
+    CardFx.plumeFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // Alphamon: Ouryuken ACE BT20-060 P2: golden feathers of the print rock down from the sky
+    CardFx.zeedFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // ZeedMillenniummon BT19-101 P2: the green ribbons of text of the print wind round the card, in front and behind
+    CardFx.gehenFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // Lucemon: Satan Mode BT18-101 P2: the black and violet sphere of the print comes up behind the card, its whirls winding inwards
+    CardFx.susaFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // Susanoomon ACE BT18-102 P2: the gold halo of the print is built behind the head of the card, ring first, then blade by blade
+    CardFx.gallantFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // Gallantmon: Crimson Mode EX2-073 P3: the eight gold wings of the print open behind the card, a soft crimson light where they meet
     // Poncho Pikachu (207/208 and 230/231 XY-P promos): the card's yellow stars or rings pop in and out round the background; Nami EB05-055 P3: her hearts, like slime
     CardFx.starsFor(peek, face, c.code, c.set, peek.hidden ? 420 : 200);
     // Pokémon stamp box (226/227 S-P promos): washi paper and a red postmark behind the card
@@ -4928,7 +4934,7 @@ render();
     peek.querySelector('.peek-close').focus({ preventScroll: true });
   }
   function closePeek() {
-    CardFx.shroomStop(); CardFx.orbsStop(); CardFx.muralStop(); CardFx.sunStop(); CardFx.pawStop(); CardFx.nouvStop(); CardFx.filmStop(); CardFx.snowStop(); CardFx.cryStop(); CardFx.panelStop(); CardFx.bigtopStop(); CardFx.giantStop(); CardFx.yamiStop(); CardFx.drumStop(); CardFx.ouryuStop(); CardFx.olympStop(); CardFx.digiStop(); CardFx.belleStop(); CardFx.aegisStop(); CardFx.inoriStop(); CardFx.adamasStop(); CardFx.hudieStop(); CardFx.mastiStop(); CardFx.kyokoStop(); CardFx.omegaStop(); CardFx.memoryStop(); CardFx.brushStop(); CardFx.starsStop(); CardFx.stampStop(); CardFx.munchStop(); CardFx.vgStop(); CardFx.quotesStop(); CardFx.gunkoStop(); CardFx.skyStop(); CardFx.weddingStop(); CardFx.bellStop(); CardFx.wantedStop();
+    CardFx.shroomStop(); CardFx.orbsStop(); CardFx.muralStop(); CardFx.sunStop(); CardFx.pawStop(); CardFx.nouvStop(); CardFx.filmStop(); CardFx.snowStop(); CardFx.cryStop(); CardFx.panelStop(); CardFx.bigtopStop(); CardFx.giantStop(); CardFx.yamiStop(); CardFx.drumStop(); CardFx.ouryuStop(); CardFx.olympStop(); CardFx.digiStop(); CardFx.belleStop(); CardFx.aegisStop(); CardFx.inoriStop(); CardFx.adamasStop(); CardFx.hudieStop(); CardFx.mastiStop(); CardFx.kyokoStop(); CardFx.omegaStop(); CardFx.memoryStop(); CardFx.brushStop(); CardFx.runeStop(); CardFx.plumeStop(); CardFx.zeedStop(); CardFx.gehenStop(); CardFx.susaStop(); CardFx.gallantStop(); CardFx.starsStop(); CardFx.stampStop(); CardFx.munchStop(); CardFx.vgStop(); CardFx.quotesStop(); CardFx.gunkoStop(); CardFx.skyStop(); CardFx.weddingStop(); CardFx.bellStop(); CardFx.wantedStop();
     if (peek.hidden) return;
     CardFx.gyro.stop();
     peek.classList.remove('is-open');

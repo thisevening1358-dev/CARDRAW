@@ -591,6 +591,57 @@
 .fx-brush-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
 .fx-brush canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
+/* Digimoji in gold (CardFx.runeFor, Digimon BT20-102 P2): the Digimoji beside the card */
+.fx-rune { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .3s ease; }
+.fx-rune.is-on { opacity: 1; }
+.fx-rune.is-off { opacity: 0; transition: opacity .42s ease; }
+.fx-rune-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+.fx-rune canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* Golden feathers from the sky (CardFx.plumeFor, Digimon BT20-060 P2): behind the card, and a few before it */
+.fx-plume { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .3s ease; }
+.fx-plume-front { z-index: 1; }
+.fx-plume.is-on { opacity: 1; }
+.fx-plume.is-off { opacity: 0; transition: opacity .42s ease; }
+.fx-plume-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+.fx-plume canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* Ribbons of data (CardFx.zeedFor, Digimon BT19-101 P2): hoops of text round the card, one canvas behind it and one before it */
+.fx-zeed { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .3s ease; }
+.fx-zeed-front { z-index: 1; }
+.fx-zeed.is-on { opacity: 1; }
+.fx-zeed.is-off { opacity: 0; transition: opacity .42s ease; }
+.fx-zeed-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+.fx-zeed canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* The swirling sphere (CardFx.gehenFor, Digimon BT18-101 P2): one canvas just round the sphere, behind the card */
+.fx-gehen { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .3s ease; }
+.fx-gehen-front { z-index: 1; }
+.fx-gehen.is-on { opacity: 1; }
+.fx-gehen.is-off { opacity: 0; transition: opacity .42s ease; }
+.fx-gehen-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+.fx-gehen canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* The halo (CardFx.susaFor, Digimon BT18-102 P2): one canvas just round the halo, behind the card */
+.fx-susa { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .3s ease; }
+.fx-susa-front { z-index: 1; }
+.fx-susa.is-on { opacity: 1; }
+.fx-susa.is-off { opacity: 0; transition: opacity .42s ease; }
+.fx-susa-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+.fx-susa canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.fx-susa canvas { filter: drop-shadow(0 7px 11px rgb(84 62 28 / .24)); }
+
+/* The eight wings (CardFx.gallantFor, Digimon EX2-073 P3): a crimson light and one canvas round the wings, behind the card */
+.fx-gallant { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .3s ease; }
+.fx-gallant-front { z-index: 1; }
+.fx-gallant.is-on { opacity: 1; }
+.fx-gallant.is-off { opacity: 0; transition: opacity .42s ease; }
+.fx-gallant-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+.fx-gallant canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.fx-gallant i { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, rgb(206 0 36 / .6) 0, rgb(206 0 36 / .5) 24%, rgb(208 6 42 / .3) 42%, rgb(212 20 54 / .12) 64%, rgb(214 30 62 / .03) 84%, rgb(214 30 62 / 0) 100%); animation: fx-gallant-breath 6.4s ease-in-out infinite alternate; }
+@keyframes fx-gallant-breath { from { opacity: .72; transform: scale(.95); } to { opacity: 1; transform: scale(1.03); } }
+@media (prefers-reduced-motion: reduce) { .fx-gallant i { animation: none; } }
+
 /* "DON!!" (CardFx.panelFor, OP09-020 P2): the page as the rest of the card's manga panel. Paper, screentone and focus lines
    behind the card; the gold-edged lettering */
 .fx-panel { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .6s ease; }
