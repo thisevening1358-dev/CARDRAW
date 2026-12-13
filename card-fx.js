@@ -3855,6 +3855,126 @@ window.CardFx = (() => {
     }, delay);
   }
 
+  /* --- Gold frames of a memory (Yagami Taichi, Digimon BT21-102 P2): the print is an album page, scenes of the first adventure in
+     gold-ruled boxes, and the page goes on past the card. Out of its edges the gold lines run on, close into boxes one after
+     another round the card, and in each a picture comes up the way a photograph does. They tell it in order, starting at the top
+     left and going down, under the card and up the other side: the two children, Agumon, the digivice, Greymon, Omegamon, and
+     Taichi grown up. Afterwards the pictures hang faded, like old prints, and one at a time gets its colours back. A toss turns
+     the page: a glint runs over the gold and every box moves on to the next scene. The pictures are cut from registered cards
+     (assets/fx/memory/taichi.webp). All of it is behind the card. Reduced motion: the finished page, still. */
+  const MEMORY_CARDS = { bt21: ['BT21-102 P2'] };
+  // the scenes in the sheet: x, y, width, height, and where the eye should land
+  const MEMORY_ART = [[0,0,378,201,0.69,0.4], [380,0,276,243,0.42,0.44], [658,0,278,266,0.42,0.45], [938,0,132,140,0.48,0.5], [0,268,284,244,0.57,0.39], [286,268,278,268,0.35,0.47], [566,268,348,207,0.49,0.35], [0,538,278,276,0.4,0.17], [280,538,278,265,0.38,0.32], [560,538,98,150,0.66,0.42], [660,538,140,262,0.39,0.39], [802,538,116,245,0.48,0.51], [0,816,258,207,0.5,0.72], [260,816,166,230,0.36,0.36], [428,816,270,259,0.39,0.36]];
+  // the boxes, in story order: scene, then the corners from the card outwards and back, in a print 800 x 1116 (wide, and narrow for phones)
+  const MEMORY_WIDE = [
+    [0, 6, 160, -216, 178, -196, -84, 6, -104], [1, 6, 174, -330, 196, -318, 424, 6, 406], [3, -236, 438, -342, 441, -332, 660, -226, 654], [2, 6, 420, -222, 437, -212, 676, 6, 694],
+    [4, 6, 708, -292, 690, -270, 930, 6, 920], [5, 6, 934, -184, 946, -170, 1196, 10, 1180], [6, 24, 1104, 24, 1262, 338, 1290, 350, 1104], [7, 364, 1104, 352, 1276, 590, 1258, 602, 1104],
+    [8, 616, 1104, 604, 1272, 872, 1246, 882, 1104], [9, 792, 884, 890, 874, 874, 1090, 792, 1090], [10, 792, 612, 878, 620, 890, 860, 792, 870], [11, 792, 326, 892, 316, 878, 606, 792, 598],
+    [12, 588, 12, 600, -140, 862, -126, 874, 12], [13, 322, 12, 308, -164, 586, -146, 574, 12], [14, 20, 12, 32, -146, 294, -160, 308, 12]];
+  const MEMORY_SLIM = [
+    [0, 8, 160, -108, 170, -100, -20, 8, -30], [1, 8, 174, -112, 184, -104, 414, 8, 406], [2, 8, 420, -102, 428, -112, 676, 8, 688],
+    [4, 8, 702, -112, 690, -104, 922, 8, 914], [5, 8, 928, -100, 936, -94, 1170, 12, 1160], [6, 24, 1104, 24, 1216, 338, 1232, 350, 1104], [7, 364, 1104, 352, 1230, 590, 1218, 602, 1104],
+    [8, 616, 1104, 604, 1226, 890, 1208, 884, 1104], [9, 792, 884, 902, 874, 890, 1090, 792, 1090], [10, 792, 612, 892, 620, 902, 860, 792, 870], [11, 792, 326, 904, 316, 892, 606, 792, 598],
+    [13, 322, 12, 308, -150, 586, -138, 574, 12], [14, 20, 12, 32, -134, 294, -148, 308, 12]];
+  let memory = null, memoryArt = null;
+  function memoryStop() {
+    if (!memory) return;
+    const o = memory; memory = null;
+    clearTimeout(o.t); cancelAnimationFrame(o.raf); if (o.off) o.off();
+    o.els.forEach(e => e.classList.add('is-off'));
+    setTimeout(() => o.els.forEach(e => e.remove()), 520);
+  }
+  function memoryFor(peek, card, code, set, delay) {
+    memoryStop();
+    if (!card || !(set ? MEMORY_CARDS[set] || [] : Object.values(MEMORY_CARDS).flat()).includes(code)) return;
+    const fig = card.closest('.peek-card') || card, info = peek.querySelector('.peek-info'), lin = (k, a, b) => Math.min(1, Math.max(0, (k - a) / (b - a))), soft = k => k * k * (3 - 2 * k), out = k => 1 - (1 - k) ** 3, mix = (a, b, k) => a + (b - a) * k;
+    if (!memoryArt) { memoryArt = new Image(); memoryArt.src = 'assets/fx/memory/taichi.webp?v=1'; }
+    // one box after another: the gold line closes it (RULE), the picture comes up (DEVELOP); then each in turn is remembered
+    const STEP = 150, RULE = 620, DEVELOP = 900, TURN = 2700, o = memory = { peek, t: 0, raf: 0, els: [], off: null };
+    const art = memoryArt.decode ? memoryArt.decode().catch(() => {}) : Promise.resolve(), begin = () => {
+      if (memory !== o || peek.hidden || !memoryArt.naturalWidth) return;
+      const back = document.createElement('div'); back.className = 'fx-memory fx-memory-back'; back.setAttribute('aria-hidden', 'true'); back.innerHTML = '<div class="fx-memory-view"><canvas></canvas></div>'; peek.append(back); o.els.push(back);
+      const cv = back.querySelector('canvas'), b = cv.getContext('2d'), old = document.createElement('canvas');
+      let W, H, D, C, I, under, k, mx, my, shut, P = [], w0 = 0, gold;
+      // the same pictures as old prints: most of the colour gone, a little ivory over them
+      { const w = old.width = memoryArt.naturalWidth, h = old.height = memoryArt.naturalHeight, x = old.getContext('2d'); x.drawImage(memoryArt, 0, 0); x.globalCompositeOperation = 'saturation'; x.globalAlpha = .42; x.fillStyle = '#808080'; x.fillRect(0, 0, w, h); x.globalCompositeOperation = 'source-over'; x.globalAlpha = .5; x.fillStyle = '#fff5e2'; x.fillRect(0, 0, w, h); }
+      const trace = (x, p) => { x.beginPath(); p.forEach((q, i) => x[i ? 'lineTo' : 'moveTo'](q[0], q[1])); x.closePath(); };
+      // the first `e` (0..1) of a line through the points
+      const run = (x, p, e) => { let all = 0; const L = p.slice(1).map((q, i) => { const d = Math.hypot(q[0] - p[i][0], q[1] - p[i][1]); all += d; return d; }); let left = all * e; x.moveTo(p[0][0], p[0][1]); for (let i = 0; i < L.length && left > 0; i++) { const f = Math.min(1, left / L[i]); x.lineTo(mix(p[i][0], p[i + 1][0], f), mix(p[i][1], p[i + 1][1], f)); left -= L[i]; } };
+      const rule = (x, path, w) => { x.lineJoin = 'miter'; x.lineCap = 'butt'; for (const [l, c] of [[w + 1.1, '#8a6518'], [w, gold], [w * .34, 'rgb(255 247 208 / .85)']]) { x.lineWidth = l; x.strokeStyle = c; x.beginPath(); path(x); x.stroke(); } };
+      const fit = () => {
+        const pt = getComputedStyle(peek).paddingTop; W = peek.clientWidth; H = peek.clientHeight; D = Math.min(devicePixelRatio || 1, 2); w0 = W;
+        back.style.height = '0'; back.firstElementChild.style.top = `-${pt}`; back.style.height = `${Math.max(H, peek.scrollHeight)}px`; cv.width = Math.round(W * D); cv.height = Math.round(H * D);
+        C = restBox(fig, peek); I = info ? restBox(info, peek) : { l: C.l, r: C.r, t: C.b + 64, b: C.b + 64 }; under = I.l < C.r; k = (C.r - C.l) / 800; mx = (C.l + C.r) / 2; my = (C.t + C.b) / 2;
+        const p0 = peek.getBoundingClientRect(), c = peek.querySelector('.peek-close, .cp-close')?.getBoundingClientRect(); shut = c && c.width ? [c.left - p0.left + c.width / 2, c.top - p0.top + c.height / 2 + peek.scrollTop] : null;
+        // the page is drawn in to the room there is on each side of the card
+        const slim = C.l / k < 210, far = slim ? 114 : 336, roomR = (under ? W - 7 : I.l - 26) - C.r, sl = Math.min(1.12, (C.l - 7) / k / far), sr = Math.min(1.1, roomR / k / 106), st = Math.min(1.15, (C.t - 8) / k / 164), sb = Math.min(1, ((under ? I.t - 16 : H - 10) - C.b) / k / (slim ? 118 : 176));
+        const X = x => C.l + k * (x < 0 ? x * sl : x > 800 ? 800 + (x - 800) * sr : x), Y = y => C.t + k * (y < 0 ? y * st : y > 1116 ? 1116 + (y - 1116) * sb : y), was = P;
+        gold = b.createLinearGradient(C.l - 200 * k, C.t - 100 * k, C.r + 100 * k, C.b + 160 * k); for (let i = 0; i <= 10; i++) gold.addColorStop(i / 10, ['#b98a2c', '#e9cd7a', '#caa044', '#f3e2a4'][i % 4]);
+        P = (slim ? MEMORY_SLIM : MEMORY_WIDE).map(([sc, ...v], i) => {
+          const p = [0, 1, 2, 3].map(j => [X(v[j * 2]), Y(v[j * 2 + 1])]), xs = p.map(q => q[0]), ys = p.map(q => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, side = v[0] < 100 && v[2] < 0 ? -1 : v[2] > 800 && v[0] >= 780 ? 1 : 0, down = side ? 0 : cy < my ? -1 : 1, w = Math.max(2, 6.5 * k), keep = was[i] && was.length === (slim ? MEMORY_SLIM : MEMORY_WIDE).length ? was[i] : null;
+          // too little room on that side for a picture: no box there
+          if ((side < 0 && C.l < 34) || (side > 0 && roomR < 26) || x1 - x0 < 14 || y1 - y0 < 14) return null;
+          // the plate: its soft shadow, and the gold round the finished box
+          const m = 18, pw = Math.ceil((x1 - x0 + m * 2) * D), ph = Math.ceil((y1 - y0 + m * 2) * D), sh = document.createElement('canvas'), fr = document.createElement('canvas'); sh.width = fr.width = pw; sh.height = fr.height = ph;
+          const s = sh.getContext('2d'), g = fr.getContext('2d'); for (const c of [s, g]) c.setTransform(D, 0, 0, D, (m - x0) * D, (m - y0) * D);
+          s.shadowColor = 'rgb(84 60 24 / .34)'; s.shadowBlur = 9 * D; s.shadowOffsetY = 3 * D; s.fillStyle = '#f6eedd'; trace(s, p); s.fill(); rule(g, c => { p.forEach((q, j) => c[j ? 'lineTo' : 'moveTo'](...q)); c.closePath(); }, w);
+          return { i, p, x0, y0, w: x1 - x0, h: y1 - y0, cx, cy, side, down, line: w, sh, fr, m, sc: keep ? keep.sc : sc, next: keep ? keep.next : -1, mixed: keep ? keep.mixed : 0, warm: keep ? keep.warm : 0, turn: -1, ph: i * 1.7 };
+        }).filter(Boolean);
+      };
+      // a scene laid into a box: filled edge to edge, the face in view, and drifting a little
+      const lay = (src, q, sc, t) => {
+        const [sx, sy, sw, sh, fx, fy] = MEMORY_ART[sc], z = Math.max(q.w / sw, q.h / sh) * (1.06 + .035 * Math.sin(t * .23 + q.ph)), vw = q.w / z, vh = q.h / z, u = Math.min(sw - vw, Math.max(0, sw * fx - vw / 2 + Math.sin(t * .17 + q.ph) * vw * .02)), v = Math.min(sh - vh, Math.max(0, sh * fy - vh * .46 + Math.cos(t * .19 + q.ph) * vh * .02));
+        b.drawImage(src, sx + u, sy + v, vw, vh, q.x0, q.y0, q.w, q.h);
+      };
+      const paint = (t, age, glint) => {
+        const top = peek.scrollTop; b.setTransform(1, 0, 0, 1, 0, 0); b.globalAlpha = 1; b.globalCompositeOperation = 'source-over'; b.clearRect(0, 0, cv.width, cv.height); b.imageSmoothingQuality = 'high';
+        for (const q of P) {
+          const a = age - q.i * STEP, l = soft(lin(a, 0, RULE)), d = lin(a, RULE * .62, RULE * .62 + DEVELOP), n = out(d); if (l <= 0) continue;
+          // it slides the last few pixels out from under the card, and stands a little nearer while it is remembered
+          const push = -(1 - n) * 12 * k + q.warm * 3.2 * Math.max(k, .5) + q.lift * 9 * k, dx = q.side * push, dy = q.down * push; b.setTransform(D, 0, 0, D, dx * D, (dy - top) * D);
+          if (d > 0) {
+            b.globalAlpha = n; b.drawImage(q.sh, q.x0 - q.m, q.y0 - q.m, q.sh.width / D, q.sh.height / D);
+            b.save(); trace(b, q.p); b.clip(); b.globalAlpha = soft(lin(d, .12, 1)); const fresh = Math.max(q.warm, (1 - soft(lin(a, 1900, 3600))) * .9);
+            lay(old, q, q.sc, t); if (fresh > .01) { b.globalAlpha *= fresh; lay(memoryArt, q, q.sc, t); }
+            if (q.next >= 0) { b.globalAlpha = q.mixed; lay(old, q, q.next, t); if (fresh > .01) { b.globalAlpha = q.mixed * fresh; lay(memoryArt, q, q.next, t); } }
+            const flash = Math.max((1 - d) * .8 * lin(d, 0, .1), q.next >= 0 ? Math.sin(q.mixed * Math.PI) * .42 : 0); if (flash > .01) { b.globalAlpha = flash; b.fillStyle = '#fffaf0'; b.fillRect(q.x0, q.y0, q.w, q.h); }
+            b.restore();
+          }
+          if (l >= 1) { b.globalAlpha = .82 + .18 * q.warm; b.drawImage(q.fr, q.x0 - q.m, q.y0 - q.m, q.fr.width / D, q.fr.height / D); }
+          else { b.globalAlpha = 1; const [A, B, E, F] = q.p, M = [(B[0] + E[0]) / 2, (B[1] + E[1]) / 2]; rule(b, c => { run(c, [A, B, M], l); run(c, [F, E, M], l); }, q.line); for (const r of [[A, B, M], [F, E, M]]) tip(r, l, q.line); }
+          // light passing over the gold
+          if (glint > 0 && glint < 1 && l >= 1) { const at = mix(C.l - 420 * k, C.r + 420 * k, glint), w = 190 * k, g = b.createLinearGradient(at - w, my - w * .5, at + w, my + w * .5); g.addColorStop(0, 'rgb(255 255 255 / 0)'); g.addColorStop(.5, 'rgb(255 255 255 / .95)'); g.addColorStop(1, 'rgb(255 255 255 / 0)'); b.globalAlpha = 1; b.lineWidth = q.line * .9; b.strokeStyle = g; trace(b, q.p); b.stroke(); }
+        }
+        if (shut && shut[1] - top > -30) { b.setTransform(D, 0, 0, D, 0, -top * D); b.globalAlpha = 1; b.globalCompositeOperation = 'destination-out'; const [x, y] = shut, g = b.createRadialGradient(x, y, 17, x, y, 34); g.addColorStop(0, '#000'); g.addColorStop(1, 'rgb(0 0 0 / 0)'); b.fillStyle = g; b.fillRect(x - 34, y - 34, 68, 68); b.globalCompositeOperation = 'source-over'; }
+      };
+      // the bright end of a line that is still being drawn
+      const tip = (r, e, w) => { const a = Math.hypot(r[1][0] - r[0][0], r[1][1] - r[0][1]), c = Math.hypot(r[2][0] - r[1][0], r[2][1] - r[1][1]), at = (a + c) * e, [p, q, f] = at < a ? [r[0], r[1], at / a] : [r[1], r[2], (at - a) / c], x = mix(p[0], q[0], f), y = mix(p[1], q[1], f), s = w * 2.6, g = b.createRadialGradient(x, y, 0, x, y, s); g.addColorStop(0, 'rgb(255 252 232 / 1)'); g.addColorStop(.35, 'rgb(255 226 140 / .7)'); g.addColorStop(1, 'rgb(255 214 110 / 0)'); b.fillStyle = g; b.fillRect(x - s, y - s, s * 2, s * 2); };
+      fit(); for (const q of P) q.lift = 0;
+      requestAnimationFrame(() => { if (memory === o) back.classList.add('is-on'); });
+      const born = performance.now(); let rt = 0, last = 0, t = 0, age = 0, shine = -1e9, next = 0;
+      const done = () => P.at(-1).i * STEP + RULE + DEVELOP, still = () => { for (const q of P) q.warm = q.i % 5 === 1 ? 1 : 0; paint(0, 1e6, 0); };
+      const onSize = () => { clearTimeout(rt); rt = setTimeout(() => { if (memory === o && (peek.clientWidth !== w0 || Math.abs(peek.clientHeight - H) > 120)) { fit(); for (const q of P) q.lift = 0; if (reduce) still(); } }, 160); }, onScroll = () => { if (reduce) still(); };
+      // a toss turns the page: in the same order as before, every box goes on to the next scene
+      const onToss = e => { if (reduce || e.target.closest('button, a') || age < done() || P.some(q => q.turn >= 0 || q.next >= 0)) return; shine = age; P.forEach((q, i) => { q.turn = age + i * 55; }); };
+      fig.addEventListener('click', onToss); addEventListener('resize', onSize); peek.addEventListener('scroll', onScroll, { passive: true });
+      o.off = () => { clearTimeout(rt); fig.removeEventListener('click', onToss); removeEventListener('resize', onSize); peek.removeEventListener('scroll', onScroll); };
+      if (reduce) { still(); return; }
+      const tick = now => {
+        if (memory !== o) return; o.raf = requestAnimationFrame(tick); const dt = last ? Math.min(.05, (now - last) / 1000) : 0; last = now; age = now - born; t += dt;
+        const calm = age - done() - 1500, who = calm > 0 ? Math.floor(calm / TURN) % P.length : -1;
+        if (!next) next = done() + 200; if (age > next) { shine = age; next = age + 11000; }
+        P.forEach((q, i) => {
+          q.warm += ((i === who ? 1 : 0) - q.warm) * (1 - Math.exp(-dt * (i === who ? 3 : 1.7))); q.lift = 0;
+          if (q.turn >= 0 && age >= q.turn) { if (q.next < 0) q.next = (q.sc + 1) % MEMORY_ART.length; q.mixed = soft(lin(age, q.turn, q.turn + 720)); q.lift = Math.sin(q.mixed * Math.PI); if (q.mixed >= 1) { q.sc = q.next; q.next = -1; q.mixed = 0; q.turn = -1; } }
+        });
+        paint(t, age, lin(age, shine, shine + 1500));
+      };
+      o.raf = requestAnimationFrame(tick);
+    };
+    o.t = setTimeout(() => art.then(begin), delay);
+  }
+
   /* --- Art Nouveau frame (the nine SP cards of EB-03): the card's own ornament, drawn out across the page as if by pen. An
      oval behind the card in the card's order of lines with a band of the card's pattern (Hancock's paired scrolls, Uta's
      zigzag, Vivi's lattice) between them; corner pieces with whiplash vines and petalled medallions (the one at the top right frames the
@@ -7237,5 +7357,5 @@ window.CardFx = (() => {
     }, delay);
   }
 
-  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, pawFor, pawStop, nouvFor, nouvStop, filmFor, filmStop, snowFor, snowStop, cryFor, cryStop, panelFor, panelStop, bigtopFor, bigtopStop, giantFor, giantStop, yamiFor, yamiStop, drumFor, drumStop, ouryuFor, ouryuStop, olympFor, olympStop, digiFor, digiStop, belleFor, belleStop, aegisFor, aegisStop, inoriFor, inoriStop, adamasFor, adamasStop, hudieFor, hudieStop, mastiFor, mastiStop, kyokoFor, kyokoStop, omegaFor, omegaStop, starsFor, starsStop, stampFor, stampStop, munchFor, munchStop, vgFor, vgStop, quotesFor, quotesStop, gunkoFor, gunkoStop, skyFor, skyStop, weddingFor, weddingStop, bellFor, bellStop, wantedFor, wantedStop, toss, bindToss, gyro };
+  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, pawFor, pawStop, nouvFor, nouvStop, filmFor, filmStop, snowFor, snowStop, cryFor, cryStop, panelFor, panelStop, bigtopFor, bigtopStop, giantFor, giantStop, yamiFor, yamiStop, drumFor, drumStop, ouryuFor, ouryuStop, olympFor, olympStop, digiFor, digiStop, belleFor, belleStop, aegisFor, aegisStop, inoriFor, inoriStop, adamasFor, adamasStop, hudieFor, hudieStop, mastiFor, mastiStop, kyokoFor, kyokoStop, omegaFor, omegaStop, memoryFor, memoryStop, starsFor, starsStop, stampFor, stampStop, munchFor, munchStop, vgFor, vgStop, quotesFor, quotesStop, gunkoFor, gunkoStop, skyFor, skyStop, weddingFor, weddingStop, bellFor, bellStop, wantedFor, wantedStop, toss, bindToss, gyro };
 })();
