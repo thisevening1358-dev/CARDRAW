@@ -695,6 +695,26 @@
 @media (hover: hover) { .is-seal :is(button, .peek-close, .cp-close):hover:not(:disabled) { background-color: rgb(236 222 180 / .14); } }
 @media (prefers-reduced-motion: reduce) { .fx-seal.is-flat .fx-seal-view, .is-seal, .is-unseal:not(.is-seal) { transition: none !important; } }
 
+/* Stream of light (CardFx.ryuFor, Digimon BT9-111 P1): behind and before the card; the light on the blade lies on the print itself */
+.fx-ryu { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .3s ease; }
+.fx-ryu-front { z-index: 1; }
+.fx-ryu.is-on { opacity: 1; }
+.fx-ryu.is-off { opacity: 0; transition: opacity .42s ease; }
+.fx-ryu-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+.fx-ryu canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.fx-ryu-blade { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; mix-blend-mode: screen; transition: opacity .42s ease; }
+.fx-ryu-blade.is-off { opacity: 0; }
+
+/* Crest of Miracles (CardFx.miraFor, Digimon BT8-038 P1, BT8-039 P1): in the room above the card; the flashes of the print lie on the print itself */
+.fx-mira { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .3s ease; }
+.fx-mira-front { z-index: 1; }
+.fx-mira.is-on { opacity: 1; }
+.fx-mira.is-off { opacity: 0; transition: opacity .42s ease; }
+.fx-mira-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+.fx-mira canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.fx-mira-print { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; transition: opacity .42s ease; }
+.fx-mira-print.is-off { opacity: 0; }
+
 /* "DON!!" (CardFx.panelFor, OP09-020 P2): the page as the rest of the card's manga panel. Paper, screentone and focus lines
    behind the card; the gold-edged lettering */
 .fx-panel { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .6s ease; }
