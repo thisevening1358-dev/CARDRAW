@@ -24,6 +24,8 @@ window.CardFx = (() => {
     op14: { 'OP09-051 P5': 'gold', 'OP09-051 P6': 'silver' },                                                          // Buggy
     op17: { 'OP13-028 P2': 'gold', 'ST27-005 P1': 'gold', 'ST31-004 P1': 'gold', 'P-084 P1': 'gold' },         // Shanks, Blackbeard, Luffy, Buggy
   };
+  // the one-colour prints of the Digimon BT17 ACEs, each with sunlight of its own colour behind it: Gallantmon, ShineGreymon, Imperialdramon (sky blue to green), Omegamon
+  const RAY_CARDS = { bt17: { 'BT17-018 P2': 'red', 'BT17-041 P2': 'gold', 'BT17-077 P2': 'sky', 'BT17-078 P2': 'foil' } };
   // what sits behind a card: gold for every MUR, black mist and lightning for Zekrom, white mist and embers for Reshiram,
   // ribbons of gold dust on black for the VSTAR Universe URs (set 506) only
   // plus a hidden mark on the English Van Gogh Pikachu (SVP 085), which bursts into brush strokes when tossed
@@ -44,6 +46,7 @@ window.CardFx = (() => {
     // ... and OP17-118 P2 (Rocks D. Xebec) the same clouds in black with gold line work
     : c.set === 'op17' && c.code === 'OP17-118 P2' ? '<span class="bwr-glow" data-fx="ink" aria-hidden="true"><canvas></canvas></span>'
     // One Piece: a quiet gold or silver halo, narrow in a list and wider in the detail view
+    : RAY_CARDS[c.set]?.[c.code] ? `<span class="bwr-glow" data-fx="rays" data-tone="${RAY_CARDS[c.set][c.code]}" aria-hidden="true"><canvas></canvas></span>`
     : HALO_CARDS[c.set]?.[c.code] ? `<span class="bwr-glow" data-fx="halo" data-tone="${HALO_CARDS[c.set][c.code]}" aria-hidden="true"><canvas></canvas></span>`
     // One Piece: conqueror's haki (HAKI_CARDS), black lightning edged in red round the rim
     : HAKI_CARDS[c.set]?.has(c.code) ? '<span class="bwr-glow" data-fx="haki" aria-hidden="true"><canvas></canvas></span>' : '';
@@ -238,6 +241,109 @@ window.CardFx = (() => {
     io.observe(box);
   }
 
+  /* rays (RAY_CARDS): sunlight coming out from behind the middle of the card. Nothing has an edge: every beam starts at that
+     middle and is first seen where it passes the card, broad beams with finer ones in them, each reaching its own length and
+     thinning out to nothing. They swell and fade slowly, and a faint unevenness travels outwards along them, so the light
+     flows. It is nearest, and strongest, at the middles of the sides. The light stands still behind the card while the card
+     lifts or tilts; in the detail view its source slides a little the other way. In a list all of it ends short of
+     the next card. Every card is drawn by one shared WebGL context and copied to its own canvas. */
+  const RAY_REACH = { list: .1, peek: .38 }, RAY_ROOM = { list: 1.5, peek: 1.8 };      // of the card's width; how much larger than the card the canvas is (card-fx.css)
+  // near: the light where it leaves the card; far: what it deepens to; a: how strong. Two colours run from the left side to the
+  // right one, as on the print. foil: silver white with the pale rainbow of the print's foil in it, since white alone would
+  // be lost on this pale page
+  const RAY_TONE = {
+    red: { near: [[252, 104, 92]], far: [[228, 38, 54]], a: .8 },
+    gold: { near: [[255, 218, 96]], far: [[243, 170, 22]], a: .95 },
+    sky: { near: [[204, 240, 255], [174, 238, 204]], far: [[158, 216, 246], [104, 208, 158]], a: .84 },
+    foil: { near: [[255, 255, 255]], far: [[150, 160, 186]], a: 1.1, foil: 1 },
+  };
+  let raysGL = null;
+  const raysStart = () => {
+    const cv = document.createElement('canvas'), gl = cv.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: true, preserveDrawingBuffer: true, powerPreference: 'low-power' });
+    if (!gl) return { cv, gl: null };
+    const prog = gl.createProgram(), add = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(prog, s); };
+    add(gl.VERTEX_SHADER, 'attribute vec2 a; void main() { gl_Position = vec4(a, 0., 1.); }');
+    add(gl.FRAGMENT_SHADER, `precision highp float;
+      uniform vec2 uS, uC, uLean; uniform float uD, uR, uReach, uA, uFoil, uT; uniform vec3 uB0, uB1, uE0, uE1;
+      float hash(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 43.7); }
+      float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+        return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
+      void main() {
+        vec2 p = gl_FragCoord.xy / uD - uS * .5; p.y = -p.y;                       // from the middle of the card, y down
+        vec2 all = uC + uR, q = abs(p) - uC; float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - uR;
+        if (d > uReach || d < -uC.x * .3) { gl_FragColor = vec4(0.); return; }     // a little goes under the card, for when it tilts
+        d = max(d, 0.);
+        vec2 from = p + uLean * all * .3; float far = length(from), z = d / uReach; vec2 at = from / far;
+        // beams: noise read along a circle, so it is the same all the way out from the middle
+        float broad = noise(at * 2.3 + vec2(uT * .05, 7.)), mid = noise(at * 5.2 + vec2(31., -uT * .07)), fine = noise(at * 12. + vec2(uT * .09, 61.));
+        float beam = smoothstep(.2, .84, broad * .5 + mid * .38 + fine * .12), thin = smoothstep(.4, .95, fine * .5 + mid * .5);
+        float len = .68 + .32 * beam, x = clamp(z / len, 0., 1.);
+        float flow = .86 + .28 * noise(vec2(d / uReach * 2.6 - uT * .22, broad * 5. + mid * 3.));
+        // nearer the middle of the card, more light: the middles of the sides over the corners
+        float sun = mix(1.12, .74, smoothstep(all.x * .95, length(all), far)) * (.95 + .05 * sin(uT * .7));
+        float soft = pow(1. - z, 3.6) * .44, ray = pow(1. - x, 2.3) * (.14 + .66 * beam + .16 * thin);
+        float al = clamp((soft + ray * flow) * sun * uA, 0., .94);
+        float m = smoothstep(-.62, .62, from.x / all.x + .1 * sin(uT * .3 + p.y * .008));
+        vec3 near = mix(uB0, uB1, m), deep = mix(uE0, uE1, m), col = mix(near, deep, smoothstep(0., .42, z) * .75 + .2 * beam);
+        if (uFoil > .5) {                                                          // silver, then the pale colours of the foil fanned out along the beams
+          float h = atan(at.y, at.x) / 6.28318 * 2. + z * .55 + mid * .28 + uT * .018;
+          vec3 hue = .5 + .5 * cos(6.28318 * (h + vec3(0., .36, .68)));
+          col = mix(mix(vec3(.985, .99, 1.), uE0, smoothstep(.02, .5, z) * .62), vec3(.7) + .3 * hue, .2 + .26 * smoothstep(0., .3, z));
+          col = mix(col, vec3(1.), thin * .5 * (1. - z));
+        }
+        gl_FragColor = vec4(max(col * al + (hash(gl_FragCoord.xy) - .5) / 200. * al, 0.), al);
+      }`);
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.warn('sun rays:', gl.getProgramInfoLog(prog)); return { cv, gl: null }; }
+    gl.useProgram(prog); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(prog, 0, 'a'); gl.vertexAttribPointer(gl.getAttribLocation(prog, 'a'), 2, gl.FLOAT, false, 0, 0);
+    const U = {}; for (const n of ['uS', 'uC', 'uLean', 'uA', 'uFoil', 'uD', 'uR', 'uReach', 'uT', 'uB0', 'uB1', 'uE0', 'uE1']) U[n] = gl.getUniformLocation(prog, n);
+    cv.addEventListener('webglcontextlost', () => { raysGL = null; });            // the next frame starts a new one
+    return { cv, gl, U };
+  };
+  function startRays(box) {
+    const tone = RAY_TONE[box.dataset.tone], cvs = box.querySelector('canvas'), ctx = cvs.getContext('2d'), holder = box.closest('.peek-card'), peek = !!holder, room = RAY_ROOM[peek ? 'peek' : 'list'];
+    const unit = c => c.map(v => v / 255), near = tone.near.map(unit), far = tone.far.map(unit);
+    let w = 0, h = 0, D = 1, cw = 0, r = 0, reach = 0, raf = 0, last = 0, lean = [0, 0];
+    const draw = t => {
+      const o = raysGL || (raysGL = raysStart()), { cv, gl, U } = o, W = cvs.width, H = cvs.height, ch = h / room;
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
+      if (!gl) {                                                                    // no WebGL: the light without its beams, still
+        ctx.setTransform(D, 0, 0, D, 0, 0); const g = ctx.createLinearGradient((w - cw) / 2, 0, (w + cw) / 2, 0); tone.far.forEach((c, i) => g.addColorStop(i, `rgb(${c.join(' ')} / .5)`));
+        ctx.filter = `blur(${(reach * .3).toFixed(1)}px)`; ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect((w - cw) / 2, (h - ch) / 2, cw, ch, r); ctx.fill(); ctx.filter = 'none'; return;
+      }
+      if (cv.width < W || cv.height < H) { cv.width = Math.max(cv.width, W); cv.height = Math.max(cv.height, H); }
+      gl.viewport(0, 0, W, H);
+      if (peek) { const st = holder.style, to = n => (parseFloat(st.getPropertyValue(n)) || 50) / 50 - 1; lean = [lean[0] + (to('--lx') - lean[0]) * .12, lean[1] + (to('--ly') - lean[1]) * .12]; }
+      gl.uniform2f(U.uS, w, h); gl.uniform2f(U.uC, cw / 2 - r, ch / 2 - r); gl.uniform2f(U.uLean, ...lean); gl.uniform1f(U.uA, tone.a); gl.uniform1f(U.uFoil, tone.foil || 0);
+      gl.uniform1f(U.uD, D); gl.uniform1f(U.uR, r); gl.uniform1f(U.uReach, reach); gl.uniform1f(U.uT, t % 3600);
+      gl.uniform3f(U.uB0, ...near[0]); gl.uniform3f(U.uB1, ...(near[1] || near[0])); gl.uniform3f(U.uE0, ...far[0]); gl.uniform3f(U.uE1, ...(far[1] || far[0]));
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      ctx.drawImage(cv, 0, cv.height - H, W, H, 0, 0, W, H);
+    };
+    const fit = () => {
+      const a = cvs.clientWidth, b = cvs.clientHeight; if (!a || !b) return false;
+      D = Math.min(window.devicePixelRatio || 1, 2); const W = Math.round(a * D), H = Math.round(b * D);
+      if (cvs.width !== W || cvs.height !== H || a !== w || b !== h) {
+        cvs.width = W; cvs.height = H; w = a; h = b; cw = w / room; r = cardRadius(box, cw);
+        reach = peek ? cw * RAY_REACH.peek : Math.min(cw * RAY_REACH.list, listGap(box) * .85);
+      }
+      return true;
+    };
+    const stop = () => { if (raf) cancelAnimationFrame(raf); raf = 0; };
+    const loop = now => {
+      if (!cvs.isConnected) { stop(); io.disconnect(); return; }
+      raf = requestAnimationFrame(loop);
+      if (now - last < 1000 / 31) return;                          // slow light, as in the halo
+      last = now; if (fit()) draw(now / 1000);
+    };
+    const io = new IntersectionObserver(([e]) => {
+      if (reduce) { if (e.isIntersecting && fit()) draw(4); return; }
+      if (e.isIntersecting) { if (!raf) raf = requestAnimationFrame(loop); } else stop();
+    });
+    io.observe(box);
+  }
+
   /* haki (HAKI_CARDS): conqueror's haki as real lightning, in the card's colours: a thin black core in a red glow. A
      bolt is built the way lightning looks in photographs: a wandering line broken again and again at its midpoints, so it
      is crooked at every scale, forking forward into ever thinner branches, with bare red filaments off those. It races
@@ -394,6 +500,7 @@ window.CardFx = (() => {
   function startSparks(box) {
     if (box.dataset.fx === 'halo') { startHalo(box); return; }
     if (box.dataset.fx === 'haki') { startHaki(box); return; }
+    if (box.dataset.fx === 'rays') { startRays(box); return; }
     const cvs = box.querySelector('canvas'), ctx = cvs.getContext('2d');
     // Reshiram: white smoke, with a faint grey-blue underside so white reads on this pale page
     const flare = box.dataset.fx === 'flare';
@@ -4713,6 +4820,158 @@ window.CardFx = (() => {
     }, delay);
   }
 
+  /* --- The first meeting (Digimon BT17-102 P3, Greymon). Behind the card the close of the 1999 film is told again in soft warm
+     silhouettes, all of them drawn here (no frame of the film is used): Greymon, lying in the grass, sets its claws down and
+     lowers its head; the child steps up, lifts both hands to its snout, and the eye closes. Some four seconds of film run
+     over twelve here, once, and the last picture stays. The place is measured from the facts and the window so that the two
+     of them meet clear of the card; the greys of the facts turn a warm brown meanwhile (card-fx.css). Reduced motion: the
+     last picture. */
+  const BOND_CARDS = { bt17: ['BT17-102 P3'] };
+  /* the drawing, on a field of 1600 x 900 with the ground at 760. Every track is [seconds, numbers...]: the numbers glide from key to key */
+  const BOND = {
+    // the head is one piece: where the eye is, and the turn in degrees
+    head: [[0, 838, 120, 1.6], [.7, 838, 120, 1.6], [3.1, 780, 95, .8], [6, 928, 195, 0], [8.8, 942, 200, -.8], [10.5, 980, 185, -5.6]],
+    // how far the eye is open
+    eye: [[0, 1], [9.5, 1], [10.6, .34], [11.5, 0]],
+    // the back, the neck up into the head, the throat, the belly
+    body: [[0, -30, 14, 100, 100, 160, 160, 205, 222, 265, 217, 330, 232, 372, 215, 400, 190, 410, 115, 460, 40, 530, -5, 720, 60, 900, 350, 850, 455, 700, 470, 600, 495, 530, 497, 440, 485, 390, 495, 310, 535],
+      [.7, -30, 14, 100, 100, 160, 160, 205, 222, 265, 217, 330, 232, 372, 215, 400, 190, 410, 115, 460, 40, 530, -5, 720, 60, 900, 350, 850, 455, 700, 470, 600, 495, 530, 497, 440, 485, 390, 495, 310, 535],
+      [3.1, -30, 20, 100, 105, 160, 175, 210, 248, 285, 250, 335, 262, 370, 238, 372, 190, 380, 110, 415, 40, 470, -5, 660, 40, 850, 330, 790, 430, 690, 420, 640, 430, 570, 485, 470, 505, 400, 520, 300, 545],
+      [6, -30, 2, 130, 92, 240, 165, 265, 215, 340, 250, 420, 300, 470, 290, 490, 235, 498, 185, 540, 130, 610, 95, 800, 130, 960, 420, 945, 532, 800, 520, 690, 508, 560, 510, 490, 520, 440, 560, 310, 572],
+      [8.8, -30, 0, 136, 92, 244, 164, 273, 215, 352, 249, 426, 299, 478, 289, 500, 236, 510, 186, 555, 132, 625, 97, 808, 130, 972, 416, 960, 530, 816, 518, 704, 509, 568, 512, 492, 520, 436, 560, 310, 573],
+      [10.5, -30, -26, 160, 90, 262, 155, 305, 215, 400, 245, 450, 292, 510, 285, 540, 240, 560, 190, 620, 140, 690, 105, 850, 130, 1010, 400, 1020, 512, 880, 508, 760, 512, 600, 518, 500, 518, 420, 560, 310, 578]],
+    // the fore legs, shoulder to claw: the curled fist opens and is laid down
+    near: [[0, 200, 450, 175, 585, 330, 596, 468, 624, 415, 700], [.7, 200, 450, 175, 585, 330, 596, 468, 624, 415, 700], [1.9, 215, 450, 190, 600, 350, 640, 500, 688, 555, 728], [3.1, 230, 450, 212, 618, 385, 668, 560, 704, 700, 736], [6, 290, 450, 262, 618, 425, 678, 600, 710, 722, 738], [10.5, 310, 450, 272, 610, 432, 678, 602, 706, 722, 738]],
+    far: [[0, 300, 450, 340, 560, 425, 580, 490, 612, 520, 672], [.7, 300, 450, 340, 560, 425, 580, 490, 612, 520, 672], [3.1, 300, 520, 335, 558, 470, 545, 600, 568, 655, 620], [6, 440, 520, 472, 598, 620, 632, 780, 690, 915, 742], [10.5, 455, 520, 480, 594, 625, 630, 782, 690, 915, 742]],
+    /* the child: head x y turn / neck, hip, hem / front leg, back leg (knee, ankle, toe) / arm (shoulder, elbow, hand) */
+    child: [[0, 1240, 525, 0, 1238, 562, 1239, 625, 1243, 684, 1243, 715, 1243, 745, 1214, 762, 1251, 715, 1255, 745, 1236, 762, 1240, 576, 1244, 625, 1242, 668],
+      [6, 1240, 525, 0, 1238, 562, 1239, 625, 1243, 684, 1243, 715, 1243, 745, 1214, 762, 1251, 715, 1255, 745, 1236, 762, 1240, 576, 1244, 625, 1242, 668],
+      [7.1, 1212, 520, 0, 1215, 562, 1221, 628, 1224, 676, 1206, 710, 1205, 740, 1174, 758, 1235, 710, 1238, 740, 1211, 758, 1215, 578, 1206, 625, 1180, 648],
+      [8.1, 1190, 517, 0, 1195, 560, 1205, 620, 1206, 676, 1186, 710, 1184, 740, 1152, 758, 1229, 706, 1242, 737, 1213, 758, 1190, 575, 1165, 582, 1117, 549],
+      [8.8, 1186, 516, 1, 1192, 558, 1202, 617, 1204, 674, 1183, 709, 1181, 739, 1149, 758, 1228, 705, 1241, 737, 1212, 758, 1186, 572, 1160, 574, 1108, 535],
+      [10, 1184, 512, 5, 1182, 548, 1191, 606, 1193, 669, 1176, 704, 1176, 737, 1143, 758, 1218, 702, 1232, 736, 1206, 758, 1170, 545, 1145, 515, 1110, 478],
+      [11, 1182, 506, 9, 1174, 538, 1185, 600, 1186, 665, 1172, 700, 1172, 735, 1139, 758, 1212, 700, 1226, 735, 1202, 758, 1161, 531, 1133, 497, 1110, 457]],
+    // seen from the eye: the helmet, the two long horns over it, the jaw, the stripes on the cheek
+    helmet: [-303, -110, -228, -127, -163, -133, -171, -200, -164, -290, -134, -372, -108, -290, -96, -200, -63, -97, -42, -97, 7, -147, -15, -95, 18, -87, 57, -60, 87, -15, 97, 30, 132, 60, 172, 85, 207, 97, 237, 55, 255, 0, 262, -54, 277, -15, 283, 30, 272, 95, 252, 140, 258, 175, 257, 262, 237, 264, 192, 250, 132, 242, 82, 215, 32, 190, -3, 155, -23, 127, -68, 123, -123, 110, -125, 67, -168, 50, -213, 20, -233, -30, -258, -85],
+    horns: [[-163, -120, -171, -200, -164, -290, -134, -372, -108, -290, -96, -200, -63, -92, -110, -82], [207, 100, 237, 55, 255, 0, 262, -58, 277, -15, 283, 30, 272, 95, 252, 142, 232, 118]],
+    jaw: [-240, -40, -123, 60, -23, 120, 72, 200, 172, 250, 217, 266, 216, 299, 178, 301, 132, 340, 72, 351, 17, 338, -60, 318, -150, 290, -250, 200],
+    cheek: [[-34, 136, -130, 276, 34], [30, 168, -62, 296, 36], [74, 206, -6, 316, 30]],
+    // seen from the middle of the child's head: the face in profile, the hair over it
+    face: [-24, -34, -29, -14, -37, 3, -28, 9, -27, 20, -15, 34, 8, 37, 26, 22, 26, -20, 2, -36],
+    hair: [-35, -26, -40, -56, -28, -60, -31, -86, -10, -75, 10, -88, 15, -71, 34, -73, 34, -57, 53, -51, 51, -35, 68, -24, 65, -6, 86, 20, 63, 20, 60, 34, 43, 25, 30, 33, 24, 8, 10, -13, -12, -22],
+    // the stripes of the back: at which point of the body, how far on, where to, how wide
+    stripes: [[0, .75, -40, 210, 46], [1, .5, -50, 190, 44], [2, .5, -38, 130, 30], [3, .6, -50, 110, 34], [4, .6, -10, 96, 28], [5, .5, 46, 128, 28], [7, .3, 60, 110, 28], [8, .4, 82, 96, 30], [9, .5, 84, 112, 32]],
+  };
+  let bond = null;
+  function bondStop() {
+    if (!bond) return;
+    const o = bond; bond = null;
+    clearTimeout(o.t); cancelAnimationFrame(o.raf); if (o.off) o.off();
+    o.els.forEach(e => e.classList.add('is-off'));
+    setTimeout(() => o.els.forEach(e => e.remove()), 520);
+  }
+  function bondFor(peek, card, code, set, delay) {
+    bondStop();
+    if (!card || !(set ? BOND_CARDS[set] || [] : Object.values(BOND_CARDS).flat()).includes(code)) return;
+    const fig = card.closest('.peek-card') || card, info = peek.querySelector('.peek-info'), o = bond = { peek, t: 0, raf: 0, els: [], off: null }, END = 11500, RAD = Math.PI / 180;
+    const SKIN = '#f4b585', SHADE = '#eba674', STRIPE = '#dd9a6c', HELMET = '#da966c', HORN = '#c98460', CLAW = '#d89f79', KID = '#b8714f', HAIR = '#a45f43', FACE = '#d08d68';
+    // between two keys along a curve that never swings past either of them
+    const glide = (keys, t) => {
+      if (t <= keys[0][0]) return keys[0].slice(1); if (t >= keys.at(-1)[0]) return keys.at(-1).slice(1);
+      let i = 0; while (t > keys[i + 1][0]) i++;
+      const a = keys[i], b = keys[i + 1], z = keys[i - 1], y = keys[i + 2], d = b[0] - a[0], u = (t - a[0]) / d, u2 = u * u, u3 = u2 * u, bend = (p, q) => p * q > 0 ? 2 * p * q / (p + q) : 0;
+      return a.slice(1).map((p, j) => { const q = b[j + 1], m = (q - p) / d, m0 = z ? bend((p - z[j + 1]) / (a[0] - z[0]), m) : 0, m1 = y ? bend(m, (y[j + 1] - q) / (y[0] - b[0])) : 0; return (2 * u3 - 3 * u2 + 1) * p + (u3 - 2 * u2 + u) * d * m0 + (3 * u2 - 2 * u3) * q + (u3 - u2) * d * m1; });
+    };
+    o.t = setTimeout(() => {
+      if (bond !== o || peek.hidden) return;
+      const el = document.createElement('div'), view = document.createElement('div'), back = document.createElement('canvas'), cv = document.createElement('canvas'), x = cv.getContext('2d'), ev = document.createElement('canvas'), y = ev.getContext('2d');
+      el.className = 'fx-bond'; el.setAttribute('aria-hidden', 'true'); view.className = 'fx-bond-view'; view.append(back, cv, ev); el.append(view); peek.append(el); o.els.push(el);
+      let W, H, s, ox, oy, m, w0 = 0; const R = .7, R2 = Math.min(devicePixelRatio || 1, 2); // the picture is soft anyway: fewer pixels than the screen has. m: how far it reaches past the window, so that the blur leaves no pale rim
+      const fit = () => {
+        W = peek.clientWidth; H = peek.clientHeight; w0 = W; el.style.height = '0'; el.style.height = `${Math.max(H, peek.scrollHeight)}px`;
+        // a sticky box keeps off the window's padding: up by that much, so that the picture fills the window
+        view.style.top = ''; view.style.top = `${-parseFloat(getComputedStyle(peek).paddingTop) || 0}px`;
+        const C = restBox(fig, peek), I = info ? restBox(info, peek) : { l: W }, under = I.l < C.r;
+        // the child stands at the right edge (clear of the ruler there), the ground low; with the facts under the card the eye looks out right below it
+        s = Math.min(H / 900, W / 780); ox = W - Math.min(80, W * .04) - 1330 * s; const g = under ? Math.min(H * .97, C.b + 12 + 655 * s) : H * .845; oy = g - 760 * s;
+        m = Math.ceil(s * 5.5 * 3); cv.width = Math.round((W + m * 2) * R); cv.height = Math.round((H + m * 2) * R); Object.assign(cv.style, { inset: `${-m}px auto auto ${-m}px`, width: `${W + m * 2}px`, height: `${H + m * 2}px` }); ev.width = ev.height = Math.ceil(220 * s * R2); Object.assign(ev.style, { inset: '0 auto auto 0', width: `${220 * s}px`, height: `${220 * s}px`, filter: `blur(${(s * 5.5).toFixed(2)}px)` }); cv.style.filter = `blur(${(s * 5.5).toFixed(2)}px)`; sky(g);
+      };
+      // the haze and the meadow: washes of colour, drawn once
+      const sky = g => {
+        const b = back.getContext('2d'); back.width = Math.round(W / 2); back.height = Math.round(H / 2); b.setTransform(.5, 0, 0, .5, 0, 0);
+        const wash = (px, py, r, c, a) => { b.save(); b.translate(px, py); b.scale(1.5, 1); const q = b.createRadialGradient(0, 0, 0, 0, 0, r); q.addColorStop(0, `rgb(${c} / ${a})`); q.addColorStop(.5, `rgb(${c} / ${a * .55})`); q.addColorStop(1, `rgb(${c} / 0)`); b.fillStyle = q; b.fillRect(-r, -r, r * 2, r * 2); b.restore(); };
+        b.fillStyle = 'rgb(255 243 230 / .72)'; b.fillRect(0, 0, W, H); const u = 900 * s;
+        wash(W * .9, g - u * .86, u * .5, '250 222 160', .6); wash(W * .99, g - u * .46, u * .44, '250 200 190', .6); wash(W * .56, g - u * .16, u * .42, '252 208 196', .55); wash(W * .2, g - u * .9, u * .5, '248 218 160', .5);
+        const m = b.createLinearGradient(0, g - 26 * s, 0, Math.max(H, g + 60 * s)); m.addColorStop(0, 'rgb(246 216 140 / 0)'); m.addColorStop(.3, 'rgb(245 214 138 / .62)'); m.addColorStop(1, 'rgb(238 204 128 / .8)'); b.fillStyle = m; b.fillRect(0, g - 26 * s, W, H);
+        wash(W * .86, g + 90 * s, u * .24, '248 186 120', .5); wash(W * .3, g + 110 * s, u * .26, '226 208 120', .5);
+      };
+      // a closed line through the points, rounded or with its corners kept
+      const shape = (p, c, soft = true) => {
+        const n = p.length / 2, at = i => [p[(i % n) * 2], p[(i % n) * 2 + 1]]; x.beginPath();
+        if (soft) { for (let i = 0; i <= n; i++) { const [a, b] = at(i), [c1, d] = at(i + 1); i ? x.quadraticCurveTo(a, b, (a + c1) / 2, (b + d) / 2) : x.moveTo((a + c1) / 2, (b + d) / 2); } } else for (let i = 0; i < n; i++) x.lineTo(...at(i));
+        x.closePath(); x.fillStyle = c; x.fill();
+      };
+      // a limb: through the joints, with its width at each of them
+      const limb = (p, w, c) => {
+        const n = p.length / 2, at = i => { i = Math.min(n - 1, Math.max(0, i)); return [p[i * 2], p[i * 2 + 1], w[i]]; }; x.fillStyle = c;
+        for (let i = 0; i < n - 1; i++) for (let k = 0; k < 14; k++) { const u = k / 14, [a, b, d, e] = [at(i - 1), at(i), at(i + 1), at(i + 2)], q = j => .5 * (2 * b[j] + (d[j] - a[j]) * u + (2 * a[j] - 5 * b[j] + 4 * d[j] - e[j]) * u * u + (3 * b[j] - a[j] - 3 * d[j] + e[j]) * u ** 3); x.beginPath(); x.arc(q(0), q(1), Math.max(1, (b[2] + (d[2] - b[2]) * u) / 2), 0, 7); x.fill(); }
+      };
+      // a stripe: broad where it starts, bent, running out to a point
+      const stripe = (a, b, c, d, w, col) => { const l = Math.hypot(c, d) || 1, nx = -d / l * w / 2, ny = c / l * w / 2, mx = a + c * .5 + nx * .9, my = b + d * .5 + ny * .9; x.beginPath(); x.moveTo(a - nx, b - ny); x.quadraticCurveTo(mx - nx * .9, my - ny * .9, a + c, b + d); x.quadraticCurveTo(mx + nx * .9, my + ny * .9, a + nx, b + ny); x.closePath(); x.fillStyle = col; x.fill(); };
+      const claws = (px, py, n, c) => { for (let i = 0; i < n; i++) { x.beginPath(); x.ellipse(px - i * 46, py - i * 3 - 8, 19, 11, .5, 0, 7); x.fillStyle = c; x.fill(); } };
+      // the two lids, between wide open and the one line of the shut eye: back corner, front corner, the bend of the upper and of the lower edge
+      const lids = open => [[-40, -54], [4, -2], [42, 60], [10, 16], [2, 0], [30, -130], [2, 0], [30, 140]].map(([p, q]) => p + (q - p) * open);
+      // the open eye, on a small sheet of its own: all its parts, drawn stronger than they look: the blur, the same as the body's, brings them to the browns of the shut one. Its field is 109 x 73
+      const EYE = { socket: [11, 14, 24, 6, 38, -1, 46, 0, 57, 8, 67, 17, 75, 26, 85, 37, 89, 46, 88, 58, 86, 66, 74, 70, 60, 73, 44, 73.5, 29, 70, 17, 59, 7, 48, 3, 36, 4, 23], lid: [12, 15, 24, 8, 34, 2.5, 41, .5, 44.5, 3, 38, 7.5, 30, 13.5, 26, 21, 23, 22, 18, 18.5],
+        under: [9, 20.5, 13.5, 23, 16.5, 30, 17, 39, 19, 48, 24, 57, 32, 64, 43, 68.5, 56, 70, 56, 72, 42, 71.5, 29, 68, 19, 59, 14, 49, 10.5, 47.5, 7, 40, 5.5, 32, 6.5, 25], corner: [78, 56, 82, 63, 76, 67, 68, 68, 70, 64.5, 75, 62], shine: [56, 15, 60.5, 15, 66, 21, 72.5, 29.5, 69.5, 36, 61, 39, 54, 37, 50.5, 30, 52, 21], glint: [41, 51, 45, 51.5, 49.5, 57.5, 45, 59.5, 40, 56.5] };
+      const eye = (ex, ey, turn, open) => {
+        const E = 110, z = s * R2; y.setTransform(1, 0, 0, 1, 0, 0); y.clearRect(0, 0, ev.width, ev.height); if (!open) return;
+        ev.style.transform = `translate(${ox + (ex - E) * s}px, ${oy + (ey - E) * s}px)`; y.setTransform(z, 0, 0, z, E * z, E * z); y.rotate(turn * RAD); y.save();
+        const e = lids(open), LINE = '#a05c3c', DARK = '#8c492d', IRIS = '#c67c54', FLESH = '#f2b48c', PALE = '#fbcfa9'; y.rotate(.12); y.beginPath(); y.moveTo(e[0], e[1]); y.quadraticCurveTo(e[4], e[5], e[2], e[3]); y.quadraticCurveTo(e[6], e[7], e[0], e[1]); y.clip(); y.rotate(-.12);
+        y.globalAlpha = Math.min(1, open * 3); y.translate(1, 2); y.scale(1.17, 1.17); y.translate(-50, -36); y.lineCap = y.lineJoin = 'round';
+        const blob = (p, c) => { const n = p.length / 2, at = i => [p[(i % n) * 2], p[(i % n) * 2 + 1]]; y.beginPath(); for (let i = 0; i <= n; i++) { const [a, b] = at(i), [c1, d] = at(i + 1); i ? y.quadraticCurveTo(a, b, (a + c1) / 2, (b + d) / 2) : y.moveTo((a + c1) / 2, (b + d) / 2); } y.closePath(); y.fillStyle = c; y.fill(); }, ball = (a, b, c, d, col) => { y.beginPath(); y.ellipse(a, b, c, d, 0, 0, 7); y.fillStyle = col; y.fill(); };
+        blob(EYE.socket, LINE); blob(EYE.lid, FLESH); blob(EYE.under, FLESH); y.beginPath(); y.moveTo(11.5, 34); y.quadraticCurveTo(12, 41, 13.5, 47); y.lineWidth = 1.8; y.strokeStyle = LINE; y.stroke(); blob(EYE.corner, FLESH); ball(83.2, 46.5, 1.7, 4.2, FLESH); ball(84, 55, 1.6, 2.2, FLESH);
+        // the eyeball under the straight edge of the bone
+        y.save(); y.beginPath(); y.moveTo(0, -20); y.lineTo(46, 1); y.lineTo(57, 11); y.lineTo(73, 27.5); y.lineTo(86, 39); y.lineTo(86, 90); y.lineTo(0, 90); y.clip();
+        ball(50.5, 38.7, 28.8, 29.6, PALE); ball(50, 38, 22.6, 22.8, LINE); ball(50, 37.6, 19.6, 19.8, IRIS); ball(53, 40, 13.4, 13.2, DARK); blob(EYE.shine, PALE); blob(EYE.glint, FLESH); y.restore();
+        y.beginPath(); y.moveTo(45, .5); y.lineTo(57, 10); y.lineTo(73, 26.5); y.lineTo(87, 40); y.lineWidth = 4; y.strokeStyle = DARK; y.stroke(); y.restore();
+      };
+      const draw = t => {
+        x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, cv.width, cv.height); x.setTransform(s * R, 0, 0, s * R, (ox + m) * R, (oy + m) * R);
+        const B = glide(BOND.body, t), near = glide(BOND.near, t), far = glide(BOND.far, t), [ex, ey, turn] = glide(BOND.head, t), [open] = glide(BOND.eye, t); eye(ex, ey, turn, open); const k = glide(BOND.child, t), kid = i => [k[i], k[i + 1]];
+        // Greymon, from the far side to the near one
+        limb(far, [120, 96, 92, 84, 34], SHADE); claws(far[8] - 4, far[9] + 6, 3, CLAW);
+        const body = [...B, 215, 600, 120, 628, -260, 650, -1400, 700, -1400, -760]; shape(body, SKIN);
+        x.save(); x.clip(); for (const [i, f, dx, dy, w] of BOND.stripes) { const a = B[i * 2], b = B[i * 2 + 1]; stripe(a + (B[i * 2 + 2] - a) * f - dx * .12, b + (B[i * 2 + 3] - b) * f - dy * .12, dx * 1.12, dy * 1.12, w, STRIPE); } for (const [a, b] of [[-190, -90], [-330, -165], [-480, -240]]) stripe(a, b, -60, 230, 50, STRIPE); x.restore();
+        shape([-1400, 560, -300, 560, 20, 560, 130, 606, 60, 650, -100, 640, -260, 700, -1400, 760], SHADE); shape([-320, 768, -300, 690, -120, 650, 30, 640, 140, 656, 205, 704, 252, 752, 240, 768], SHADE); claws(232, 748, 3, CLAW);
+        limb(near, [190, 138, 116, 92, 36], SKIN); claws(near[8] + 6, near[9] + 8, 3, CLAW);
+        x.save(); x.translate(ex, ey); x.rotate(turn * RAD); shape(BOND.jaw, SKIN); for (const [a, b, c, d, w] of BOND.cheek) stripe(a, b, c - a, d - b, w, STRIPE);
+        shape(BOND.helmet, HELMET); shape(BOND.horns[0], HORN); shape(BOND.horns[1], HORN);
+        // the bone of the brow, squared off, cutting the eye aslant; and the lash line, which comes down with the lid
+        shape([-24, -50, 0, -58, 36, -36, 62, 4, 60, 28, 47, 11, 27, -9, 8, -28, -8, -37], '#cb855d', false);
+        if (open < 1) { const e = lids(open); x.save(); x.rotate(.12); x.beginPath(); x.moveTo(e[0], e[1]); x.quadraticCurveTo(e[4], e[5], e[2], e[3]); x.lineCap = 'round'; x.lineWidth = 9; x.globalAlpha = Math.min(1, (1 - open) * 3); x.strokeStyle = '#a9664a'; x.stroke(); x.restore(); }
+        x.restore();
+        // the child: the arm and leg of the far side, the body, the head, the near arm
+        const [hx, hy, nod] = k, neck = kid(3), hip = kid(5), hem = kid(7), arm = k.slice(21), up = Math.min(1, Math.max(0, (1238 - arm[4]) / 120));
+        if (up > 0) limb([arm[0] + 8, arm[1], arm[2] + 14 * up, arm[3] + 9 * up, arm[4] + 24 * up, arm[5] + 12 * up], [15, 13, 20], HAIR);
+        for (const [i, d] of [[15, 8], [9, -9]]) { limb([hem[0] + d, hem[1] - 8, ...kid(i), ...kid(i + 2)], [20, 15, 18], FACE); limb([...kid(i + 2), ...kid(i + 4)], [23, 17], HAIR); }
+        // shirt and shorts, each with its own straight hem
+        const cloth = (p, q, a, b, c) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = -(q[1] - p[1]) / l, ny = (q[0] - p[0]) / l; shape([p[0] + nx * a, p[1] + ny * a, q[0] + nx * b, q[1] + ny * b, q[0] - nx * b, q[1] - ny * b, p[0] - nx * a, p[1] - ny * a], c, false); };
+        cloth(hip, hem, 22, 27, HAIR); limb([neck[0] - 1, neck[1] + 12, neck[0] + 1, neck[1] + 16], [34, 36], KID); cloth([neck[0], neck[1] + 12], hip, 18, 24, KID);
+        x.save(); x.translate(hx, hy); x.rotate(nod * RAD); shape(BOND.face, FACE); shape(BOND.hair, HAIR, false); x.restore();
+        limb(arm, [19, 14, 25], FACE); limb([arm[0], arm[1], arm[0] + (arm[2] - arm[0]) * .45, arm[1] + (arm[3] - arm[1]) * .45], [23, 22], '#c07a57');
+        // light from the open side of the meadow on both of them
+        x.globalCompositeOperation = 'source-atop'; const l = x.createLinearGradient(-100, 0, 1330, 0); l.addColorStop(0, 'rgb(255 206 140 / .34)'); l.addColorStop(.45, 'rgb(255 214 170 / .12)'); l.addColorStop(1, 'rgb(255 190 170 / .16)'); x.fillStyle = l; x.fillRect(-1600, -900, 4000, 2400); x.globalCompositeOperation = 'source-over';
+        // the grass in front of their feet
+        x.lineCap = 'round'; for (let i = 0; i < 330; i++) { const n = k => { const q = Math.sin(i * k) * 43758.5; return q - Math.floor(q); }, f = n(91.7), v = n(37.3), gx = -1100 + i * 8 + v * 22, len = 12 + f * f * 44, lean = 2 + v * 20; x.lineWidth = 4 + v * 5; x.strokeStyle = v > .4 ? 'rgb(248 224 160 / .75)' : 'rgb(234 200 128 / .6)'; x.beginPath(); x.moveTo(gx, 786); x.quadraticCurveTo(gx + lean * .3, 786 - len * .6, gx + lean, 786 - len); x.stroke(); }
+      };
+      fit(); let rt = 0, last = 0, age = reduce ? END : 0; draw(age / 1000); requestAnimationFrame(() => { if (bond === o) el.classList.add('is-on'); });
+      const onSize = () => { clearTimeout(rt); rt = setTimeout(() => { if (bond === o && (peek.clientWidth !== w0 || Math.abs(peek.clientHeight - H) > 120)) { fit(); draw(age / 1000); } }, 160); }; addEventListener('resize', onSize); o.off = () => { clearTimeout(rt); removeEventListener('resize', onSize); };
+      const tick = now => { if (bond !== o) return; age += last ? Math.min(50, now - last) : 0; last = now; draw(age / 1000); if (age < END) o.raf = requestAnimationFrame(tick); };
+      if (!reduce) o.raf = requestAnimationFrame(tick);
+    }, delay);
+  }
+
   /* --- Art Nouveau frame (the nine SP cards of EB-03): the card's own ornament, drawn out across the page as if by pen. An
      oval behind the card in the card's order of lines with a band of the card's pattern (Hancock's paired scrolls, Uta's
      zigzag, Vivi's lattice) between them; corner pieces with whiplash vines and petalled medallions (the one at the top right frames the
@@ -8095,5 +8354,5 @@ window.CardFx = (() => {
     }, delay);
   }
 
-  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, pawFor, pawStop, nouvFor, nouvStop, filmFor, filmStop, snowFor, snowStop, cryFor, cryStop, panelFor, panelStop, bigtopFor, bigtopStop, giantFor, giantStop, yamiFor, yamiStop, drumFor, drumStop, ouryuFor, ouryuStop, olympFor, olympStop, digiFor, digiStop, belleFor, belleStop, aegisFor, aegisStop, inoriFor, inoriStop, adamasFor, adamasStop, hudieFor, hudieStop, mastiFor, mastiStop, kyokoFor, kyokoStop, omegaFor, omegaStop, memoryFor, memoryStop, brushFor, brushStop, runeFor, runeStop, plumeFor, plumeStop, zeedFor, zeedStop, gehenFor, gehenStop, susaFor, susaStop, gallantFor, gallantStop, starsFor, starsStop, stampFor, stampStop, munchFor, munchStop, vgFor, vgStop, quotesFor, quotesStop, gunkoFor, gunkoStop, skyFor, skyStop, weddingFor, weddingStop, bellFor, bellStop, wantedFor, wantedStop, toss, bindToss, gyro };
+  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, pawFor, pawStop, nouvFor, nouvStop, filmFor, filmStop, snowFor, snowStop, cryFor, cryStop, panelFor, panelStop, bigtopFor, bigtopStop, giantFor, giantStop, yamiFor, yamiStop, drumFor, drumStop, ouryuFor, ouryuStop, olympFor, olympStop, digiFor, digiStop, belleFor, belleStop, aegisFor, aegisStop, inoriFor, inoriStop, adamasFor, adamasStop, hudieFor, hudieStop, mastiFor, mastiStop, kyokoFor, kyokoStop, omegaFor, omegaStop, memoryFor, memoryStop, brushFor, brushStop, runeFor, runeStop, plumeFor, plumeStop, zeedFor, zeedStop, gehenFor, gehenStop, susaFor, susaStop, gallantFor, gallantStop, bondFor, bondStop, starsFor, starsStop, stampFor, stampStop, munchFor, munchStop, vgFor, vgStop, quotesFor, quotesStop, gunkoFor, gunkoStop, skyFor, skyStop, weddingFor, weddingStop, bellFor, bellStop, wantedFor, wantedStop, toss, bindToss, gyro };
 })();
