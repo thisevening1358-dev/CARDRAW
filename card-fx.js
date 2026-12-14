@@ -5962,6 +5962,87 @@ window.CardFx = (() => {
     }, delay);
   }
 
+  /* --- The paladin's dial (Digimon EX13-076 P2, Imperialdramon: Paladin Mode). The round plate printed behind the helmet goes on
+     past the card, ring after ring about the same middle: fine gold lines, the innermost broken off in a step as on the print, a band of the plate's
+     own grey-green with its white triangles, two rings of Digimoji, and the ticks of a clock. The rings are drawn from the inside
+     out and the letters come up one after another; then the rings turn very slowly against each other under a light that stands
+     still, and a quiet brightness goes round the letters like a hand. None of it behind the facts. Reduced motion: the dial, still. */
+  const DIAL_CARDS = { ex13: ['EX13-076 P2'] };
+  // the four letters that can be read whole on the print (two beside the plate, one under them, one on the blade), about their middles;
+  // the first number: how much of the common size
+  const DIAL_LETTERS = [
+    [1, [[-16.2, -8], [-5.2, -8], [-5.2, 8], [-16.2, 8], [-16.2, -8]], [[-5.2, 0], [5.2, 0]], [[5.2, -8], [16.2, -8], [16.2, 8], [5.2, 8], [5.2, -8]]],
+    [.94, [[-3, -12], [-16, -12], [-16, .5], [6, .5]], [[6, -13], [6, 12.5], [16, 12.5], [16, .5]]],
+    [.9, [[12.5, -16], [-12.5, -16], [-12.5, 6.6], [11.5, 6.6]], [[10.5, -5.4], [-.3, -5.4], [-.3, 16]]],
+    [.66, [[-15, -26], [15, -26], [15, -15], [20.5, -15], [20.5, 7], [-20.5, 7], [-20.5, -15], [-15, -15], [-15, -26]], [[-10.5, 7], [-10.5, 26], [-17, 26]], [[10.5, 7], [10.5, 26], [17, 26]]]
+  ];
+  let dial = null;
+  function dialStop() {
+    if (!dial) return;
+    const o = dial; dial = null;
+    clearTimeout(o.t); cancelAnimationFrame(o.raf); if (o.off) o.off();
+    o.els.forEach(e => e.classList.add('is-off'));
+    setTimeout(() => o.els.forEach(e => e.remove()), 520);
+  }
+  function dialFor(peek, card, code, set, delay) {
+    dialStop();
+    if (!card || !(set ? DIAL_CARDS[set] || [] : Object.values(DIAL_CARDS).flat()).includes(code)) return;
+    const fig = card.closest('.peek-card') || card, info = peek.querySelector('.peek-info'), o = dial = { peek, t: 0, raf: 0, els: [], off: null };
+    const lin = (k, a, b) => Math.min(1, Math.max(0, (k - a) / (b - a))), soft = k => k * k * (3 - 2 * k), TAU = Math.PI * 2, DONE = 5600;
+    o.t = setTimeout(() => {
+      if (dial !== o || peek.hidden) return;
+      const el = document.createElement('div'); el.className = 'fx-dial'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<div class="fx-dial-view"><canvas></canvas></div>'; peek.append(el); o.els.push(el);
+      const cv = el.querySelector('canvas'), g = cv.getContext('2d');
+      let W, H, D, C, I, w0, z, mx, my, veil, glow;
+      const fit = () => {
+        const pt = parseFloat(getComputedStyle(peek).paddingTop) || 0; W = w0 = peek.clientWidth; H = peek.clientHeight; D = Math.min(devicePixelRatio || 1, 2);
+        el.style.height = '0'; el.firstElementChild.style.top = `${-pt}px`; const full = Math.max(H, peek.scrollHeight); el.style.height = `${full}px`; cv.width = Math.round(W * D); cv.height = Math.round(H * D);
+        // one unit is one of the 400 the print is wide; the middle is the middle of the printed plate
+        C = restBox(fig, peek); I = info ? restBox(info, peek) : { l: C.r + 80, r: W, t: C.t + 80, b: C.b }; z = (C.r - C.l) / 400; mx = C.l + 198.3 * z; my = C.t + 86.7 * z;
+        veil = document.createElement('canvas'); const q = 4, v = veil.getContext('2d'), p0 = peek.getBoundingClientRect(), k = peek.querySelector('.peek-close, .cp-close')?.getBoundingClientRect(); veil.width = Math.ceil(W / q); veil.height = Math.ceil(full / q); veil.full = full;
+        v.filter = `blur(${15 / q}px)`; if (I.l < C.r) v.fillRect(-20, (I.t - 10) / q, W / q + 40, full / q); else v.fillRect((I.l - 16) / q, (I.t - 22) / q, W / q, (I.b - I.t + 44) / q); if (k && k.width) { v.filter = `blur(${7 / q}px)`; v.beginPath(); v.arc((k.left + k.width / 2 - p0.left) / q, (k.top + k.height / 2 - p0.top + peek.scrollTop) / q, 19 / q, 0, TAU); v.fill(); }
+        // a warm white under the gold, so that the fine lines stay clear of the page
+        glow = document.createElement('canvas'); glow.width = glow.height = 512; const w = glow.getContext('2d'), f = w.createRadialGradient(256, 256, 0, 256, 256, 256); [[0, .95], [.5, .9], [.72, .62], [.88, .2], [1, 0]].forEach(([a, b]) => f.addColorStop(a, `rgb(255 253 243 / ${b})`)); w.fillStyle = f; w.fillRect(0, 0, 512, 512);
+      };
+      const at = (r, a) => [Math.cos(a) * r, Math.sin(a) * r], spin = (w, t) => w * (reduce ? 0 : t) * TAU / 360;
+      // an arc of a ring that breaks off in a step outwards at its end, as the arc on the plate does; k: how much of it is drawn
+      const broken = (r, a, b, k, w, step) => { if (k <= 0) return; const e = a + (b - a) * Math.min(1, k / .94); g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, a, e); if (k > .94) { const s = (k - .94) / .06, [x, y] = at(r, b), [x2, y2] = at(r + step, b + step * .55 / r); g.lineTo(x + (x2 - x) * s, y + (y2 - y) * s); } g.stroke(); };
+      const letter = (i, r, a, size, w) => { const [s, ...lines] = DIAL_LETTERS[i]; g.save(); g.rotate(a + TAU / 4); g.translate(0, -r); g.scale(size / 32 * s, size / 32 * s); g.lineWidth = w / (size / 32 * s); g.beginPath(); for (const l of lines) l.forEach(([x, y], n) => n ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); g.restore(); };
+      const paint = age => {
+        const sy = peek.scrollTop, t = age / 1000, q = (a, d) => soft(lin(age, a, a + d)); g.setTransform(D, 0, 0, D, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H);
+        g.save(); g.translate(mx, my - sy); g.scale(z, z); g.lineJoin = 'miter'; g.lineCap = 'butt'; g.strokeStyle = g.fillStyle = '#b8923a';
+        const turn = (w, draw) => { g.save(); g.rotate(spin(w, t)); draw(spin(w, t)); g.restore(); }, hand = -TAU / 4 + (reduce ? .5 : t * TAU / 26), circle = (r, from, k, w) => { if (k <= 0) return; g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, from, from + TAU * k); g.stroke(); };
+        // the letters of one ring, lit from the top round; the hand passes over them
+        const letters = (r, n, size, w, from, gap) => turn(r < 200 ? .9 : -.55, now => { for (let i = 0; i < n; i++) { const a = -TAU / 4 + (i + .5) / n * TAU, k = lin(age, from + i * gap, from + i * gap + 620); if (k <= 0) continue; const d = Math.abs(((a + now - hand) % TAU + TAU * 1.5) % TAU - TAU / 2), pass = Math.exp(-((d / .42) ** 2)); g.globalAlpha = soft(Math.min(1, k * 1.6)) * (.66 + .34 * Math.max(pass * q(DONE - 800, 1500), 1 - soft(k))); letter(i * 3 % 4, r, a, size, w); } g.globalAlpha = 1; });
+        circle(104, -2.6, q(200, 1100), .9); letters(125, 14, 21, 1.9, 700, 85);
+        turn(-.7, () => { const k = q(350, 1500); broken(147, -2.75, 1.1, k, 2.6, 8); broken(147, 1.45, 3.2, k, 2.6, 8); });
+        circle(161, -TAU / 4, q(1000, 1700), 1.3); circle(198, TAU / 4, q(1200, 1700), 1.3);
+        letters(227, 16, 34, 2.8, 2000, 105);
+        circle(257, -TAU / 4, q(2500, 2000), 3);
+        turn(-.3, () => { const k = q(3000, 1900); if (k <= 0) return; for (const [every, a, b, w] of [[1, 275, 280.5, .9], [12, 272, 284.5, 1.9]]) { g.lineWidth = w; g.beginPath(); for (let i = 0; i < 144 * k; i++) if (i % 12 ? every === 1 : every === 12) { const c = -TAU / 4 + i / 144 * TAU; g.moveTo(...at(a, c)); g.lineTo(...at(b, c)); } g.stroke(); } });
+        circle(294, Math.PI, q(3300, 1900), .9);
+        turn(.25, () => { g.lineWidth = 1.5; for (let i = 0; i < 12; i++) { const k = q(3900 + i * 70, 600), a = (i + .5) / 12 * TAU; if (k <= 0) continue; g.globalAlpha = k; g.beginPath(); g.moveTo(...at(312, a)); g.lineTo(...at(301, a - .021)); g.lineTo(...at(301, a + .021)); g.closePath(); g.stroke(); } g.globalAlpha = 1; });
+        // the gold is one foil under one light, whatever turns beneath it
+        const f = g.createConicGradient(-2.5 + (reduce ? 0 : .22 * Math.sin(t * .21)), 0, 0); [[0, '#dcbc62'], [.07, '#b48c34'], [.2, '#8c6a22'], [.32, '#b99543'], [.43, '#d9ba66'], [.52, '#a27c2b'], [.68, '#85641f'], [.8, '#b28c38'], [.9, '#97742a'], [1, '#dcbc62']].forEach(s => f.addColorStop(...s)); g.globalCompositeOperation = 'source-atop'; g.fillStyle = f; g.fillRect(-330, -330, 660, 660); g.globalCompositeOperation = 'source-over';
+        // the band of the plate, and in white its triangles and the hook that stands at its top
+        const b = q(1100, 1900);
+        if (b > 0) {
+          const p = g.createLinearGradient(-130, -150, 140, 150); [[0, '#7d7f5c'], [.35, '#575c4a'], [.65, '#62664f'], [1, '#86854a']].forEach(s => p.addColorStop(...s)); g.strokeStyle = p; g.globalAlpha = .9; g.lineWidth = 33; g.beginPath(); g.arc(0, 0, 179.5, -TAU / 4 - TAU / 2 * b, -TAU / 4 + TAU / 2 * b); g.stroke(); g.strokeStyle = '#fbfaef'; g.lineWidth = 2.1;
+          turn(-.8, now => { for (let i = 0; i < 24; i++) { const a = -TAU / 4 + i / 24 * TAU, d = Math.abs(((a + now + TAU / 4) % TAU + TAU * 1.5) % TAU - TAU / 2), k = soft(lin(b, d / Math.PI, d / Math.PI + .14)); if (k <= 0) continue; g.save(); g.rotate(a + TAU / 4); g.translate(0, -179.5); g.globalAlpha = k * .95; g.beginPath(); if (i % 6) { g.moveTo(0, -8.5); g.lineTo(7.6, 6); g.lineTo(-7.6, 6); g.closePath(); } else { g.moveTo(-3.5, -10); g.lineTo(5, 7.5); g.lineTo(-6, 7.5); } g.stroke(); g.restore(); } });
+        }
+        g.globalCompositeOperation = 'destination-over'; g.globalAlpha = q(150, 2600); const r = 345 * (.45 + .55 * (1 - (1 - lin(age, 150, 4200)) ** 2.4)); g.drawImage(glow, -r, -r, r * 2, r * 2); g.restore();
+        g.globalAlpha = 1; g.globalCompositeOperation = 'destination-out'; g.drawImage(veil, 0, -sy, W, veil.full); g.globalCompositeOperation = 'source-over';
+      };
+      fit(); requestAnimationFrame(() => { if (dial === o) el.classList.add('is-on'); });
+      let rt = 0, last = 0, age = reduce ? DONE + 2000 : 0;
+      const onSize = () => { clearTimeout(rt); rt = setTimeout(() => { if (dial === o && (peek.clientWidth !== w0 || Math.abs(peek.clientHeight - H) > 120)) { fit(); paint(age); } }, 160); }, onScroll = () => paint(age);
+      addEventListener('resize', onSize); peek.addEventListener('scroll', onScroll, { passive: true }); o.off = () => { clearTimeout(rt); removeEventListener('resize', onSize); peek.removeEventListener('scroll', onScroll); };
+      paint(age); if (reduce) return;
+      const tick = now => { if (dial !== o) return; o.raf = requestAnimationFrame(tick); age += last ? Math.min(50, now - last) : 0; last = now; paint(age); };
+      o.raf = requestAnimationFrame(tick);
+    }, delay);
+  }
+
   /* --- Art Nouveau frame (the nine SP cards of EB-03): the card's own ornament, drawn out across the page as if by pen. An
      oval behind the card in the card's order of lines with a band of the card's pattern (Hancock's paired scrolls, Uta's
      zigzag, Vivi's lattice) between them; corner pieces with whiplash vines and petalled medallions (the one at the top right frames the
@@ -9344,5 +9425,5 @@ window.CardFx = (() => {
     }, delay);
   }
 
-  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, pawFor, pawStop, nouvFor, nouvStop, filmFor, filmStop, snowFor, snowStop, cryFor, cryStop, panelFor, panelStop, bigtopFor, bigtopStop, giantFor, giantStop, yamiFor, yamiStop, drumFor, drumStop, ouryuFor, ouryuStop, olympFor, olympStop, digiFor, digiStop, belleFor, belleStop, aegisFor, aegisStop, inoriFor, inoriStop, adamasFor, adamasStop, hudieFor, hudieStop, mastiFor, mastiStop, kyokoFor, kyokoStop, omegaFor, omegaStop, memoryFor, memoryStop, brushFor, brushStop, runeFor, runeStop, plumeFor, plumeStop, zeedFor, zeedStop, gehenFor, gehenStop, susaFor, susaStop, gallantFor, gallantStop, bondFor, bondStop, jogressFor, jogressStop, bitsFor, bitsStop, sealFor, sealStop, omniFor, omniStop, crumbFor, crumbStop, miraFor, miraStop, ryuFor, ryuStop, starsFor, starsStop, stampFor, stampStop, munchFor, munchStop, vgFor, vgStop, quotesFor, quotesStop, gunkoFor, gunkoStop, skyFor, skyStop, weddingFor, weddingStop, bellFor, bellStop, wantedFor, wantedStop, toss, bindToss, gyro };
+  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, pawFor, pawStop, nouvFor, nouvStop, filmFor, filmStop, snowFor, snowStop, cryFor, cryStop, panelFor, panelStop, bigtopFor, bigtopStop, giantFor, giantStop, yamiFor, yamiStop, drumFor, drumStop, ouryuFor, ouryuStop, olympFor, olympStop, digiFor, digiStop, belleFor, belleStop, aegisFor, aegisStop, inoriFor, inoriStop, adamasFor, adamasStop, hudieFor, hudieStop, mastiFor, mastiStop, kyokoFor, kyokoStop, omegaFor, omegaStop, memoryFor, memoryStop, brushFor, brushStop, runeFor, runeStop, plumeFor, plumeStop, zeedFor, zeedStop, gehenFor, gehenStop, susaFor, susaStop, gallantFor, gallantStop, bondFor, bondStop, jogressFor, jogressStop, bitsFor, bitsStop, sealFor, sealStop, omniFor, omniStop, crumbFor, crumbStop, dialFor, dialStop, miraFor, miraStop, ryuFor, ryuStop, starsFor, starsStop, stampFor, stampStop, munchFor, munchStop, vgFor, vgStop, quotesFor, quotesStop, gunkoFor, gunkoStop, skyFor, skyStop, weddingFor, weddingStop, bellFor, bellStop, wantedFor, wantedStop, toss, bindToss, gyro };
 })();

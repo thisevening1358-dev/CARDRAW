@@ -1282,8 +1282,8 @@
   /* phones: the quick menu's glyph block ends on the 20px page margin (44px hit area, 9px inset) */
   @media (max-width: 768px) { .qnav { right: 10px; } }
 </style>
-<link rel="stylesheet" href="card-fx.css?v=20261223d">
-<script src="card-fx.js?v=20261223d"></script>
+<link rel="stylesheet" href="card-fx.css?v=20261223f">
+<script src="card-fx.js?v=20261223f"></script>
 <script src="en-names.js?v=20261205e"></script>
 <script src="en-tcg.js?v=20261206a"></script>
 <script src="onepiece-cards.js?v=20261219a"></script>
@@ -4905,6 +4905,7 @@ render();
     CardFx.sealFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // BT6-111 P2 Alphamon: the dark of the print scurries in from the edges, then his gold seal is engraved behind the card
     CardFx.omniFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // BT1-084 P2 Omegamon: the crest of Courage and Friendship is cut behind the card, white and grey halos
     CardFx.crumbFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // BT5-112 P1 Omegamon Zwart DEFEAT: the print's dark squares come loose from the card, float up and crumble
+    CardFx.dialFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // EX13-076 P2 Imperialdramon: Paladin Mode: the printed plate goes on past the card as a gold dial with Digimoji
     CardFx.miraFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // BT8-038 P1 Magnamon: the Crest of Miracles rises white in a gold halo above the card, the flashes of the print twinkle; BT8-039 P1 Rapidmon: the Crest of Destiny, gold flakes blow off the card
     CardFx.ryuFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // BT9-111 P1 Alphamon: Ouryuken: one stream of golden light goes round the card and runs up the hilt into the sword of the print
     // Poncho Pikachu (207/208 and 230/231 XY-P promos): the card's yellow stars or rings pop in and out round the background; Nami EB05-055 P3: her hearts, like slime
@@ -4942,7 +4943,7 @@ render();
     peek.querySelector('.peek-close').focus({ preventScroll: true });
   }
   function closePeek() {
-    CardFx.shroomStop(); CardFx.orbsStop(); CardFx.muralStop(); CardFx.sunStop(); CardFx.pawStop(); CardFx.nouvStop(); CardFx.filmStop(); CardFx.snowStop(); CardFx.cryStop(); CardFx.panelStop(); CardFx.bigtopStop(); CardFx.giantStop(); CardFx.yamiStop(); CardFx.drumStop(); CardFx.ouryuStop(); CardFx.olympStop(); CardFx.digiStop(); CardFx.belleStop(); CardFx.aegisStop(); CardFx.inoriStop(); CardFx.adamasStop(); CardFx.hudieStop(); CardFx.mastiStop(); CardFx.kyokoStop(); CardFx.omegaStop(); CardFx.memoryStop(); CardFx.brushStop(); CardFx.runeStop(); CardFx.plumeStop(); CardFx.zeedStop(); CardFx.gehenStop(); CardFx.susaStop(); CardFx.gallantStop(); CardFx.bondStop(); CardFx.jogressStop(); CardFx.bitsStop(); CardFx.sealStop(); CardFx.omniStop(); CardFx.crumbStop(); CardFx.miraStop(); CardFx.ryuStop(); CardFx.starsStop(); CardFx.stampStop(); CardFx.munchStop(); CardFx.vgStop(); CardFx.quotesStop(); CardFx.gunkoStop(); CardFx.skyStop(); CardFx.weddingStop(); CardFx.bellStop(); CardFx.wantedStop();
+    CardFx.shroomStop(); CardFx.orbsStop(); CardFx.muralStop(); CardFx.sunStop(); CardFx.pawStop(); CardFx.nouvStop(); CardFx.filmStop(); CardFx.snowStop(); CardFx.cryStop(); CardFx.panelStop(); CardFx.bigtopStop(); CardFx.giantStop(); CardFx.yamiStop(); CardFx.drumStop(); CardFx.ouryuStop(); CardFx.olympStop(); CardFx.digiStop(); CardFx.belleStop(); CardFx.aegisStop(); CardFx.inoriStop(); CardFx.adamasStop(); CardFx.hudieStop(); CardFx.mastiStop(); CardFx.kyokoStop(); CardFx.omegaStop(); CardFx.memoryStop(); CardFx.brushStop(); CardFx.runeStop(); CardFx.plumeStop(); CardFx.zeedStop(); CardFx.gehenStop(); CardFx.susaStop(); CardFx.gallantStop(); CardFx.bondStop(); CardFx.jogressStop(); CardFx.bitsStop(); CardFx.sealStop(); CardFx.omniStop(); CardFx.crumbStop(); CardFx.dialStop(); CardFx.miraStop(); CardFx.ryuStop(); CardFx.starsStop(); CardFx.stampStop(); CardFx.munchStop(); CardFx.vgStop(); CardFx.quotesStop(); CardFx.gunkoStop(); CardFx.skyStop(); CardFx.weddingStop(); CardFx.bellStop(); CardFx.wantedStop();
     if (peek.hidden) return;
     CardFx.gyro.stop();
     peek.classList.remove('is-open');
