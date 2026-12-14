@@ -5254,17 +5254,18 @@ window.CardFx = (() => {
     }, delay);
   }
 
-  /* --- Binary (Digimon BT15-102 P2, Apocalymon, BT5-086 P5, Omegamon, and BT1-115 P2, Veedramon: prints on the same kind of grid). The grid printed behind the creature goes on past the card, line for line, faint;
+  /* --- Binary (Digimon BT15-102 P2, Apocalymon, BT5-086 P5, Omegamon, BT1-115 P2, Veedramon, and BT5-111 P1, Omegamon X: prints on the same kind of grid). The grid printed behind the creature goes on past the card, line for line, faint;
      on it runs of ones and zeros are written outwards from the card, in the two inks of the card (black and dark green; blue and
      orange; two sky blues), every digit in its place on the grid: one, two or three to a cell. Read on, they are the letters of its name in ASCII. A digit wavers now and then, and a
      run that has stood for a while is wiped and another is written elsewhere. Nothing is written under the card or the facts.
      The face is Quantico (SIL Open Font License, assets/fonts). Reduced motion: the grid and the digits, still. */
-  const BITS_CARDS = { bt15: ['BT15-102 P2'], bt12: ['BT5-086 P5'], bt11: ['BT1-115 P2'] };
+  const BITS_CARDS = { bt15: ['BT15-102 P2'], bt12: ['BT5-086 P5'], bt11: ['BT1-115 P2'], bt05: ['BT5-111 P1'] };
   const bitsOf = name => [...name].map(c => c.charCodeAt(0).toString(2).padStart(8, '0')).join('');
   const BITS_LOOK = {
     'BT15-102 P2': { x: 26.4 / 400, y: 18.2 / 558, step: 33.17 / 400, ink: ['#0b1110', '#0e4a30'], line: '14 74 56', text: bitsOf('APOCALYMON') },
     'BT5-086 P5': { x: 30.5 / 400, y: 23.8 / 558, step: 33.17 / 400, ink: ['#1450c8', '#e0660a'], line: '44 78 132', text: bitsOf('OMEGAMON') },
-    'BT1-115 P2': { x: 24.4 / 400, y: 13.4 / 558, step: 32.67 / 400, ink: ['#0c97e6', '#37b1f0'], line: '30 104 168', text: bitsOf('VEEDRAMON') }
+    'BT1-115 P2': { x: 24.4 / 400, y: 13.4 / 558, step: 32.67 / 400, ink: ['#0c97e6', '#37b1f0'], line: '30 104 168', text: bitsOf('VEEDRAMON') },
+    'BT5-111 P1': { x: 31.5 / 400, y: 28.5 / 559, step: 42 / 400, ink: ['#1f4fb8', '#e87408'], line: '58 78 112', text: bitsOf('OMEGAMON X') }
   };
   // the printed grid, measured on the 400 x 558 print: where the first line runs, and the distance to the next
   let bits = null, bitsFace = null;
@@ -5745,6 +5746,218 @@ window.CardFx = (() => {
         // more come loose at first, then a steady few
         if (dusty) { owed += Math.min(50, now - (o.was || now)) / 1000 * (under ? 20 : 40) * (age < 900 ? 2.4 : 1); o.was = now; while (owed >= 1) { owed--; flake(age); } }
         paint(age); };
+      o.raf = requestAnimationFrame(tick);
+    }, delay);
+  }
+
+  /* --- Crest of Courage and Friendship (Digimon BT1-084 P2, Omegamon: WarGreymon and MetalGarurumon in one). Behind the card, larger
+     than it and a little higher, stands the crest of the two: the left half of the sun of Courage against the right half of the mark
+     of Friendship. Its lines are cut slowly, from the heart outwards, a small light at the point of each cut, and then glow and dim
+     like breath. The colours are the print's own (not its black) and run the way they run on the print: blue, purple, crimson, orange.
+     Behind it a sun comes up: white light spreads from the middle of the crest in soft shafts of uneven length that drift very slowly,
+     and behind the white a wider pale grey, which is what lets the white be seen on the light page. A thin white edge keeps the lines clear. The card is never moved: it covers about a third of the crest's extent.
+     Where the horn passes under the facts it is faint. Reduced motion: the finished crest, still. */
+  const OMNI_CARDS = { bt06: ['BT1-084 P2'] };
+  // the crest, about its middle (0, 0): [cut (1: ends at the middle line), group (the order of the cuts), weight, closed, path]. A path
+  // is 'r' + radius + from + to (an arc, degrees, clockwise) or runs of points; a run of more than two points is a smooth curve.
+  // Both halves have one weight, and the outer ring is one line with the horn of Friendship, so that no seam shows
+  const OMNI_CREST = [
+    [0, 0, 15, 0, [['r', 35, 79, 270]]], [0, 1, 15, 0, [['r', 72, 90, 270]]],
+    [0, 3, 13, 1, [[[-130, -32], [-235, -1]], [[-235, -1], [-130, 28]]]],
+    [0, 3, 12, 1, [[[-79, -113], [-102, -91]], [[-102, -91], [-133, -147]]]],
+    [0, 3, 12, 1, [[[-91, 105], [-114, 82]], [[-114, 82], [-145, 132]]]],
+    [1, 4, 13, 0, [[[4, -130], [-30, -130]], [[-30, -130], [8, -262]]]], [1, 4, 13, 0, [[[4, 124], [-30, 124]], [[-30, 124], [8, 256]]]],
+    [0, 1, 14, 1, [[[39, 59], [18, 51], [7.5, 37], [7, 25], [17, 0], [29, -29], [31.5, -44], [26, -61]], [[26, -61], [49, -48], [64, -29], [70, -4], [67.5, 18], [56, 41], [39, 59]]]],
+    [0, 2, 15, 1, [['r', 98, 14, 341], [[92.7, -31.9], [122, -27], [163, -26], [194, -32], [211, -39]], [[211, -39], [200, -21], [180, 0], [164, 10], [138, 19.5], [95.1, 23.7]]]]
+  ];
+  let omni = null;
+  function omniStop() {
+    if (!omni) return;
+    const o = omni; omni = null;
+    clearTimeout(o.t); cancelAnimationFrame(o.raf); if (o.off) o.off();
+    o.els.forEach(e => e.classList.add('is-off')); setTimeout(() => o.els.forEach(e => e.remove()), 520);
+  }
+  // a path of the crest as places along it, with the length up to each
+  function omniTrace(runs) {
+    const P = [];
+    for (const r of runs) {
+      if (r[0] === 'r') { const n = 60; for (let i = 0; i <= n; i++) { const a = (r[2] + (r[3] - r[2]) * i / n) * Math.PI / 180; P.push([Math.cos(a) * r[1], Math.sin(a) * r[1]]); } continue; }
+      const at = i => r[Math.min(r.length - 1, Math.max(0, i))], n = r.length > 2 ? 12 : 1;
+      for (let j = 0; j < r.length - 1; j++) for (let i = P.length && j === 0 ? (Math.hypot(P.at(-1)[0] - r[0][0], P.at(-1)[1] - r[0][1]) < .5 ? 1 : 0) : (j ? 1 : 0); i <= n; i++) {
+        const t = i / n, [a, b, c, d] = [at(j - 1), at(j), at(j + 1), at(j + 2)];
+        P.push(n === 1 ? (i ? c : b) : [0, 1].map(m => .5 * (2 * b[m] + (c[m] - a[m]) * t + (2 * a[m] - 5 * b[m] + 4 * c[m] - d[m]) * t * t + (3 * b[m] - a[m] - 3 * c[m] + d[m]) * t ** 3)));
+      }
+    }
+    const len = [0]; for (let i = 1; i < P.length; i++) len.push(len[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+    return { P, len };
+  }
+  function omniFor(peek, card, code, set, delay) {
+    omniStop();
+    if (!card || !(set ? OMNI_CARDS[set] || [] : Object.values(OMNI_CARDS).flat()).includes(code)) return;
+    const fig = card.closest('.peek-card') || card, info = peek.querySelector('.peek-info'), o = omni = { peek, t: 0, raf: 0, els: [], off: null };
+    const lin = (k, a, b) => Math.min(1, Math.max(0, (k - a) / (b - a))), soft = k => k * k * (3 - 2 * k);
+    // when each group of lines begins to be cut, and how long it takes (ms)
+    const FROM = [500, 900, 1500, 2300, 2900], CUT = [1500, 1900, 2600, 1700, 1700], DONE = 5200;
+    const parts = OMNI_CREST.map(([cut, group, w, closed, runs]) => { const t = omniTrace(runs); return { cut, group, w, closed, ...t, all: t.len.at(-1) }; });
+    o.t = setTimeout(() => {
+      if (omni !== o || peek.hidden) return;
+      const back = document.createElement('div'); back.className = 'fx-omni'; back.setAttribute('aria-hidden', 'true'); back.innerHTML = '<div class="fx-omni-view"><canvas></canvas></div>'; peek.append(back); o.els.push(back);
+      const cb = back.querySelector('canvas'), xb = cb.getContext('2d'), spark = document.createElement('canvas');
+      { spark.width = spark.height = 96; const g = spark.getContext('2d'), q = g.createRadialGradient(48, 48, 0, 48, 48, 48); [[0, '#fff'], [.16, 'rgb(255 255 255 / .95)'], [.42, 'rgb(255 244 246 / .42)'], [1, 'rgb(255 240 246 / 0)']].forEach(s => q.addColorStop(...s)); g.fillStyle = q; g.fillRect(0, 0, 96, 96); }
+      let W, H, D, C, I, under, w0, z, mx, my, hue, glows, veil, rims, shafts, sun, dusk;
+      const trace = (g, e, k) => { g.beginPath(); e.P.forEach(p => g.lineTo(...p)); if (e.closed) g.closePath(); g.lineWidth = e.w; g.setLineDash(k < 1 ? [e.all * k, e.all * 2] : []); g.stroke(); };
+      const line = (g, e, k) => { if (!e.cut) { trace(g, e, k); return; } g.save(); g.beginPath(); g.rect(-400, -400, 400, 800); g.clip(); trace(g, e, k); g.restore(); };
+      const fit = () => {
+        const pt = parseFloat(getComputedStyle(peek).paddingTop) || 0; W = w0 = peek.clientWidth; H = peek.clientHeight; D = Math.min(devicePixelRatio || 1, 2);
+        back.style.height = '0'; back.firstElementChild.style.top = `${-pt}px`; back.style.height = `${Math.max(H, peek.scrollHeight)}px`; cb.width = Math.round(W * D); cb.height = Math.round(H * D);
+        C = restBox(fig, peek); I = info ? restBox(info, peek) : { l: C.r + 80, r: W, t: C.t + 80, b: C.b }; under = I.l < C.r; const cw = C.r - C.l, ch = C.b - C.t;
+        // as large as keeps the sun's long ray and the top of its rings in the window (on a phone the ray runs out of it), its middle in the upper part of the card
+        mx = (C.l + C.r) / 2; z = cw / 420 * 1.85; z = under ? cw / 420 * 1.42 : Math.max(cw / 420 * 1.45, Math.min(z, (mx - 6) / 258, (C.t + ch * .13 - 8) / 112)); my = Math.max(C.t + ch * (under ? .1 : .07), 112 * z + 8);
+        // blue at the upper left, orange at the lower right, as on the print
+        hue = g => { const q = g.createLinearGradient(-205, -150, 190, 120); [[0, '#2a4a9c'], [.2, '#2a3d8d'], [.36, '#4b3587'], [.52, '#973369'], [.68, '#c02044'], [.84, '#dd4c45'], [1, '#e8763f']].forEach(s => q.addColorStop(...s)); return q; };
+        // the lights of each group of lines, all in the shape of the lines: its own colours close by, then white, then pale grey
+        const q = Math.min(1, z * D * .5), sheet = draw => FROM.map((_, n) => { const c = document.createElement('canvas'); c.width = c.height = Math.ceil(800 * q); const g = c.getContext('2d'); g.setTransform(q, 0, 0, q, 400 * q, 400 * q); g.miterLimit = 10; draw(g, parts.filter(e => e.group === n)); return c; });
+        const bare = sheet((g, es) => { g.strokeStyle = hue(g); es.forEach(e => line(g, e, 1)); });
+        glows = bare.map(b => { const c = document.createElement('canvas'); c.width = c.height = b.width; const g = c.getContext('2d'); for (const [r, a] of [[7, .34], [2.6, .6]]) { g.filter = `blur(${r * q}px)`; g.globalAlpha = a; g.drawImage(b, 0, 0); } return c; });
+        const halo = (hue, layers) => sheet((g, es) => { g.lineJoin = 'round'; g.strokeStyle = hue; for (const [grow, r, a] of layers) { g.filter = `blur(${r * q}px)`; g.globalAlpha = a; es.forEach(e => trace(g, { ...e, w: e.w + grow }, 1)); } });
+        rims = halo('#fff', [[20, 7, .85]]);
+        // two sets of shafts from the middle: each long, narrow and lost at its end; the set is the same every time
+        shafts = [[19, 3.1], [13, 7.7]].map(([count, seed]) => { const c = document.createElement('canvas'), s = q * .8; c.width = c.height = Math.ceil(960 * s); const g = c.getContext('2d'); g.setTransform(s, 0, 0, s, 480 * s, 480 * s); g.filter = `blur(${5 * s}px)`;
+          const any = n => { const v = Math.sin(n * 127.1 + seed * 311.7) * 43758.5; return v - Math.floor(v); };
+          for (let i = 0; i < count; i++) { const a = (i + .75 * any(i)) / count * 6.283, w = .035 + .085 * any(i + 50), l = 270 + 180 * any(i + 90), f = g.createRadialGradient(0, 0, 0, 0, 0, l); [[0, .9], [.3, .85], [.6, .46], [.82, .14], [1, 0]].forEach(([p, o]) => f.addColorStop(p, `rgb(255 255 255 / ${o * (.6 + .4 * any(i + 20))})`)); g.fillStyle = f; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a - w) * 470, Math.sin(a - w) * 470); g.lineTo(Math.cos(a + w) * 470, Math.sin(a + w) * 470); g.closePath(); g.fill(); } return c; });
+        const round = s => { const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'), f = g.createRadialGradient(256, 256, 0, 256, 256, 256); s.forEach(([a, b]) => f.addColorStop(a, `rgb(${b})`)); g.fillStyle = f; g.fillRect(0, 0, 512, 512); return c; };
+        sun = round([[0, '255 255 255 / 1'], [.26, '255 255 255 / .94'], [.44, '255 255 255 / .66'], [.62, '255 255 255 / .34'], [.8, '255 255 255 / .11'], [1, '255 255 255 / 0']]);
+        dusk = round([[0, '126 132 148 / .5'], [.4, '126 132 148 / .48'], [.58, '130 136 152 / .34'], [.76, '138 144 159 / .16'], [.9, '146 152 166 / .05'], [1, '150 156 170 / 0']]);
+        veil = document.createElement('canvas'); { const q = 4, full = Math.max(H, peek.scrollHeight), g = veil.getContext('2d'); veil.width = Math.ceil(W / q); veil.height = Math.ceil(full / q); g.filter = `blur(${11 / q}px)`; const [l, t] = under ? [-40, I.t - 4] : [I.l + 2, I.t - 2]; g.fillRect(l / q, t / q, (W + 80) / q, (full - t + 80) / q); veil.full = full; }
+      };
+      const paint = age => {
+        const sy = peek.scrollTop, t = age / 1000, breath = reduce ? .7 : .5 + .5 * Math.sin(t * 1.15 - 1.2), g = xb; g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, W, H);
+        g.save(); g.translate(mx, my - sy); g.scale(z, z);
+        FROM.forEach((at, n) => { const k = soft(lin(age, at + CUT[n] * .35, at + CUT[n] + 900)); if (k <= 0) return; g.globalAlpha = k * (.6 + .4 * breath); g.drawImage(glows[n], -400, -400, 800, 800); });
+        g.miterLimit = 10; const tips = [];
+        g.strokeStyle = hue(g); g.globalAlpha = 1;
+        for (const e of parts) {
+          const k = soft(lin(age, FROM[e.group], FROM[e.group] + CUT[e.group])); if (k <= 0) continue; line(g, e, k); if (k >= 1) continue;
+          const d = e.all * k, i = Math.max(1, e.len.findIndex(v => v >= d)), s = (d - e.len[i - 1]) / (e.len[i] - e.len[i - 1] || 1), x = e.P[i - 1][0] + (e.P[i][0] - e.P[i - 1][0]) * s, y = e.P[i - 1][1] + (e.P[i][1] - e.P[i - 1][1]) * s; if (!e.cut || x < 1) tips.push([x, y, e.w, Math.min(1, k * 8, (1 - k) * 8)]);
+        }
+        for (const [x, y, w, a] of tips) { const r = w * .6 + 11; g.globalAlpha = a; g.drawImage(spark, x - r, y - r, r * 2, r * 2); }
+        g.restore();
+        // faint under the facts, then the halos behind it all
+        g.globalCompositeOperation = 'destination-out'; g.globalAlpha = .8; g.drawImage(veil, 0, -sy, W, veil.full); g.globalCompositeOperation = 'destination-over';
+        g.save(); g.translate(mx, my - sy); g.scale(z, z);
+        FROM.forEach((at, n) => { const k = soft(lin(age, at + CUT[n] * .2, at + CUT[n] + 500)); if (k > 0) { g.globalAlpha = k; g.drawImage(rims[n], -400, -400, 800, 800); } });
+        // the light grows out of the middle
+        const rise = 1 - (1 - lin(age, 150, 4200)) ** 2.4, shine = soft(lin(age, 150, 2200)), disc = (art, r, a) => { g.globalAlpha = a; g.drawImage(art, -r, -r, r * 2, r * 2); }, grown = .3 + .7 * rise;
+        disc(sun, 330 * grown * (1 + .02 * breath), shine * (.86 + .14 * breath));
+        shafts.forEach((art, i) => { const sway = reduce ? .6 : .5 + .5 * Math.sin(t * (.5 + .13 * i) + i * 2.4); g.save(); g.rotate((reduce ? 0 : t) * (i ? -.011 : .014)); disc(art, 480 * grown, shine * (.5 + .34 * sway)); g.restore(); });
+        disc(dusk, 520 * grown, shine); g.restore();
+        g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+      };
+      fit(); requestAnimationFrame(() => { if (omni === o) o.els.forEach(e => e.classList.add('is-on')); });
+      let rt = 0, last = 0, age = reduce ? DONE + 1000 : 0;
+      const onSize = () => { clearTimeout(rt); rt = setTimeout(() => { if (omni === o && (peek.clientWidth !== w0 || Math.abs(peek.clientHeight - H) > 120)) { fit(); paint(age); } }, 160); }, onScroll = () => paint(age);
+      addEventListener('resize', onSize); peek.addEventListener('scroll', onScroll, { passive: true }); o.off = () => { clearTimeout(rt); removeEventListener('resize', onSize); peek.removeEventListener('scroll', onScroll); };
+      paint(age); if (reduce) return;
+      const tick = now => { if (omni !== o) return; o.raf = requestAnimationFrame(tick); if (age > DONE && now - last < 1000 / 41) return; age += last ? Math.min(50, now - last) : 0; last = now; paint(age); };
+      o.raf = requestAnimationFrame(tick);
+    }, delay);
+  }
+
+  /* --- Crumbling data (Digimon BT5-112 P1, Omegamon Zwart DEFEAT). The flat dark squares the print scatters round the creature go
+     on past the card: they come loose along its edge, turn slowly and float up and away. Then each is eaten from one corner, cell
+     by cell, and the cells drift off and go out, some with a last crimson glow. The edge of a square that faces the card catches
+     its red light, less the further it is. Fine crimson grains fly between them. None is seen behind the facts. Reduced motion: one still. */
+  const CRUMB_CARDS = { bt05: ['BT5-112 P1'] };
+  let crumb = null;
+  function crumbStop() {
+    if (!crumb) return;
+    const o = crumb; crumb = null;
+    clearTimeout(o.t); cancelAnimationFrame(o.raf); if (o.off) o.off();
+    o.els.forEach(e => e.classList.add('is-off'));
+    setTimeout(() => o.els.forEach(e => e.remove()), 520);
+  }
+  function crumbFor(peek, card, code, set, delay) {
+    crumbStop();
+    if (!card || !(set ? CRUMB_CARDS[set] || [] : Object.values(CRUMB_CARDS).flat()).includes(code)) return;
+    const fig = card.closest('.peek-card') || card, info = peek.querySelector('.peek-info'), o = crumb = { peek, t: 0, raf: 0, els: [], off: null };
+    const R = Math.random, lin = (k, a, b) => Math.min(1, Math.max(0, (k - a) / (b - a))), soft = k => k * k * (3 - 2 * k), INK = [[74, 64, 67], [60, 51, 55], [84, 71, 73], [46, 38, 43]], RED = [196, 34, 74];
+    const mix = (a, b, k) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(' ')})`;
+    o.t = setTimeout(() => {
+      if (crumb !== o || peek.hidden) return;
+      // most squares fly behind the card; a few small ones leave from on top of its border
+      const [back, front] = ['fx-crumb', 'fx-crumb fx-crumb-front'].map(c => { const e = document.createElement('div'); e.className = c; e.setAttribute('aria-hidden', 'true'); e.innerHTML = '<div class="fx-crumb-view"><canvas></canvas></div>'; peek.append(e); o.els.push(e); return e; });
+      const cv = [back, front].map(e => e.querySelector('canvas')), gs = cv.map(c => c.getContext('2d'));
+      let W, H, D, C, I, under, w0, u, veil, all = [], grains = [];
+      const fit = () => {
+        const pt = parseFloat(getComputedStyle(peek).paddingTop) || 0; W = w0 = peek.clientWidth; H = peek.clientHeight; D = Math.min(devicePixelRatio || 1, 2);
+        for (const e of o.els) { e.style.height = '0'; e.firstElementChild.style.top = `${-pt}px`; } const full = Math.max(H, peek.scrollHeight); for (const e of o.els) e.style.height = `${full}px`;
+        for (const c of cv) { c.width = Math.round(W * D); c.height = Math.round(H * D); }
+        C = restBox(fig, peek); I = info ? restBox(info, peek) : { l: C.r + 80, r: W, t: C.t + 80, b: C.b }; under = I.l < C.r; u = (C.r - C.l) / 420;
+        veil = document.createElement('canvas'); const q = 4, g = veil.getContext('2d'), p0 = peek.getBoundingClientRect(), k = peek.querySelector('.peek-close, .cp-close')?.getBoundingClientRect(); veil.width = Math.ceil(W / q); veil.height = Math.ceil(full / q); veil.full = full;
+        g.filter = `blur(${12 / q}px)`; g.fillRect((I.l - 22) / q, (I.t - 18) / q, (I.r - I.l + 44) / q, (I.b - I.t + 36) / q); if (k && k.width) g.fillRect((k.left - p0.left) / q, (k.top - p0.top + peek.scrollTop) / q, k.width / q, k.height / q);
+      };
+      // a place on the card's edge and the way out of it
+      const edge = () => {
+        const z = R(), w = C.r - C.l, h = C.b - C.t;
+        if (z < (under ? .3 : .42)) return [C.l, C.t + h * (.04 + .94 * R()), -1, 0];
+        if (z < (under ? .6 : .72)) return [C.r, C.t + h * (.04 + .94 * R()), 1, 0];
+        if (z < (under ? .92 : .93)) return [C.l + w * (.03 + .94 * R()), C.t, 0, -1];
+        const left = !under || R() < .5; return [left ? C.l + w * .1 * R() : C.r - w * .1 * R(), C.b, left ? -.8 : .8, .5];
+      };
+      // a square as the print has them: many small, some middling, now and then a large one
+      const loose = (e, born) => {
+        const z = R(), big = all.filter(a => a !== e && a.s > 34 * u).length; let s = z < .56 ? 6 + 8 * R() : z < .9 ? 14 + 14 * R() : 36 + 20 * R(); if (s > 34 && big > (under ? 1 : 3)) s = 10 + 12 * R(); if (under) s *= 1.15; s *= u;
+        const on = s < 13 * u && R() < .4, [x, y, nx, ny] = edge(), sideways = nx && !ny, n = s > 34 * u ? 5 : s > 18 * u ? 4 : s > 11 * u ? 3 : 2, corner = R() * 6.283, reach = (sideways ? nx > 0 && !under ? 22 + 62 * R() : 50 + 230 * R() : 40 + 80 * R()) * u;
+        Object.assign(e, { born, s, n, on, life: 7600 + 5200 * R() + s * 34, x: x + nx * (on ? -s * .1 : -s * .85), y: y + ny * (on ? -s * .1 : -s * .85), dx: nx * reach + (sideways ? 0 : (R() - .5) * 190 * u), dy: ny * reach, up: (90 + 190 * R()) * u, a: R() * 6.283, spin: (R() < .5 ? -1 : 1) * (.5 + 1.5 * R()), tip: R() * 6.283, sway: (6 + 14 * R()) * u, f: R() * 6.283, ink: INK[R() * 4 | 0], eat: .5 + .12 * R(), cells: [] });
+        for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const cx = (i + .5) / n - .5, cy = (j + .5) / n - .5, far = .5 - (cx * Math.cos(corner) + cy * Math.sin(corner)) / 1.42; e.cells.push({ cx, cy, at: .62 * far + .16 * R(), vx: cx * 1.5 + (R() - .5) * 1.5, vy: -.5 - 1.5 * R(), r: (R() - .5) * 4, red: R() < .42 ? 1 : .2 }); }
+        return e;
+      };
+      const grain = (e, born) => { const [x, y, nx, ny] = edge(); return Object.assign(e, { born, life: 3200 + 3600 * R(), x: x - nx * 4, y: y - ny * 4, dx: nx * (30 + 210 * R() * (nx > 0 && !under ? .3 : 1)) * u + (ny ? (R() - .5) * 220 * u : 0), dy: ny * 60 * u, up: (60 + 170 * R()) * u, s: (1.5 + 2.1 * R()) * Math.max(.9, u), a: R() * 6.283, f: R() * 6.283, o: .5 + .45 * R() }); };
+      const square = (g, x, y, a, s, t) => { g.save(); g.translate(x, y); g.rotate(a); g.scale(1, t); g.fillRect(-s / 2, -s / 2, s, s); g.restore(); };
+      const one = (g, e, age) => {
+        const k = (age - e.born) / e.life; if (k <= 0 || k >= 1) return;
+        const out = 1 - (1 - k) ** 2.2, x = e.x + e.dx * out + Math.sin(k * 5 + e.f) * e.sway * Math.min(1, k * 4), y = e.y + e.dy * out - e.up * (k * .55 + k * k * .6), a = e.a + e.spin * (k * 1.6 + .25 * out), t = .8 + .2 * Math.cos(k * 5.5 + e.tip), s = e.s * (e.on ? soft(lin(k, 0, .07)) : 1), body = soft(lin(k, 0, e.on ? .07 : .02)) * .93;
+        const px = Math.max(C.l - x, 0, x - C.r), py = Math.max(C.t - y, 0, y - C.b), near = 1 - Math.min(1, Math.hypot(px, py) / (250 * u)), eaten = lin(k, e.eat, 1), c = s / e.n, ca = Math.cos(a), sa = Math.sin(a), still = [];
+        // the cells that have come off, behind what is left of the square
+        for (const q of e.cells) {
+          const m = (eaten - q.at) / .24; if (m <= 0) { still.push(q); continue; } if (m >= 1) continue;
+          const lx = q.cx * s, ly = q.cy * s * t, go = 1 - (1 - m) ** 2, far = (9 + e.s * .5) * go; g.globalAlpha = body * (1 - soft(lin(m, .45, 1))); g.fillStyle = mix(e.ink, RED, q.red * soft(lin(m, .12, .7)));
+          square(g, x + lx * ca - ly * sa + q.vx * far, y + lx * sa + ly * ca + q.vy * far, a + q.r * go, c * (1 - .45 * m), t);
+        }
+        if (!still.length) return;
+        g.save(); g.translate(x, y); g.rotate(a); g.scale(1, t); g.globalAlpha = body; g.fillStyle = mix(e.ink, RED, 0); g.beginPath();
+        if (still.length === e.cells.length) g.rect(-s / 2, -s / 2, s, s); else for (const q of still) g.rect(q.cx * s - c / 2 - .15, q.cy * s - c / 2 - .15, c + .3, c + .3); g.fill();
+        // the side that faces the card is lit by it; each cell that is left keeps its part of that side
+        const tx = (C.l + C.r) / 2 - x, ty = (C.t + C.b) / 2 - y, tl = Math.hypot(tx, ty) || 1, w = Math.max(.9, Math.min(1.7, s * .07)); g.fillStyle = `rgb(${RED.join(' ')})`;
+        for (const [ex, ey] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const l = ((ex * ca - ey * sa) * tx + (ex * sa + ey * ca) * ty) / tl, v = near * Math.max(0, l) ** 1.6; if (v < .04) continue; g.globalAlpha = body * v * .95; g.beginPath();
+          for (const q of still) { const ed = ex ? q.cx * ex : q.cy * ey; if (ed < .5 - .6 / e.n) continue; const X = q.cx * s, Y = q.cy * s; if (ex) g.rect(ex > 0 ? X + c / 2 - w : X - c / 2, Y - c / 2, w, c); else g.rect(X - c / 2, ey > 0 ? Y + c / 2 - w : Y - c / 2, c, w); } g.fill();
+        }
+        g.restore();
+      };
+      const paint = age => {
+        const sy = peek.scrollTop;
+        gs.forEach((g, i) => {
+          g.setTransform(D, 0, 0, D, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, W, H); g.translate(0, -sy);
+          if (!i) { g.fillStyle = `rgb(${RED.join(' ')})`; for (const e of grains) { const k = (age - e.born) / e.life; if (k <= 0 || k >= 1) continue; const out = 1 - (1 - k) ** 2; g.globalAlpha = e.o * soft(lin(k, 0, .08)) * (1 - soft(lin(k, .5, 1))); square(g, e.x + e.dx * out + Math.sin(k * 7 + e.f) * 6 * u, e.y + e.dy * out - e.up * k, e.a + k * 3, e.s, 1); } }
+          for (const e of all) if (e.on === !!i) one(g, e, age);
+          g.globalAlpha = 1; g.globalCompositeOperation = 'destination-out'; g.drawImage(veil, 0, 0, W, veil.full); g.globalCompositeOperation = 'source-over';
+        });
+      };
+      fit(); const many = under ? 34 : 54, few = under ? 26 : 44;
+      // the first ones come loose one after another; under reduced motion every one is somewhere on its way
+      for (let i = 0; i < many; i++) { const e = {}; all.push(e); loose(e, 60 + 5600 * (i / many) ** 1.25 + 260 * R()); if (reduce) e.born = -e.life * (.08 + .8 * R()); }
+      for (let i = 0; i < few; i++) { const e = grain({}, 300 + 5200 * R()); if (reduce) e.born = -e.life * (.1 + .6 * R()); grains.push(e); }
+      all.sort((a, b) => a.s - b.s);
+      requestAnimationFrame(() => { if (crumb === o) o.els.forEach(e => e.classList.add('is-on')); });
+      let rt = 0, last = 0, age = 0;
+      const onSize = () => { clearTimeout(rt); rt = setTimeout(() => { if (crumb === o && (peek.clientWidth !== w0 || Math.abs(peek.clientHeight - H) > 120)) { fit(); for (const e of all) loose(e, age - e.life * .9 * R()); for (const e of grains) grain(e, age - e.life * R()); paint(age); } }, 160); }, onScroll = () => paint(age);
+      addEventListener('resize', onSize); peek.addEventListener('scroll', onScroll, { passive: true }); o.off = () => { clearTimeout(rt); removeEventListener('resize', onSize); peek.removeEventListener('scroll', onScroll); };
+      paint(age); if (reduce) return;
+      const tick = now => {
+        if (crumb !== o) return; o.raf = requestAnimationFrame(tick); age += last ? Math.min(50, now - last) : 0; last = now;
+        for (const e of all) if (age > e.born + e.life) loose(e, age + 500 * R()); for (const e of grains) if (age > e.born + e.life) grain(e, age + 700 * R()); paint(age);
+      };
       o.raf = requestAnimationFrame(tick);
     }, delay);
   }
@@ -9131,5 +9344,5 @@ window.CardFx = (() => {
     }, delay);
   }
 
-  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, pawFor, pawStop, nouvFor, nouvStop, filmFor, filmStop, snowFor, snowStop, cryFor, cryStop, panelFor, panelStop, bigtopFor, bigtopStop, giantFor, giantStop, yamiFor, yamiStop, drumFor, drumStop, ouryuFor, ouryuStop, olympFor, olympStop, digiFor, digiStop, belleFor, belleStop, aegisFor, aegisStop, inoriFor, inoriStop, adamasFor, adamasStop, hudieFor, hudieStop, mastiFor, mastiStop, kyokoFor, kyokoStop, omegaFor, omegaStop, memoryFor, memoryStop, brushFor, brushStop, runeFor, runeStop, plumeFor, plumeStop, zeedFor, zeedStop, gehenFor, gehenStop, susaFor, susaStop, gallantFor, gallantStop, bondFor, bondStop, jogressFor, jogressStop, bitsFor, bitsStop, sealFor, sealStop, miraFor, miraStop, ryuFor, ryuStop, starsFor, starsStop, stampFor, stampStop, munchFor, munchStop, vgFor, vgStop, quotesFor, quotesStop, gunkoFor, gunkoStop, skyFor, skyStop, weddingFor, weddingStop, bellFor, bellStop, wantedFor, wantedStop, toss, bindToss, gyro };
+  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, pawFor, pawStop, nouvFor, nouvStop, filmFor, filmStop, snowFor, snowStop, cryFor, cryStop, panelFor, panelStop, bigtopFor, bigtopStop, giantFor, giantStop, yamiFor, yamiStop, drumFor, drumStop, ouryuFor, ouryuStop, olympFor, olympStop, digiFor, digiStop, belleFor, belleStop, aegisFor, aegisStop, inoriFor, inoriStop, adamasFor, adamasStop, hudieFor, hudieStop, mastiFor, mastiStop, kyokoFor, kyokoStop, omegaFor, omegaStop, memoryFor, memoryStop, brushFor, brushStop, runeFor, runeStop, plumeFor, plumeStop, zeedFor, zeedStop, gehenFor, gehenStop, susaFor, susaStop, gallantFor, gallantStop, bondFor, bondStop, jogressFor, jogressStop, bitsFor, bitsStop, sealFor, sealStop, omniFor, omniStop, crumbFor, crumbStop, miraFor, miraStop, ryuFor, ryuStop, starsFor, starsStop, stampFor, stampStop, munchFor, munchStop, vgFor, vgStop, quotesFor, quotesStop, gunkoFor, gunkoStop, skyFor, skyStop, weddingFor, weddingStop, bellFor, bellStop, wantedFor, wantedStop, toss, bindToss, gyro };
 })();
