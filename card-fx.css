@@ -59,6 +59,9 @@
 .peek-card > .bwr-glow[data-fx="rays"] canvas { left: -40%; top: -40%; width: 180%; height: 180%; }
 /* the sunlight (RAY_CARDS) starts at the card itself, where its own cool drop shadow would dirty it: a small, close one instead */
 .bwr-glow[data-fx="rays"][data-tone] ~ :is(.dcard, .card, .face) { box-shadow: 0 0 0 1px rgb(18 20 24 / .05), 0 2px 6px -2px rgb(18 20 24 / .22); }
+/* the small digisoul and the small binary grid (startSoul, startBits in card-fx.js): in lists only, and the card's drop shadow kept off it */
+.peek-card .bwr-glow:is([data-fx="soul"], [data-fx="bits"]) { display: none; }
+:not(.peek-card) > .bwr-glow:is([data-fx="soul"], [data-fx="bits"]) ~ :is(.dcard, .card, .face) { box-shadow: 0 0 0 1px rgb(18 20 24 / .05), 0 2px 6px -2px rgb(18 20 24 / .22); }
 /* the sky / ink clouds (EB04-061 P3, OP17-118 P2) belong to the card in the list only, not the detail view */
 .peek-card .bwr-glow[data-fx="sky"], .peek-card .bwr-glow[data-fx="ink"] { display: none; }
 .tile.is-in .bwr-glow, .peek-card .bwr-glow { animation: murIn 1.1s ease .15s both; }
@@ -655,6 +658,22 @@
 .fx-bond canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .fx-bond.is-on { transition-duration: 1.1s; }
 :is(.peek, .cp):has(> .fx-bond.is-on) :is(.peek-grade span, .peek-specs dt, .peek-pos) { color: #4a342a; }
+
+/* the evolution scene of Paildramon (CardFx.jogressFor, BT16-025 P1): back and front sheet */
+.fx-jogress { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .3s ease; }
+.fx-jogress-front { z-index: 1; }
+.fx-jogress.is-on { opacity: 1; }
+.fx-jogress.is-off { opacity: 0; transition: opacity .42s ease; }
+.fx-jogress-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+.fx-jogress canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* the grid and binary of Apocalymon (CardFx.bitsFor, BT15-102 P2) */
+.fx-bits { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .3s ease; }
+.fx-bits-front { z-index: 1; }
+.fx-bits.is-on { opacity: 1; }
+.fx-bits.is-off { opacity: 0; transition: opacity .42s ease; }
+.fx-bits-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+.fx-bits canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
 /* "DON!!" (CardFx.panelFor, OP09-020 P2): the page as the rest of the card's manga panel. Paper, screentone and focus lines
    behind the card; the gold-edged lettering */
