@@ -5751,12 +5751,12 @@ window.CardFx = (() => {
   }
 
   /* --- Crest of Courage and Friendship (Digimon BT1-084 P2, Omegamon: WarGreymon and MetalGarurumon in one). Behind the card, larger
-     than it and a little higher, stands the crest of the two: the left half of the sun of Courage against the right half of the mark
-     of Friendship. Its lines are cut slowly, from the heart outwards, a small light at the point of each cut, and then glow and dim
+     than it and a little higher, stands the crest of the two: half the mark of Friendship at the left against half the sun of
+     Courage at the right. Its lines are cut slowly, from the heart outwards, a small light at the point of each cut, and then glow and dim
      like breath. The colours are the print's own (not its black) and run the way they run on the print: blue, purple, crimson, orange.
      Behind it a sun comes up: white light spreads from the middle of the crest in soft shafts of uneven length that drift very slowly,
      and behind the white a wider pale grey, which is what lets the white be seen on the light page. A thin white edge keeps the lines clear. The card is never moved: it covers about a third of the crest's extent.
-     Where the horn passes under the facts it is faint. Reduced motion: the finished crest, still. */
+     Where the sun's ray passes under the facts it all but goes out. Reduced motion: the finished crest, still. */
   const OMNI_CARDS = { bt06: ['BT1-084 P2'] };
   // the crest, about its middle (0, 0): [cut (1: ends at the middle line), group (the order of the cuts), weight, closed, path]. A path
   // is 'r' + radius + from + to (an arc, degrees, clockwise) or runs of points; a run of more than two points is a smooth curve.
@@ -5798,7 +5798,8 @@ window.CardFx = (() => {
     const lin = (k, a, b) => Math.min(1, Math.max(0, (k - a) / (b - a))), soft = k => k * k * (3 - 2 * k);
     // when each group of lines begins to be cut, and how long it takes (ms)
     const FROM = [500, 900, 1500, 2300, 2900], CUT = [1500, 1900, 2600, 1700, 1700], DONE = 5200;
-    const parts = OMNI_CREST.map(([cut, group, w, closed, runs]) => { const t = omniTrace(runs); return { cut, group, w, closed, ...t, all: t.len.at(-1) }; });
+    // it stands the other way round than it is written down: turned over sideways
+    const parts = OMNI_CREST.map(([cut, group, w, closed, runs]) => { const t = omniTrace(runs); t.P = t.P.map(([x, y]) => [-x, y]); return { cut, group, w, closed, ...t, all: t.len.at(-1) }; });
     o.t = setTimeout(() => {
       if (omni !== o || peek.hidden) return;
       const back = document.createElement('div'); back.className = 'fx-omni'; back.setAttribute('aria-hidden', 'true'); back.innerHTML = '<div class="fx-omni-view"><canvas></canvas></div>'; peek.append(back); o.els.push(back);
@@ -5806,13 +5807,13 @@ window.CardFx = (() => {
       { spark.width = spark.height = 96; const g = spark.getContext('2d'), q = g.createRadialGradient(48, 48, 0, 48, 48, 48); [[0, '#fff'], [.16, 'rgb(255 255 255 / .95)'], [.42, 'rgb(255 244 246 / .42)'], [1, 'rgb(255 240 246 / 0)']].forEach(s => q.addColorStop(...s)); g.fillStyle = q; g.fillRect(0, 0, 96, 96); }
       let W, H, D, C, I, under, w0, z, mx, my, hue, glows, veil, rims, shafts, sun, dusk;
       const trace = (g, e, k) => { g.beginPath(); e.P.forEach(p => g.lineTo(...p)); if (e.closed) g.closePath(); g.lineWidth = e.w; g.setLineDash(k < 1 ? [e.all * k, e.all * 2] : []); g.stroke(); };
-      const line = (g, e, k) => { if (!e.cut) { trace(g, e, k); return; } g.save(); g.beginPath(); g.rect(-400, -400, 400, 800); g.clip(); trace(g, e, k); g.restore(); };
+      const line = (g, e, k) => { if (!e.cut) { trace(g, e, k); return; } g.save(); g.beginPath(); g.rect(0, -400, 400, 800); g.clip(); trace(g, e, k); g.restore(); };
       const fit = () => {
         const pt = parseFloat(getComputedStyle(peek).paddingTop) || 0; W = w0 = peek.clientWidth; H = peek.clientHeight; D = Math.min(devicePixelRatio || 1, 2);
         back.style.height = '0'; back.firstElementChild.style.top = `${-pt}px`; back.style.height = `${Math.max(H, peek.scrollHeight)}px`; cb.width = Math.round(W * D); cb.height = Math.round(H * D);
         C = restBox(fig, peek); I = info ? restBox(info, peek) : { l: C.r + 80, r: W, t: C.t + 80, b: C.b }; under = I.l < C.r; const cw = C.r - C.l, ch = C.b - C.t;
         // as large as keeps the sun's long ray and the top of its rings in the window (on a phone the ray runs out of it), its middle in the upper part of the card
-        mx = (C.l + C.r) / 2; z = cw / 420 * 1.85; z = under ? cw / 420 * 1.42 : Math.max(cw / 420 * 1.45, Math.min(z, (mx - 6) / 258, (C.t + ch * .13 - 8) / 112)); my = Math.max(C.t + ch * (under ? .1 : .07), 112 * z + 8);
+        mx = (C.l + C.r) / 2; z = cw / 420 * 1.85; z = under ? cw / 420 * 1.42 : Math.max(cw / 420 * 1.45, Math.min(z, (mx - 6) / 234, (C.t + ch * .13 - 8) / 112)); my = Math.max(C.t + ch * (under ? .1 : .07), 112 * z + 8);
         // blue at the upper left, orange at the lower right, as on the print
         hue = g => { const q = g.createLinearGradient(-205, -150, 190, 120); [[0, '#2a4a9c'], [.2, '#2a3d8d'], [.36, '#4b3587'], [.52, '#973369'], [.68, '#c02044'], [.84, '#dd4c45'], [1, '#e8763f']].forEach(s => q.addColorStop(...s)); return q; };
         // the lights of each group of lines, all in the shape of the lines: its own colours close by, then white, then pale grey
@@ -5828,7 +5829,7 @@ window.CardFx = (() => {
         const round = s => { const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'), f = g.createRadialGradient(256, 256, 0, 256, 256, 256); s.forEach(([a, b]) => f.addColorStop(a, `rgb(${b})`)); g.fillStyle = f; g.fillRect(0, 0, 512, 512); return c; };
         sun = round([[0, '255 255 255 / 1'], [.26, '255 255 255 / .94'], [.44, '255 255 255 / .66'], [.62, '255 255 255 / .34'], [.8, '255 255 255 / .11'], [1, '255 255 255 / 0']]);
         dusk = round([[0, '126 132 148 / .5'], [.4, '126 132 148 / .48'], [.58, '130 136 152 / .34'], [.76, '138 144 159 / .16'], [.9, '146 152 166 / .05'], [1, '150 156 170 / 0']]);
-        veil = document.createElement('canvas'); { const q = 4, full = Math.max(H, peek.scrollHeight), g = veil.getContext('2d'); veil.width = Math.ceil(W / q); veil.height = Math.ceil(full / q); g.filter = `blur(${11 / q}px)`; const [l, t] = under ? [-40, I.t - 4] : [I.l + 2, I.t - 2]; g.fillRect(l / q, t / q, (W + 80) / q, (full - t + 80) / q); veil.full = full; }
+        veil = document.createElement('canvas'); { const q = 4, full = Math.max(H, peek.scrollHeight), g = veil.getContext('2d'); veil.width = Math.ceil(W / q); veil.height = Math.ceil(full / q); g.filter = `blur(${11 / q}px)`; const [l, t] = under ? [-40, I.t - 4] : [I.l - 8, I.t - 14]; g.fillRect(l / q, t / q, (W + 80) / q, (full - t + 80) / q); veil.full = full; }
       };
       const paint = age => {
         const sy = peek.scrollTop, t = age / 1000, breath = reduce ? .7 : .5 + .5 * Math.sin(t * 1.15 - 1.2), g = xb; g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, W, H);
@@ -5838,12 +5839,12 @@ window.CardFx = (() => {
         g.strokeStyle = hue(g); g.globalAlpha = 1;
         for (const e of parts) {
           const k = soft(lin(age, FROM[e.group], FROM[e.group] + CUT[e.group])); if (k <= 0) continue; line(g, e, k); if (k >= 1) continue;
-          const d = e.all * k, i = Math.max(1, e.len.findIndex(v => v >= d)), s = (d - e.len[i - 1]) / (e.len[i] - e.len[i - 1] || 1), x = e.P[i - 1][0] + (e.P[i][0] - e.P[i - 1][0]) * s, y = e.P[i - 1][1] + (e.P[i][1] - e.P[i - 1][1]) * s; if (!e.cut || x < 1) tips.push([x, y, e.w, Math.min(1, k * 8, (1 - k) * 8)]);
+          const d = e.all * k, i = Math.max(1, e.len.findIndex(v => v >= d)), s = (d - e.len[i - 1]) / (e.len[i] - e.len[i - 1] || 1), x = e.P[i - 1][0] + (e.P[i][0] - e.P[i - 1][0]) * s, y = e.P[i - 1][1] + (e.P[i][1] - e.P[i - 1][1]) * s; if (!e.cut || x > -1) tips.push([x, y, e.w, Math.min(1, k * 8, (1 - k) * 8)]);
         }
         for (const [x, y, w, a] of tips) { const r = w * .6 + 11; g.globalAlpha = a; g.drawImage(spark, x - r, y - r, r * 2, r * 2); }
         g.restore();
         // faint under the facts, then the halos behind it all
-        g.globalCompositeOperation = 'destination-out'; g.globalAlpha = .8; g.drawImage(veil, 0, -sy, W, veil.full); g.globalCompositeOperation = 'destination-over';
+        g.globalCompositeOperation = 'destination-out'; g.globalAlpha = .93; g.drawImage(veil, 0, -sy, W, veil.full); g.globalCompositeOperation = 'destination-over';
         g.save(); g.translate(mx, my - sy); g.scale(z, z);
         FROM.forEach((at, n) => { const k = soft(lin(age, at + CUT[n] * .2, at + CUT[n] + 500)); if (k > 0) { g.globalAlpha = k; g.drawImage(rims[n], -400, -400, 800, 800); } });
         // the light grows out of the middle
@@ -5963,7 +5964,7 @@ window.CardFx = (() => {
   }
 
   /* --- The paladin's dial (Digimon EX13-076 P2, Imperialdramon: Paladin Mode). The round plate printed behind the helmet goes on
-     past the card, ring after ring about the same middle: fine gold lines, the innermost broken off in a step as on the print, a band of the plate's
+     past the card, ring after ring about the same middle: fine gold lines, a band of the plate's
      own grey-green with its white triangles, two rings of Digimoji, and the ticks of a clock. The rings are drawn from the inside
      out and the letters come up one after another; then the rings turn very slowly against each other under a light that stands
      still, and a quiet brightness goes round the letters like a hand. None of it behind the facts. Reduced motion: the dial, still. */
@@ -6005,8 +6006,6 @@ window.CardFx = (() => {
         glow = document.createElement('canvas'); glow.width = glow.height = 512; const w = glow.getContext('2d'), f = w.createRadialGradient(256, 256, 0, 256, 256, 256); [[0, .95], [.5, .9], [.72, .62], [.88, .2], [1, 0]].forEach(([a, b]) => f.addColorStop(a, `rgb(255 253 243 / ${b})`)); w.fillStyle = f; w.fillRect(0, 0, 512, 512);
       };
       const at = (r, a) => [Math.cos(a) * r, Math.sin(a) * r], spin = (w, t) => w * (reduce ? 0 : t) * TAU / 360;
-      // an arc of a ring that breaks off in a step outwards at its end, as the arc on the plate does; k: how much of it is drawn
-      const broken = (r, a, b, k, w, step) => { if (k <= 0) return; const e = a + (b - a) * Math.min(1, k / .94); g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, a, e); if (k > .94) { const s = (k - .94) / .06, [x, y] = at(r, b), [x2, y2] = at(r + step, b + step * .55 / r); g.lineTo(x + (x2 - x) * s, y + (y2 - y) * s); } g.stroke(); };
       const letter = (i, r, a, size, w) => { const [s, ...lines] = DIAL_LETTERS[i]; g.save(); g.rotate(a + TAU / 4); g.translate(0, -r); g.scale(size / 32 * s, size / 32 * s); g.lineWidth = w / (size / 32 * s); g.beginPath(); for (const l of lines) l.forEach(([x, y], n) => n ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); g.restore(); };
       const paint = age => {
         const sy = peek.scrollTop, t = age / 1000, q = (a, d) => soft(lin(age, a, a + d)); g.setTransform(D, 0, 0, D, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H);
@@ -6015,7 +6014,7 @@ window.CardFx = (() => {
         // the letters of one ring, lit from the top round; the hand passes over them
         const letters = (r, n, size, w, from, gap) => turn(r < 200 ? .9 : -.55, now => { for (let i = 0; i < n; i++) { const a = -TAU / 4 + (i + .5) / n * TAU, k = lin(age, from + i * gap, from + i * gap + 620); if (k <= 0) continue; const d = Math.abs(((a + now - hand) % TAU + TAU * 1.5) % TAU - TAU / 2), pass = Math.exp(-((d / .42) ** 2)); g.globalAlpha = soft(Math.min(1, k * 1.6)) * (.66 + .34 * Math.max(pass * q(DONE - 800, 1500), 1 - soft(k))); letter(i * 3 % 4, r, a, size, w); } g.globalAlpha = 1; });
         circle(104, -2.6, q(200, 1100), .9); letters(125, 14, 21, 1.9, 700, 85);
-        turn(-.7, () => { const k = q(350, 1500); broken(147, -2.75, 1.1, k, 2.6, 8); broken(147, 1.45, 3.2, k, 2.6, 8); });
+        circle(147, -TAU / 4, q(350, 1700), 2.6);
         circle(161, -TAU / 4, q(1000, 1700), 1.3); circle(198, TAU / 4, q(1200, 1700), 1.3);
         letters(227, 16, 34, 2.8, 2000, 105);
         circle(257, -TAU / 4, q(2500, 2000), 3);
@@ -6041,6 +6040,167 @@ window.CardFx = (() => {
       const tick = now => { if (dial !== o) return; o.raf = requestAnimationFrame(tick); age += last ? Math.min(50, now - last) : 0; last = now; paint(age); };
       o.raf = requestAnimationFrame(tick);
     }, delay);
+  }
+
+  /* --- The emblem of mercy (Digimon EX13-077 P2, Omegamon: Merciful Mode). The sky-blue emblem printed behind the helmet stands
+     again behind the card, the same shapes about the same middle but 2.8 times as large: a round body with the points of a compass
+     and a wing at its left, the ring they are set in, and two plain rings round it. It is made of light: it comes up from the
+     middle outwards, then the part with the points turns very slowly, a sheen goes round, and now and then a soft wave of white
+     runs out through it. A white halo lies behind. White feathers, as on the
+     print but without their gold and blue, sink past it all, hardly to be seen: only a faint shadow gives them away. None of it behind the facts. Reduced motion: all of it, still. */
+  const MERCY_CARDS = { ex13: ['EX13-077 P2'] };
+  let mercy = null;
+  function mercyStop() {
+    if (!mercy) return;
+    const o = mercy; mercy = null;
+    clearTimeout(o.t); cancelAnimationFrame(o.raf); if (o.off) o.off();
+    o.els.forEach(e => e.classList.add('is-off'));
+    setTimeout(() => o.els.forEach(e => e.remove()), 520);
+  }
+  function mercyFor(peek, card, code, set, delay) {
+    mercyStop();
+    if (!card || !(set ? MERCY_CARDS[set] || [] : Object.values(MERCY_CARDS).flat()).includes(code)) return;
+    const fig = card.closest('.peek-card') || card, info = peek.querySelector('.peek-info'), o = mercy = { peek, t: 0, raf: 0, els: [], off: null };
+    const lin = (k, a, b) => Math.min(1, Math.max(0, (k - a) / (b - a))), soft = k => k * k * (3 - 2 * k), TAU = Math.PI * 2, RISE = 4200, S = 2.8, FAR = 350;
+    // the shapes, measured on the print (400 wide) from the middle of the emblem
+    const disc = (p, r, back) => { p.moveTo(r, 0); p.arc(0, 0, r, 0, TAU, back); }, band = (a, b) => { const p = new Path2D(); disc(p, b); disc(p, a, true); return p; };
+    const points = new Path2D(), spike = (a, half, mid, r) => { const at = (x, y) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]; points.moveTo(...at(50, -half)); points.lineTo(...at(52, -half)); points.lineTo(...at(66, -mid)); points.lineTo(...at(r, 0)); points.lineTo(...at(66, mid)); points.lineTo(...at(52, half)); points.lineTo(...at(50, half)); points.closePath(); };
+    spike(-TAU / 4, 11, 6.5, 92); spike(0, 11.5, 7.4, 84); spike(TAU / 4, 11, 6.5, 84); for (const a of [-TAU / 8, TAU / 8]) spike(a, 7.6, 3.6, 73.5);
+    points.moveTo(-50, -10.5); points.lineTo(-54, -10.5); points.lineTo(-67, -8.6); points.bezierCurveTo(-76, -6, -81.5, 3, -78.5, 17.4); points.bezierCurveTo(-76, 12.6, -72, 11, -66, 11); points.lineTo(-52, 12); points.lineTo(-50, 12); points.closePath();
+    const body = band(31, 53), ring = band(64, 68), thin = band(94, 98), thick = band(103, 112.5);
+    o.t = setTimeout(() => {
+      if (mercy !== o || peek.hidden) return;
+      const el = document.createElement('div'); el.className = 'fx-mercy'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<div class="fx-mercy-view"><canvas></canvas><canvas></canvas></div>'; peek.append(el); o.els.push(el);
+      const [cv, cf] = el.querySelectorAll('canvas'), g = cv.getContext('2d'), h = cf.getContext('2d'), R = Math.random;
+      let W, H, D, C, I, w0, z, mx, my, veil, glowIn, glowOut, halo, falling = [];
+      const fit = () => {
+        const pt = parseFloat(getComputedStyle(peek).paddingTop) || 0; W = w0 = peek.clientWidth; H = peek.clientHeight; D = Math.min(devicePixelRatio || 1, 2);
+        el.style.height = '0'; el.firstElementChild.style.top = `${-pt}px`; const full = Math.max(H, peek.scrollHeight); el.style.height = `${full}px`; for (const c of [cv, cf]) { c.width = Math.round(W * D); c.height = Math.round(H * D); }
+        // one unit is one of the 400 the print is wide; the middle is the middle of the printed emblem
+        C = restBox(fig, peek); I = info ? restBox(info, peek) : { l: C.r + 80, r: W, t: C.t + 80, b: C.b }; z = (C.r - C.l) / 400; mx = C.l + 199.7 * z; my = C.t + 100 * z;
+        veil = document.createElement('canvas'); const q = 4, v = veil.getContext('2d'), p0 = peek.getBoundingClientRect(), k = peek.querySelector('.peek-close, .cp-close')?.getBoundingClientRect(); veil.width = Math.ceil(W / q); veil.height = Math.ceil(full / q); veil.full = full;
+        v.filter = `blur(${15 / q}px)`; if (I.l < C.r) v.fillRect(-20, (I.t - 10) / q, W / q + 40, full / q); else v.fillRect((I.l - 16) / q, (I.t - 22) / q, W / q, (I.b - I.t + 44) / q); if (k && k.width) { v.filter = `blur(${7 / q}px)`; v.beginPath(); v.arc((k.left + k.width / 2 - p0.left) / q, (k.top + k.height / 2 - p0.top + peek.scrollTop) / q, 19 / q, 0, TAU); v.fill(); }
+        // the light the shapes give off, soft, drawn once
+        const s = Math.min(1, z * D * .5), cast = shapes => { const c = document.createElement('canvas'); c.width = c.height = Math.ceil(FAR * 2 * s); const x = c.getContext('2d'); x.setTransform(s * S, 0, 0, s * S, FAR * s, FAR * s); for (const [r, hue, a] of [[15, '#8fd6f5', .5], [6, '#a9e1f8', .55]]) { x.filter = `blur(${r * s}px)`; x.globalAlpha = a; x.fillStyle = hue; shapes.forEach(p => x.fill(p)); } return c; };
+        glowIn = cast([body, points, ring]); glowOut = cast([thin, thick]);
+        halo = document.createElement('canvas'); halo.width = halo.height = 512; const w = halo.getContext('2d'), f = w.createRadialGradient(256, 256, 0, 256, 256, 256); [[0, 1], [.5, .96], [.78, .8], [.9, .36], [1, 0]].forEach(([a, b]) => f.addColorStop(a, `rgb(255 255 255 / ${b})`)); w.fillStyle = f; w.fillRect(0, 0, 512, 512);
+      };
+      // three feathers, each with its shadow: barbs set one by one along a bent quill, parted here and there, and loose down at the foot
+      const plumes = [[-.34, 5.1], [.46, 2.3], [-.16, 8.9]].map(([bend, seed]) => {
+        const any = n => { const v = Math.sin(n * 127.1 + seed * 311.7) * 43758.5; return v - Math.floor(v); }, L = 168, sheet = () => { const c = document.createElement('canvas'); c.width = 260; c.height = 130; const x = c.getContext('2d'); x.translate(130, 65); x.lineCap = 'round'; return [c, x]; };
+        const at = k => [(k - .5) * L, bend * L * .5 * (4 * (k - .5) ** 2 - .5)], lean = k => Math.atan2(bend * L * 4 * (k - .5), L), [c, x] = sheet();
+        for (const side of [-1, 1]) {
+          let part = 0; for (let i = 0; i < 150; i++) {
+            const k = .13 + .87 * i / 149, [px, py] = at(k), a = lean(k), full = Math.sin(Math.PI * Math.min(1, .16 + .84 * (k - .13) / .87) ** .8) ** .7, w = (side < 0 ? 47 : 37) * full * (.93 + .07 * any(i + side * 200)); if (any(i * 3 + side * 70) < .045) part = 5; const gap = part-- > 0 ? .72 : 1, e = a + side * (.86 - .34 * k), len = w * gap + 5 * (1 - k);
+            x.strokeStyle = `rgb(${['255 255 255', '250 252 255', '241 246 252'][any(i + side * 31) * 3 | 0]} / .92)`; x.lineWidth = 2.1; x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + Math.cos(e) * len * .6, py + Math.sin(e) * len * .6, px + Math.cos(e - side * .3) * len * 1.12, py + Math.sin(e - side * .3) * len * 1.12); x.stroke();
+          }
+          for (let i = 0; i < 16; i++) { const k = .07 + .1 * any(i + 400 * side), [px, py] = at(k), e = lean(k) + side * (.7 + 1.1 * any(i + 9)), len = 8 + 13 * any(i + 77 * side); x.strokeStyle = 'rgb(255 255 255 / .6)'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + Math.cos(e) * len, py + Math.sin(e) * len, px + Math.cos(e + side * .9) * len * 1.2, py + Math.sin(e + side * .9) * len * 1.2); x.stroke(); }
+        }
+        x.strokeStyle = 'rgb(206 218 233 / .75)'; x.lineWidth = 1.5; x.beginPath(); for (let i = 0; i <= 40; i++) x.lineTo(...at(i / 40 * .95)); x.stroke();
+        const [s, y] = sheet(); y.filter = 'blur(4px)'; y.drawImage(c, -130, -65); y.filter = 'none'; y.globalCompositeOperation = 'source-in'; y.fillStyle = 'rgb(84 104 146)'; y.fillRect(-130, -65, 260, 130); return [c, s];
+      });
+      // a feather at the top of its fall, or anywhere on its way when the effect begins
+      const loose = (e, born, first) => { const s = R() ** 1.5; return Object.assign(e, { born, p: plumes[R() * 3 | 0], w: (50 + 44 * s) * Math.max(.72, z / 1.05), x: W * (.02 + .96 * R()), y: first ? -40 + H * .78 * R() : -70, v: 19 + 15 * s + 7 * R(), sway: 26 + 38 * R(), f: .55 + .3 * R(), o: R() * TAU, a: R() * TAU, turn: (R() - .5) * .12, flip: R() < .5 ? -1 : 1, deep: .75 + .25 * s, first }); };
+      const feathers = age => {
+        h.setTransform(D, 0, 0, D, 0, 0); h.globalAlpha = 1; h.clearRect(0, 0, W, H);
+        for (const e of falling) {
+          const t = (age - e.born) / 1000; if (t <= 0) continue; const q = t * e.f * 1.6 + e.o, x = e.x + Math.sin(q) * e.sway, y = e.y + e.v * t - Math.cos(q * 2) * 5; if (y > H + 70) { loose(e, age + 3000 * R()); continue; }
+          const a = e.a + e.turn * t + .5 * Math.cos(q), open = .8 + .2 * Math.sin(q * .7 + e.o), w = e.w * 1.37, k = (e.first ? soft(lin(t, 0, 2.4)) : 1) * e.deep, put = (art, dx, dy, o) => { h.save(); h.globalAlpha = k * o; h.translate(x + dx, y + dy); h.rotate(a); h.scale(e.flip, open); h.drawImage(art, -w / 2, -w / 4, w, w / 2); h.restore(); };
+          put(e.p[1], w * .022, w * .055, .3); put(e.p[0], 0, 0, .88);
+        }
+        h.globalAlpha = 1; h.globalCompositeOperation = 'destination-out'; h.drawImage(veil, 0, -peek.scrollTop, W, veil.full); h.globalCompositeOperation = 'source-over';
+      };
+      const paint = age => {
+        feathers(age);
+        const sy = peek.scrollTop, t = age / 1000, a = reduce ? 0 : 1.3 * TAU / 360 * Math.max(0, t - 1.2) * soft(lin(age, 1200, 4200)), breath = reduce ? .6 : .5 + .5 * Math.sin(t * .9 - 1.4), all = () => g.fillRect(-FAR, -FAR, FAR * 2, FAR * 2);
+        g.setTransform(D, 0, 0, D, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.save(); g.translate(mx, my - sy); g.scale(z, z);
+        // the blue of the print, paler towards the top
+        g.save(); g.scale(S, S); g.fillStyle = '#6cbfe6'; g.fill(thin); g.fill(thick); g.rotate(a); g.fill(body); g.fill(ring); g.fill(points); g.restore();
+        g.globalCompositeOperation = 'source-atop'; const down = g.createLinearGradient(-90, -FAR, 90, FAR); [[0, '#b4e6f8'], [.3, '#86d0ef'], [.55, '#62b8e2'], [.8, '#4ea3d4'], [1, '#7cc6e8']].forEach(s => down.addColorStop(...s)); g.fillStyle = down; all();
+        const sheen = g.createConicGradient((reduce ? -2.2 : -2.2 - t * .16), 0, 0); [[0, .62], [.09, .2], [.2, 0], [.42, 0], [.52, .36], [.62, 0], [.82, 0], [.92, .22], [1, .62]].forEach(([p, b]) => sheen.addColorStop(p, `rgb(255 255 255 / ${b})`)); g.fillStyle = sheen; all();
+        // the wave of white that runs out: at the edge of what comes up, later on its own now and then
+        const ripple = (r, b, w) => { if (b <= 0) return; const f = g.createRadialGradient(0, 0, Math.max(0, r - w), 0, 0, r + w * .4); [[0, 0], [.6, .55], [.78, 1], [1, 0]].forEach(([p, c]) => f.addColorStop(p, `rgb(255 255 255 / ${b * c})`)); g.fillStyle = f; all(); };
+        const rise = reduce ? 1 : 1 - (1 - lin(age, 120, RISE)) ** 2, edge = 70 + 330 * rise; if (rise < 1) ripple(edge - 20, .95, 80); else if (!reduce) { const n = (age - RISE - 2200) % 8200; if (age > RISE + 2200 && n < 4200) { const k = n / 4200; ripple(80 + 320 * k, .6 * Math.sin(Math.PI * k), 95); } }
+        // light, so a little of the page shows through, more so further out
+        g.globalCompositeOperation = 'destination-in'; const thinOut = g.createRadialGradient(0, 0, 90, 0, 0, 320); [[0, .9], [.5, .8], [1, .64]].forEach(([p, b]) => thinOut.addColorStop(p, `rgb(0 0 0 / ${b})`)); g.fillStyle = thinOut; g.fillRect(-4000, -4000, 8000, 8000);
+        g.globalCompositeOperation = 'destination-over'; g.globalAlpha = .62 + .38 * breath; g.save(); g.rotate(a); g.drawImage(glowIn, -FAR, -FAR, FAR * 2, FAR * 2); g.restore(); g.drawImage(glowOut, -FAR, -FAR, FAR * 2, FAR * 2);
+        g.globalAlpha = .9; g.drawImage(halo, -372, -372, 744, 744); g.globalAlpha = 1;
+        if (rise < 1) { g.globalCompositeOperation = 'destination-in'; const m = g.createRadialGradient(0, 0, Math.max(0, edge - 90), 0, 0, edge); m.addColorStop(0, '#000'); m.addColorStop(.5, 'rgb(0 0 0 / .55)'); m.addColorStop(1, 'rgb(0 0 0 / 0)'); g.fillStyle = m; g.fillRect(-4000, -4000, 8000, 8000); }
+        g.restore(); g.globalCompositeOperation = 'destination-out'; g.drawImage(veil, 0, -sy, W, veil.full); g.globalCompositeOperation = 'source-over';
+      };
+      fit(); for (let i = 0, n = W < 700 ? 8 : Math.round(Math.min(20, W / 100)); i < n; i++) falling.push(loose({}, reduce ? -3000 : 1400 + 3600 * R(), true));
+      requestAnimationFrame(() => { if (mercy === o) el.classList.add('is-on'); });
+      let rt = 0, last = 0, age = reduce ? RISE + 1000 : 0;
+      const onSize = () => { clearTimeout(rt); rt = setTimeout(() => { if (mercy === o && (peek.clientWidth !== w0 || Math.abs(peek.clientHeight - H) > 120)) { fit(); paint(age); } }, 160); }, onScroll = () => paint(age);
+      addEventListener('resize', onSize); peek.addEventListener('scroll', onScroll, { passive: true }); o.off = () => { clearTimeout(rt); removeEventListener('resize', onSize); peek.removeEventListener('scroll', onScroll); };
+      paint(age); if (reduce) return;
+      const tick = now => { if (mercy !== o) return; o.raf = requestAnimationFrame(tick); age += last ? Math.min(50, now - last) : 0; last = now; paint(age); };
+      o.raf = requestAnimationFrame(tick);
+    }, delay);
+  }
+
+  /* --- Four knights, one picture (Digimon EX13-060 P3, Alphamon; EX13-020 P3, Magnamon; EX13-015 P3, Dukemon; EX13-016 P3, Omegamon).
+     The four SP cards are one illustration cut in four: Alphamon top left, Magnamon top right, Dukemon bottom left, Omegamon bottom
+     right. From whichever is open the other three slowly spread over the page, line meeting line at its edges, only the
+     illustration: no words, no numbers. The further from the card the softer and paler, down to nothing. That is all in the pictures
+     (assets/fx/royal, one for each card, one unit to one of the 400 the print is wide); here one is only laid to the card and let out.
+     Faint behind the small print of the facts, gone behind the close button. The card is never moved. Reduced motion: the whole picture, still. */
+  const ROYAL_CARDS = { ex13: ['EX13-060 P3', 'EX13-020 P3', 'EX13-015 P3', 'EX13-016 P3'] };
+  // the picture of each card, and where in it the card's top left corner lies
+  const ROYAL_ART = { 'EX13-060 P3': ['alphamon', 40, 30], 'EX13-020 P3': ['magnamon', 386, 30], 'EX13-015 P3': ['dukemon', 40, 390], 'EX13-016 P3': ['omegamon', 386, 390] };
+  let royal = null; const royalArt = {};
+  function royalStop() {
+    if (!royal) return;
+    const o = royal; royal = null;
+    clearTimeout(o.t); cancelAnimationFrame(o.raf); if (o.off) o.off();
+    o.els.forEach(e => e.classList.add('is-off'));
+    setTimeout(() => o.els.forEach(e => e.remove()), 520);
+  }
+  function royalFor(peek, card, code, set, delay) {
+    royalStop();
+    if (!card || !(set ? ROYAL_CARDS[set] || [] : Object.values(ROYAL_CARDS).flat()).includes(code)) return;
+    const fig = card.closest('.peek-card') || card, info = peek.querySelector('.peek-info'), o = royal = { peek, t: 0, raf: 0, els: [], off: null };
+    const [name, AX, AY] = ROYAL_ART[code]; if (!royalArt[name]) { royalArt[name] = new Image(); royalArt[name].src = `assets/fx/royal/${name}.webp?v=1`; }
+    const art = royalArt[name], PW = 400, PH = 558, TIME = 8200, WIDE = 120;
+    o.t = setTimeout(() => (art.decode ? art.decode() : Promise.resolve()).catch(() => {}).then(() => {
+      if (royal !== o || peek.hidden || !art.naturalWidth) return;
+      const el = document.createElement('div'); el.className = 'fx-royal'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<canvas></canvas>'; peek.append(el); o.els.push(el);
+      const cv = el.firstElementChild, g = cv.getContext('2d'), AW = art.naturalWidth, AH = art.naturalHeight;
+      // when the picture reaches each place: by the way from the card, with an uneven front, like water into paper
+      const Q = 8, mw = Math.ceil(AW / Q), mh = Math.ceil(AH / Q), mask = document.createElement('canvas'), m = mask.getContext('2d'), when = new Float32Array(mw * mh); mask.width = mw; mask.height = mh;
+      const dots = m.createImageData(mw, mh), seed = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7 + 4.2) * 43758.5; return v - Math.floor(v); }, ease = k => k * k * (3 - 2 * k);
+      const cloud = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = ease(x - i), v = ease(y - j); return (seed(i, j) * (1 - u) + seed(i + 1, j) * u) * (1 - v) + (seed(i, j + 1) * (1 - u) + seed(i + 1, j + 1) * u) * v; };
+      let most = 0;
+      for (let j = 0; j < mh; j++) for (let i = 0; i < mw; i++) {
+        const x = (i + .5) * Q - AX, y = (j + .5) * Q - AY, far = Math.hypot(Math.max(-x, x - PW, 0), Math.max(-y, y - PH, 0));
+        const w = far + Math.min(1, far / 60) * (110 * cloud(x / 88 + 9, y / 88 + 9) + 44 * cloud(x / 34 + 3, y / 34 + 3)); when[j * mw + i] = w; if (far < 400) most = Math.max(most, w);
+      }
+      let w0 = 0, h0 = 0, veil = null, z = 1, D = 1;
+      const fit = () => {
+        w0 = peek.clientWidth; h0 = peek.clientHeight; D = Math.min(devicePixelRatio || 1, 2); el.style.height = '0'; const full = Math.max(h0, peek.scrollHeight); el.style.height = `${full}px`;
+        const C = restBox(fig, peek), I = info ? restBox(info, peek) : null; z = (C.r - C.l) / PW;
+        const l = C.l - AX * z, t = C.t - AY * z, w = AW * z, h = AH * z; cv.style.cssText = `left:${l}px;top:${t}px;width:${w}px;height:${h}px`; cv.width = Math.round(w * D); cv.height = Math.round(h * D);
+        // what is held back: most of it behind the facts, all of it behind the close button
+        const q = 4, v = (veil = document.createElement('canvas')).getContext('2d'), p0 = peek.getBoundingClientRect(), k = peek.querySelector('.peek-close, .cp-close')?.getBoundingClientRect(); veil.width = Math.ceil(w / q); veil.height = Math.ceil(h / q); v.setTransform(1 / q, 0, 0, 1 / q, -l / q, -t / q);
+        if (I) { const under = I.l < C.r; v.filter = `blur(${(under ? 14 : 22) / q}px)`; v.fillStyle = `rgb(0 0 0 / ${under ? .62 : .12})`; if (under) v.fillRect(-60, I.t + 4, w0 + 120, full); else { v.fillRect(I.l + 4, I.t - 10, w0, I.b - I.t + 20); const rows = info.querySelector('.peek-specs'), from = rows ? restBox(rows, peek).t : I.t + (I.b - I.t) * .28; v.fillStyle = 'rgb(0 0 0 / .78)'; v.fillRect(I.l - 18, from + 8, w0, I.b - from); } }
+        if (k && k.width) { v.filter = `blur(${7 / q}px)`; v.fillStyle = '#000'; v.beginPath(); v.arc((k.left + k.right) / 2 - p0.left, (k.top + k.bottom) / 2 - p0.top + peek.scrollTop, k.width * .62, 0, 7); v.fill(); }
+      };
+      const paint = age => {
+        const W = cv.width, H = cv.height, k = age / TIME; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.imageSmoothingQuality = 'high'; g.drawImage(art, 0, 0, W, H);
+        if (k < 1) {
+          const front = (most + WIDE) * (1 - (1 - k) ** 1.9), a = dots.data; for (let i = 0; i < when.length; i++) a[i * 4 + 3] = 255 * ease(Math.min(1, Math.max(0, (front - when[i]) / WIDE)));
+          m.putImageData(dots, 0, 0); g.globalCompositeOperation = 'destination-in'; g.drawImage(mask, 0, 0, mw * Q / AW * W, mh * Q / AH * H);
+        }
+        g.globalCompositeOperation = 'destination-out'; g.drawImage(veil, 0, 0, W, H); g.globalCompositeOperation = 'source-over';
+      };
+      let rt = 0, last = 0, age = reduce ? TIME : 0;
+      fit(); paint(age); requestAnimationFrame(() => { if (royal === o) el.classList.add('is-on'); });
+      const onSize = () => { clearTimeout(rt); rt = setTimeout(() => { if (royal === o && (peek.clientWidth !== w0 || Math.abs(peek.clientHeight - h0) > 120)) { fit(); paint(age); } }, 160); };
+      addEventListener('resize', onSize); o.off = () => { clearTimeout(rt); removeEventListener('resize', onSize); };
+      if (reduce) return;
+      const tick = now => { if (royal !== o) return; age = Math.min(TIME, age + (last ? Math.min(50, now - last) : 0)); last = now; paint(age); if (age < TIME) o.raf = requestAnimationFrame(tick); };
+      o.raf = requestAnimationFrame(tick);
+    }), delay);
   }
 
   /* --- Art Nouveau frame (the nine SP cards of EB-03): the card's own ornament, drawn out across the page as if by pen. An
@@ -9425,5 +9585,5 @@ window.CardFx = (() => {
     }, delay);
   }
 
-  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, pawFor, pawStop, nouvFor, nouvStop, filmFor, filmStop, snowFor, snowStop, cryFor, cryStop, panelFor, panelStop, bigtopFor, bigtopStop, giantFor, giantStop, yamiFor, yamiStop, drumFor, drumStop, ouryuFor, ouryuStop, olympFor, olympStop, digiFor, digiStop, belleFor, belleStop, aegisFor, aegisStop, inoriFor, inoriStop, adamasFor, adamasStop, hudieFor, hudieStop, mastiFor, mastiStop, kyokoFor, kyokoStop, omegaFor, omegaStop, memoryFor, memoryStop, brushFor, brushStop, runeFor, runeStop, plumeFor, plumeStop, zeedFor, zeedStop, gehenFor, gehenStop, susaFor, susaStop, gallantFor, gallantStop, bondFor, bondStop, jogressFor, jogressStop, bitsFor, bitsStop, sealFor, sealStop, omniFor, omniStop, crumbFor, crumbStop, dialFor, dialStop, miraFor, miraStop, ryuFor, ryuStop, starsFor, starsStop, stampFor, stampStop, munchFor, munchStop, vgFor, vgStop, quotesFor, quotesStop, gunkoFor, gunkoStop, skyFor, skyStop, weddingFor, weddingStop, bellFor, bellStop, wantedFor, wantedStop, toss, bindToss, gyro };
+  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, pawFor, pawStop, nouvFor, nouvStop, filmFor, filmStop, snowFor, snowStop, cryFor, cryStop, panelFor, panelStop, bigtopFor, bigtopStop, giantFor, giantStop, yamiFor, yamiStop, drumFor, drumStop, ouryuFor, ouryuStop, olympFor, olympStop, digiFor, digiStop, belleFor, belleStop, aegisFor, aegisStop, inoriFor, inoriStop, adamasFor, adamasStop, hudieFor, hudieStop, mastiFor, mastiStop, kyokoFor, kyokoStop, omegaFor, omegaStop, memoryFor, memoryStop, brushFor, brushStop, runeFor, runeStop, plumeFor, plumeStop, zeedFor, zeedStop, gehenFor, gehenStop, susaFor, susaStop, gallantFor, gallantStop, bondFor, bondStop, jogressFor, jogressStop, bitsFor, bitsStop, sealFor, sealStop, omniFor, omniStop, crumbFor, crumbStop, dialFor, dialStop, mercyFor, mercyStop, royalFor, royalStop, miraFor, miraStop, ryuFor, ryuStop, starsFor, starsStop, stampFor, stampStop, munchFor, munchStop, vgFor, vgStop, quotesFor, quotesStop, gunkoFor, gunkoStop, skyFor, skyStop, weddingFor, weddingStop, bellFor, bellStop, wantedFor, wantedStop, toss, bindToss, gyro };
 })();

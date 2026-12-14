@@ -459,8 +459,8 @@
   /* phones: the back link's text sits on the 20px margin; its pill padding hangs outside */
   @media (max-width: 768px) { .back { margin-right: -12px; } }
 </style>
-<link rel="stylesheet" href="card-fx.css?v=20261223f">
-<script src="card-fx.js?v=20261223f"></script>
+<link rel="stylesheet" href="card-fx.css?v=20261223s">
+<script src="card-fx.js?v=20261223s"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="games.js?v=20261206a"></script>
 <script src="auth.js?v=20261209c"></script>
@@ -885,6 +885,8 @@
     CardFx.omniFor(peek, peekCard.querySelector('.dcard'), c.code, c.set, peek.hidden ? 620 : 280);   // BT1-084 P2 Omegamon: the crest of Courage and Friendship is cut behind the card, white and grey halos
     CardFx.crumbFor(peek, peekCard.querySelector('.dcard'), c.code, c.set, peek.hidden ? 620 : 280);   // BT5-112 P1 Omegamon Zwart DEFEAT: the print's dark squares come loose from the card, float up and crumble
     CardFx.dialFor(peek, peekCard.querySelector('.dcard'), c.code, c.set, peek.hidden ? 620 : 280);   // EX13-076 P2 Imperialdramon: Paladin Mode: the printed plate goes on past the card as a gold dial with Digimoji
+    CardFx.mercyFor(peek, peekCard.querySelector('.dcard'), c.code, c.set, peek.hidden ? 620 : 280);   // EX13-077 P2 Omegamon: Merciful Mode: the printed sky-blue emblem stands large behind the card, in light
+    CardFx.royalFor(peek, peekCard.querySelector('.dcard'), c.code, c.set, peek.hidden ? 620 : 280);   // EX13-060, -020, -015, -016 P3: the other three knights of the same illustration slowly spread from the card
     CardFx.miraFor(peek, peekCard.querySelector('.dcard'), c.code, c.set, peek.hidden ? 620 : 280);   // BT8-038 P1 Magnamon: the Crest of Miracles rises white in a gold halo above the card, the flashes of the print twinkle; BT8-039 P1 Rapidmon: the Crest of Destiny, gold flakes blow off the card
     CardFx.ryuFor(peek, peekCard.querySelector('.dcard'), c.code, c.set, peek.hidden ? 620 : 280);   // BT9-111 P1 Alphamon: Ouryuken: one stream of golden light goes round the card and runs up the hilt into the sword of the print
     // Nico Robin (OP18-031 P2): her lines carved letter by letter round the background, in Korean, Japanese or English
@@ -942,7 +944,7 @@
     startGlint();
   }
   function closePeek() {
-    CardFx.shroomStop(); CardFx.orbsStop(); CardFx.muralStop(); CardFx.sunStop(); CardFx.pawStop(); CardFx.nouvStop(); CardFx.filmStop(); CardFx.snowStop(); CardFx.cryStop(); CardFx.panelStop(); CardFx.bigtopStop(); CardFx.giantStop(); CardFx.yamiStop(); CardFx.drumStop(); CardFx.ouryuStop(); CardFx.olympStop(); CardFx.digiStop(); CardFx.belleStop(); CardFx.aegisStop(); CardFx.inoriStop(); CardFx.adamasStop(); CardFx.hudieStop(); CardFx.mastiStop(); CardFx.kyokoStop(); CardFx.omegaStop(); CardFx.memoryStop(); CardFx.brushStop(); CardFx.runeStop(); CardFx.plumeStop(); CardFx.zeedStop(); CardFx.gehenStop(); CardFx.susaStop(); CardFx.gallantStop(); CardFx.bondStop(); CardFx.jogressStop(); CardFx.bitsStop(); CardFx.sealStop(); CardFx.omniStop(); CardFx.crumbStop(); CardFx.dialStop(); CardFx.miraStop(); CardFx.ryuStop(); CardFx.starsStop(); CardFx.stampStop(); CardFx.munchStop(); CardFx.vgStop(); CardFx.quotesStop(); CardFx.gunkoStop(); CardFx.skyStop(); CardFx.weddingStop(); CardFx.bellStop(); CardFx.wantedStop();
+    CardFx.shroomStop(); CardFx.orbsStop(); CardFx.muralStop(); CardFx.sunStop(); CardFx.pawStop(); CardFx.nouvStop(); CardFx.filmStop(); CardFx.snowStop(); CardFx.cryStop(); CardFx.panelStop(); CardFx.bigtopStop(); CardFx.giantStop(); CardFx.yamiStop(); CardFx.drumStop(); CardFx.ouryuStop(); CardFx.olympStop(); CardFx.digiStop(); CardFx.belleStop(); CardFx.aegisStop(); CardFx.inoriStop(); CardFx.adamasStop(); CardFx.hudieStop(); CardFx.mastiStop(); CardFx.kyokoStop(); CardFx.omegaStop(); CardFx.memoryStop(); CardFx.brushStop(); CardFx.runeStop(); CardFx.plumeStop(); CardFx.zeedStop(); CardFx.gehenStop(); CardFx.susaStop(); CardFx.gallantStop(); CardFx.bondStop(); CardFx.jogressStop(); CardFx.bitsStop(); CardFx.sealStop(); CardFx.omniStop(); CardFx.crumbStop(); CardFx.dialStop(); CardFx.mercyStop(); CardFx.royalStop(); CardFx.miraStop(); CardFx.ryuStop(); CardFx.starsStop(); CardFx.stampStop(); CardFx.munchStop(); CardFx.vgStop(); CardFx.quotesStop(); CardFx.gunkoStop(); CardFx.skyStop(); CardFx.weddingStop(); CardFx.bellStop(); CardFx.wantedStop();
     if (peek.hidden) return;
     CardFx.gyro.stop();
     peek.classList.remove('is-open');
