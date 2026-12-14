@@ -23,6 +23,7 @@ window.CardFx = (() => {
     op13: { 'OP09-004 P5': 'gold', 'OP09-004 P6': 'silver' },                                                          // Shanks
     op14: { 'OP09-051 P5': 'gold', 'OP09-051 P6': 'silver' },                                                          // Buggy
     op17: { 'OP13-028 P2': 'gold', 'ST27-005 P1': 'gold', 'ST31-004 P1': 'gold', 'P-084 P1': 'gold' },         // Shanks, Blackbeard, Luffy, Buggy
+    bt11: { 'EX1-073 P2': 'gold', 'BT2-032 P3': 'gold', 'ST10-06 P2': 'gold' },                                // the gold prints: Machinedramon, UlforceVeedramon, Mastemon
   };
   // the one-colour prints of the Digimon BT17 ACEs, each with sunlight of its own colour behind it: Gallantmon, ShineGreymon, Imperialdramon (sky blue to green), Omegamon
   const RAY_CARDS = { bt17: { 'BT17-018 P2': 'red', 'BT17-041 P2': 'gold', 'BT17-077 P2': 'sky', 'BT17-078 P2': 'foil' } };
@@ -47,8 +48,8 @@ window.CardFx = (() => {
     : c.set === 'op17' && c.code === 'OP17-118 P2' ? '<span class="bwr-glow" data-fx="ink" aria-hidden="true"><canvas></canvas></span>'
     // One Piece: a quiet gold or silver halo, narrow in a list and wider in the detail view
     : RAY_CARDS[c.set]?.[c.code] ? `<span class="bwr-glow" data-fx="rays" data-tone="${RAY_CARDS[c.set][c.code]}" aria-hidden="true"><canvas></canvas></span>`
-    // Apocalymon: the printed grid and binary round the card, in lists (the detail view has its own, bitsFor)
-    : BITS_CARDS[c.set]?.includes(c.code) ? '<span class="bwr-glow" data-fx="bits" aria-hidden="true"><canvas></canvas></span>'
+    // Apocalymon, Omegamon, Veedramon: the printed grid and binary round the card, in lists (the detail view has its own, bitsFor)
+    : BITS_CARDS[c.set]?.includes(c.code) ? `<span class="bwr-glow" data-fx="bits" data-bits="${c.code}" aria-hidden="true"><canvas></canvas></span>`
     // the Digimon burst modes: their digisoul, in lists (the detail view has its own, digiFor)
     : DIGI_CARDS[c.set]?.includes(c.code) ? `<span class="bwr-glow" data-fx="soul" data-soul="${c.code}" aria-hidden="true"><canvas></canvas></span>`
     : HALO_CARDS[c.set]?.[c.code] ? `<span class="bwr-glow" data-fx="halo" data-tone="${HALO_CARDS[c.set][c.code]}" aria-hidden="true"><canvas></canvas></span>`
@@ -421,34 +422,34 @@ window.CardFx = (() => {
     io.observe(box);
   }
 
-  /* bits (BITS_CARDS, lists only): the grid and binary of Apocalymon's detail view (bitsFor) in the narrow room round a small card:
+  /* bits (BITS_CARDS, lists only): the grid and binary of the detail view (bitsFor) in the narrow room round a small card:
      the printed grid goes on for a cell, with a column of digits down each side and a row along the top. All of it ends before
      the next card, and over the name below. */
   function startBits(box) {
     if (box.closest('.peek-card')) return;                        // there bitsFor draws it
-    const cvs = box.querySelector('canvas'), ctx = cvs.getContext('2d'), rnd = Math.random, INK = ['#0b1110', '#0e4a30'], STEP = 62;
+    const cvs = box.querySelector('canvas'), ctx = cvs.getContext('2d'), rnd = Math.random, { x: GX, y: GY, step: GS, ink: INK, line: LINE, text: TEXT } = BITS_LOOK[box.dataset.bits], STEP = 62;
     let w = 0, h = 0, D = 1, raf = 0, last = 0, age = 0, waver = 0, read = 0, grid, sheet, cell, tracks = null, runs = [], font = false;
     // a run of digits inside one stretch of a track (a side of the card, or its top)
     const write = (span, at) => {
       const n = Math.min(span.n, 3 + rnd() * (span.n - 2) | 0), from = span.from + (rnd() * (span.n - n + 1) | 0), ink = rnd() < .5 ? 0 : 1;
-      const list = Array.from({ length: n }, (_, i) => ({ b: +BITS_TEXT[(read + i) % BITS_TEXT.length], x: span.x + (from + i) * span.dx, y: span.y + (from + i) * span.dy, k: i, w: -1 })); read += n;
+      const list = Array.from({ length: n }, (_, i) => ({ b: +TEXT[(read + i) % TEXT.length], x: span.x + (from + i) * span.dx, y: span.y + (from + i) * span.dy, k: i, w: -1 })); read += n;
       return { span, ink, kind: span.kind, list, n, at, end: at + n * STEP + 8000 + rnd() * 14000 };
     };
     const build = () => {
-      const cw = w * 2 / 3, ch = h * 2 / 3, l = w / 6, t = h / 6, r = l + cw, b = t + ch, s = cw * BITS_GRID.step, gap = listGap(box), off = s - cw * BITS_GRID.x, oy = t + ch * BITS_GRID.y, up = s - ch * BITS_GRID.y, side = Math.min(off + s + 1, gap * .94), head = up + s + 1, foot = Math.min(7, ch * .025);
+      const cw = w * 2 / 3, ch = h * 2 / 3, l = w / 6, t = h / 6, r = l + cw, b = t + ch, s = cw * GS, gap = listGap(box), off = s - cw * GX, oy = t + ch * GY, up = s - ch * GY, side = Math.min(off + s + 1, gap * .94), head = up + s + 1, foot = Math.min(7, ch * .025);
       // the lines: those of the print, carried on to the left and up; the right side mirrors the left. They thin away outwards
-      grid = document.createElement('canvas'); grid.width = cvs.width; grid.height = cvs.height; const g = grid.getContext('2d'), hair = Math.max(1, Math.round(D * .75)), px = v => Math.round(v * D); g.fillStyle = 'rgb(14 74 56 / .34)';
+      grid = document.createElement('canvas'); grid.width = cvs.width; grid.height = cvs.height; const g = grid.getContext('2d'), hair = Math.max(1, Math.round(D * .75)), px = v => Math.round(v * D); g.fillStyle = `rgb(${LINE} / .34)`;
       for (const x of [l - off, l - off - s, r + off, r + off + s]) if (x >= l - side && x <= r + side) g.fillRect(px(x), px(t - head), hair, px(ch + head + foot));
-      for (let x = l + cw * BITS_GRID.x; x < r; x += s) g.fillRect(px(x), px(t - head), hair, px(head + 4));
+      for (let x = l + cw * GX; x < r; x += s) g.fillRect(px(x), px(t - head), hair, px(head + 4));
       for (let y = oy - s * 2; y < b + foot; y += s) if (y > t - head) g.fillRect(px(l - side), px(y), px(cw + side * 2), hair);
       g.globalCompositeOperation = 'destination-in'; const fade = (x0, y0, x1, y1, a, z) => { const q = g.createLinearGradient(x0 * D, y0 * D, x1 * D, y1 * D); q.addColorStop(0, 'rgb(0 0 0 / .12)'); q.addColorStop(a, '#000'); q.addColorStop(1 - z, '#000'); q.addColorStop(1, 'rgb(0 0 0 / .12)'); g.fillStyle = q; g.fillRect(0, 0, grid.width, grid.height); };
       fade(l - side, 0, r + side, 0, side / (cw + side * 2), side / (cw + side * 2)); fade(0, t - head, 0, b + foot, head / (ch + head + foot), .03);
       // the digits: one to a cell down the sides, two to a cell along the top
       cell = Math.ceil(s * 1.1 * D); sheet = document.createElement('canvas'); sheet.width = cell * 4; sheet.height = cell * 2; const q = sheet.getContext('2d'); q.textAlign = 'center'; const size = [Math.min(s * .78, (side - off) * 1.12), s * .68];
       size.forEach((z, i) => { q.font = `700 ${z * D}px CardrawBits, "Share Tech Mono", ui-monospace, Consolas, monospace`; const m = q.measureText('0'), rise = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2; INK.forEach((c, j) => { q.fillStyle = c; for (const v of [0, 1]) q.fillText(v, (j * 2 + v + .5) * cell, (i + .5) * cell + rise); }); });
-      const mid = (off + side) / 2, rows = Math.floor((b - oy) / s), cols = Math.floor((r - l - cw * BITS_GRID.x) / s) * 2; tracks = [];
+      const mid = (off + side) / 2, rows = Math.floor((b - oy) / s), cols = Math.floor((r - l - cw * GX) / s) * 2; tracks = [];
       const cut = (n, parts, o) => { const len = Math.floor((n - parts + 1) / parts); for (let i = 0; i < parts; i++) tracks.push({ ...o, from: i * (len + 1), n: len }); };
-      cut(rows, 2, { x: l - mid, y: oy + s / 2, dx: 0, dy: s, kind: 0 }); cut(rows, 2, { x: r + mid, y: oy + s / 2, dx: 0, dy: s, kind: 0 }); cut(cols, 3, { x: l + cw * BITS_GRID.x + s / 4, y: oy - s * 1.5, dx: s / 2, dy: 0, kind: 1 });
+      cut(rows, 2, { x: l - mid, y: oy + s / 2, dx: 0, dy: s, kind: 0 }); cut(rows, 2, { x: r + mid, y: oy + s / 2, dx: 0, dy: s, kind: 0 }); cut(cols, 3, { x: l + cw * GX + s / 4, y: oy - s * 1.5, dx: s / 2, dy: 0, kind: 1 });
       runs = tracks.map(o => write(o, reduce ? -9000 : age + 150 + rnd() * 1100));
     };
     const draw = () => {
@@ -5253,15 +5254,19 @@ window.CardFx = (() => {
     }, delay);
   }
 
-  /* --- Binary (Digimon BT15-102 P2, Apocalymon). The grid printed behind the creature goes on past the card, line for line, faint;
-     on it runs of ones and zeros are written outwards from the card, in black and dark green, every digit in its place on the
-     grid: one, two or three to a cell. Read on, they are the letters of APOCALYMON in ASCII. A digit wavers now and then, and a
+  /* --- Binary (Digimon BT15-102 P2, Apocalymon, BT5-086 P5, Omegamon, and BT1-115 P2, Veedramon: prints on the same kind of grid). The grid printed behind the creature goes on past the card, line for line, faint;
+     on it runs of ones and zeros are written outwards from the card, in the two inks of the card (black and dark green; blue and
+     orange; two sky blues), every digit in its place on the grid: one, two or three to a cell. Read on, they are the letters of its name in ASCII. A digit wavers now and then, and a
      run that has stood for a while is wiped and another is written elsewhere. Nothing is written under the card or the facts.
      The face is Quantico (SIL Open Font License, assets/fonts). Reduced motion: the grid and the digits, still. */
-  const BITS_CARDS = { bt15: ['BT15-102 P2'] };
-  // the printed grid, measured on the 400 x 558 print: where a line runs, and the distance to the next
-  const BITS_GRID = { x: 26.4 / 400, y: 18.2 / 558, step: 33.17 / 400 };
-  const BITS_TEXT = [...'APOCALYMON'].map(c => c.charCodeAt(0).toString(2).padStart(8, '0')).join('');
+  const BITS_CARDS = { bt15: ['BT15-102 P2'], bt12: ['BT5-086 P5'], bt11: ['BT1-115 P2'] };
+  const bitsOf = name => [...name].map(c => c.charCodeAt(0).toString(2).padStart(8, '0')).join('');
+  const BITS_LOOK = {
+    'BT15-102 P2': { x: 26.4 / 400, y: 18.2 / 558, step: 33.17 / 400, ink: ['#0b1110', '#0e4a30'], line: '14 74 56', text: bitsOf('APOCALYMON') },
+    'BT5-086 P5': { x: 30.5 / 400, y: 23.8 / 558, step: 33.17 / 400, ink: ['#1450c8', '#e0660a'], line: '44 78 132', text: bitsOf('OMEGAMON') },
+    'BT1-115 P2': { x: 24.4 / 400, y: 13.4 / 558, step: 32.67 / 400, ink: ['#0c97e6', '#37b1f0'], line: '30 104 168', text: bitsOf('VEEDRAMON') }
+  };
+  // the printed grid, measured on the 400 x 558 print: where the first line runs, and the distance to the next
   let bits = null, bitsFace = null;
   // its face, loaded when a card first needs it; a slow line does not hold the digits back
   const bitsFont = () => { bitsFace ||= (() => { const f = new FontFace('CardrawBits', 'url(assets/fonts/quantico-700.woff2) format("woff2")'); document.fonts.add(f); return f.load().catch(() => {}); })(); return Promise.race([bitsFace, new Promise(r => setTimeout(r, 1200))]); };
@@ -5280,7 +5285,7 @@ window.CardFx = (() => {
     o.t = setTimeout(() => ready.then(() => {
       if (bits !== o || peek.hidden) return;
       const el = document.createElement('div'); el.className = 'fx-bits'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<div class="fx-bits-view"><canvas></canvas><canvas></canvas></div>'; peek.append(el); o.els.push(el);
-      const [cg, cd] = el.querySelectorAll('canvas'), g = cg.getContext('2d'), x = cd.getContext('2d'), GRID = 1300, INK = ['#0b1110', '#0e4a30'];
+      const [cg, cd] = el.querySelectorAll('canvas'), g = cg.getContext('2d'), x = cd.getContext('2d'), GRID = 1300, { x: GX, y: GY, step: GS, ink: INK, line: LINE, text: TEXT } = BITS_LOOK[code];
       // the three sizes: digits to a cell, height of the type in cells, how strong
       const KIND = [{ per: 1, em: 1.02, a: .94 }, { per: 2, em: .66, a: .9 }, { per: 3, em: .44, a: .74 }];
       let W, H, full, D, C, I, under, s, gx, gy, cols, rows, free, taken, runs, want, sheet, cell, w0 = 0, read = 0;
@@ -5288,9 +5293,9 @@ window.CardFx = (() => {
       const fit = () => {
         const pt = parseFloat(getComputedStyle(peek).paddingTop) || 0; W = peek.clientWidth; H = peek.clientHeight; w0 = W; D = Math.min(devicePixelRatio || 1, 2);
         el.style.height = '0'; el.firstElementChild.style.top = `${-pt}px`; full = Math.max(H, peek.scrollHeight); el.style.height = `${full}px`; for (const c of [cg, cd]) { c.width = Math.round(W * D); c.height = Math.round(H * D); }
-        C = restBox(fig, peek); I = info ? restBox(info, peek) : { l: W, r: W, t: full, b: full }; under = I.l < C.r; const w = C.r - C.l, h = C.b - C.t; s = w * BITS_GRID.step;
+        C = restBox(fig, peek); I = info ? restBox(info, peek) : { l: W, r: W, t: full, b: full }; under = I.l < C.r; const w = C.r - C.l, h = C.b - C.t; s = w * GS;
         // counted from the first line in the window, so that the lines meet those of the card
-        const ox = C.l + w * BITS_GRID.x, oy = C.t + h * BITS_GRID.y; gx = ox - Math.ceil(ox / s) * s; gy = oy - Math.ceil(oy / s) * s; cols = Math.ceil((W - gx) / s); rows = Math.ceil((H - gy) / s);
+        const ox = C.l + w * GX, oy = C.t + h * GY; gx = ox - Math.ceil(ox / s) * s; gy = oy - Math.ceil(oy / s) * s; cols = Math.ceil((W - gx) / s); rows = Math.ceil((H - gy) / s);
         const p0 = peek.getBoundingClientRect(), k = peek.querySelector('.peek-close, .cp-close')?.getBoundingClientRect(), shut = k && k.width ? { l: k.left - p0.left, r: k.right - p0.left, t: k.top - p0.top + peek.scrollTop, b: k.bottom - p0.top + peek.scrollTop } : null;
         const hits = (b, m, c, r) => b && X(c + 1) > b.l - m && X(c) < b.r + m && Y(r + 1) > b.t - m && Y(r) < b.b + m;
         free = Array.from({ length: rows }, (_, r) => Array.from({ length: cols }, (_, c) => X(c) > -2 && X(c + 1) < W + 2 - (under ? 0 : 60) && Y(r) > -2 && !hits(C, -1, c, r) && !hits(I, under ? 6 : 16, c, r) && !hits(shut, 4, c, r) && (under ? Y(r + 1) < I.t : Y(r + 1) < H + 2)));
@@ -5308,12 +5313,12 @@ window.CardFx = (() => {
         if (!down && cellsOf.filter(([a, b]) => taken[b - 1]?.[a] || taken[b + 1]?.[a]).length > n * .34) return 0;
         for (const [a, b] of cellsOf) taken[b][a] = true;
         const per = down ? 1 : KIND[kind].per, len = n * per, left = !down && X(c + n / 2) < C.l, up = down ? false : left, d = far(X(c + (left ? n : 0)), Y(r + .5)), ink = R() < .5 ? 0 : 1, list = [];
-        for (let i = 0; i < len; i++) { const b = +BITS_TEXT[(read + i) % BITS_TEXT.length], px = down ? X(c + .5) : X(c + (i + .5) / per), py = down ? Y(r + i + .5) : Y(r + .5); list.push({ b, x: px, y: py, k: up ? len - 1 - i : i, w: -1 }); } read += len;
+        for (let i = 0; i < len; i++) { const b = +TEXT[(read + i) % TEXT.length], px = down ? X(c + .5) : X(c + (i + .5) / per), py = down ? Y(r + i + .5) : Y(r + .5); list.push({ b, x: px, y: py, k: up ? len - 1 - i : i, w: -1 }); } read += len;
         runs.push({ kind, ink, list, len, cells: cellsOf, at: at || 620 + Math.min(1500, d * 1.7) + R() * 500, step: [78, 48, 32][kind], end: 0, a: KIND[kind].a * (1 - .2 * Math.min(1, d / 620)) }); runs.at(-1).end = runs.at(-1).at + len * runs.at(-1).step + 9000 + R() * 15000; return n;
       };
       // the lines, running out from the card; they thin away with the distance and behind the facts
       const grid = k => {
-        g.setTransform(D, 0, 0, D, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.translate(0, -peek.scrollTop); g.fillStyle = 'rgb(14 74 56 / .2)'; const t = 1 / D, hair = Math.max(1, Math.round(D)) / D, snap = v => Math.round(v * D) * t, cx = (C.l + C.r) / 2, cy = (C.t + C.b) / 2, Rx = Math.max(cx, W - cx), end = Math.max(H, peek.scrollTop + H);
+        g.setTransform(D, 0, 0, D, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.translate(0, -peek.scrollTop); g.fillStyle = `rgb(${LINE} / .2)`; const t = 1 / D, hair = Math.max(1, Math.round(D)) / D, snap = v => Math.round(v * D) * t, cx = (C.l + C.r) / 2, cy = (C.t + C.b) / 2, Rx = Math.max(cx, W - cx), end = Math.max(H, peek.scrollTop + H);
         const deep = Math.ceil((end - gy) / s); for (let c = 0; c <= cols; c++) g.fillRect(snap(X(c)), 0, hair, end); for (let r = 0; r <= deep; r++) g.fillRect(0, snap(Y(r)), W, hair);
         g.globalCompositeOperation = 'destination-in'; const reach = Math.hypot(Rx, Math.max(cy, H - cy)) * 1.05, q = g.createRadialGradient(cx, cy, 0, cx, cy, reach), e = .2 + k * .8; q.addColorStop(0, '#000'); if (k < 1) { q.addColorStop(Math.max(0, e - .2), `rgb(0 0 0 / ${1 - .55 * (e - .2)})`); q.addColorStop(Math.min(1, e), 'rgb(0 0 0 / 0)'); } else q.addColorStop(1, 'rgb(0 0 0 / .45)'); g.fillStyle = q; g.fillRect(0, 0, W, end);
         if (info) { g.globalCompositeOperation = 'destination-out'; const m = 26, b = { l: I.l - 10, r: I.r + 10, t: I.t - 8, b: I.b + 10 }; for (let i = 0; i < 8; i++) { g.fillStyle = 'rgb(0 0 0 / .16)'; const p = m * (1 - i / 4); g.beginPath(); g.roundRect ? g.roundRect(b.l - p, b.t - p, b.r - b.l + p * 2, b.b - b.t + p * 2, Math.max(0, 16 + p)) : g.rect(b.l - p, b.t - p, b.r - b.l + p * 2, b.b - b.t + p * 2); g.fill(); } }
@@ -5342,6 +5347,133 @@ window.CardFx = (() => {
       };
       o.raf = requestAnimationFrame(tick);
     }), delay);
+  }
+
+  /* --- Seal (Digimon BT6-111 P2, Alphamon, the black print in gold line). The black of the card takes the page: it comes in from
+     the edges of the window as fine strands that scurry inwards in short rushes, frayed and uneven, and closes not on a circle but
+     on the card. The facts turn white as it passes them. On the dark a seal is then engraved behind the card: two pens draw the rings,
+     the Digimoji of the band appear behind them, the two squares and the star inside are drawn line by line. It ends up turning very
+     slowly, the band one way and the star the other, in the gold and copper of the print. It fades out before the facts.
+     Reduced motion: the dark and the finished seal, still. */
+  const SEAL_CARDS = { bt10: ['BT6-111 P2'] };
+  const SEAL_FRAG = `precision highp float;
+    uniform vec2 uR, uC, uS; uniform float uD, uL, uT;
+    float h(vec3 p) { p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+    float n(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
+      return mix(mix(mix(h(i), h(i + vec3(1, 0, 0)), f.x), mix(h(i + vec3(0, 1, 0)), h(i + vec3(1, 1, 0)), f.x), f.y),
+                 mix(mix(h(i + vec3(0, 0, 1)), h(i + vec3(1, 0, 1)), f.x), mix(h(i + vec3(0, 1, 1)), h(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+    void main() {
+      vec2 p = vec2(gl_FragCoord.x, uR.y * uD - gl_FragCoord.y) / uD, q = p - uC;
+      // where between the card (0) and the edge of the window (1): the steps in between go from the one shape to the other
+      vec2 o = abs(q) - uS; float card = length(max(o, 0.)) + min(max(o.x, o.y), 0.) * .4;
+      vec4 e = vec4(p, uR - p); float m = 46., edge = -m * log(exp(-e.x / m) + exp(-e.y / m) + exp(-e.z / m) + exp(-e.w / m));
+      float s = card / (max(card, 0.) + max(edge, 0.) + 1.);
+      // strands: long in the way the dark runs, fine across it; they bend a little on their way
+      float big = n(vec3(q / 210., uT * .5)), bend = n(vec3(q / 90., uT * .7)) - .5;
+      vec2 d = normalize(q / uS + vec2(1e-4)); float turn = bend * 52. / max(length(q), 90.), c = cos(turn), z = sin(turn); d = mat2(c, -z, z, c) * d;
+      float run = s * 2.1 + uL * 1.7, a = n(vec3(d * 7., run)), b = n(vec3(d * 21., run * 1.2 + 7.)), g = n(vec3(d * 52., run * 1.5 + 3.)), w = n(vec3(d * 96., run * 1.8 + 1.));
+      float strand = a * .42 + b * .3 + g * .18 + w * .1;
+      float v = s - uL + (strand - .5) * .86 + (big - .5) * .3;
+      float near = exp(-v * v / .02), dark = smoothstep(-.1, .13, v + (w - .5) * .16 * near + (g - .5) * .12 * near);
+      // loose fibres running ahead of it
+      dark = max(dark, smoothstep(.6, .86, g * .55 + w * .5) * smoothstep(-.34, -.04, v) * .62);
+      gl_FragColor = vec4(vec3(.041, .038, .046) * dark, dark);
+    }`;
+  let seal = null;
+  function sealStop() {
+    if (!seal) return;
+    const o = seal; seal = null;
+    clearTimeout(o.t); cancelAnimationFrame(o.raf); if (o.off) o.off();
+    o.peek.classList.remove('is-seal', 'is-seal-rim'); if (!o.el) return;
+    o.peek.classList.add('is-unseal'); o.el.classList.add('is-off');
+    setTimeout(() => { o.el.remove(); if (!seal) o.peek.classList.remove('is-unseal'); const x = o.gl && o.gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }, 520);
+  }
+  // one Digimoji as strokes on a path, its middle at x, y, turned by a, as high as u * 10
+  const sealGlyph = (path, i, x, y, a, u) => {
+    const set = [...RUNE_LETTERS.filter((_, k) => k !== 1 && k !== 5), ...JOGRESS_CODE], [gh, ...lines] = set[i % set.length], c = Math.cos(a) * u, s = Math.sin(a) * u;
+    for (const l of lines) l.forEach(([px, py], k) => { const gx = px - 5, gy = py - gh / 2; path[k ? 'lineTo' : 'moveTo'](x + gx * c - gy * s, y + gx * s + gy * c); });
+  };
+  function sealFor(peek, card, code, set, delay) {
+    sealStop();
+    if (!card || !(set ? SEAL_CARDS[set] || [] : Object.values(SEAL_CARDS).flat()).includes(code)) return;
+    const fig = card.closest('.peek-card') || card, info = peek.querySelector('.peek-info'), o = seal = { peek, t: 0, raf: 0, el: null, off: null, gl: null };
+    const lin = (k, a, b) => Math.min(1, Math.max(0, (k - a) / (b - a))), out = k => 1 - (1 - k) ** 3, soft = k => k * k * (3 - 2 * k), TAU = Math.PI * 2;
+    // the rushes of the dark: from, to (ms), how far each gets. Between them it all but stops
+    const RUSH = [[0, 330, .46], [300, 620, .34], [640, 930, .32], [900, 1180, .3], [1230, 1760, .62]], FULL = 1800, DRAW = 1500, DONE = DRAW + 2700;
+    const front = t => RUSH.reduce((l, [a, b, d]) => l - d * out(lin(t, a, b)), 1.5) - Math.min(t, FULL) * .00004;
+    o.t = setTimeout(() => {
+      if (seal !== o || peek.hidden) return;
+      const el = o.el = document.createElement('div'); el.className = 'fx-seal'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<div class="fx-seal-view"><canvas></canvas><canvas></canvas></div>'; peek.append(el);
+      const [cd, cs] = el.querySelectorAll('canvas'), x = cs.getContext('2d'), gl = o.gl = reduce ? null : cd.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: true, powerPreference: 'low-power' }), U = {};
+      if (gl) {
+        const sh = (t, s) => { const q = gl.createShader(t); gl.shaderSource(q, s); gl.compileShader(q); return q; }, pr = gl.createProgram();
+        gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 a; void main() { gl_Position = vec4(a, 0., 1.); }')); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, SEAL_FRAG)); gl.linkProgram(pr);
+        if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { console.warn('seal:', gl.getProgramInfoLog(pr)); sealStop(); return; }
+        const at = gl.getAttribLocation(pr, 'a'); gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
+        for (const n of ['uR', 'uC', 'uS', 'uD', 'uL', 'uT']) U[n] = gl.getUniformLocation(pr, n);
+      } else el.classList.add('is-flat');
+      const small = document.createElement('canvas'), sx = small.getContext('2d'), veil = document.createElement('canvas'), vx = veil.getContext('2d');
+      let W, H, D, C, I, under, cx, cy, R, w0, flip, pen, band, marks, web, nodes, ink;
+      const LETTERS = 56, pol = (r, a) => [Math.cos(a) * r, Math.sin(a) * r];
+      const fit = () => {
+        const pt = parseFloat(getComputedStyle(peek).paddingTop) || 0; W = peek.clientWidth; H = peek.clientHeight; w0 = W; D = Math.min(devicePixelRatio || 1, 2);
+        el.style.height = '0'; el.firstElementChild.style.top = `${-pt}px`; el.style.height = `${Math.max(H, peek.scrollHeight)}px`;
+        C = restBox(fig, peek); I = info ? restBox(info, peek) : { l: W, r: W, t: 1e4, b: 1e4 }; under = I.l < C.r; cx = (C.l + C.r) / 2; cy = (C.t + C.b) / 2; const ch = C.b - C.t, G = Math.min(D, 1) * .75;
+        R = under ? Math.min(ch * .64, cy - 8) : Math.min(ch * .7, Math.max(ch * .6, Math.min(cy, H - cy) - 10));
+        cs.width = Math.round(W * D); cs.height = Math.round(H * D); small.width = Math.ceil(W / 5); small.height = Math.ceil(H / 5);
+        if (gl) { cd.width = Math.round(W * G); cd.height = Math.round(H * G); gl.viewport(0, 0, cd.width, cd.height); gl.uniform2f(U.uR, W, H); gl.uniform2f(U.uS, (C.r - C.l) / 2 - 6, ch / 2 - 6); gl.uniform1f(U.uD, G); }
+        // how far in the dark is when the facts turn: past the words, which stand in the left part of their column
+        const wx = I.l + (I.r - I.l) * .3, far = Math.max(1, wx - C.r); flip = under ? .5 : far / (far + Math.min(H / 2, W - wx));
+        // parts of the seal, about its middle: the band of letters, the measure on its rim, the star
+        band = Array.from({ length: LETTERS }, (_, i) => { const a = i / LETTERS * TAU - Math.PI / 2, p = new Path2D(), [px, py] = pol(R * .9, a); if (i % 7) sealGlyph(p, i * 3 + (i * i >> 2) % 7, px, py, a + Math.PI / 2, R * .0062); else { const q = R * .016; for (const [k, l] of [pol(R * .9, a)]) { p.moveTo(...pol(R * .9 + q * 1.5, a)); p.lineTo(k - Math.sin(a) * q, l + Math.cos(a) * q); p.lineTo(...pol(R * .9 - q * 1.5, a)); p.lineTo(k + Math.sin(a) * q, l - Math.cos(a) * q); p.closePath(); } } return { p, a: (i + .5) / LETTERS }; });
+        marks = Array.from({ length: 180 }, (_, i) => { const a = i / 180 * TAU - Math.PI / 2; return [pol(R * .806, a), pol(R * (i % 15 ? i % 5 ? .794 : .784 : .766), a), i / 180]; });
+        const v = Array.from({ length: 8 }, (_, i) => pol(R * .7, (i + .5) / 8 * TAU)), node = R * .052, cut = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), k = node / l; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, b[0] - (b[0] - a[0]) * k, b[1] - (b[1] - a[1]) * k]; };
+        web = [...v.map((p, i) => [...cut(p, v[(i + 2) % 8]), 1]), ...v.map((p, i) => [...cut(p, v[(i + 3) % 8]), .6])];
+        nodes = v.map(([a, b], i) => { const p = new Path2D(); p.arc(a, b, node, 0, TAU); const g = new Path2D(); sealGlyph(g, i * 3 + 2, a, b, Math.atan2(b, a) + Math.PI / 2, R * .0052); return [p, g]; });
+        // the gold of the print: pale, gold, copper, gold, laid over the window and not turning with the lines
+        ink = t => { const s = Math.sin(t / 7000) * R * .35, g = x.createLinearGradient(cx - R * .8 + s, cy - R, cx + R * .8 + s, cy + R); [[0, '#d8c14a'], [.2, '#efe2a0'], [.4, '#d6ab2c'], [.62, '#c97a42'], [.8, '#d9ae34'], [1, '#e9d98c']].forEach(k => g.addColorStop(...k)); return g; };
+        // what stays clear: the facts and the close button
+        veil.width = Math.ceil(W / 4); veil.height = Math.ceil(Math.max(H, peek.scrollHeight) / 4); vx.setTransform(.25, 0, 0, .25, 0, 0);
+        const clear = (b, m, r) => { for (let i = 0; i < 14; i++) { const p = m * (1 - i / 13); vx.fillStyle = `rgb(0 0 0 / ${.1 + i * .022})`; vx.beginPath(); vx.roundRect ? vx.roundRect(b.l - p, b.t - p, b.r - b.l + p * 2, b.b - b.t + p * 2, r + p) : vx.rect(b.l - p, b.t - p, b.r - b.l + p * 2, b.b - b.t + p * 2); vx.fill(); } };
+        if (info) clear(under ? { l: -80, r: W + 80, t: I.t, b: I.b + 400 } : { l: I.l - 8, r: W + 200, t: -200, b: H + 400 }, under ? 34 : 64, 10);
+        const p0 = peek.getBoundingClientRect(), k = peek.querySelector('.peek-close, .cp-close')?.getBoundingClientRect(); if (k?.width) clear({ l: k.left - p0.left + 8, r: k.right - p0.left - 8, t: k.top - p0.top + peek.scrollTop + 8, b: k.bottom - p0.top + peek.scrollTop - 8 }, 24, 14);
+      };
+      // the seal at t (ms since its first line)
+      const draw = t => {
+        const turn = reduce ? 0 : t / 150000 * TAU, back = reduce ? 0 : -t / 210000 * TAU, sweep = (a, b) => soft(lin(t, a, b)), tips = [];
+        x.setTransform(D, 0, 0, D, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.clearRect(0, 0, W, H); if (t <= 0) return;
+        x.translate(cx, cy - peek.scrollTop); x.strokeStyle = x.fillStyle = '#fff'; x.lineCap = 'round'; x.lineJoin = 'round'; x.save(); x.rotate(turn);
+        // two pens from the top and the bottom, each drawing half a ring
+        const ring = (r, wide, k, way, a) => { if (k <= 0) return; x.lineWidth = wide; x.globalAlpha = a; for (const from of [-Math.PI / 2, Math.PI / 2]) { const to = from + way * Math.PI * k; x.beginPath(); x.arc(0, 0, r, from, to, way < 0); x.stroke(); if (k < 1) tips.push([r, to + turn]); } };
+        const K = sweep(0, 1500), K2 = sweep(160, 1640); ring(R, 1.9, K, 1, 1); ring(R * .978, .9, K, 1, .7); ring(R * .822, .9, K2, -1, .7); ring(R * .806, 1.5, K2, -1, .95);
+        x.lineWidth = Math.max(1.15, R * .0046); for (const b of band) { const k = lin(K * 1.1 - (b.a % .5) * 2, 0, .1); if (k > 0) { x.globalAlpha = .95 * k; x.stroke(b.p); } }
+        x.lineWidth = .9; x.globalAlpha = .62; x.beginPath(); for (const [a, b, u] of marks) if (1 - (u % .5) * 2 <= K2) { x.moveTo(...a); x.lineTo(...b); } x.stroke(); x.restore();
+        x.save(); x.rotate(back); web.forEach(([a, b, c, d, s], i) => { const k = sweep(700 + (i % 8) * 70 + (s < 1 ? 260 : 0), 1500 + (i % 8) * 70 + (s < 1 ? 260 : 0)); if (k <= 0) return; x.lineWidth = s < 1 ? .9 : 1.3; x.globalAlpha = s < 1 ? .5 : .85; x.beginPath(); x.moveTo(a, b); x.lineTo(a + (c - a) * k, b + (d - b) * k); x.stroke(); });
+        nodes.forEach(([p, g], i) => { const k = sweep(1500 + i * 60, 1900 + i * 60); if (k <= 0) return; x.globalAlpha = k; x.lineWidth = 1.3; x.stroke(p); x.globalAlpha = k * .95; x.lineWidth = Math.max(1, R * .0036); x.stroke(g); }); x.restore();
+        const rim = sweep(1300, 2100); if (rim > 0) { x.globalAlpha = .55 * rim; x.lineWidth = .9; x.beginPath(); x.arc(0, 0, R * .6, 0, TAU); x.stroke(); }
+        // the ink, then a soft light of the same lines, and a faint warmth on the dark round the card
+        x.setTransform(D, 0, 0, D, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-in'; x.translate(0, -peek.scrollTop); x.fillStyle = ink(t); x.fillRect(0, 0, W, H + peek.scrollTop); x.setTransform(1, 0, 0, 1, 0, 0);
+        sx.clearRect(0, 0, small.width, small.height); sx.imageSmoothingQuality = 'high'; sx.drawImage(cs, 0, 0, small.width, small.height); x.globalCompositeOperation = 'lighter'; x.globalAlpha = .5; x.imageSmoothingQuality = 'high'; x.drawImage(small, 0, 0, cs.width, cs.height);
+        x.setTransform(D, 0, 0, D, 0, 0); x.translate(cx, cy - peek.scrollTop); x.globalAlpha = 1; for (const [r, a] of tips) { const [px, py] = pol(r, a), g = x.createRadialGradient(px, py, 0, px, py, 15); g.addColorStop(0, 'rgb(255 240 190 / .85)'); g.addColorStop(.2, 'rgb(240 200 100 / .35)'); g.addColorStop(1, 'rgb(220 160 60 / 0)'); x.fillStyle = g; x.fillRect(px - 15, py - 15, 30, 30); }
+        // nothing of it over the facts; only the warmth goes on there, so that it has no edge
+        x.setTransform(D, 0, 0, D, 0, 0); x.globalCompositeOperation = 'destination-out'; x.drawImage(veil, 0, -peek.scrollTop, veil.width * 4, veil.height * 4);
+        x.translate(cx, cy - peek.scrollTop); x.globalCompositeOperation = 'destination-over'; const warm = x.createRadialGradient(0, 0, R * .3, 0, 0, R * 1.35), wa = .17 * sweep(200, 2200); warm.addColorStop(0, `rgb(196 142 48 / ${wa})`); warm.addColorStop(.6, `rgb(170 112 44 / ${wa * .55})`); warm.addColorStop(1, 'rgb(150 90 40 / 0)'); x.fillStyle = warm; x.fillRect(-R * 1.4, -R * 1.4, R * 2.8, R * 2.8); x.globalCompositeOperation = 'source-over';
+      };
+      fit();
+      let rt = 0, last = 0, age = reduce ? 1e5 : 0, shut = false; const turn = () => { peek.classList.add('is-seal', 'is-seal-rim'); };
+      const onSize = () => { clearTimeout(rt); rt = setTimeout(() => { if (seal === o && (peek.clientWidth !== w0 || Math.abs(peek.clientHeight - H) > 120)) { fit(); draw(age - DRAW); } }, 160); }, onScroll = () => draw(age - DRAW);
+      addEventListener('resize', onSize); peek.addEventListener('scroll', onScroll, { passive: true }); o.off = () => { clearTimeout(rt); removeEventListener('resize', onSize); peek.removeEventListener('scroll', onScroll); };
+      if (!gl) { requestAnimationFrame(() => { if (seal === o) { el.classList.add('is-full'); turn(); } }); if (reduce) { draw(DONE * 2); return; } shut = true; }
+      const tick = now => {
+        if (seal !== o) return; o.raf = requestAnimationFrame(tick); if (age > DONE && now - last < 1000 / 41) return; age += last ? Math.min(50, now - last) : 0; last = now;
+        if (!shut) {
+          const l = front(age); gl.uniform2f(U.uC, cx, cy - peek.scrollTop); gl.uniform1f(U.uL, l); gl.uniform1f(U.uT, age / 1000); gl.drawArrays(gl.TRIANGLES, 0, 3);
+          if (l < .98) peek.classList.add('is-seal-rim'); if (l < flip) turn(); if (age > FULL + 60) { shut = true; el.classList.add('is-full'); }
+        }
+        if (age > DRAW) draw(age - DRAW);
+      };
+      o.raf = requestAnimationFrame(tick);
+    }, delay);
   }
 
   /* --- Art Nouveau frame (the nine SP cards of EB-03): the card's own ornament, drawn out across the page as if by pen. An
@@ -8726,5 +8858,5 @@ window.CardFx = (() => {
     }, delay);
   }
 
-  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, pawFor, pawStop, nouvFor, nouvStop, filmFor, filmStop, snowFor, snowStop, cryFor, cryStop, panelFor, panelStop, bigtopFor, bigtopStop, giantFor, giantStop, yamiFor, yamiStop, drumFor, drumStop, ouryuFor, ouryuStop, olympFor, olympStop, digiFor, digiStop, belleFor, belleStop, aegisFor, aegisStop, inoriFor, inoriStop, adamasFor, adamasStop, hudieFor, hudieStop, mastiFor, mastiStop, kyokoFor, kyokoStop, omegaFor, omegaStop, memoryFor, memoryStop, brushFor, brushStop, runeFor, runeStop, plumeFor, plumeStop, zeedFor, zeedStop, gehenFor, gehenStop, susaFor, susaStop, gallantFor, gallantStop, bondFor, bondStop, jogressFor, jogressStop, bitsFor, bitsStop, starsFor, starsStop, stampFor, stampStop, munchFor, munchStop, vgFor, vgStop, quotesFor, quotesStop, gunkoFor, gunkoStop, skyFor, skyStop, weddingFor, weddingStop, bellFor, bellStop, wantedFor, wantedStop, toss, bindToss, gyro };
+  return { auraHTML, startSparks, FOIL_HTML, shroomFor, shroomStop, orbsFor, orbsStop, muralFor, muralStop, sunFor, sunStop, pawFor, pawStop, nouvFor, nouvStop, filmFor, filmStop, snowFor, snowStop, cryFor, cryStop, panelFor, panelStop, bigtopFor, bigtopStop, giantFor, giantStop, yamiFor, yamiStop, drumFor, drumStop, ouryuFor, ouryuStop, olympFor, olympStop, digiFor, digiStop, belleFor, belleStop, aegisFor, aegisStop, inoriFor, inoriStop, adamasFor, adamasStop, hudieFor, hudieStop, mastiFor, mastiStop, kyokoFor, kyokoStop, omegaFor, omegaStop, memoryFor, memoryStop, brushFor, brushStop, runeFor, runeStop, plumeFor, plumeStop, zeedFor, zeedStop, gehenFor, gehenStop, susaFor, susaStop, gallantFor, gallantStop, bondFor, bondStop, jogressFor, jogressStop, bitsFor, bitsStop, sealFor, sealStop, starsFor, starsStop, stampFor, stampStop, munchFor, munchStop, vgFor, vgStop, quotesFor, quotesStop, gunkoFor, gunkoStop, skyFor, skyStop, weddingFor, weddingStop, bellFor, bellStop, wantedFor, wantedStop, toss, bindToss, gyro };
 })();
