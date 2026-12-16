@@ -1282,8 +1282,8 @@
   /* phones: the quick menu's glyph block ends on the 20px page margin (44px hit area, 9px inset) */
   @media (max-width: 768px) { .qnav { right: 10px; } }
 </style>
-<link rel="stylesheet" href="card-fx.css?v=20261223s">
-<script src="card-fx.js?v=20261223s"></script>
+<link rel="stylesheet" href="card-fx.css?v=20261227k">
+<script src="card-fx.js?v=20261227k"></script>
 <script src="en-names.js?v=20261205e"></script>
 <script src="en-tcg.js?v=20261206a"></script>
 <script src="onepiece-cards.js?v=20261219a"></script>
@@ -4908,6 +4908,21 @@ render();
     CardFx.dialFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // EX13-076 P2 Imperialdramon: Paladin Mode: the printed plate goes on past the card as a gold dial with Digimoji
     CardFx.mercyFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // EX13-077 P2 Omegamon: Merciful Mode: the printed sky-blue emblem stands large behind the card, in light
     CardFx.royalFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // EX13-060, -020, -015, -016 P3: the other three knights of the same illustration slowly spread from the card
+    CardFx.susanoFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // EX12-076 P2 Susanoomon: the printed gold flames go on past the card and grow into a pair of wings
+    CardFx.medusaFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // EX11-012 P2 Medusamon: the manga page of the print goes on behind the card, then sets into stone under the gaze
+    CardFx.ryuguFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // EX11-018 P2 Ryugumon: the manga page of the print goes on behind the card, then clear water comes up through its panels
+    CardFx.pyraFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // EX11-044 P2 Pyramidimon: the manga page of the print goes on behind the card, then gold sand runs out of its gutters and gives it colour
+    CardFx.necroFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // EX11-051 P2 Necromon: the manga page of the print goes on behind the card, then blue ghost fire lights its candles and colours what it reaches
+    CardFx.terraFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // EX10-010 P2 BlackWarGreymon ACE: dust and gold drawn into a pale gold sphere where the BT1-084 P2 crest stands
+    CardFx.mugenFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // EX9-073 P2 Mugendramon: green data boxes and binary stood up at random round the card
+    CardFx.prismFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // EX9-021 P1 Omegamon Alter-S: prism light strokes and data squares behind the card
+    CardFx.dukeFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // EX8-073 P2 Dukemon X-Antibody: the shield drawn in teal line behind the card, turning
+    CardFx.fumeFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // EX7-073 P2 Beelstarmon X-Antibody: lilac gun smoke rising behind the card
+    CardFx.maouFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // EX6-073 P2 Ogdomon: the seven Demon Lords' crests turning as a halo over the card
+    CardFx.wingFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // EX6-074 P1 Mikagura Mirei: black feathers down the left of the card, white down the right
+    CardFx.hojuFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // EX5-074 P1 Huanglongmon: the four holy beasts' orbs round the card
+    CardFx.giltFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // AD1-025 P2 Omegamon, AD1-024 P2 Imperialdramon Fighter Mode: the print's rings go on behind the card
+    CardFx.wargameFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // AD1-025 Omegamon: born out of the egg, as in Our War Game
     CardFx.miraFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // BT8-038 P1 Magnamon: the Crest of Miracles rises white in a gold halo above the card, the flashes of the print twinkle; BT8-039 P1 Rapidmon: the Crest of Destiny, gold flakes blow off the card
     CardFx.ryuFor(peek, face, c.code, c.set, peek.hidden ? 620 : 280);   // BT9-111 P1 Alphamon: Ouryuken: one stream of golden light goes round the card and runs up the hilt into the sword of the print
     // Poncho Pikachu (207/208 and 230/231 XY-P promos): the card's yellow stars or rings pop in and out round the background; Nami EB05-055 P3: her hearts, like slime
@@ -4945,7 +4960,7 @@ render();
     peek.querySelector('.peek-close').focus({ preventScroll: true });
   }
   function closePeek() {
-    CardFx.shroomStop(); CardFx.orbsStop(); CardFx.muralStop(); CardFx.sunStop(); CardFx.pawStop(); CardFx.nouvStop(); CardFx.filmStop(); CardFx.snowStop(); CardFx.cryStop(); CardFx.panelStop(); CardFx.bigtopStop(); CardFx.giantStop(); CardFx.yamiStop(); CardFx.drumStop(); CardFx.ouryuStop(); CardFx.olympStop(); CardFx.digiStop(); CardFx.belleStop(); CardFx.aegisStop(); CardFx.inoriStop(); CardFx.adamasStop(); CardFx.hudieStop(); CardFx.mastiStop(); CardFx.kyokoStop(); CardFx.omegaStop(); CardFx.memoryStop(); CardFx.brushStop(); CardFx.runeStop(); CardFx.plumeStop(); CardFx.zeedStop(); CardFx.gehenStop(); CardFx.susaStop(); CardFx.gallantStop(); CardFx.bondStop(); CardFx.jogressStop(); CardFx.bitsStop(); CardFx.sealStop(); CardFx.omniStop(); CardFx.crumbStop(); CardFx.dialStop(); CardFx.mercyStop(); CardFx.royalStop(); CardFx.miraStop(); CardFx.ryuStop(); CardFx.starsStop(); CardFx.stampStop(); CardFx.munchStop(); CardFx.vgStop(); CardFx.quotesStop(); CardFx.gunkoStop(); CardFx.skyStop(); CardFx.weddingStop(); CardFx.bellStop(); CardFx.wantedStop();
+    CardFx.shroomStop(); CardFx.orbsStop(); CardFx.muralStop(); CardFx.sunStop(); CardFx.pawStop(); CardFx.nouvStop(); CardFx.filmStop(); CardFx.snowStop(); CardFx.cryStop(); CardFx.panelStop(); CardFx.bigtopStop(); CardFx.giantStop(); CardFx.yamiStop(); CardFx.drumStop(); CardFx.ouryuStop(); CardFx.olympStop(); CardFx.digiStop(); CardFx.belleStop(); CardFx.aegisStop(); CardFx.inoriStop(); CardFx.adamasStop(); CardFx.hudieStop(); CardFx.mastiStop(); CardFx.kyokoStop(); CardFx.omegaStop(); CardFx.memoryStop(); CardFx.brushStop(); CardFx.runeStop(); CardFx.plumeStop(); CardFx.zeedStop(); CardFx.gehenStop(); CardFx.susaStop(); CardFx.gallantStop(); CardFx.bondStop(); CardFx.jogressStop(); CardFx.bitsStop(); CardFx.sealStop(); CardFx.omniStop(); CardFx.crumbStop(); CardFx.dialStop(); CardFx.mercyStop(); CardFx.royalStop(); CardFx.susanoStop(); CardFx.medusaStop(); CardFx.ryuguStop(); CardFx.pyraStop(); CardFx.necroStop(); CardFx.terraStop(); CardFx.mugenStop(); CardFx.prismStop(); CardFx.dukeStop(); CardFx.fumeStop(); CardFx.maouStop(); CardFx.wingStop(); CardFx.hojuStop(); CardFx.giltStop(); CardFx.wargameStop(); CardFx.miraStop(); CardFx.ryuStop(); CardFx.starsStop(); CardFx.stampStop(); CardFx.munchStop(); CardFx.vgStop(); CardFx.quotesStop(); CardFx.gunkoStop(); CardFx.skyStop(); CardFx.weddingStop(); CardFx.bellStop(); CardFx.wantedStop();
     if (peek.hidden) return;
     CardFx.gyro.stop();
     peek.classList.remove('is-open');

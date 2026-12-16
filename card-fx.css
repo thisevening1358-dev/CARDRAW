@@ -189,6 +189,7 @@
   content: ''; position: absolute; inset: 0;
   background: radial-gradient(130% 120% at var(--sx) var(--sy), rgb(150 136 112 / 0) 18%, rgb(150 136 112 / .1) 55%, rgb(130 116 94 / .2) 100%);
 }
+.fx-sun.is-down::before { content: none; }
 .fx-sun-src { position: absolute; width: 0; height: 0; }
 .fx-sun-glow {
   position: absolute; left: -36vmax; top: -36vmax; width: 72vmax; height: 72vmax; border-radius: 50%;
@@ -749,6 +750,113 @@
 .fx-royal.is-on { opacity: 1; }
 .fx-royal.is-off { opacity: 0; transition: opacity .42s ease; }
 .fx-royal canvas { position: absolute; display: block; }
+
+/* Wings of gold flame (Digimon EX12-076 P2): the printed flames carried on past the edge of the card, behind it */
+.fx-susano { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .3s ease; }
+.fx-susano.is-on { opacity: 1; }
+.fx-susano.is-off { opacity: 0; transition: opacity .42s ease; }
+.fx-susano-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+.fx-susano canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* The gaze that turns to stone (Digimon EX11-012 P2): a manga page behind the card that sets into stone slabs */
+.fx-medusa { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .3s ease; }
+.fx-medusa.is-on { opacity: 1; }
+.fx-medusa.is-off { opacity: 0; transition: opacity .42s ease; }
+.fx-medusa-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+.fx-medusa canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* The sea that comes up through the page (CardFx.ryuguFor): manga panels and water behind the card */
+.fx-ryugu { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .3s ease; }
+.fx-ryugu.is-on { opacity: 1; }
+.fx-ryugu.is-off { opacity: 0; transition: opacity .42s ease; }
+.fx-ryugu-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+.fx-ryugu canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* The sand that runs through the page (CardFx.pyraFor): manga panels and sand behind the card */
+.fx-pyra { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .3s ease; }
+.fx-pyra.is-on { opacity: 1; }
+.fx-pyra.is-off { opacity: 0; transition: opacity .42s ease; }
+.fx-pyra-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+.fx-pyra canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* The candles that light blue (CardFx.necroFor): manga panels and ghost fire behind the card */
+.fx-necro { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .3s ease; }
+.fx-necro.is-on { opacity: 1; }
+.fx-necro.is-off { opacity: 0; transition: opacity .42s ease; }
+.fx-necro-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+.fx-necro canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* Terra Destroyer (CardFx.terraFor): a gold sphere gathers behind the card */
+.fx-terra { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .3s ease; }
+.fx-terra.is-on { opacity: 1; }
+.fx-terra.is-off { opacity: 0; transition: opacity .42s ease; }
+.fx-terra-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+.fx-terra canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* Data towers (CardFx.mugenFor): green glass boxes and binary behind the card */
+.fx-mugen { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .3s ease; }
+.fx-mugen.is-on { opacity: 1; }
+.fx-mugen.is-off { opacity: 0; transition: opacity .42s ease; }
+.fx-mugen-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+.fx-mugen canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* Prism light (CardFx.prismFor): coloured strokes of light and data squares behind the card */
+.fx-prism { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .3s ease; }
+.fx-prism.is-on { opacity: 1; }
+.fx-prism.is-off { opacity: 0; transition: opacity .42s ease; }
+.fx-prism-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+.fx-prism canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* The shield, in line (CardFx.dukeFor): Dukemon's shield in teal line behind the card */
+.fx-duke { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .3s ease; }
+.fx-duke.is-on { opacity: 1; }
+.fx-duke.is-off { opacity: 0; transition: opacity .42s ease; }
+.fx-duke-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+.fx-duke canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* Gun smoke (CardFx.fumeFor): lilac smoke ribbons from the muzzle behind the card */
+.fx-fume { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .3s ease; }
+.fx-fume.is-on { opacity: 1; }
+.fx-fume.is-off { opacity: 0; transition: opacity .42s ease; }
+.fx-fume-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+.fx-fume canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* Seven crests (CardFx.maouFor): the seven crests as a halo over the card */
+.fx-maou { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .3s ease; }
+.fx-maou.is-on { opacity: 1; }
+.fx-maou.is-off { opacity: 0; transition: opacity .42s ease; }
+.fx-maou-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+.fx-maou canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* Black and white feathers (CardFx.wingFor): feathers falling behind the card */
+.fx-wing { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .3s ease; }
+.fx-wing.is-on { opacity: 1; }
+.fx-wing.is-off { opacity: 0; transition: opacity .42s ease; }
+.fx-wing-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+.fx-wing canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* The four holy beasts' orbs (CardFx.hojuFor): four glass orbs behind the card */
+.fx-hoju { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .3s ease; }
+.fx-hoju.is-on { opacity: 1; }
+.fx-hoju.is-off { opacity: 0; transition: opacity .42s ease; }
+.fx-hoju-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+.fx-hoju canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+
+/* The rings behind the knight (CardFx.giltFor): the print's rings behind the card */
+.fx-gilt { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .3s ease; }
+.fx-gilt.is-on { opacity: 1; }
+.fx-gilt.is-off { opacity: 0; transition: opacity .42s ease; }
+.fx-gilt-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+.fx-gilt canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* The war game (CardFx.wargameFor): Omegamon's birth, the swarm, the gold lights and the egg */
+.fx-wargame { position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow: clip; opacity: 0; transition: opacity .3s ease; }
+.fx-wargame-front { z-index: 1; }
+.fx-wargame.is-on { opacity: 1; }
+.fx-wargame.is-off { opacity: 0; transition: opacity .42s ease; }
+.fx-wargame-view { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+.fx-wargame canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
 /* "DON!!" (CardFx.panelFor, OP09-020 P2): the page as the rest of the card's manga panel. Paper, screentone and focus lines
    behind the card; the gold-edged lettering */
