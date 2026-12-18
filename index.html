@@ -214,7 +214,7 @@
   /* TCG pick: the official logos alone, centred, spread edge to edge of the content column */
   .pick { padding: clamp(96px, 14vh, 160px) 0 clamp(40px, 6vh, 72px); }
   .pick .h2 { font-size: clamp(18px, 1.8vw, 24px); font-weight: 650; letter-spacing: -0.02em; color: var(--ink-soft); text-align: center; }
-  /* the logos sit 50px apart, mark to mark, centred; a narrower screen wraps them to a second centred row.
+  /* the logos sit up to 50px apart, mark to mark, centred, all in one row inside the column (their height shrinks to fit).
      Each button is as wide as its logo draws (--r: the mark's width over height, transparent edges trimmed on load),
      at most --capw wide and --lh tall */
   .pick-list {
@@ -222,7 +222,8 @@
     margin-top: 44px;
     display: flex; flex-wrap: wrap; justify-content: center;
     align-items: center;
-    gap: 20px 50px;
+    flex-wrap: nowrap;                 /* one row: the logos shrink to fit (fitLogoRow) */
+    gap: 20px clamp(20px, 3.4vw, 50px);
     --lh: calc((clamp(52px, 5.6vw, 72px) - 24px) * 1.26);
     --capw: calc(var(--lh) * 2.27);
   }
@@ -3826,10 +3827,27 @@ render();
       phoneMq.addEventListener('change', show);
       b.appendChild(img); b.classList.add('has-logo');
       show();
+      fitPick();
       centerPick(false);
     };
     img.src = `assets/tcg/${b.dataset.game}.png`;
   });
+  // one row inside the column (owner 2026-12-19: "한줄로 나오게 사이즈 조정 ... 마진에서 튀어나오지 않게, 로고들 사이 간격 지켜주고"):
+  // the gap stays as the CSS sets it; the logo height (--lh) shrinks until every mark plus the gaps fits the width
+  function fitLogoRow(row, items, skip) {
+    if (!row) return;
+    if (skip && skip()) { row.style.removeProperty('--lh'); return; }
+    const W = row.clientWidth; if (!W) return;
+    const list = [...row.querySelectorAll(items)];
+    const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+    const sumR = list.reduce((a, b) => a + Math.min(2.27, parseFloat(b.style.getPropertyValue('--r')) || 2), 0);
+    const def = (Math.min(72, Math.max(52, innerWidth * 0.056)) - 24) * 1.26;   // the CSS default --lh
+    const lh = Math.min(def, (W - gap * (list.length - 1) - 2) / sumR);
+    row.style.setProperty('--lh', `${Math.max(12, lh).toFixed(2)}px`);
+  }
+  const fitPick = () => fitLogoRow(pickList, '.pick-btn', () => phoneMq.matches);
+  new ResizeObserver(fitPick).observe(pickList);
+  phoneMq.addEventListener('change', fitPick);
   // phones: slide the chosen logo to the middle of the row
   function centerPick(smooth) {
     if (!matchMedia('(max-width: 640px)').matches) return;

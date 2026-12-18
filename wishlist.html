@@ -214,7 +214,7 @@
      (.pick-btn); packs: plain words with an underline (.set-tab); grades or promo kinds: a quiet run of label +
      number after 전체, the picked ones marked, the rest stepping back (.meta-grade; pick any number here) */
   .games {
-    margin-top: clamp(32px, 5vh, 52px); display: flex; flex-wrap: wrap; align-items: center; gap: 20px 50px;
+    margin-top: clamp(32px, 5vh, 52px); display: flex; flex-wrap: nowrap; align-items: center; gap: 20px clamp(20px, 3.4vw, 50px);
     --lh: calc((clamp(52px, 5.6vw, 72px) - 24px) * 1.26);   /* the dex's logo row (.pick-list), same size and gaps */
     --capw: calc(var(--lh) * 2.27);
   }
@@ -736,7 +736,23 @@
       b.style.setProperty('--r', v.r.toFixed(4));
       b.appendChild(i); b.classList.add('has-logo');
     });
+    fitGames();
   }
+  // one row inside the column (owner 2026-12-19: "한줄로 나오게 사이즈 조정 ... 마진에서 튀어나오지 않게, 로고들 사이 간격 지켜주고"):
+  // the gap stays as the CSS sets it; the logo height (--lh) shrinks until every mark plus the gaps fits the width
+  function fitLogoRow(row, items, skip) {
+    if (!row) return;
+    if (skip && skip()) { row.style.removeProperty('--lh'); return; }
+    const W = row.clientWidth; if (!W) return;
+    const list = [...row.querySelectorAll(items)];
+    const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+    const sumR = list.reduce((a, b) => a + Math.min(2.27, parseFloat(b.style.getPropertyValue('--r')) || 2), 0);
+    const def = (Math.min(72, Math.max(52, innerWidth * 0.056)) - 24) * 1.26;   // the CSS default --lh
+    const lh = Math.min(def, (W - gap * (list.length - 1) - 2) / sumR);
+    row.style.setProperty('--lh', `${Math.max(12, lh).toFixed(2)}px`);
+  }
+  const phoneMq = matchMedia('(max-width: 640px)');
+  const fitGames = () => fitLogoRow(gamesEl, '.game', () => phoneMq.matches);
   const gameOf = c => (A.gameOf ? A.gameOf(c) : c.game) || c.game;
   const readRaw = () => { try { const v = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (_) { return []; } };
   // pack names straight from the dex's own pack list, so cards saved before packs were recorded still show
@@ -1069,6 +1085,8 @@
     Promise.all(imgs.map(i => i.decode().catch(() => {}))).then(() => print());
   });
   const gamesEl = document.getElementById('games'), catsEl = document.getElementById('cats'), gradeBar = document.getElementById('grades');
+  new ResizeObserver(fitGames).observe(gamesEl);
+  phoneMq.addEventListener('change', fitGames);
   let game = null;                 // top: one game
   let pack = null;                 // under it: one pack, or null for all
   const picked = new Set();        // under that: grades, or promo kinds; empty means all
