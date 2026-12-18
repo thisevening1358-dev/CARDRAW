@@ -248,7 +248,7 @@ def main():
     OUT.parent.mkdir(parents=True, exist_ok=True)
     missing = {c['grade'] for v in cards.values() for c in v.values()} - set(BUYBACK)
     assert not missing, f'no buyback price for {missing}'
-    OUT.write_text(json.dumps({'game': 'pokemon', 'currency': 'G', 'newWindowMonths': 6, 'buyback': BUYBACK, 'packs': packs,
+    OUT.write_text(json.dumps({'game': 'pokemon', 'currency': 'G', 'newWindowMonths': 12, 'buyback': BUYBACK, 'packs': packs,
                                'cards': cards}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     print(f'{len(packs)} packs, {sum(len(v) for v in cards.values())} cards -> {OUT.relative_to(ROOT)}')
 

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>카드로우</title>
+<script src="card-missing.js?v=20261219a"></script>
 <meta name="theme-color" content="#e4e5e8">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -4644,7 +4645,7 @@ render();
     const tileHTML = (c, i) => `
       <li class="tile${c.wide ? ' is-wide' : ''}" style="--i:${Math.min(i, 40)}" data-code="${esc(c.code)}" data-set="${c.set || ''}">${auraHTML(c)}
         ${c.img ? `
-        <article class="dcard has-img" tabindex="0" role="button" aria-haspopup="dialog" aria-label="${esc(c.name)} ${c.code} 자세히 보기">
+        <article class="dcard has-img" tabindex="0" role="button" aria-haspopup="dialog" aria-label="${esc(c.name)} ${c.code} 자세히 보기" data-short="${esc(current.short)}" data-rar="${esc(c.rarity || '')}" data-name="${esc(c.name)}" data-code="${esc(c.code)}">
           <img src="${c.img}" alt="${esc(c.name)} 카드" width="${c.wide ? 560 : 400}" height="${c.wide ? 400 : 559}" loading="${i < 18 ? 'eager' : 'lazy'}" decoding="async">
         </article>` : `
         <article class="dcard" tabindex="0" role="button" aria-haspopup="dialog" aria-label="${esc(c.name)} 자세히 보기">

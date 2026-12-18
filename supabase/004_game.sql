@@ -116,7 +116,7 @@ language sql stable set search_path = public as $$
     else p_list end::int
 $$;
 
--- today's display of a shop: the same for every player (seeded by KST day + shop). New = released in the last 6 months.
+-- today's display of a shop: the same for every player (seeded by KST day + shop). New = released in the last 12 months (owner 2026-12-18: "최신 팩 기준을 1년으로").
 --   official   공식 카드샵  new packs, list price, 3 packs
 --   cardraw    카드로우샵   any pack incl. Japan-only, +20%, 5 packs
 --   vending    카드 자판기  new packs, list price, 3 packs, single packs only
@@ -129,9 +129,9 @@ language sql stable security definer set search_path = public as $$
     from public.game_packs p, t
     where (p.data->>'date')::date <= t.d
       and case p_spot
-        when 'official'   then not (p.data->>'jpOnly')::boolean and (p.data->>'date')::date > t.d - interval '6 months'
-        when 'vending'    then not (p.data->>'jpOnly')::boolean and (p.data->>'date')::date > t.d - interval '6 months'
-        when 'stationery' then not (p.data->>'jpOnly')::boolean and (p.data->>'date')::date <= t.d - interval '6 months'
+        when 'official'   then not (p.data->>'jpOnly')::boolean and (p.data->>'date')::date > t.d - interval '12 months'
+        when 'vending'    then not (p.data->>'jpOnly')::boolean and (p.data->>'date')::date > t.d - interval '12 months'
+        when 'stationery' then not (p.data->>'jpOnly')::boolean and (p.data->>'date')::date <= t.d - interval '12 months'
         when 'cardraw'    then true
         else false end),
   shown as (

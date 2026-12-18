@@ -5,5 +5,8 @@
 ref/
 # Python bytecode from the tools/ scripts
 __pycache__/
-# Card images: kept locally, not in git (see above)
-assets/cards/
+# Card images: kept locally, not in git (see above). Exception (owner 2026-12-19): the Pokémon and One Piece images
+# are committed so the site can be shown; the other games show a card base with a note (card-missing.js).
+assets/cards/*
+!assets/cards/pokemon/
+!assets/cards/onepiece/
