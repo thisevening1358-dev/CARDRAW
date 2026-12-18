@@ -167,6 +167,14 @@ USER_EXTRA = [
     ['OP11-041 SPC-01', '나미', 'OPPRV', 'L', 'spc01-OP11-041', 'ナミ', 'op-product', 'SPC-01 슈퍼 프리미엄 컬렉션 Vol.1 (아시아 한정)', 0],
     ['OP08-106 SPC-01', '나미', 'OPPRV', 'SR', 'spc01-OP08-106', 'ナミ', 'op-product', 'SPC-01 슈퍼 프리미엄 컬렉션 Vol.1 (아시아 한정)', 0],
     ['OP11-054 SPC-01', '나미', 'OPPRV', 'SR', 'spc01-OP11-054', 'ナミ', 'op-product', 'SPC-01 슈퍼 프리미엄 컬렉션 Vol.1 (아시아 한정)', 0],
+    # ONE PIECE DAY'26 premium card collection (Premium Bandai lottery, 2026.8.22): P-161 Luffy and the event's DON!!
+    # card, not on the official lists yet. Grouped with the earlier ONE PIECE DAYs (kind op-event). If P-161 turns up on
+    # the official promo list later, drop its row here (the dex keys cards on code).
+    ['P-161', '몽키 D. 루피', 'OPPRO', 'P', 'opd26-P-161', 'モンキー・D・ルフィ', 'op-event', "ONE PIECE DAY'26 프리미엄 카드 컬렉션", 0],
+    ['DON-OPD26', '두웅!!', 'OPPRO', 'DON!!', 'opd26-DON', 'ドン!!カード', 'op-event', "ONE PIECE DAY'26 프리미엄 카드 컬렉션", 0],
+    # ONE PIECE magazine 021 (특집 히로인즈, card edition, 2026.12.11): a magazine-cover ST29-001 Luffy leader, not on
+    # the official lists yet. If it turns up there later, drop this row.
+    ['ST29-001 OPM21', '몽키 D. 루피', 'OPPRV', 'L', 'opm21-ST29-001', 'モンキー・D・ルフィ', 'op-mag', 'ONE PIECE magazine 특집 히로인즈 021 부록', 0],
 ]
 
 

@@ -1286,10 +1286,10 @@
 <script src="card-fx.js?v=20261227k"></script>
 <script src="en-names.js?v=20261205e"></script>
 <script src="en-tcg.js?v=20261206a"></script>
-<script src="onepiece-cards.js?v=20261219a"></script>
+<script src="onepiece-cards.js?v=20261219e"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="games.js?v=20261206a"></script>
-<script src="auth.js?v=20261209c"></script>
+<script src="games.js?v=20261219c"></script>
+<script src="auth.js?v=20261220a"></script>
 <script type="importmap">
 {
   "imports": {
@@ -1349,7 +1349,7 @@
           <h2 class="h2" id="dex-title">도감</h2>
           <div class="search" id="search" data-open="false" role="search">
             <label class="sr-only" for="dex-q">카드 검색</label>
-            <input id="dex-q" type="search" placeholder="카드 이름이나 코드" autocomplete="off" tabindex="-1">
+            <input id="dex-q" type="search" placeholder="카드 이름, 코드, 팩 이름" autocomplete="off" tabindex="-1">
             <button class="search-btn" id="search-btn" type="button" aria-label="카드 검색 열기" aria-expanded="false" aria-controls="dex-q"><i class="ph ph-magnifying-glass" aria-hidden="true"></i></button>
           </div>
         </div>
@@ -2949,6 +2949,8 @@ render();
   GAMES.find(g => g.id === 'nibel').sets = [
     // grouped by title (tabs and rail dividers, like Weiss Schwarz): titles by their newest pack, packs newest first
     { id: 'promo', name: '프로모 카드', date: '', special: true },
+    { id: 'sb03', name: '스페셜 부스터 팩 2026', date: '2026-12-18', code: 'SB03', ip: 'browndust2' },
+    { id: 'bt06', name: '골든 타마고', date: '2026-02-11', code: 'BT06', ip: 'browndust2' },
     { id: 'bt09', name: '람과천청', date: '2026-11-20', code: 'BT09', ip: 'bluearchive' },
     { id: 'bt08', name: '웨이브 투 유', date: '2026-08-21', code: 'BT08', ip: 'nikke' },
     { id: 'sb01', name: '스페셜 부스터 팩 2025', date: '2025-12-12', code: 'SB01', ip: 'nikke' },
@@ -2958,7 +2960,6 @@ render();
     { id: 'sb02', name: '스페셜 부스터 팩 2026', date: '2026-06-24', code: 'SB02', ip: 'eternalreturn' },
     { id: 'bt05', name: '마츠리', date: '2025-11-21', code: 'BT05', ip: 'eternalreturn' },
     { id: 'bt07', name: '이브 프로토콜', date: '2026-05-29', code: 'BT07', ip: 'stellarblade' },
-    { id: 'bt06', name: '골든 타마고', date: '2026-02-11', code: 'BT06', ip: 'browndust2' },
     { id: 'bt04', name: '혹한의 날들', date: '2025-08-29', code: 'BT04', ip: 'epicseven' }
   ];
   /* Wuthering Waves: Battle (명조: 배틀, UCP): the Korean booster packs from the official site (wwcg.ucp-jp.com/kr; dates
@@ -2977,6 +2978,19 @@ render();
     { id: 'reveal', name: '선공개 카드', date: '', special: true, byKind: true }
   ];
   GAMES.find(g => g.id === 'naruto').direct = 'reveal';
+  /* Riftbound (League of Legends TCG, Riot): the English edition's main sets, packs only for now (card lists not added
+     yet when first added; cards since from data/riftbound-cards.json, tools/riftbound_sync.py). Dates: the English release (one worldwide date per set). Names: the Korean titles the user gave. Pack art:
+     the user's pack images, fitted to 446 high at assets/sets/riftbound/<id>.png (id = the set code). */
+  GAMES.find(g => g.id === 'riftbound').sets = [
+    // Legacy (LGC, 2027.01.29) left out for now (user's call). Promo cards: Riftcodex's PR, OPP and JDG lines
+    // (tools/riftbound_sync.py), filed by PROMO_KINDS rb-*
+    { id: 'promo', name: '프로모 카드', date: '', special: true },
+    { id: 'rad', name: '레디언스', date: '2026-10-23', code: 'RAD' },
+    { id: 'ven', name: '벤데타', date: '2026-07-31', code: 'VEN' },
+    { id: 'unl', name: '언리쉬드', date: '2026-05-08', code: 'UNL' },
+    { id: 'sfd', name: '스피릿포지드', date: '2026-02-13', code: 'SFD' },
+    { id: 'ogn', name: '오리진', date: '2025-10-31', code: 'OGN' }
+  ];
 
   /* Union Arena (Bandai): packs only for now (card lists not added yet). Not out in Korean, so these are the Japanese
      products from unionarena-tcg.com/jp/products (dates are the Japanese release; id = the official page slug, _ as
@@ -3031,8 +3045,11 @@ render();
      single-pack images the user supplied (some are English-edition packs), fitted to 220x446 at
      assets/sets/ws/<id>.png. Booster packs, premium boosters and the extra booster are three series (the tabs); the
      rail groups packs by title (ip): titles by their newest pack, each title's packs newest first. Chiikawa is a
-     Weiss Schwarz Blau product (ws-blau.com), listed here as the user asked. */
+     Weiss Schwarz Blau product (ws-blau.com), listed here as the user asked. Adventure Time is an English-edition
+     original (no Japanese print): its id is the en.ws-tcg.com product slug, its date the English release, and its card
+     names are Korean renderings of the English ones. */
   GAMES.find(g => g.id === 'ws').sets = [
+    { id: 'cpk-pb', name: '초카구야히메', date: '2026-12-18', series: 'wspb', ip: 'kaguya' },
     { id: 'nik-bp2', name: '승리의 여신: 니케 Vol.2', date: '2026-09-19', series: 'wsbp', ip: 'nikke' },
     { id: 'bp-nik', name: '승리의 여신: 니케', date: '2024-12-13', series: 'wsbp', ip: 'nikke' },
     { id: 'sfn-bp-vol2', name: '장송의 프리렌 Vol.2', date: '2026-08-28', series: 'wsbp', ip: 'frieren' },
@@ -3059,10 +3076,13 @@ render();
     { id: 'cikw-bp2', name: '치이카와 Vol.2', date: '2025-04-11', series: 'wsbp', ip: 'chiikawa' },
     { id: 'cikw-bp', name: '치이카와', date: '2023-01-27', series: 'wsbp', ip: 'chiikawa' },
     { id: 'ddd-bp', name: '단다단', date: '2025-03-28', series: 'wsbp', ip: 'dandadan' },
+    { id: 'ft-bp100q', name: '페어리테일 100년 퀘스트', date: '2025-02-07', series: 'wsbp', ip: 'fairytail' },
     { id: 'azl-bp2', name: '벽람항로 Vol.2', date: '2025-01-17', series: 'wsbp', ip: 'azurlane' },
     { id: 'lrc-pb', name: '리코리스 리코일', date: '2024-11-15', series: 'wspb', ip: 'lycoris' },
     { id: 'cs-bp', name: '극장판 짱구는 못말려', date: '2024-07-26', series: 'wsbp', ip: 'shinchan' },
-    { id: 'sinchan-bp', name: '짱구는 못말려', date: '2014-04-18', series: 'wsbp', ip: 'shinchan' }
+    { id: 'sinchan-bp', name: '짱구는 못말려', date: '2014-04-18', series: 'wsbp', ip: 'shinchan' },
+    { id: 'spy-bp', name: '스파이 패밀리', date: '2023-07-21', series: 'wsbp', ip: 'spyfamily' },
+    { id: 'bp-at', name: '핀과 제이크의 어드벤처 타임', date: '2020-11-20', series: 'wsbp', ip: 'adventuretime' }
   ];
 
   // Real card lists, keyed by set id. Sets listed here no longer get placeholder cards.
@@ -3163,6 +3183,8 @@ render();
     { id: 'WSSIR', label: 'SIR', note: '시리얼 레어' },
     { id: 'WSSECP', label: 'SEC+', note: '시크릿 플러스' },
     { id: 'WSSEC', label: 'SEC', note: '시크릿' },
+    // SSP+, PRR+, PRR: the premium booster 초카구야히메's foil prints (ws-tcg.com/products/cpk_pb)
+    { id: 'WSSSPP', label: 'SSP+', note: '슈퍼 스페셜 플러스' },
     { id: 'WSSSP', label: 'SSP', note: '슈퍼 스페셜' },
     { id: 'WSSP', label: 'SP', note: '스페셜' },
     { id: 'WSOFR', label: 'OFR', note: '오버프레임 레어' },
@@ -3172,7 +3194,10 @@ render();
     { id: 'WSBNP', label: 'BNP', note: '브랜뉴 패럴렐' },
     { id: 'WSWIR', label: 'WIR', note: '윙 레어' },
     { id: 'WSLRP', label: 'LRP', note: '리코리코 패럴렐' },
+    { id: 'WSSPYR', label: 'SPYR', note: '스파이 레어' },
     { id: 'WSBR', label: 'BR', note: '블라우 레어' },
+    { id: 'WSPRRP', label: 'PRR+', note: '프리미어 레어 플러스' },
+    { id: 'WSPRR', label: 'PRR', note: '프리미어 레어' },
     { id: 'WSRRRP', label: 'RRR+', note: '트리플 레어 플러스' },
     { id: 'WSRRR', label: 'RRR', note: '트리플 레어' },
     { id: 'WSHRR', label: 'HRR', note: '홀로 더블 레어' },
@@ -3229,7 +3254,17 @@ render();
     { id: 'WW2', label: '☆☆', note: '2성' },
     { id: 'WW1', label: '☆', note: '1성' },
     // NARUTO CARD GAME (data/naruto-cards.json): the one rarity shown so far
-    { id: 'NRCR', label: '코믹 레어', note: '' }
+    { id: 'NRCR', label: '코믹 레어', note: '' },
+    // Riftbound (data/riftbound-cards.json, tools/riftbound_sync.py): the printed rarity. Showcase in three: signature
+    // prints (*), overnumbered ones (a number past the set size), the rest (alternate arts, a; SP numbers)
+    { id: 'RBSIG', label: 'SIG', note: '시그니처' },
+    { id: 'RBOVN', label: 'OVN', note: '오버넘버' },
+    { id: 'RBS', label: 'S', note: '쇼케이스' },
+    { id: 'RBP', label: 'P', note: '프로모' },
+    { id: 'RBE', label: 'E', note: '에픽' },
+    { id: 'RBR', label: 'R', note: '레어' },
+    { id: 'RBU', label: 'U', note: '언커먼' },
+    { id: 'RBC', label: 'C', note: '커먼' }
   ];
   /* One Piece cards: Japanese prints from onepiece-cards.js (tools/onepiece_sync.py, punk-records dataset).
      Rows [code, Korean name, grade, printed rarity, image id, Japanese name]; search finds either name. Within a grade, cards run in number order: the pack's own
@@ -3242,6 +3277,8 @@ render();
     // OP-17's ten SPs in full, the ink-drawn six before the gold-framed four
     const OP_LEAD = {
       eb05: ['EB05-016 P2', 'OP01-016 P9'],
+      // ONE PIECE DAY'26: Luffy (P-161) before the event's DON!! card (DON-OPD26 has no number, so it would sort first)
+      promo: ['P-161'],
       op17: ['EB04-007 P2', 'OP12-056 P2', 'P-107 P1', 'OP14-108 P1', 'OP16-098 P2', 'ST32-002 P1', 'OP13-028 P2', 'ST27-005 P1', 'ST31-004 P1', 'P-084 P1']
     };
     Object.entries(window.OP_CARDS || {}).forEach(([set, rows]) => {
@@ -3378,6 +3415,13 @@ render();
     ['ww-league', '대회 특전', '매장 대회 · 테마 대회 우승'],
     ['ww-booster', '부스터 팩 프로모', '부스터 팩 제1탄'],
     // NARUTO CARD GAME (data/naruto-cards.json, tools/naruto_build.py): where each card was first shown, newest first
+    // Riftbound promos (data/riftbound-cards.json, tools/riftbound_sync.py): the products from riftbound.org's promo list,
+    // then Riftcodex's promo lines
+    ['rb-product', '상품 특전', 'T1 월드 챔피언 · 월드 챔피언십 · K/DA · 아케인 상품'],
+    ['rb-event', '이벤트', '2026 MSI 팬 페스타 · 한국판 배포'],
+    ['rb-pr', '프로모션 카드', '발매 기념 · 이벤트 배포 (PR)'],
+    ['rb-op', '대회 특전', '오거나이즈드 플레이 (OPP) · Prize Wall 메탈 레전드'],
+    ['rb-judge', '심판 프로모', '대회 심판 배포 (JDG)'],
     ['nr-nycc', '뉴욕 코믹콘 2026', '2026.10.10 공개'],
     ['nr-gencon', 'Gen Con 2026', '2026.07.30 공개'],
     ['nr-rule', '공식 사이트 룰 소개', '2026.07.29 공개'],
@@ -3633,7 +3677,11 @@ render();
   const KEY = 'cardraw.wishlist', GAME_KEY = 'cardraw.game';
   const store = {
     get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } },
-    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
+    // a card list that no longer fits says so (auth.js notice); set() answers whether the write landed
+    set(k, v) {
+      try { localStorage.setItem(k, JSON.stringify(v)); return true; }
+      catch (e) { if ((k === KEY || k === 'cardraw.owned') && window.CARDRAW_STORAGE_FULL) window.CARDRAW_STORAGE_FULL(); return false; }
+    }
   };
   const wishlist = () => { const l = store.get(KEY, []); return Array.isArray(l) ? l : []; };
   const sameCard = (w, c) => w.code === c.code && w.game === c.game && (!w.set || w.set === c.set);
@@ -3669,7 +3717,8 @@ render();
     const l = wishlist();
     const i = l.findIndex(w => sameCard(w, c));
     if (i >= 0) l.splice(i, 1); else l.push(entryOf(c));
-    store.set(KEY, l);   // no cap here: the hero already shows only the first N
+    // no cap here: the hero already shows only the first N. A card that did not fit stays out (the heart stays off)
+    if (!store.set(KEY, l)) return i >= 0;
     dispatchEvent(new CustomEvent('cardraw:wishlist'));
     return i < 0;
   }
@@ -3677,7 +3726,7 @@ render();
     const l = owned();
     const i = l.findIndex(w => sameCard(w, c));
     if (i >= 0) l.splice(i, 1); else l.push({ ...entryOf(c), at: Date.now() });
-    store.set(OWN, l);
+    if (!store.set(OWN, l)) return i >= 0;
     dispatchEvent(new CustomEvent('cardraw:owned'));
     return i < 0;
   }
@@ -3834,7 +3883,7 @@ render();
     overlord: '오버로드', kanojo: '여친, 빌리겠습니다', bluearchive: '블루 아카이브', datealive: '데이트 어 라이브',
     imas: '아이돌마스터', bangdream: 'BanG Dream!', kaiju8: '괴수 8호', toystory: '토이 스토리', makeine: '패배 히로인이 너무 많아!',
     aogiri: '아오기리 고교', chiikawa: '치이카와', dandadan: '단다단', azurlane: '벽람항로', lycoris: '리코리스 리코일',
-    shinchan: '짱구는 못말려', eternalreturn: '이터널 리턴', stellarblade: '스텔라 블레이드', browndust2: '브라운더스트2',
+    shinchan: '짱구는 못말려', spyfamily: '스파이 패밀리', fairytail: '페어리테일', adventuretime: '어드벤처 타임', eternalreturn: '이터널 리턴', stellarblade: '스텔라 블레이드', browndust2: '브라운더스트2', kaguya: '초카구야히메',
     epicseven: '에픽세븐',
     dgrayman: '디그레이맨', steinsgate: '슈타인즈 게이트', bleach: '블리치', gurrenlagann: '천원돌파 그렌라간',
     imascg: '아이돌마스터 신데렐라 걸즈', mushoku: '무직전생', inuyasha: '이누야샤', chainsawman: '체인소맨',
@@ -4297,6 +4346,28 @@ render();
       WW.items = items;
     });
   }
+  /* Riftbound dex: one static file, data/riftbound-cards.json (tools/riftbound_sync.py, from Riot's official English
+     card gallery; Korean names in tools/riftbound_ko.json, the English kept as en for the search). Battlefields are
+     landscape (wide). Its id in the loader: 'rb:all'. */
+  const RB = GAMES.find(g => g.id === 'riftbound');
+  RB.items = [];
+  function rbLoad() {
+    return fetch('data/riftbound-cards.json', { cache: 'no-cache' }).then(r => {
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error(`riftbound-cards.json ${r.status}`);
+      return r.json();
+    }).then(data => {
+      const items = [];
+      if (data) Object.entries(data.packs || {}).forEach(([set, cards]) => {
+        if (RB.sets.some(s => s.id === set)) cards.forEach((c, i) => items.push({
+          name: c.name, en: c.en, game: RB.name, short: RB.short, code: c.code, set, n: i + 1, grade: c.grade,
+          rarity: c.rarity, img: c.img, wide: !!c.wide,
+          ...(c.kind ? { kind: c.kind, sub: c.sub, subRank: c.subRank, src: c.src || c.sub } : {})
+        }));
+      });
+      RB.items = items;
+    });
+  }
   /* NARUTO CARD GAME dex: one static file, data/naruto-cards.json (tools/naruto_build.py). Its id in the loader:
      'nr:all'. Cards keep where and when they were shown (src, revealed) for the detail view. */
   const NR = GAMES.find(g => g.id === 'naruto');
@@ -4354,6 +4425,7 @@ render();
     if (current === DG) return currentSet && !enLoaded.has('dg:all') ? ['dg:all'] : [];
     if (current === NA) return currentSet && !enLoaded.has('na:all') ? ['na:all'] : [];
     if (current === WW) return currentSet && !enLoaded.has('ww:all') ? ['ww:all'] : [];
+    if (current === RB) return currentSet && !enLoaded.has('rb:all') ? ['rb:all'] : [];
     if (current === NR) return currentSet && !enLoaded.has('nr:all') ? ['nr:all'] : [];
     if (current === WS && currentSet) return (currentSet !== ALL ? [currentSet] : WS.sets
       .filter(s => seriesFilter === 'all' || tabOf(s) === seriesFilter).map(s => s.id))
@@ -4374,6 +4446,10 @@ render();
       }
       if (id === 'ww:all') {
         enLoading.set(id, wwLoad().then(() => enLoaded.add(id)).finally(() => enLoading.delete(id)));
+        return enLoading.get(id);
+      }
+      if (id === 'rb:all') {
+        enLoading.set(id, rbLoad().then(() => enLoaded.add(id)).finally(() => enLoading.delete(id)));
         return enLoading.get(id);
       }
       if (id === 'nr:all') {
@@ -4406,6 +4482,7 @@ render();
     if (!enLoaded.has('dg:all')) enLoad(['dg:all']).then(writeCatalog, () => {});
     if (!enLoaded.has('na:all')) enLoad(['na:all']).then(writeCatalog, () => {});
     if (!enLoaded.has('ww:all')) enLoad(['ww:all']).then(writeCatalog, () => {});
+    if (!enLoaded.has('rb:all')) enLoad(['rb:all']).then(writeCatalog, () => {});
     if (!enLoaded.has('nr:all')) enLoad(['nr:all']).then(writeCatalog, () => {});
     fetch('data/ws/index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)
       .then(d => { if (d) { wsIndex = d; writeCatalog(); } }, () => {});
@@ -4441,7 +4518,7 @@ render();
       meta.textContent = set && set.date ? `${fmtDate(set.date)} ${set.upcoming ? '발매 예정' : '발매'}` : '';
       emptyText.textContent = '카드 목록을 불러오지 못했어요.';
       errNote.textContent = navigator.onLine === false ? '인터넷 연결을 확인한 뒤 다시 불러와 주세요.'
-        : current === DG || current === WS || current === NA || current === WW || current === NR || current === UAG ? '카드 목록 파일을 읽지 못했어요. 잠시 뒤 다시 불러와 주세요.'
+        : current === DG || current === WS || current === NA || current === WW || current === RB || current === NR || current === UAG ? '카드 목록 파일을 읽지 못했어요. 잠시 뒤 다시 불러와 주세요.'
         : '카드 정보 서버(TCGdex)가 응답하지 않아요. 잠시 뒤 다시 불러와 주세요.';
       errNote.hidden = false;
       retryBtn.hidden = false;
@@ -4463,9 +4540,15 @@ render();
     // the whole dex follows the series tab: every pack the rail is showing
     const inScope = whole ? new Set((current.sets || []).filter(s => !s.special && (seriesFilter === 'all' || tabOf(s) === seriesFilter)).map(s => s.id)) : null;
     const promoIn = c => c.set === 'promo' && (seriesFilter === 'all' || c.series === seriesFilter);
+    // search also reads where a card came from: its pack's name (and printed code), and for promos the product or
+    // event it came with (sub, src, note, setLabel), so "테라스탈" finds the 테라스탈 페스타 ex promo pack's cards.
+    // Spaces are ignored on both sides, so "테라스탈페스타" matches too
+    const packName = new Map((current.sets || []).map(s => [s.id, `${s.name || ''} ${s.code || ''}`]));
+    const flat = v => (v || '').toLowerCase().replace(/\s+/g, '');
+    const t = flat(term);
+    const hit = c => [c.name, c.code, c.jp, c.en, packName.get(c.set), c.sub, c.src, c.note, c.setLabel].some(v => v && flat(v).includes(t));
     let list = current.items.filter(c =>
-      (!set || c.set === set.id) && (!inScope || inScope.has(c.set) || promoIn(c)) &&
-      (!term || c.name.toLowerCase().includes(term) || c.code.toLowerCase().includes(term) || (c.jp && c.jp.includes(term))));
+      (!set || c.set === set.id) && (!inScope || inScope.has(c.set) || promoIn(c)) && (!term || hit(c)));
     const seriesName = tabLabel(seriesFilter);
     title.textContent = set ? set.name : whole ? (seriesName ? `${seriesName} 전체 도감` : `${current.name} 전체 도감`) : `${current.name} 도감`;
     const count = term ? `‘${q.value.trim()}’ 검색 결과 ${list.length}장` : `${list.length}장`;
@@ -4477,13 +4560,21 @@ render();
     // a set's own printed code (One Piece: OP-14, EB-05) wins over the one worked out from its folder (Pokémon)
     const code = set && (set.code || setCode(set.id));
     if (set && !unlisted && code) meta.insertAdjacentHTML('beforeend', `<span class="meta-code">${code}</span>`);
+    // the whole dex files a promo under its own kind (상품 특전, 대회 특전...), as the promo dex does, not under
+    // its grade ("P", "프로모"); the kinds follow every grade, in the promo dex's order
+    const KIND = 'kind:';
+    const bucket = c => whole && c.kind && PROMO_KINDS.some(k => k[0] === c.kind) ? KIND + c.kind : c.grade;
+    const bucketInfo = b => b && b.startsWith(KIND)
+      ? (([id, label, note]) => ({ id: KIND + id, label, note }))(PROMO_KINDS.find(k => KIND + k[0] === b))
+      : GRADES.find(g => g.id === b);
+    const bucketRank = b => b && b.startsWith(KIND) ? GRADES.length + PROMO_KINDS.findIndex(k => KIND + k[0] === b) : GRADES.findIndex(g => g.id === b);
     if ((set || whole) && !term && list.length && list.every(c => c.grade)) {
       // the promo dex filters by kind (movie bonuses, tournaments...) rather than by era code
       const byKind = !!set && (set.id === 'promo' || set.byKind) && list.every(c => c.kind);
-      const key = c => byKind ? c.kind : c.grade;
+      const key = c => byKind ? c.kind : bucket(c);
       const per = byKind
         ? PROMO_KINDS.map(([id, label, note]) => [{ id, label, note }, list.filter(c => c.kind === id).length]).filter(([, n]) => n)
-        : GRADES.map(g => [g, list.filter(c => c.grade === g.id).length]).filter(([, n]) => n);
+        : [...GRADES.map(g => g.id), ...PROMO_KINDS.map(k => KIND + k[0])].map(b => [bucketInfo(b), list.filter(c => bucket(c) === b).length]).filter(([, n]) => n);
       [...gradeFilter].forEach(id => { if (!per.some(([g]) => g.id === id)) gradeFilter.delete(id); });
       meta.insertAdjacentHTML('beforeend', `<span class="meta-grades${gradeFilter.size ? ' is-filtered' : ''}" role="group" aria-label="${byKind ? '종류별로' : '등급별로'} 보기">${per.map(([g, n]) =>
         `<button class="meta-grade" type="button" data-grade="${g.id}" aria-pressed="${gradeFilter.has(g.id)}" title="${byKind ? g.label : g.note}만 보기"><b>${g.label}</b>${n}</button>`).join('')}</span>`);
@@ -4499,7 +4590,7 @@ render();
       // whole dex: within a grade, newest pack first
       const age = new Map((current.sets || []).map((s, k) => [s.id, k]));
       const dated = new Map((current.sets || []).map(s => [s.id, s.date || '']));
-      list.sort((a, b) => rank(a.grade) - rank(b.grade) ||
+      list.sort((a, b) => bucketRank(bucket(a)) - bucketRank(bucket(b)) ||
         (whole ? (dated.get(b.set) || '').localeCompare(dated.get(a.set) || '') || (age.get(a.set) ?? 0) - (age.get(b.set) ?? 0) : 0) || a.n - b.n);
     }
     const promoDex = !!set && (set.id === 'promo' || set.byKind) && list.every(c => c.kind);
@@ -4540,12 +4631,14 @@ render();
           const [, label, note] = PROMO_KINDS.find(x => x[0] === c.kind);
           h += `<li class="grade-head"><h3><b>${label}</b><span>${note}</span></h3><em>${list.filter(x => x.kind === c.kind).length}장</em></li>`;
         }
-        if (!prev || prev.sub !== c.sub) h += `<li class="promo-sub"><span>${esc(c.sub)}</span><em>${list.filter(x => x.sub === c.sub).length}장</em></li>`;
+        // a kind with one group named as the kind (리프트 바운드 T1 번들...) needs no second header
+        const one = c.sub === (PROMO_KINDS.find(x => x[0] === c.kind) || [])[1];
+        if (!one && (!prev || prev.sub !== c.sub)) h += `<li class="promo-sub"><span>${esc(c.sub)}</span><em>${list.filter(x => x.sub === c.sub).length}장</em></li>`;
         return h;
       }
-      if (!graded || (prev && prev.grade === c.grade)) return '';
-      const g = GRADES.find(x => x.id === c.grade);
-      const n = list.filter(x => x.grade === c.grade).length;
+      if (!graded || (prev && bucket(prev) === bucket(c))) return '';
+      const g = bucketInfo(bucket(c));
+      const n = list.filter(x => bucket(x) === bucket(c)).length;
       return `<li class="grade-head"><h3><b>${g.label}</b><span>${g.note}</span></h3><em>${n}장</em></li>`;
     };
     const tileHTML = (c, i) => `
@@ -5198,6 +5291,6 @@ render();
   })();
 </script>
 <link rel="stylesheet" href="site-footer.css">
-<script src="site-footer.js?v=20261206a"></script>
+<script src="site-footer.js?v=20261220a"></script>
 </body>
 </html>

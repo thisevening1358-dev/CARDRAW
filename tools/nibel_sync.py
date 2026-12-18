@@ -3,6 +3,7 @@
 Step 1 (--fetch): every card of the booster packs in PACKS and of the promo list, read from the official card search
 (each product's list, then each card's info), saved raw to tools/nibel_raw.json. Step 2 (default): nibel-cards.js
 and the card images (assets/cards/nibel/<wr_id>.webp, 400px wide), from that file.
+--fetch --only=sb03: read just those packs again, keeping the others.
 Polite: one request at a time, a pause between them. No robots.txt on the site.
 """
 import html, io, json, re, sys, time, urllib.parse, urllib.request, http.cookiejar
@@ -30,6 +31,7 @@ PACKS = {
     'sb02': '이터널 리턴 니벨아레나 스페셜 부스터 팩 2026 SB02',
     'bt08': '승리의 여신: 니케 니벨아레나 부스터 팩 BT08 <웨이브 투 유>',
     'bt09': '블루 아카이브 니벨아레나 부스터 팩 BT09 <람과천청>',
+    'sb03': '브라운더스트2 니벨아레나 스페셜 부스터 팩 2026 SB03',
     'promo': '니벨아레나 프로모션',
 }
 SFL = 'wr_subject||wr_content||ca_name||wr_1||wr_2||wr_3||wr_4||wr_5||wr_6||wr_7||wr_8||wr_11'
@@ -94,9 +96,12 @@ def info(wr_id):
     return {'name': name, 'type': typ, **cells, **tail, 'effect': text(effect.group(1)) if effect else ''}
 
 
-def fetch():
-    raw = {}
+def fetch(only=None):
+    # only: set ids to read again, the rest kept from nibel_raw.json (--only=sb03)
+    raw = json.loads(RAW.read_text(encoding='utf-8')) if only and RAW.exists() else {}
     for set_id, product in PACKS.items():
+        if only and set_id not in only:
+            continue
         cards = product_cards(product)
         print(set_id, len(cards), flush=True)
         raw[set_id] = [{'wr_id': w, 'file': f, **info(w)} for f, w in cards]
@@ -185,8 +190,9 @@ def refresh_info(set_id):
 
 
 if __name__ == '__main__':
+    only = next((a.split('=', 1)[1].split(',') for a in sys.argv if a.startswith('--only=')), None)
     if '--fetch' in sys.argv:
-        fetch()
+        fetch(only)
     for a in sys.argv:
         if a.startswith('--refresh='):
             refresh_info(a.split('=', 1)[1])

@@ -26,5 +26,8 @@ window.CARDRAW_GAMES = [
     credit: '©Kuro Games' },
   // NARUTO CARD GAME is Bandai's, out in Korea in June 2027
   { id: 'naruto', name: '나루토 카드 게임', en: 'NARUTO CARD GAME', short: '나루토', prefix: 'NR',
-    credit: '©Masashi Kishimoto/Shueisha, TV Tokyo, Pierrot · ©BANDAI' }
+    credit: '©Masashi Kishimoto/Shueisha, TV Tokyo, Pierrot · ©BANDAI' },
+  // Riftbound (League of Legends TCG) is Riot's; the dex follows the English edition. Logo only for now (no packs yet)
+  { id: 'riftbound', name: '리프트 바운드', en: 'Riftbound', short: '리프트 바운드', prefix: 'RB',
+    credit: '©Riot Games' }
 ];

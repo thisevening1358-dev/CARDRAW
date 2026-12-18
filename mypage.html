@@ -509,7 +509,7 @@
 <link rel="stylesheet" href="card-fx.css?v=20261227k">
 <link rel="stylesheet" href="card-peek.css?v=20261217a">
 <script src="card-fx.js?v=20261227k"></script>
-<script src="card-peek.js?v=20261227k"></script>
+<script src="card-peek.js?v=20261227l"></script>
 <script src="en-tcg.js?v=20261206a"></script>
 </head>
 <body>
@@ -624,8 +624,8 @@
     </div>
   </dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="games.js?v=20261206a"></script>
-<script src="auth.js?v=20261209c"></script>
+<script src="games.js?v=20261219c"></script>
+<script src="auth.js?v=20261220a"></script>
 <script>
 (async () => {
   const A = window.CardrawAuth, main = document.getElementById('main');
@@ -642,7 +642,9 @@
   // Digimon's own grade order (its GRADES in index.html): each parallel (-P) right above its grade
   const GRADE_ORDER_DG = ['SEC-P', 'SEC', 'UR-P', 'UR', 'SR-P', 'SR', 'R-P', 'R', 'U-P', 'U', 'C-P', 'C', 'P-P', 'P'];
   // Weiss Schwarz's order (its GRADES in index.html): the printed rarity, rarest first
-  const GRADE_ORDER_WS = ['AGR', 'SIR', 'SEC+', 'SEC', 'SSP', 'SP', 'OFR', 'MVR', 'OLR', 'BDR', 'BNP', 'WIR', 'LRP', 'BR', 'RRR+', 'RRR', 'HRR', 'SR', 'RR', 'HR', 'R', 'HU', 'U', 'HC', 'C', 'CR', 'CC', 'N'];
+  const GRADE_ORDER_WS = ['AGR', 'SIR', 'SEC+', 'SEC', 'SSP+', 'SSP', 'SP', 'OFR', 'MVR', 'OLR', 'BDR', 'BNP', 'WIR', 'LRP', 'SPYR', 'BR', 'PRR+', 'PRR', 'RRR+', 'RRR', 'HRR', 'SR', 'RR', 'HR', 'R', 'HU', 'U', 'HC', 'C', 'CR', 'CC', 'N'];
+  // Riftbound's order (its GRADES in index.html): Signature, Overnumbered, Showcase, Epic, Rare, Uncommon, Common
+  const GRADE_ORDER_RB = ['SIG', 'OVN', 'S', 'E', 'R', 'U', 'C', 'P'];
   const gradeId = c => [c.cat, c.rarity].find(g => g && GRADE_ORDER.includes(g)) || '';
   const thumb = c => c.image ? `<img src="${esc(c.image)}" alt="" loading="lazy" decoding="async">` : `<span class="blank">${esc(c.name)}</span>`;
   let profile = {};
@@ -728,7 +730,7 @@
     // grades: every grade the dex has (not promos), in the dex's order
     const totals = new Map();
     (games[game] || []).filter(p => !p.promo).forEach(p => Object.entries(p.grades || {}).forEach(([g, n]) => totals.set(g, (totals.get(g) || 0) + n)));
-    const order = game === '원피스 카드 게임' ? GRADE_ORDER_OP : game === '디지몬 카드 게임' ? GRADE_ORDER_DG : game === '바이스 슈발츠' ? GRADE_ORDER_WS : GRADE_ORDER;
+    const order = game === '원피스 카드 게임' ? GRADE_ORDER_OP : game === '디지몬 카드 게임' ? GRADE_ORDER_DG : game === '바이스 슈발츠' ? GRADE_ORDER_WS : game === '리프트 바운드' ? GRADE_ORDER_RB : GRADE_ORDER;
     const grades = [...totals.keys()].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
     $('grades-game').textContent = game || '';
     $('grades').innerHTML = grades.length ? grades.map(g => {
@@ -1040,10 +1042,22 @@
       const merge = (k, ev, incoming) => {
         const cur = list(k), have = new Set(cur.map(keyOf));
         const add = (Array.isArray(incoming) ? incoming : []).filter(c => c && c.code && !have.has(keyOf(c)));
-        if (add.length) { localStorage.setItem(k, JSON.stringify([...cur, ...add])); dispatchEvent(new CustomEvent(ev)); }
+        // a backup too big for this browser's storage leaves that list as it was and says so (auth.js notice)
+        if (add.length) {
+          try { localStorage.setItem(k, JSON.stringify([...cur, ...add])); }
+          catch (_) { full = true; return 0; }
+          dispatchEvent(new CustomEvent(ev));
+        }
         return add.length;
       };
+      let full = false;
       const o = merge('cardraw.owned', 'cardraw:owned', data.owned), w = merge('cardraw.wishlist', 'cardraw:wishlist', data.wishlist);
+      if (full) {
+        if (window.CARDRAW_STORAGE_FULL) window.CARDRAW_STORAGE_FULL();
+        bkMsg('저장 공간이 부족해서 백업을 다 합치지 못했어요.', false);
+        render();
+        return;
+      }
       bkMsg(o || w ? `보유 ${o}장, 위시 ${w}장을 새로 합쳤어요.` : '이미 모두 들어 있는 카드예요.', true);
       render();
     } catch (_) { bkMsg('카드로우 백업 파일이 아니에요.', false); }
@@ -1147,6 +1161,6 @@
 })();
 </script>
 <link rel="stylesheet" href="site-footer.css">
-<script src="site-footer.js?v=20261206a"></script>
+<script src="site-footer.js?v=20261220a"></script>
 </body>
 </html>

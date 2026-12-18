@@ -8,13 +8,16 @@
 Sources (no key, no third-party dataset):
   ws-tcg.com: the card list's own search API (manage/CardListUser/searchJson, what ws-tcg.com/cardlist/ calls), one
     expansion id per pack (its filter-options list), and the card images it links (wordpress/wp-content/images/cardlist/).
+  en.ws-tcg.com (English edition originals: Adventure Time, which has no Japanese print): the card search pages
+    (cardlist/searchresults/?expansion_name=126; dex id = the product slug bp-at), which carry number, name, rarity and image on the list itself.
   ws-blau.com (Weiss Schwarz Blau: Chiikawa): the card search pages (cardlist/cardsearch/?expansion=CIKW/01B), and each
     card's page for its rarity (the list pages do not print it).
-Copies of what was read go to ref/ws-tcg/ and ref/ws-blau/ (ignored by git).
+Copies of what was read go to ref/ws-tcg/, ref/ws-en/ and ref/ws-blau/ (ignored by git).
 Card data and images (c)bushiroad and each title's rights holders.
 
 Korean names: there is no Korean Weiss Schwarz, so every card name is in tools/ws_ko.json (Japanese name -> Korean,
-written from each title's Korean release where one exists). A card whose name is not there stops the run and is listed,
+written from each title's Korean release where one exists). English-edition packs key the table by the English name
+(kept in the row's jp field, which only search reads). A card whose name is not there stops the run and is listed,
 so the table has to be filled first (--allow-missing: keep the Japanese name for now).
 
 Kept: the cards that come in the pack. Box and carton bonus PR cards (rarity PR) are left out, as the Digimon promos are.
@@ -33,13 +36,16 @@ OUT_DIR = ROOT / 'data' / 'ws'
 OUT_IMG = ROOT / 'assets' / 'cards' / 'ws'
 CACHE_WS = ROOT / 'ref' / 'ws-tcg'
 CACHE_BLAU = ROOT / 'ref' / 'ws-blau'
+CACHE_EN = ROOT / 'ref' / 'ws-en'
 UA = {'User-Agent': 'Mozilla/5.0 (cardraw dex sync)'}
 WS_API = 'https://ws-tcg.com/manage/CardListUser/searchJson'
 WS_IMG = 'https://ws-tcg.com/wordpress/wp-content/images/cardlist/'
 BLAU = 'https://ws-blau.com'
+EN = 'https://en.ws-tcg.com'
 
-# dex set id -> ('ws', expansion id on ws-tcg.com) or ('blau', expansion code on ws-blau.com)
+# dex set id -> ('ws', expansion id on ws-tcg.com), ('en', expansion id on en.ws-tcg.com) or ('blau', expansion code on ws-blau.com)
 PACKS = {
+    'cpk-pb': ('ws', 574),
     'nik-bp2': ('ws', 564), 'bp-nik': ('ws', 494), 'sfn-bp-vol2': ('ws', 563), 'sfn-bp': ('ws', 466),
     'osk-bp3': ('ws', 562), 'osk-bp2': ('ws', 504), 'osk-bp': ('ws', 454), 'bp-rzvol-4': ('ws', 561), 'rz-bp3': ('ws', 492),
     'pb-g-ovl': ('ws', 535), 'eb-ovl': ('ws', 515), 'bp-knk2': ('ws', 531), 'bp-knk': ('ws', 322), 'bp-bav2': ('ws', 530),
@@ -47,6 +53,7 @@ PACKS = {
     'bd-mm-bp': ('ws', 506), 'kj8-bp': ('ws', 525), 'pxr-bp2': ('ws', 523), 'mki-bp': ('ws', 520), 'bp-aoh': ('ws', 517),
     'cikw-bp2': ('blau', 'CIKW/02B'), 'cikw-bp': ('blau', 'CIKW/01B'), 'ddd-bp': ('ws', 511), 'azl-bp2': ('ws', 499),
     'lrc-pb': ('ws', 491), 'cs-bp': ('ws', 480), 'sinchan-bp': ('ws', 114),
+    'spy-bp': ('ws', 433), 'ft-bp100q': ('ws', 503), 'bp-at': ('en', 126),
 }
 LEFT_OUT = {'PR'}   # box / carton bonus cards
 # grade ids are 'WS' + the printed rarity ('+' as 'P'), in index.html's GRADES (rarest first)
@@ -111,6 +118,31 @@ def blau_cards(set_id, exp, refresh):
     return json.loads(f.read_text(encoding='utf-8'))
 
 
+def en_cards(set_id, exp, refresh):
+    """Every card of one en.ws-tcg.com expansion: the list pages give number, name, rarity and image"""
+    f = CACHE_EN / f'{set_id}.json'
+    if refresh or not f.exists():
+        first = get(f'{EN}/cardlist/searchresults/?expansion_name={exp}').decode('utf-8')
+        pages = [first]
+        last = int((re.search(r'max_page = (\d+)', first) or [0, 1])[1])
+        for p in range(2, last + 1):
+            time.sleep(0.6)
+            pages.append(get(f'{EN}/cardlist/cardsearch_ex?expansion_name={exp}&view=text&page={p}').decode('utf-8'))
+        cards, seen = [], set()
+        for t in pages:
+            for li in re.findall(r'<li[^>]*>(.*?)</li>', t, re.S):
+                m = re.search(r'cardno=([^&"]+)&', li)
+                im = re.search(r'<div class="image"><img src="([^"]+)" alt="([^"]*)"', li)
+                rr = re.search(r'<dt>Rarity</dt>\s*<dd>([^<]*)</dd>', li)
+                if not (m and im) or m[1] in seen:
+                    continue
+                seen.add(m[1])
+                cards.append({'no': m[1], 'jp': html.unescape(im[2]).strip(), 'rare': (rr[1] if rr else '').strip(), 'img': EN + im[1]})
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps(cards, ensure_ascii=False), encoding='utf-8')
+    return json.loads(f.read_text(encoding='utf-8'))
+
+
 def file_of(no):
     # KJ8/S123-001SSP -> KJ8_S123-001SSP
     return re.sub(r'[^A-Za-z0-9-]', '_', no)
@@ -166,7 +198,7 @@ def main():
     packs = {k: v for k, v in PACKS.items() if not only or k in only}
     missing, out, jobs = {}, {}, []
     for set_id, (site, exp) in packs.items():
-        raw = (ws_cards if site == 'ws' else blau_cards)(set_id, exp, refresh)
+        raw = {'ws': ws_cards, 'en': en_cards, 'blau': blau_cards}[site](set_id, exp, refresh)
         cards = sorted((c for c in raw if c['rare'] not in LEFT_OUT), key=lambda c: num_key(c['no']))
         rows = []
         for c in cards:

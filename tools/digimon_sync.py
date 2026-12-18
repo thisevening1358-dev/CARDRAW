@@ -54,7 +54,7 @@ EXTRA_PROMO = {'プレミアムバンダイ・イベント物販': ('プレミ�
                                          'メモリアルコレクション01', 'メモリアルコレクション02', 'メモリアルコレクション03',
                                          "WORLD TAMER'S BOX ver.1", "TAMER'S SELECTION BOX ver.CHAMPIONSHIP 2024",
                                          'TAMER’S EVOLUTION BOX -RISE OF DIGIMON-【PB-21】', "TAMER'S EVOLUTION BOX2【PB-06】",
-                                         'DIGIMONLIBERATOR DEBUGGERS SET【PB-22】')}
+                                         'DIGIMONLIBERATOR DEBUGGERS SET【PB-22】', 'オメガモンバインダーセット【PB-19】')}
 # products the dataset does not have yet, read off the official card list (its category id) until it does
 OFFICIAL_PROMO = {503902: ('TAMER’S EVOLUTION CARD SET -NEXUS OF DIGIMON-【PB-24】',)}
 # where a source goes when its P- numbers do not tell (as if its newest card were P-<n>): one with no P- card, or one
@@ -63,6 +63,9 @@ OFFICIAL_PROMO = {503902: ('TAMER’S EVOLUTION CARD SET -NEXUS OF DIGIMON-【PB
 MOVE = [
     (['BT13-057 P1', 'BT8-082 P2', 'EX5-025 P2'], 'after', 'EX6-074 P2'),    # PB-23: 로제몬, 오파니몬, 디아나몬 after 미카구라 미레이
     (['BT11-086 P2', 'EX2-024 P2', 'EX6-057 P2'], 'before', 'BT10-092 P2'),  # PB-18: 메르바몬, 샤크라몬, 리리스몬 before 노유라
+    # PB-19: 메탈가루몬 first, then 오메가몬, 워그레이몬, 워가루몬, 아구몬, 메탈그레이몬, 가루몬, 파피몬, 그레이몬
+    (['BT17-078 P3', 'BT17-015 P1', 'BT15-026 P3', 'BT17-007 P2', 'BT14-014 P4', 'BT15-024 P1', 'BT17-019 P2', 'BT14-012 P1'],
+     'after', 'BT17-027 P1'),
 ]
 # promo sources left out of the dex, the user's call (by their Korean name)
 DROP_KINDS = {'dg-meet', 'dg-league'}
@@ -73,6 +76,7 @@ RANK_AT = {'プレミアムヒロインズセット【PB-18】': 194.5,   # just
            "WORLD TAMER'S BOX ver.1": 185, "TAMER'S SELECTION BOX ver.CHAMPIONSHIP 2024": 170,
            'TAMER’S EVOLUTION BOX -RISE OF DIGIMON-【PB-21】': 160, 'メモリアルコレクション03': 70,
            'TAMER’S EVOLUTION CARD SET -NEXUS OF DIGIMON-【PB-24】': 226, 'DIGIMONLIBERATOR DEBUGGERS SET【PB-22】': 175,
+           'オメガモンバインダーセット【PB-19】': 172,   # out about February 2025, between the 2024 championship box and PB-22
            'メモリアルコレクション02': 55, "TAMER'S EVOLUTION BOX2【PB-06】": 50, 'メモリアルコレクション01': 45}
 # printed rarity -> grade id (UR: アルティメットレア, from BT-26, between SR and SEC) (the DG grades in index.html's GRADES); a parallel (cardParallel パラレル, a file
 # ending _P1, _P2...) gets its grade + 'P' (DGSECP: SEC-P)
@@ -108,6 +112,7 @@ WHOLE = {
     'TAMER’S EVOLUTION BOX -RISE OF DIGIMON-【PB-21】': '테이머즈 에볼루션 박스 -RISE OF DIGIMON-【PB-21】',
     "TAMER'S EVOLUTION BOX2【PB-06】": '테이머즈 에볼루션 박스 2【PB-06】',
     'DIGIMONLIBERATOR DEBUGGERS SET【PB-22】': '디지몬 리버레이터 디버거즈 세트【PB-22】',
+    'オメガモンバインダーセット【PB-19】': '오메가몬 바인더 세트【PB-19】',
     'TAMER’S EVOLUTION CARD SET -NEXUS OF DIGIMON-【PB-24】': '테이머즈 에볼루션 카드 세트 -NEXUS OF DIGIMON-【PB-24】',
 }
 RULES = [

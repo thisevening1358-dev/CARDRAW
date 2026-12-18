@@ -65,6 +65,148 @@
     -webkit-text-fill-color: transparent; color: transparent;
     filter: var(--bevel);
   }
+  /* shopping-list toggle at the title row's right end: no box, the icon at the heart's size, its label on PC only.
+     Hover wears the brand with the tabs' bar growing in underneath. Picked turns the receipt into an X:
+     the receipt turns away and shrinks as it fades, the X's two strokes draw in while it turns upright,
+     and the label folds shut so the icon glides to the row's end instead of jumping */
+  .wl-shop {
+    all: unset; box-sizing: border-box; cursor: pointer; position: relative; margin-left: auto; align-self: center;
+    display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding-right: 4px;
+    font-size: 16px; font-weight: 600; letter-spacing: -0.015em; color: var(--ink); transition: color .3s ease;
+  }
+  .wl-shop[hidden] { display: none; }
+  .wl-shop svg { width: 34px; height: 34px; flex: none; overflow: visible; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+  .wl-shop .rc-m { display: none; }
+  .wl-shop .rc, .wl-shop .ix { transform-box: view-box; transform-origin: 128px 128px; transition: opacity .24s ease, transform .5s cubic-bezier(.16, 1, .3, 1); }
+  .wl-shop .rc { stroke-width: 16; }
+  .wl-shop .ix { stroke-width: 24; opacity: 0; transform: rotate(-90deg) scale(.55); }
+  .wl-shop .ix path { stroke-dasharray: 182; stroke-dashoffset: 182; transition: stroke-dashoffset .42s cubic-bezier(.16, 1, .3, 1); }
+  .wl-shop[aria-pressed="true"] .rc { opacity: 0; transform: rotate(45deg) scale(.55); }
+  .wl-shop[aria-pressed="true"] .ix { opacity: 1; transform: none; transition-delay: .06s; }
+  .wl-shop[aria-pressed="true"] .ix path { stroke-dashoffset: 0; transition-delay: .1s; }
+  .wl-shop[aria-pressed="true"] .ix path + path { transition-delay: .18s; }
+  .wl-shop-t {
+    display: inline-block; overflow: hidden; white-space: nowrap; max-width: 7em; margin-left: 10px;
+    transition: max-width .45s cubic-bezier(.16, 1, .3, 1), margin-left .45s cubic-bezier(.16, 1, .3, 1), opacity .25s ease;
+  }
+  .wl-shop[aria-pressed="true"] .wl-shop-t { max-width: 0; margin-left: 0; opacity: 0; }
+  .wl-shop::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 2px; height: 2px; border-radius: 1px;
+    background: var(--brand); transform: scaleX(0); transform-origin: left; transition: transform .45s cubic-bezier(.16, 1, .3, 1);
+  }
+  @media (hover: hover) { .wl-shop:hover { color: var(--brand); } .wl-shop:hover::after { transform: scaleX(1); } }
+  @media (hover: none) { .wl-shop:active { color: var(--brand); } }
+  .wl-shop:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 4px; }
+  @media (max-width: 640px) {
+    .wl-shop { padding: 0; }
+    .wl-shop svg { width: 24px; height: 24px; }
+    .wl-shop .rc-pc, .wl-shop-t { display: none; }
+    .wl-shop .rc-m { display: inline; }
+    .wl-shop::after { left: 10px; right: 10px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wl-shop, .wl-shop::after, .wl-shop .rc, .wl-shop .ix, .wl-shop .ix path, .wl-shop-t { transition: none !important; }
+  }
+
+  /* Shopping mode (the toggle above): a tap picks a card instead of opening it. Only a picked card changes: the brand
+     check at its corner, an outline with a soft brand glow round the card, its name in the brand. Unpicked cards stay
+     as they are, and the heart steps aside so nothing leaves the list by mistake. The bar below counts the picks */
+  .pick {
+    position: absolute; top: 7cqw; right: 7cqw; z-index: 1; width: 26px; height: 26px; border-radius: 50%;
+    display: grid; place-items: center; pointer-events: none; background: var(--brand); box-shadow: 0 2px 8px rgb(76 95 215 / .45);
+    opacity: 0; transform: scale(.6); transition: opacity .25s ease, transform .4s cubic-bezier(.16, 1, .3, 1);
+  }
+  .pick svg { width: 14px; height: 14px; fill: none; stroke: #fff; stroke-width: 28; stroke-linecap: round; stroke-linejoin: round;
+    stroke-dasharray: 262; stroke-dashoffset: 262; transition: stroke-dashoffset .35s cubic-bezier(.16, 1, .3, 1) .05s; }
+  /* the card's outline is always declared transparent (in .card below), so entering the mode has nothing to fade
+     from: an undeclared outline starts at the text colour, which flashed a black ring */
+  .is-shop .card { cursor: pointer; transition: transform .35s cubic-bezier(.16, 1, .3, 1), box-shadow .45s ease, outline-color .3s ease; }
+  .is-shop .unwish { visibility: hidden; }
+  .is-shop .is-chosen .card { outline-color: var(--brand);
+    box-shadow: 0 1px 0 rgb(255 255 255 / .8) inset, 0 0 0 1px rgb(76 95 215 / .18), 0 0 26px rgb(76 95 215 / .26), 0 14px 30px -12px rgb(76 95 215 / .42); }
+  .is-shop .is-chosen .pick { opacity: 1; transform: none; }
+  .is-shop .is-chosen .pick svg { stroke-dashoffset: 0; }
+  .is-shop .is-chosen .name { color: var(--brand); }
+  .is-shop .wrap { padding-bottom: 200px; }   /* the last row clears the bar */
+
+  .shopbar {
+    position: fixed; z-index: 7; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom)); width: min(460px, calc(100% - 24px));
+    height: 60px; border-radius: 999px; overflow: hidden; color: var(--studio-hi); background: var(--ink);
+    box-shadow: 0 18px 40px -14px rgb(20 18 40 / .55), 0 2px 8px rgb(20 18 40 / .2);
+    transform: translate(-50%, 140%); opacity: 0; visibility: hidden;
+    transition: transform .5s cubic-bezier(.16, 1, .3, 1), opacity .3s ease, visibility 0s .5s, background-color .45s ease;
+  }
+  .is-shop .shopbar { transform: translate(-50%, 0); opacity: 1; visibility: visible; transition: transform .5s cubic-bezier(.16, 1, .3, 1), opacity .3s ease, visibility 0s, background-color .45s ease; }
+  .sb-row { position: absolute; inset: 0; display: flex; align-items: center; gap: 6px; padding: 0 8px 0 26px; transition: opacity .25s ease, transform .4s cubic-bezier(.16, 1, .3, 1); }
+  .sb-n { margin-right: auto; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .sb-all, .sb-done { all: unset; box-sizing: border-box; cursor: pointer; height: 44px; display: inline-flex; align-items: center; border-radius: 999px; white-space: nowrap; font-size: 14px; letter-spacing: -0.01em; }
+  .sb-all { padding: 0 14px; font-weight: 600; color: rgb(243 245 249 / .72); transition: color .2s ease, background-color .2s ease; }
+  .sb-done { padding: 0 22px; font-weight: 750; color: var(--ink); background: var(--studio-hi); transition: background-color .25s ease, color .25s ease, opacity .25s ease, transform .15s; }
+  .sb-done:disabled { cursor: default; opacity: .38; }
+  @media (hover: hover) {
+    .sb-all:hover { color: var(--studio-hi); background: rgb(243 245 249 / .1); }
+    .sb-done:not(:disabled):hover { background: var(--brand); color: #fff; }
+  }
+  .sb-all:active, .sb-done:not(:disabled):active { transform: scale(.96); }
+  .sb-all:focus-visible, .sb-done:focus-visible { outline: 2px solid var(--studio-hi); outline-offset: 2px; }
+  /* 완료: the whole sheet turns brand, "영수증 만들기" glides in from the button to the middle, then becomes a check */
+  .sb-final { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+  .sb-label, .sb-check { grid-area: 1 / 1; }
+  .sb-label { font-size: 16px; font-weight: 750; letter-spacing: -0.015em; color: #fff; opacity: 0; transform: translateX(var(--from, 120px));
+    transition: opacity .3s ease, transform .55s cubic-bezier(.16, 1, .3, 1); }
+  .sb-check { width: 30px; height: 30px; fill: none; stroke: #fff; stroke-width: 24; stroke-linecap: round; stroke-linejoin: round;
+    opacity: 0; transform: scale(.7); transition: opacity .25s ease, transform .45s cubic-bezier(.16, 1, .3, 1); }
+  .sb-check path { stroke-dasharray: 262; stroke-dashoffset: 262; transition: stroke-dashoffset .45s cubic-bezier(.16, 1, .3, 1) .08s; }
+  .shopbar.is-done { background: var(--brand); }
+  .shopbar.is-done .sb-row { opacity: 0; transform: translateY(8px); pointer-events: none; }
+  .shopbar.is-done .sb-label { opacity: 1; transform: none; transition-delay: .08s; }
+  .shopbar.is-check .sb-label { opacity: 0; transform: scale(.92); transition-delay: 0s; }
+  .shopbar.is-check .sb-check { opacity: 1; transform: none; }
+  .shopbar.is-check .sb-check path { stroke-dashoffset: 0; }
+  /* then the check parts into two: 저장 (the receipt as a PNG) and 출력 (print). The pill splits down its middle,
+     the halves round off and pull apart, their icons come in */
+  .sb-final { transition: opacity .25s ease; }
+  .sb-acts { position: absolute; inset: 0; display: flex; gap: 0; opacity: 0; pointer-events: none;
+    transition: gap .55s cubic-bezier(.16, 1, .3, 1), opacity .2s ease; }
+  .sb-act { all: unset; box-sizing: border-box; flex: 1; display: grid; place-items: center; cursor: pointer; color: #fff; background: var(--brand); font-size: 24px;
+    transition: border-radius .55s cubic-bezier(.16, 1, .3, 1), background-color .2s ease, box-shadow .4s ease, transform .15s; }
+  .sb-act:first-child { border-radius: 999px 0 0 999px; }
+  .sb-act:last-child { border-radius: 0 999px 999px 0; }
+  .sb-act i { opacity: 0; transform: scale(.6); transition: opacity .3s ease .12s, transform .45s cubic-bezier(.16, 1, .3, 1) .12s; }
+  .shopbar.is-split { background: transparent; box-shadow: none; overflow: visible; }
+  .shopbar.is-split .sb-final { opacity: 0; }
+  .shopbar.is-split .sb-acts { opacity: 1; pointer-events: auto; gap: 10px; }
+  .shopbar.is-split .sb-act { border-radius: 999px; box-shadow: 0 16px 32px -14px rgb(40 52 140 / .6), 0 2px 8px rgb(40 52 140 / .2); }
+  .shopbar.is-split .sb-act i { opacity: 1; transform: none; }
+  @media (hover: hover) { .sb-act:hover { background: #4354c8; } }
+  .sb-act:active { transform: scale(.97); }
+  .sb-act:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+  @media (max-width: 640px) { .shopbar { bottom: calc(16px + env(safe-area-inset-bottom)); height: 58px; } .sb-row { padding-left: 22px; } }
+
+  /* The receipt: one canvas (the same picture on screen, saved and printed) feeds down from the top edge over a
+     light dim, under the bar so its buttons stay at hand. A tap off the paper or Esc puts it away */
+  .rc-stage { position: fixed; inset: 0; z-index: 6; overflow-y: auto; overscroll-behavior: contain; }
+  .rc-dim { position: fixed; inset: 0; background: rgb(18 20 24 / .22); opacity: 0; transition: opacity .7s ease; }
+  .rc-stage.is-open .rc-dim { opacity: 1; }
+  .rc-feed { position: relative; box-sizing: border-box; width: 100%; padding: 0 20px calc(124px + env(safe-area-inset-bottom)); }
+  /* a sheet per game: side by side where they fit, stacked on a phone */
+  .rc-paper { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 28px 24px; }
+  .rc-sheet { width: min(372px, 100%); will-change: transform; filter: drop-shadow(0 18px 26px rgb(30 38 100 / .2)); }
+  .rc-sheet.is-feeding { -webkit-mask-image: linear-gradient(#000 calc(var(--rv) - 56px), transparent var(--rv)); mask-image: linear-gradient(#000 calc(var(--rv) - 56px), transparent var(--rv)); }
+  .rc-sheet canvas { display: block; width: 100%; height: auto; }
+  .rc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .rc-lock { overflow: hidden; }
+  .rc-print { display: none; }
+  @media print {
+    html.rc-lock { overflow: visible; }
+    body.is-printing > :not(.rc-print) { display: none !important; }
+    body.is-printing .rc-print { display: block; width: 80mm; height: auto; margin: 0 auto; }
+    body.is-printing .rc-print + .rc-print { break-before: page; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pick, .pick svg, .is-shop .card, .shopbar, .is-shop .shopbar, .sb-row, .sb-label, .sb-check, .sb-check path,
+    .sb-final, .sb-acts, .sb-act, .sb-act i, .rc-dim { transition: none !important; }
+  }
 
   /* Three levels of category, drawn as the dex draws them (index.html):
      games: the official logos, grey and faded until picked, the picked one in colour with the short black marker
@@ -250,6 +392,7 @@
   .card {
     all: unset; box-sizing: border-box; cursor: zoom-in;
     position: relative; display: block; width: 100%; aspect-ratio: 63 / 88; border-radius: 4.6cqw; overflow: hidden;
+    outline: 2px solid transparent; outline-offset: 3px;   /* declared so the shopping pick's outline fades from nothing */
     background: #fff; box-shadow: 0 1px 0 rgb(255 255 255 / .8) inset, 0 12px 24px -12px rgb(20 18 40 / .35), 0 2px 6px rgb(20 18 40 / .12);
     transition: transform .35s cubic-bezier(.16, 1, .3, 1), box-shadow .35s;
   }
@@ -462,8 +605,8 @@
 <link rel="stylesheet" href="card-fx.css?v=20261227k">
 <script src="card-fx.js?v=20261227k"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="games.js?v=20261206a"></script>
-<script src="auth.js?v=20261209c"></script>
+<script src="games.js?v=20261219c"></script>
+<script src="auth.js?v=20261220a"></script>
 </head>
 <body>
   <div class="wrap">
@@ -472,7 +615,19 @@
       <a class="back" href="./#sets"><i class="ph ph-arrow-left" aria-hidden="true"></i>도감으로</a>
     </header>
     <main>
-      <div class="title"><i class="ph-fill ph-heart" aria-hidden="true"></i><h1>위시리스트</h1><span class="count" id="count"></span></div>
+      <div class="title"><i class="ph-fill ph-heart" aria-hidden="true"></i><h1>위시리스트</h1><span class="count" id="count"></span>
+        <!-- shopping list: picks cards for a receipt to take to a card show. The tall receipt is Phosphor's receipt redrawn
+             narrower and taller at its 16/256 stroke; the two groups are its 2px side margins at 34px (PC) and 24px (phone) -->
+        <button class="wl-shop" id="wl-shop" type="button" aria-pressed="false" aria-label="쇼핑 리스트" hidden>
+          <svg viewBox="0 0 256 256" aria-hidden="true">
+            <g class="rc"><g class="rc-pc"><path d="M48.94,224V40A16,16,0,0,1,64.94,24H191.06a16,16,0,0,1,16,16V224L180.71,213.33L154.35,224L128,213.33L101.65,224L75.29,213.33L48.94,224Z"/><path d="M80.94,72H175.06M80.94,104H175.06M80.94,136H175.06M80.94,168H128"/></g>
+            <g class="rc-m"><path d="M42.67,224V40A16,16,0,0,1,58.67,24H197.33a16,16,0,0,1,16,16V224L184.89,213.33L156.44,224L128,213.33L99.56,224L71.11,213.33L42.67,224Z"/><path d="M74.67,72H181.33M74.67,104H181.33M74.67,136H181.33M74.67,168H128"/></g></g>
+            <!-- the X: Phosphor x-bold's two strokes (64 to 192, 24/256 wide), drawn so they can draw themselves in -->
+            <g class="ix"><path d="M64,64L192,192"/><path d="M192,64L64,192"/></g>
+          </svg>
+          <span class="wl-shop-t">쇼핑 리스트</span>
+        </button>
+      </div>
       <div class="games" id="games" role="group" aria-label="게임별로 보기" hidden></div>
       <div class="cats" id="cats" role="group" aria-label="카드팩별로 보기" hidden></div>
       <div class="grades" id="grades" role="group" aria-label="등급별로 보기" hidden></div>
@@ -487,6 +642,27 @@
         <a href="./#sets">도감 둘러보기</a>
       </div>
     </main>
+  </div>
+
+  <!-- shopping mode bar: count, pick all / clear, 완료. Its final layer plays when 완료 is pressed -->
+  <div class="rc-stage" id="rc-stage" hidden>
+    <div class="rc-dim"></div>
+    <div class="rc-feed"><div class="rc-paper" role="img"></div><ol class="rc-sr"></ol></div>
+  </div>
+  <div class="shopbar" id="shopbar" role="region" aria-label="쇼핑 리스트 선택" inert>
+    <div class="sb-row">
+      <span class="sb-n" aria-live="polite"><b>0</b>장 선택</span>
+      <button class="sb-all" type="button">전체 선택</button>
+      <button class="sb-done" type="button" disabled>완료</button>
+    </div>
+    <div class="sb-final" aria-hidden="true">
+      <span class="sb-label">영수증 만들기</span>
+      <svg class="sb-check" viewBox="0 0 256 256"><path d="M40,144L96,200L224,72"/></svg>
+    </div>
+    <div class="sb-acts" inert>
+      <button class="sb-act sb-save" type="button" aria-label="영수증 이미지로 저장" title="이미지로 저장"><i class="ph-bold ph-download-simple" aria-hidden="true"></i></button>
+      <button class="sb-act sb-print" type="button" aria-label="영수증 출력" title="출력"><i class="ph-bold ph-printer" aria-hidden="true"></i></button>
+    </div>
   </div>
 
   <div class="wl-sheet" id="wl-sheet" role="dialog" aria-modal="true" aria-labelledby="wl-sheet-title" hidden>
@@ -576,7 +752,12 @@
     return { ...c, setName, setDate };
   };
   const read = () => readRaw().map(c => withPack({ ...c, game: gameOf(c) }));
-  const write = l => { try { localStorage.setItem(KEY, JSON.stringify(l)); } catch (_) {} dispatchEvent(new CustomEvent('cardraw:wishlist')); };
+  // a list that no longer fits says so (auth.js notice) and leaves the saved one as it was
+  const write = l => {
+    try { localStorage.setItem(KEY, JSON.stringify(l)); }
+    catch (_) { if (window.CARDRAW_STORAGE_FULL) window.CARDRAW_STORAGE_FULL(); return; }
+    dispatchEvent(new CustomEvent('cardraw:wishlist'));
+  };
   const esc = s => String(s ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
   // a printed rarity: the Digimon ★★ / SP parallels as marks (as in the dex), anything else as text
   const rarHTML = (v, game) => game === '디지몬 카드 게임' && v === '★★' ? '<span class="rar-stars" role="img" aria-label="별 두 개"><i class="ph-bold ph-star" aria-hidden="true"></i><i class="ph-bold ph-star" aria-hidden="true"></i></span>' : game === '디지몬 카드 게임' && v === 'SP' ? '<span class="rar-sp">SP</span>' : esc(v);
@@ -584,6 +765,308 @@
   const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   const box = document.getElementById('list'), empty = document.getElementById('empty'), count = document.getElementById('count');
+  /* --- Shopping mode: the title's toggle (CSS turns its receipt into an X) switches the grid to picking. Picks are
+     kept by card across games and filters until the mode ends; the bar counts them, picks all shown or clears,
+     and 완료 plays its close (brand sheet, the label to the middle, a check). The receipt itself plugs in at 완료 --- */
+  const shopBtn = document.getElementById('wl-shop'), shopbar = document.getElementById('shopbar');
+  const sbN = shopbar.querySelector('.sb-n b'), sbAll = shopbar.querySelector('.sb-all'), sbDone = shopbar.querySelector('.sb-done');
+  const CHECK_SVG = '<svg viewBox="0 0 256 256"><path d="M40,144L96,200L224,72"/></svg>';
+  const keyOf = c => `${gameOf(c)}|${c.set || ''}|${c.code}`;
+  const chosen = new Set();
+  let shopping = false, closing = 0;
+  const allShownChosen = () => shown.length > 0 && shown.every(c => chosen.has(keyOf(c)));
+  function updateBar() {
+    sbN.textContent = chosen.size;
+    sbAll.textContent = allShownChosen() ? '초기화' : '전체 선택';
+    sbDone.disabled = chosen.size === 0;
+  }
+  function paintPicks() {   // the tiles on screen follow the picks without a re-render (no entrance replay)
+    box.querySelectorAll('.tile').forEach(li => {
+      const c = shown[+li.dataset.k]; if (!c) return; const on = chosen.has(keyOf(c)), card = li.querySelector('.card');
+      li.classList.toggle('is-chosen', on);
+      if (shopping) card.setAttribute('aria-pressed', on); else card.removeAttribute('aria-pressed');
+    });
+    updateBar();
+  }
+  function setShopping(on) {
+    shopping = on; if (!on) { chosen.clear(); closeReceipt(); }
+    shopBtn.setAttribute('aria-pressed', on);
+    shopBtn.setAttribute('aria-label', on ? '선택 끝내기' : '쇼핑 리스트');
+    document.body.classList.toggle('is-shop', on);
+    shopbar.toggleAttribute('inert', !on);
+    paintPicks();
+  }
+  shopBtn.addEventListener('click', () => setShopping(!shopping));
+  sbAll.addEventListener('click', () => {
+    if (allShownChosen()) chosen.clear(); else shown.forEach(c => chosen.add(keyOf(c)));
+    paintPicks();
+  });
+  sbDone.addEventListener('click', () => {
+    if (!chosen.size || shopbar.classList.contains('is-done')) return;
+    // the label starts where the button sits, so it reads as the button's word travelling to the middle
+    const bar = shopbar.getBoundingClientRect(), b = sbDone.getBoundingClientRect();
+    shopbar.style.setProperty('--from', `${Math.round((b.left + b.width / 2) - (bar.left + bar.width / 2))}px`);
+    shopbar.classList.add('is-done');
+    const fast = reduce(), gen = ++rcGen;
+    // the receipt is drawn while the label travels: every pick, across games and filters, from the whole list
+    const built = buildReceipt(read().filter(c => chosen.has(keyOf(c))))
+      .then(sheets => {
+        if (gen !== rcGen) return false;
+        rcSheets = sheets; rcFiles = [];
+        feed.replaceChildren(...sheets.map(sh => { const d = document.createElement('div'); d.className = 'rc-sheet'; d.append(sh.cv); return d; }));
+        sheets.forEach((sh, i) => sh.cv.toBlob(b => { if (b && rcSheets === sheets) rcFiles[i] = new File([b], sh.name, { type: 'image/png' }); }, 'image/png'));
+        return true; })
+      .catch(e => { console.error(e); return false; });
+    closing = setTimeout(async () => {
+      shopbar.classList.add('is-check');
+      if (!(await built)) { if (gen === rcGen) closing = setTimeout(() => shopbar.classList.remove('is-done', 'is-check'), 900); return; }
+      if (gen !== rcGen) return;
+      closing = setTimeout(() => {
+        openReceipt();
+        closing = setTimeout(() => { shopbar.classList.add('is-split'); sbActs.inert = false; sbSave.focus({ preventScroll: true }); }, fast ? 0 : 700);
+      }, fast ? 0 : 380);
+    }, fast ? 300 : 850);
+  });
+
+  /* --- The receipt (Figma: 쇼핑 리스트 영수증 시안 D). One canvas, shown, saved and printed as the same picture:
+     brand ink only on cool paper (never yellowed), SUIT throughout, the ink worn (uneven density, pinholes, a hair of
+     bleed), the wordmark printed twice a touch out of register, the paper grained and torn top and bottom, the
+     card art in a brand duotone with grain. It feeds down from the top over a light dim; the bar's check then parts
+     into 저장 and 출력. A tap off the paper or Esc puts it away; the picks stay --- */
+  const stage = document.getElementById('rc-stage'), feed = stage.querySelector('.rc-paper'), rcList = stage.querySelector('.rc-sr');
+  const sbActs = shopbar.querySelector('.sb-acts'), sbSave = sbActs.querySelector('.sb-save'), sbPrint = sbActs.querySelector('.sb-print');
+  let rcSheets = [], rcFiles = [], rcGen = 0, rcStamp = '', rcHide = 0;
+  const RC_INK = [76, 95, 215], RC_PAPER = [247, 248, 251];
+  // the game as printed: its English name, "Card Game" read as TCG (ONE PIECE TCG, DIGIMON TCG)
+  const enName = g => { const en = GAME_INFO[g]?.en; return en ? en.toUpperCase().replace(/ CARD GAME$/, ' TCG') : g; };
+  const loadImg = src => new Promise(res => {
+    if (!src) return res(null);
+    const i = new Image(); i.crossOrigin = 'anonymous'; i.decoding = 'async';
+    i.onload = () => res(i); i.onerror = () => res(null); i.src = src;
+  });
+  function noiseTile(alpha) {   // a 128px tile of ink-tinted grain, repeated as a pattern
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const x = c.getContext('2d'), d = x.createImageData(128, 128);
+    for (let i = 0; i < d.data.length; i += 4) { d.data[i] = 38; d.data[i + 1] = 47; d.data[i + 2] = 120; d.data[i + 3] = Math.random() * alpha * 255; }
+    x.putImageData(d, 0, 0); return c;
+  }
+  function wrapText(ctx, s, max, limit) {   // words first, then characters for a word wider than the line
+    const out = []; let line = '';
+    for (const word of String(s).split(/(?<=\s)/)) {
+      if (ctx.measureText((line + word).trimEnd()).width <= max) { line += word; continue; }
+      if (line.trim()) out.push(line.trim());
+      line = word.trimStart();
+      while (line && ctx.measureText(line.trimEnd()).width > max) {
+        let k = line.length; while (k > 1 && ctx.measureText(line.slice(0, k)).width > max) k--;
+        out.push(line.slice(0, k)); line = line.slice(k);
+      }
+    }
+    if (line.trim()) out.push(line.trim());
+    if (out.length <= limit) return out;
+    const keep = out.slice(0, limit); let l = keep[limit - 1];
+    while (l.length > 1 && ctx.measureText(l + '…').width > max) l = l.slice(0, -1);
+    keep[limit - 1] = l + '…'; return keep;
+  }
+  const roundRect = (ctx, x, y, w, h, r) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  function drawArt(ctx, o, F) {   // the card as it is: its own colours, its corner radius, a soft shadow on the paper
+    const { x, y, w, h, img, c } = o, r = w * .046;
+    ctx.save();
+    ctx.shadowColor = 'rgb(30 38 100 / .2)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2;
+    roundRect(ctx, x, y, w, h, r); ctx.fillStyle = img ? '#fff' : 'rgb(229 232 239)'; ctx.fill();
+    ctx.restore();
+    ctx.save(); roundRect(ctx, x, y, w, h, r); ctx.clip();
+    if (img) {
+      const k = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+      ctx.drawImage(img, x + (w - img.naturalWidth * k) / 2, y + (h - img.naturalHeight * k) / 2, img.naturalWidth * k, img.naturalHeight * k);
+    } else {   // no art: a plain card face with its name
+      ctx.font = F(600, 12); ctx.textAlign = 'center'; ctx.fillStyle = 'rgb(93 98 108)';
+      const ls = wrapText(ctx, c.name || '', w - 24, 3); ls.forEach((l, n) => ctx.fillText(l, x + w / 2, y + h / 2 + (n - (ls.length - 1) / 2) * 16 + 4));
+      ctx.textAlign = 'left';
+    }
+    ctx.restore();
+  }
+  async function buildReceipt(cards) {
+    const FAM = '"SUIT Variable", SUIT, system-ui, sans-serif', F = (wt, sz) => `${wt} ${sz}px ${FAM}`;
+    try { await Promise.all([900, 800, 700, 600, 500].map(wt => document.fonts.load(F(wt, 16), '가A1'))); } catch (_) {}
+    const W = 372, PAD = 24, GAP = 14, CW = (W - PAD * 2 - GAP) / 2, CH = Math.round(CW * 88 / 63), SP = 16, TEAR = 9;
+    const games = uniq(cards.map(gameKey)).sort((a, b) => (GAME_ORDER.indexOf(a) + 1 || 99) - (GAME_ORDER.indexOf(b) + 1 || 99));
+    const imgs = new Map((await Promise.all(cards.map(c => loadImg(c.image)))).map((im, i) => [cards[i], im]));
+    const m = document.createElement('canvas').getContext('2d');
+    const now = new Date(), p2 = n => String(n).padStart(2, '0');
+    rcStamp = `${now.getFullYear()}${p2(now.getMonth() + 1)}${p2(now.getDate())}`;
+    feed.setAttribute('aria-label', `쇼핑 리스트 영수증 ${games.length}장, 카드 ${cards.length}장`);
+    rcList.innerHTML = cards.map(c => `<li>${esc(c.name)} ${esc(c.code || '')}</li>`).join('');
+    // a game per receipt: when the picks span games, the printer tears off one sheet for each
+    return games.map((g, gi) => sheet(g, gi, cards.filter(c => gameKey(c) === g)));
+    function sheet(g, gi, inG) {
+    const ops = [], text = (s, x, y, wt, sz, a = 1, o = {}) => ops.push({ k: 't', s, x, y, font: F(wt, sz), a, ...o });
+    const rule = y => ops.push({ k: 'r', x: PAD, y, w: W - PAD * 2, h: 2, a: 1 });
+    let y = TEAR + 30;
+    ops.push({ k: 'logo', y: y + 25 }); y += 32 + SP;
+    rule(y); y += 2 + SP;
+    const info = [['- DATE', `${now.getFullYear()}.${p2(now.getMonth() + 1)}.${p2(now.getDate())} ${p2(now.getHours())}:${p2(now.getMinutes())}`],
+      ['- QTY', `${inG.length} pcs`], ['- SHEET', `${gi + 1} / ${games.length}`]];
+    info.forEach(([k, v], i) => { text(k, PAD, y + 12, 500, 12); text(v, W - PAD, y + 12, 500, 12, 1, { align: 'right' }); y += 15 + (i < 2 ? 3 : 0); });
+    y += SP;
+    {
+      ops.push({ k: 'r', x: PAD, y, w: W - PAD * 2, h: 33, a: 1, band: true });
+      text(enName(g), PAD + 12, y + 21.5, 700, 14, 1, { knock: true });
+      text(`${p2(inG.length)} pcs`, W - PAD - 12, y + 21.5, 700, 14, 1, { knock: true, align: 'right' });
+      y += 33 + SP;
+      for (const pk of uniq(inG.map(packName)).sort(packSort(inG))) {
+        text(`> ${pk}`, PAD, y + 12, 500, 12, .8); y += 15 + SP;
+        const inP = inG.filter(c => packName(c) === pk);
+        for (let i = 0; i < inP.length; i += 2) {
+          let rowH = 0;
+          inP.slice(i, i + 2).forEach((c, j) => {
+            const x = PAD + j * (CW + GAP);
+            ops.push({ k: 'img', c, img: imgs.get(c), x, y, w: CW, h: CH });
+            m.font = F(600, 13); const lines = wrapText(m, c.name || '', CW, 2);
+            let yy = y + CH + 7; lines.forEach((l, n) => text(l, x, yy + 12.5 + n * 16, 600, 13)); yy += lines.length * 16 + 7;
+            text(c.code || '', x, yy + 11, 500, 11, .85, c.rarity ? { tail: { s: String(c.rarity), font: F(600, 11) } } : {});
+            rowH = Math.max(rowH, yy + 14 - y);
+          });
+          y += rowH + (i + 2 < inP.length ? 18 : 0);
+        }
+        y += SP;
+      }
+      ops.push({ k: 'dots', y: y + 7 }); y += 14 + SP;
+    }
+    rule(y); y += 2 + SP;
+    text('TOTAL', PAD, y + 25, 800, 26); text(`${inG.length} pcs`, W - PAD, y + 25, 800, 26, 1, { align: 'right' }); y += 32 + SP;
+    rule(y); y += 2 + SP;
+    const id = `CDRW-${rcStamp}-${String(inG.length).padStart(4, '0')}${games.length > 1 ? `-${gi + 1}` : ''}`;
+    ops.push({ k: 'bars', y, id }); y += 34 + 6;
+    text(id, W / 2, y + 10, 500, 10, .8, { align: 'center' }); y += 12;
+    const H = Math.ceil(y + 30 + TEAR);
+
+    // two pixels per point, less for a very long list so the canvas stays inside what phones allow
+    const S = Math.min(2, 16000 / H, Math.sqrt(16e6 / (W * H)));
+    const cv = document.createElement('canvas'); cv.width = Math.round(W * S); cv.height = Math.round(H * S);
+    const ctx = cv.getContext('2d'); ctx.scale(S, S);
+    // the paper: torn top and bottom, grained, a breath of ink at its long edges
+    const n = Math.round(W / 9), tw = W / n;
+    ctx.beginPath(); ctx.moveTo(0, TEAR);
+    for (let i = 0; i < n; i++) { ctx.lineTo((i + .5) * tw, TEAR - (4 + (i * 7 % 4))); ctx.lineTo((i + 1) * tw, TEAR); }
+    ctx.lineTo(W, H - TEAR);
+    for (let i = n - 1; i >= 0; i--) { ctx.lineTo((i + .5) * tw, H - TEAR + (4 + (i * 5 % 4))); ctx.lineTo(i * tw, H - TEAR); }
+    ctx.closePath(); ctx.fillStyle = `rgb(${RC_PAPER})`; ctx.fill();
+    ctx.save(); ctx.clip();
+    ctx.fillStyle = ctx.createPattern(noiseTile(.1), 'repeat'); ctx.fillRect(0, 0, W, H);
+    for (const [x0, x1] of [[0, 28], [W, W - 28]]) {
+      const gr = ctx.createLinearGradient(x0, 0, x1, 0); gr.addColorStop(0, 'rgb(76 95 215 / .06)'); gr.addColorStop(1, 'rgb(76 95 215 / 0)');
+      ctx.fillStyle = gr; ctx.fillRect(Math.min(x0, x1), 0, 28, H);
+    }
+    for (const o of ops) if (o.k === 'img') drawArt(ctx, o, F);
+    ctx.restore();
+
+    // the ink, on its own layer so it can wear as one: type and bands in the brand, band labels knocked out to paper
+    const ink = document.createElement('canvas'); ink.width = cv.width; ink.height = cv.height;
+    const k = ink.getContext('2d'); k.scale(S, S); k.fillStyle = `rgb(${RC_INK})`;
+    for (const o of ops) {
+      if (o.k === 'r') { k.globalAlpha = o.a; k.fillRect(o.x, o.y, o.w, o.h); }
+      else if (o.k === 't') {
+        k.globalAlpha = o.a; k.font = o.font; k.textAlign = o.align || 'left';
+        if (o.knock) k.globalCompositeOperation = 'destination-out';
+        k.fillText(o.s, o.x, o.y);
+        if (o.tail) { const w0 = k.measureText(o.s).width; k.font = o.tail.font; k.globalAlpha = 1; k.fillText(o.tail.s, o.x + w0 + 6, o.y); }
+        k.globalCompositeOperation = 'source-over'; k.textAlign = 'left';
+      } else if (o.k === 'logo') {   // CARDRAW twice, the back pass 1.6/1.2 off and faint
+        k.font = F(900, 26); const sp = 26 * .22, word = [...'CARDRAW'];
+        const full = word.reduce((s, ch) => s + k.measureText(ch).width, 0) + sp * (word.length - 1);
+        for (const [dx, dy, a] of [[1.6, 1.2, .28], [0, 0, 1]]) {
+          k.globalAlpha = a; let cx = (W - full) / 2 + dx;
+          for (const ch of word) { k.fillText(ch, cx, o.y + dy); cx += k.measureText(ch).width + sp; }
+        }
+      } else if (o.k === 'dots') { k.globalAlpha = .6; for (let x = PAD; x + 4 <= W - PAD; x += 9) k.fillRect(x, o.y, 4, 1.2); }
+      else if (o.k === 'bars') {   // decorative, seeded by the list number so a list keeps its stripes
+        let h = 7; for (const ch of o.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+        const rnd = () => (h = (h * 1103515245 + 12345) >>> 0) / 4294967296;
+        k.globalAlpha = 1; let x = (W - 220) / 2; const end = x + 220;
+        while (x < end) { const bw = 1 + Math.floor(rnd() * 3); k.fillRect(x, o.y, Math.min(bw, end - x), 34); x += bw + 1 + Math.floor(rnd() * 3); }
+      }
+    }
+    k.setTransform(1, 0, 0, 1, 0, 0); k.globalAlpha = .3; k.drawImage(ink, .6, .4); k.globalAlpha = 1;   // a hair of bleed
+    const id2 = k.getImageData(0, 0, ink.width, ink.height), q = id2.data, iw = ink.width;
+    // wear: a coarse random field thins the ink in patches, single pixels drop out as pinholes
+    const cell = Math.max(2, Math.round(S * 1.5)), cols = Math.ceil(iw / cell) + 1;
+    const field = Float32Array.from({ length: cols * (Math.ceil(ink.height / cell) + 1) }, Math.random);
+    for (let yy = 0, i = 0; yy < ink.height; yy++) {
+      const row = (yy / cell | 0) * cols;
+      for (let xx = 0; xx < iw; xx++, i += 4) {
+        if (!q[i + 3]) continue;
+        let a = q[i + 3] * (.76 + .24 * field[row + (xx / cell | 0)]);
+        if (Math.random() < .035) a *= .18;
+        q[i + 3] = a;
+      }
+    }
+    k.putImageData(id2, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(ink, 0, 0);
+    const tag = games.length > 1 ? `-${gi + 1}-${GAME_INFO[g]?.id || 'etc'}` : '';
+    return { cv, name: `cardraw-shopping-${rcStamp}${tag}.png` };
+    }
+  }
+  // the edge that uncovers the paper is a 56px fade driven by --rv (a registered length, so it animates); where
+  // that is missing, a hard clip does the same job
+  const RV = (() => { try { CSS.registerProperty({ name: '--rv', syntax: '<length>', inherits: false, initialValue: '0px' }); return true; }
+    catch (e) { return e.name === 'InvalidModificationError'; } })();
+  function openReceipt() {
+    clearTimeout(rcHide);
+    const fast = reduce();
+    stage.hidden = false; stage.scrollTop = 0; document.documentElement.classList.add('rc-lock');
+    feed.getAnimations({ subtree: true }).forEach(a => a.cancel());
+    feed.style.transition = 'none'; feed.style.opacity = ''; feed.style.transform = 'none';
+    stage.classList.add('is-open');
+    if (fast) return;
+    // printed, not slid: each sheet sits where it ends and is uncovered from its head down at a printer's pace over
+    // what the screen shows, easing out into a long, soft finish; every game's sheet comes out at once, together
+    const delay = 0;
+    feed.querySelectorAll('.rc-sheet').forEach(el => {
+      const top = el.getBoundingClientRect().top, H = el.offsetHeight, V = Math.max(160, Math.min(H, innerHeight - Math.max(0, top)));
+      const duration = Math.round(Math.max(1600, V / .34));
+      const kf = RV
+        ? [{ '--rv': '0px', transform: 'translateY(-14px)' }, { '--rv': `${V + 56}px`, transform: 'none' }]
+        : [{ clipPath: `inset(0 -60px ${H}px -60px)`, transform: 'translateY(-14px)' }, { clipPath: `inset(0 -60px ${H - V}px -60px)`, transform: 'none' }];
+      if (RV) el.classList.add('is-feeding');
+      el.animate(kf, { duration, delay, easing: 'cubic-bezier(.25, .1, .15, 1)', fill: 'backwards' })
+        .finished.then(() => el.classList.remove('is-feeding'), () => el.classList.remove('is-feeding'));
+    });
+  }
+  function closeReceipt() {
+    rcGen++; clearTimeout(closing);
+    shopbar.classList.remove('is-done', 'is-check', 'is-split'); sbActs.inert = true;
+    if (stage.hidden) return;
+    const fast = reduce();
+    feed.getAnimations({ subtree: true }).forEach(a => a.cancel());
+    stage.classList.remove('is-open'); document.documentElement.classList.remove('rc-lock');
+    feed.style.transition = fast ? 'none' : 'transform .5s cubic-bezier(.5, 0, .75, 0), opacity .45s ease';
+    feed.style.transform = fast ? 'none' : `translateY(${-Math.round(Math.min(feed.offsetHeight, innerHeight) * .35)}px)`;
+    feed.style.opacity = '0';
+    rcHide = setTimeout(() => { stage.hidden = true; }, fast ? 0 : 520);
+  }
+  stage.addEventListener('click', e => { if (!e.target.closest('canvas')) closeReceipt(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !stage.hidden) { e.preventDefault(); closeReceipt(); sbDone.focus({ preventScroll: true }); } });
+  // the PNG is made as the receipt is built, so a tap shares or downloads it at once (iOS only opens the share
+  // sheet straight from the tap): phones get the share sheet (save to photos), everything else a download
+  sbSave.addEventListener('click', async () => {
+    const files = rcFiles.filter(Boolean); if (!files.length || files.length < rcSheets.length) return;
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files })) {
+      try { await navigator.share({ files, title: '카드로우 쇼핑 리스트' }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    files.forEach((file, i) => setTimeout(() => {   // a file per sheet, a beat apart
+      const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name;
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    }, i * 300));
+  });
+  sbPrint.addEventListener('click', () => {
+    if (!rcSheets.length) return;
+    document.querySelectorAll('.rc-print').forEach(n => n.remove());   // afterprint is not reliable everywhere
+    const imgs = rcSheets.map((sh, i) => { const img = new Image(); img.className = 'rc-print'; img.alt = `쇼핑 리스트 영수증 ${i + 1}`; img.src = sh.cv.toDataURL('image/png'); return img; });
+    document.body.append(...imgs); document.body.classList.add('is-printing');
+    const done = () => { document.body.classList.remove('is-printing'); imgs.forEach(n => n.remove()); removeEventListener('afterprint', done); };
+    addEventListener('afterprint', done);
+    Promise.all(imgs.map(i => i.decode().catch(() => {}))).then(() => print());
+  });
   const gamesEl = document.getElementById('games'), catsEl = document.getElementById('cats'), gradeBar = document.getElementById('grades');
   let game = null;                 // top: one game
   let pack = null;                 // under it: one pack, or null for all
@@ -605,7 +1088,9 @@
   // Digimon's own grade order (its GRADES in index.html): each parallel (-P) right above its grade
   const GRADE_ORDER_DG = ['SEC-P', 'SEC', 'UR-P', 'UR', 'SR-P', 'SR', 'R-P', 'R', 'U-P', 'U', 'C-P', 'C', 'P-P', 'P'];
   // Weiss Schwarz's order (its GRADES in index.html): the printed rarity, rarest first
-  const GRADE_ORDER_WS = ['AGR', 'SIR', 'SEC+', 'SEC', 'SSP', 'SP', 'OFR', 'MVR', 'OLR', 'BDR', 'BNP', 'WIR', 'LRP', 'BR', 'RRR+', 'RRR', 'HRR', 'SR', 'RR', 'HR', 'R', 'HU', 'U', 'HC', 'C', 'CR', 'CC', 'N'];
+  const GRADE_ORDER_WS = ['AGR', 'SIR', 'SEC+', 'SEC', 'SSP+', 'SSP', 'SP', 'OFR', 'MVR', 'OLR', 'BDR', 'BNP', 'WIR', 'LRP', 'SPYR', 'BR', 'PRR+', 'PRR', 'RRR+', 'RRR', 'HRR', 'SR', 'RR', 'HR', 'R', 'HU', 'U', 'HC', 'C', 'CR', 'CC', 'N'];
+  // Riftbound's order (its GRADES in index.html): Signature, Overnumbered, Showcase, Epic, Rare, Uncommon, Common
+  const GRADE_ORDER_RB = ['SIG', 'OVN', 'S', 'E', 'R', 'U', 'C', 'P'];
   // the promo dex's kinds, in its order (PROMO_KINDS in index.html)
   const PROMO_KIND_ORDER = ['영화 특전', '게임 구입 특전', '맥도날드 해피세트', '판초 시리즈', '마리오 피카츄', '놀이 피카츄', '지역 한정 피카츄', '주인공의 피카츄', '릴리에', '아트 콜라보', '25주년 프로모 카드 팩', '상품 특전', '대회 특전', '이벤트', '프로모션 팩', '스탠다드 배틀 팩', '교류회', '잡지 부록'];
   const catSort = list => (a, b) => {
@@ -614,7 +1099,8 @@
       if (k === '기타') return 9999;
       const o = list.length && list.every(c => c.game === '원피스 카드 게임') ? GRADE_ORDER_OP
         : list.length && list.every(c => c.game === '디지몬 카드 게임') ? GRADE_ORDER_DG
-        : list.length && list.every(c => c.game === '바이스 슈발츠') ? GRADE_ORDER_WS : GRADE_ORDER;
+        : list.length && list.every(c => c.game === '바이스 슈발츠') ? GRADE_ORDER_WS
+        : list.length && list.every(c => c.game === '리프트 바운드') ? GRADE_ORDER_RB : GRADE_ORDER;
       const g = o.indexOf(k); if (g >= 0) return g;
       const p = PROMO_KIND_ORDER.indexOf(k); if (p >= 0) return 1000 + p;
       return list.some(c => catKey(c) === k && c.catRank >= 100 && c.catRank < 999) ? 1900 : 500;
@@ -627,8 +1113,8 @@
   const aura = c => isRGB(c) ? '' : CardFx.auraHTML({ grade: gradeId(c), set: c.set || '', code: c.code });
 
   const tile = (c, k, d) => `
-      <li class="tile is-in" style="--i:${d}" data-k="${k}">${aura(c)}
-        <button class="card" type="button" aria-label="${esc(c.name)} 자세히 보기">${c.image ? `<img src="${esc(c.image)}" alt="" loading="${k < 18 ? 'eager' : 'lazy'}" decoding="async">` : `<span class="blank">${esc(c.name)}</span>`}</button>
+      <li class="tile is-in${chosen.has(keyOf(c)) ? ' is-chosen' : ''}" style="--i:${d}" data-k="${k}">${aura(c)}
+        <button class="card" type="button" aria-label="${esc(c.name)} 자세히 보기"${shopping ? ` aria-pressed="${chosen.has(keyOf(c))}"` : ''}>${c.image ? `<img src="${esc(c.image)}" alt="" loading="${k < 18 ? 'eager' : 'lazy'}" decoding="async">` : `<span class="blank">${esc(c.name)}</span>`}<span class="pick" aria-hidden="true">${CHECK_SVG}</span></button>
         <div class="row">
           <span class="meta"><span class="name">${esc(c.name)}</span><span class="code">${esc(c.code)}${c.rarity ? `<b>${rarHTML(c.rarity, c.game)}</b>` : ''}</span></span>
           <button class="unwish" type="button" aria-label="${esc(c.name)} 위시리스트에서 빼기" title="위시리스트에서 빼기"><i class="ph-fill ph-heart" aria-hidden="true"></i></button>
@@ -668,6 +1154,7 @@
 
     const list = picked.size ? scope.filter(c => picked.has(catKey(c))) : scope;
     count.textContent = all.length ? `${list.length}장` : '';
+    shopBtn.hidden = !all.length;   // nothing saved, nothing to pick
     empty.hidden = all.length > 0;
     shown = [];
     // a game with nothing saved yet: say so, and point to its dex
@@ -686,6 +1173,7 @@
     }).join('');
     box.querySelectorAll('.bwr-glow').forEach(CardFx.startSparks);
     renderBar(all, games, inGame, packs, scope, cats, list);
+    updateBar();   // 전체 선택 / 초기화 follows the cards now shown
   }
 
   /* --- Phone filter bar and sheet (see the CSS): one line of two buttons, chips for what is picked --- */
@@ -787,6 +1275,10 @@
   box.addEventListener('click', e => {
     const li = e.target.closest('.tile'); if (!li) return;
     const c = shown[+li.dataset.k];
+    if (shopping) {   // picking: the card toggles, nothing opens and nothing leaves the list
+      if (!e.target.closest('.card') || shopbar.classList.contains('is-done')) return;
+      const k = keyOf(c); chosen.has(k) ? chosen.delete(k) : chosen.add(k); return paintPicks();
+    }
     if (e.target.closest('.card')) return openPeek(+li.dataset.k);
     if (!e.target.closest('.unwish')) return;
     const done = () => { write(readRaw().filter(w => !same(w, c))); render(); };
@@ -1053,6 +1545,6 @@
 })();
 </script>
 <link rel="stylesheet" href="site-footer.css">
-<script src="site-footer.js?v=20261206a"></script>
+<script src="site-footer.js?v=20261220a"></script>
 </body>
 </html>

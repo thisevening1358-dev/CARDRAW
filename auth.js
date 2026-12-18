@@ -37,9 +37,44 @@
   const sb = window.supabase && window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, storageKey: 'cardraw.auth', storage: sessionStore }
   });
+  /* Storage full: this browser keeps both card lists in localStorage (about 5MB a site, so roughly 15,000 cards
+     between them). A write that no longer fits used to fail without a word; now a short notice says so. Every page
+     that saves a list loads this file, so they all share the one notice (window.CARDRAW_STORAGE_FULL). */
+  const LIST_KEYS = new Set(['cardraw.wishlist', 'cardraw.owned']);
+  const isFull = e => !!e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014);
+  let fullEl = null, fullTimer = 0;
+  function storageFull() {
+    if (!document.body) return;
+    if (!fullEl) {
+      const css = document.createElement('style');
+      css.textContent = `
+        .cd-full { position: fixed; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom)); z-index: 60;
+          width: max-content; max-width: calc(100vw - 40px); box-sizing: border-box; display: flex; gap: 12px; align-items: flex-start;
+          padding: 14px 20px 14px 16px; border-radius: 16px; background: #121418; color: #fff; font-family: inherit; word-break: keep-all;
+          box-shadow: 0 16px 34px -12px rgb(18 20 24 / .45); pointer-events: none;
+          opacity: 0; transform: translate(-50%, 10px); transition: opacity .35s, transform .45s cubic-bezier(.2, .8, .2, 1); }
+        .cd-full.is-on { opacity: 1; transform: translate(-50%, 0); }
+        .cd-full i { flex: none; margin-top: 1px; font-size: 20px; color: #8e9bf0; }
+        .cd-full b { display: block; font-size: 14px; font-weight: 700; line-height: 1.45; }
+        .cd-full span { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 500; line-height: 1.5; color: rgb(255 255 255 / .68); }
+        @media (prefers-reduced-motion: reduce) { .cd-full { transition: opacity .2s; transform: translate(-50%, 0); } }`;
+      document.head.appendChild(css);
+      fullEl = document.createElement('div');
+      fullEl.className = 'cd-full';
+      fullEl.setAttribute('role', 'alert');
+      fullEl.innerHTML = '<i class="ph-bold ph-warning-circle" aria-hidden="true"></i><p><b>저장 공간이 가득 차서 카드를 담지 못했어요.</b><span>위시리스트나 보유 카드를 조금 정리하면 다시 담을 수 있어요.</span></p>';
+      fullEl.querySelector('p').style.margin = '0';
+      document.body.appendChild(fullEl);
+    }
+    clearTimeout(fullTimer);
+    requestAnimationFrame(() => fullEl.classList.add('is-on'));
+    fullTimer = setTimeout(() => fullEl.classList.remove('is-on'), 5200);
+  }
+  window.CARDRAW_STORAGE_FULL = storageFull;
+  // set() answers whether the write landed, so the sync never records a list it could not keep
   const store = {
     get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } },
-    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { if (LIST_KEYS.has(k) && isFull(e)) storageFull(); return false; } },
     del(k) { try { localStorage.removeItem(k); } catch (_) {} }
   };
   const emailOf = id => `${id}@users.cardraw.local`;
@@ -153,8 +188,23 @@
   /* Card list sync, per list: a three-way merge of this browser (L), the account (R) and what both held at the last
      sync (B), so an add or a removal on either side wins over "nothing happened" on the other. Cards kept while
      signed out join the account at the first sign-in (B is empty then). */
+  // the API hands back at most 1000 rows a request, so the account's list is read a page at a time (in a fixed
+  // order, so pages neither skip nor repeat). Reading only the first page made every card past 1000 look removed
+  // elsewhere, and they dropped out of this browser's list
+  const PAGE = 1000;
+  async function fetchAll(kind) {
+    const rows = [];
+    // steps by what actually came back, so a server cap below 1000 still pages through; an empty page ends it
+    for (let from = 0; ; ) {
+      const { data, error } = await sb.from('user_cards').select('game, set_id, code, data').eq('kind', kind)
+        .order('game').order('set_id').order('code').range(from, from + PAGE - 1);
+      if (error) return { error };
+      if (!data.length) return { rows };
+      rows.push(...data); from += data.length;
+    }
+  }
   async function syncList(Ls) {
-    const { data: rows, error } = await sb.from('user_cards').select('game, set_id, code, data').eq('kind', Ls.kind);
+    const { rows, error } = await fetchAll(Ls.kind);
     if (error) return;
     const L = new Map(read(Ls).map(c => [keyOf(c), c]));
     const R = new Map(rows.map(r => [[r.game, r.set_id, r.code].join('|'), r.data]));
@@ -169,16 +219,15 @@
       if (B.has(k)) drop.push(k);                                 // removed here: remove there
       else out.set(k, c);                                         // new there: bring it down
     }
-    if (add.length) {
-      const { error: e } = await sb.from('user_cards').upsert(add.map(c => ({
-        kind: Ls.kind, game: gameOf(c), set_id: c.set || '', code: c.code, data: { ...c, game: gameOf(c) }
-      })), { onConflict: 'user_id,kind,game,set_id,code', ignoreDuplicates: true });
+    // sent up in batches of 500, so a long list never goes as one oversized request
+    const row = c => ({ kind: Ls.kind, game: gameOf(c), set_id: c.set || '', code: c.code, data: { ...c, game: gameOf(c) } });
+    for (let i = 0; i < add.length; i += 500) {
+      const { error: e } = await sb.from('user_cards').upsert(add.slice(i, i + 500).map(row),
+        { onConflict: 'user_id,kind,game,set_id,code', ignoreDuplicates: true });
       if (e) return;
     }
-    if (renamed.length) {
-      await sb.from('user_cards').upsert(renamed.map(c => ({
-        kind: Ls.kind, game: gameOf(c), set_id: c.set || '', code: c.code, data: { ...c, game: gameOf(c) }
-      })), { onConflict: 'user_id,kind,game,set_id,code' });
+    for (let i = 0; i < renamed.length; i += 500) {
+      await sb.from('user_cards').upsert(renamed.slice(i, i + 500).map(row), { onConflict: 'user_id,kind,game,set_id,code' });
     }
     for (const k of drop) {
       const [game, set_id, code] = k.split('|');
@@ -186,7 +235,9 @@
     }
     const next = [...out.values()];
     const before = JSON.stringify(read(Ls));
-    store.set(Ls.key, next);
+    // a list too big to keep here leaves the last sync's record as it was: recording it anyway would make the next
+    // sync read the cards that did not fit as removed here, and delete them from the account
+    if (!store.set(Ls.key, next)) return;
     store.set(Ls.base, [...out.keys()]);
     if (JSON.stringify(next) !== before) announce(Ls);
   }
@@ -232,6 +283,10 @@
     },
     '나루토 카드 게임': {
       load: () => fetch('data/naruto-cards.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)
+        .then(d => (d && d.packs) || {})
+    },
+    '리프트 바운드': {
+      load: () => fetch('data/riftbound-cards.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)
         .then(d => (d && d.packs) || {})
     }
   };
@@ -285,8 +340,25 @@
   sync();
   if (!sb) freshen().catch(() => {});   // with an account, freshen runs as each sync ends
 
+  // the card game (game.html): its server functions in supabase/004_game.sql, and the account's owned copies.
+  // Each returns { data, error }; a refused call's error.message is a GAME_* code.
+  const game = {
+    rpc: (fn, args) => sb ? sb.rpc(fn, args) : Promise.resolve({ data: null, error: { message: 'GAME_OFFLINE' } }),
+    async cards() {
+      if (!sb) return { data: null, error: { message: 'GAME_OFFLINE' } };
+      const out = [];
+      for (let from = 0; ; from += 1000) {     // the API hands out at most 1,000 rows a request
+        const { data, error } = await sb.from('game_cards').select('id, set_id, n, obtained_at')
+          .order('obtained_at', { ascending: false }).range(from, from + 999);
+        if (error) return { data: null, error };
+        out.push(...data);
+        if (data.length < 1000) return { data: out, error: null };
+      }
+    }
+  };
+
   window.CardrawAuth = {
     session, profile, signUp, signIn, signOut, updateNickname, nextNicknameChange, updateShowcase, changePassword, sync,
-    keyOf, gameOf, games: Object.values(GAME_NAMES), available: !!sb
+    keyOf, gameOf, games: Object.values(GAME_NAMES), available: !!sb, game
   };
 })();

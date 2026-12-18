@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>카드 수집 · 카드로우</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2.0.5/fonts/variable/woff2/SUIT-Variable.css">
+<script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
+<style>
+  /* the card game (STEP 0): today's shops, buying and opening packs, the 카드로우샵 buyback.
+     Same studio world as my page: SUIT, the chrome wordmark, one brand blue. Radii: pills for controls, 14px for
+     panels, the dex's card corner (4.6cqw) for cards. */
+  :root {
+    --studio-hi: #f3f5f9; --studio-mid: #e1e5ec;
+    --ink: #121418; --ink-soft: #5d626c; --brand: #4c5fd7; --brand-soft: rgb(76 95 215 / .1);
+    --line: rgb(18 20 24 / .12); --line-soft: rgb(18 20 24 / .07);
+    --danger: #b3261e; --ok: #1d6b3a;
+    --panel: rgb(255 255 255 / .62);
+    --ease: cubic-bezier(.16, 1, .3, 1);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html { scrollbar-color: rgb(18 20 24 / .28) transparent; }
+  body {
+    min-height: 100dvh;
+    background:
+      radial-gradient(70% 60vh at 50% 20vh, var(--studio-hi) 0%, transparent 70%),
+      linear-gradient(180deg, var(--studio-mid) 0, var(--studio-hi) 40vh, #eceff4 100%);
+    color: var(--ink); font-family: "SUIT Variable", SUIT, system-ui, sans-serif; -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--ink); color: var(--studio-hi); }
+  button { font: inherit; color: inherit; }
+  a { color: inherit; text-underline-offset: 3px; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+  .wrap { max-width: 1680px; margin: 0 auto; padding: 0 clamp(48px, 5vw, 88px) 120px; }
+  @media (max-width: 768px) { .wrap { padding-left: 20px; padding-right: 20px; } }
+  header { height: 72px; display: flex; align-items: center; justify-content: space-between; }
+  .wordmark { display: inline-flex; border-radius: 4px; }
+  .wordmark img { height: 46px; width: auto; margin-left: -6px; display: block;
+    filter: drop-shadow(0 1px 0 rgb(255 255 255 / .7)) drop-shadow(0 6px 10px rgb(14 12 24 / .32)); }
+  /* Quick menu: the same chrome 2x2 control as the dex (index.html), here for 도감, my page, wishlist and top.
+     Fixed top right, its squares lined up with the page's right margin. */
+  .qnav {
+    --size: 44px;
+    position: fixed; z-index: 9;
+    top: 14px;
+    /* the glyph block (26px) sits centred in the 44px hit area: pull the box out by the 9px inset so the squares'
+       right edge meets the ticks' right edge */
+    right: max(calc(clamp(48px, 5vw, 88px) - 9px), calc((100vw - 1680px) / 2 + 79px));
+    width: var(--size); height: var(--size);
+  }
+  .qnav-toggle {
+    all: unset; box-sizing: border-box; position: relative; z-index: 2;
+    width: var(--size); height: var(--size); border-radius: 999px;
+    display: grid; place-items: center; cursor: pointer;
+    transition: background-color .2s, transform .2s;
+  }
+  .qnav-toggle:hover { background: rgb(18 20 24 / .06); }
+  .qnav-toggle:active { transform: scale(.92); }
+  .qnav-toggle:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  /* the close mark: two chrome bars, hidden until the squares have left */
+  /* the close mark: satin chrome, softer than the icons (lighter bands, a faint bevel) */
+  .qnav-x { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none;
+    filter: drop-shadow(0 .6px 0 rgb(255 255 255 / .95))
+      drop-shadow(0 1px 0 #2a2337)
+      drop-shadow(0 1px 0 #1c1520)
+      drop-shadow(0 3px 3px rgb(20 16 40 / .35)); }
+  .qnav-x::before, .qnav-x::after {
+    content: ""; grid-area: 1 / 1; width: 20px; height: 3px; border-radius: 2px;
+    background: linear-gradient(165deg, #ffffff 0%, #d6e1ff 20%, #8a9ad0 34%, #1c1219 48%, #0c070a 52%, #f4f8ff 56%, #9fb3ec 70%, #2a2337 88%, #c6d4ff 100%);
+    transform: rotate(0) scaleX(0); transition: transform .35s cubic-bezier(.16, 1, .3, 1);
+  }
+  .qnav[data-open="true"] .qnav-x::before { transform: rotate(45deg) scaleX(1); transition-delay: .12s; }
+  .qnav[data-open="true"] .qnav-x::after { transform: rotate(-45deg) scaleX(1); transition-delay: .16s; }
+
+  /* items live at the trigger's centre; the 2x2 offsets (--cx, --cy) make them the closed squares */
+  .qnav-item {
+    all: unset; box-sizing: border-box;
+    position: absolute; left: 2px; top: 2px; width: 40px; height: 40px;
+    display: grid; place-items: center; cursor: pointer;
+    transform: translate(var(--cx), var(--cy));
+    transition: transform .55s cubic-bezier(.34, 1.45, .55, 1) calc((3 - var(--i)) * 38ms);
+    pointer-events: none;
+  }
+  .qnav-chip {
+    grid-area: 1 / 1; width: 40px; height: 40px; border-radius: 10px;
+    transform: scale(.3);                       /* 12px squares while closed */
+    transition: transform .55s cubic-bezier(.34, 1.45, .55, 1) calc((3 - var(--i)) * 38ms),
+                border-radius .45s cubic-bezier(.16, 1, .3, 1) calc((3 - var(--i)) * 38ms);
+    position: relative;
+  }
+  /* closed face: solid chrome; open face: a frosted disc with a hairline rim */
+  .qnav-chip::before, .qnav-chip::after { content: ""; position: absolute; inset: 0; border-radius: inherit; transition: opacity .3s ease calc((3 - var(--i)) * 38ms); }
+  .qnav-chip::before { background: linear-gradient(165deg, #ffffff 0%, #d6e1ff 20%, #8a9ad0 34%, #1c1219 48%, #0c070a 52%, #f4f8ff 56%, #9fb3ec 70%, #2a2337 88%, #c6d4ff 100%); box-shadow: inset 0 1px 0 rgb(255 255 255 / .9), 0 1px 0 #2a2337; }
+  .qnav-chip::after {
+    opacity: 0;
+    background: rgb(255 255 255 / .62);
+    -webkit-backdrop-filter: blur(10px) saturate(1.4); backdrop-filter: blur(10px) saturate(1.4);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / .8), 0 6px 18px -6px rgb(20 16 40 / .35);
+  }
+  .qnav-item i {
+    grid-area: 1 / 1; position: relative; z-index: 1;
+    font-size: 25px; line-height: 1;
+    background: linear-gradient(165deg, #ffffff 0%, #d6e1ff 20%, #8a9ad0 34%, #1c1219 48%, #0c070a 52%, #f4f8ff 56%, #9fb3ec 70%, #2a2337 88%, #c6d4ff 100%); -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
+    filter: drop-shadow(0 .6px 0 rgb(255 255 255 / .95))
+      drop-shadow(0 1px 0 #2a2337)
+      drop-shadow(0 1px 0 #1c1520)
+      drop-shadow(0 3px 3px rgb(20 16 40 / .35)) blur(6px);
+    opacity: 0; transform: scale(.4);
+    transition: opacity .3s ease, transform .45s cubic-bezier(.34, 1.45, .55, 1), filter .4s ease;
+  }
+  .qnav-label {
+    position: absolute; top: calc(100% + 6px); left: 50%; transform: translate(-50%, -4px);
+    font-size: 11px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; color: var(--ink-soft);
+    opacity: 0; pointer-events: none; transition: opacity .2s, transform .25s cubic-bezier(.16, 1, .3, 1);
+  }
+  .qnav[data-open="true"] .qnav-item {
+    transform: translate(var(--ox), 0); pointer-events: auto;
+    transition-delay: calc(var(--i) * 45ms);
+  }
+  .qnav[data-open="true"] .qnav-chip { transform: none; border-radius: 999px; transition-delay: calc(var(--i) * 45ms); }
+  .qnav[data-open="true"] .qnav-chip::before { opacity: 0; transition-delay: calc(var(--i) * 45ms + 90ms); }
+  .qnav[data-open="true"] .qnav-item i {
+    opacity: 1; transform: none; filter: drop-shadow(0 .6px 0 rgb(255 255 255 / .95))
+      drop-shadow(0 1px 0 #2a2337)
+      drop-shadow(0 1px 0 #1c1520)
+      drop-shadow(0 3px 3px rgb(20 16 40 / .35)) blur(0);
+    transition-delay: calc(var(--i) * 45ms + 140ms);
+  }
+  .qnav-item:hover .qnav-label, .qnav-item:focus-visible .qnav-label { opacity: 1; transform: translate(-50%, 0); }
+  .qnav-item:hover .qnav-chip { transform: scale(1.08); transition-delay: 0s; }
+  .qnav-item:active .qnav-chip { transform: scale(.94); }
+  .qnav-item:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 999px; }
+  @media (prefers-reduced-motion: reduce) {
+    .qnav *, .qnav *::before, .qnav *::after { transition-duration: 0s !important; transition-delay: 0s !important; }
+  }
+
+  @media (hover: hover) { .qnav-item:hover .qnav-label { color: var(--brand); } }
+  @media (max-width: 768px) {
+    .qnav { right: 11px; }
+    /* tighter spacing so the open row clears the wordmark on a phone */
+    .qnav-item:nth-child(1) { --ox: -44px !important; } .qnav-item:nth-child(2) { --ox: -84px !important; }
+    .qnav-item:nth-child(3) { --ox: -124px !important; } .qnav-item:nth-child(4) { --ox: -164px !important; }
+  }
+  main[aria-busy="true"] > section { visibility: hidden; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap;
+    height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid transparent; cursor: pointer;
+    font-size: 15px; font-weight: 700; text-decoration: none; transition: background-color .2s, color .2s, transform .15s var(--ease); }
+  .btn:active:not(:disabled) { transform: scale(.98); }
+  .btn-main { background: var(--ink); color: #f6f7f9; }
+  .btn-main:hover:not(:disabled) { background: #2a2e36; }
+  .btn-line { background: rgb(255 255 255 / .7); border-color: var(--line); }
+  .btn-line:hover:not(:disabled) { background: #fff; border-color: rgb(18 20 24 / .22); }
+  .btn:disabled { cursor: not-allowed; opacity: .42; }
+  .btn small { font-size: 13px; font-weight: 600; opacity: .72; font-variant-numeric: tabular-nums; }
+
+  /* signed out */
+  .gate { max-width: 560px; padding: clamp(56px, 10vh, 120px) 0 40px; }
+  .gate h1 { font-size: clamp(36px, 4.4vw, 56px); font-weight: 800; letter-spacing: -0.04em; line-height: 1.08; word-break: keep-all; }
+  .gate p { margin: 16px 0 32px; font-size: 17px; line-height: 1.65; color: var(--ink-soft); word-break: keep-all; max-width: 44ch; }
+
+  /* signed in: title + wallet */
+  .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px 40px; flex-wrap: wrap; padding: 40px 0 28px; }
+  .head h1 { font-size: clamp(32px, 3.6vw, 48px); font-weight: 800; letter-spacing: -0.04em; line-height: 1.05; }
+  .head .meta { margin-top: 10px; font-size: 14px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+  .wallet { display: flex; align-items: center; gap: 8px 28px; flex-wrap: wrap; }
+  .wallet dl { display: flex; gap: 28px; }
+  .wallet dt { font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+  .wallet dd { margin-top: 2px; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .wallet dd.gold { color: var(--brand); }
+  .wallet dd span { font-size: 14px; font-weight: 700; color: var(--ink-soft); }
+
+  /* the four shops */
+  .spots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .spot { text-align: left; padding: 16px 18px; border-radius: 14px; border: 1px solid var(--line-soft); background: var(--panel);
+    cursor: pointer; transition: background-color .2s, border-color .2s, box-shadow .25s var(--ease); }
+  .spot:hover { background: rgb(255 255 255 / .85); }
+  .spot[aria-selected="true"] { background: #fff; border-color: rgb(18 20 24 / .18); box-shadow: 0 10px 28px -14px rgb(26 30 60 / .32); }
+  .spot b { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; letter-spacing: -0.01em; }
+  .spot b i { font-size: 18px; color: var(--ink-soft); }
+  .spot[aria-selected="true"] b i { color: var(--brand); }
+  .spot span { display: block; margin-top: 6px; font-size: 13px; line-height: 1.45; color: var(--ink-soft); word-break: keep-all; }
+  @media (max-width: 900px) {
+    .spots { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 20px; margin: 0 -20px; padding: 2px 20px 6px; scrollbar-width: none; }
+    .spot { flex: 0 0 min(70vw, 240px); scroll-snap-align: start; }
+  }
+
+  /* today's shelf */
+  .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; margin-top: 18px; }
+  .pack { display: grid; grid-template-columns: 96px 1fr; gap: 18px; align-items: center; padding: 18px; border-radius: 14px;
+    background: var(--panel); border: 1px solid var(--line-soft); }
+  .pack-art { width: 96px; aspect-ratio: 220 / 446; display: grid; place-items: center; }
+  .pack-art img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 8px 12px rgb(20 18 40 / .28)); }
+  .pack h3 { font-size: 17px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.3; word-break: keep-all; }
+  .pack .sub { margin-top: 4px; font-size: 13px; color: var(--ink-soft); }
+  .pack .price { margin-top: 12px; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .pack .price s { margin-left: 6px; font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+  .pack .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .pack .acts .btn { height: 40px; padding: 0 16px; font-size: 14px; }
+  .empty { grid-column: 1 / -1; padding: 40px 0; color: var(--ink-soft); font-size: 15px; }
+  .skel { height: 196px; border-radius: 14px; background: linear-gradient(100deg, rgb(255 255 255 / .4) 30%, rgb(255 255 255 / .8) 50%, rgb(255 255 255 / .4) 70%) 0 0 / 300% 100%;
+    animation: skel 1.4s linear infinite; }
+  @keyframes skel { to { background-position: -150% 0; } }
+
+  /* what came out */
+  .result { margin-top: 40px; padding: clamp(20px, 3vw, 32px); border-radius: 14px; background: #fff; border: 1px solid var(--line-soft);
+    box-shadow: 0 18px 48px -28px rgb(26 30 60 / .4); }
+  .result-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .result h2 { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+  .result .note { font-size: 14px; color: var(--ink-soft); }
+  .god { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 6px 12px; border-radius: 999px;
+    background: var(--brand-soft); color: var(--brand); font-size: 14px; font-weight: 800; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 16px 14px; margin-top: 20px; }
+  .card { container-type: inline-size; }
+  .card .face { aspect-ratio: 63 / 88; border-radius: 4.6cqw; overflow: hidden; background: #e9ebef;
+    box-shadow: 0 6px 14px -8px rgb(20 18 40 / .45); }
+  .card .face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .card.hit .face { box-shadow: 0 0 0 2px var(--brand), 0 10px 22px -10px rgb(40 50 140 / .55); }
+  .card p { margin-top: 8px; font-size: 13px; font-weight: 600; line-height: 1.35; word-break: keep-all; }
+  .card p em { display: block; font-style: normal; font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+  .card.hit p em { color: var(--brand); }
+  .rest { margin-top: 18px; font-size: 14px; color: var(--ink-soft); }
+  @media (prefers-reduced-motion: no-preference) {
+    .cards.reveal .card { animation: deal .7s var(--ease) both; animation-delay: calc(var(--i) * 70ms); }
+    @keyframes deal { from { opacity: 0; transform: translateY(14px) scale(.96); filter: blur(6px); } }
+  }
+
+  /* 카드로우샵 매입 */
+  .sell { margin-top: 40px; }
+  .sell h2 { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+  .sell > p { margin-top: 8px; font-size: 14px; color: var(--ink-soft); }
+  .sell .cards { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
+  .sell .card { position: relative; }
+  .sell .pick { all: unset; display: block; cursor: pointer; border-radius: 6px; }
+  .sell .pick:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .sell .card.on .face { box-shadow: 0 0 0 2px var(--ink), 0 10px 22px -10px rgb(20 18 40 / .5); }
+  .sell .count { position: absolute; top: 6px; right: 6px; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 999px;
+    display: grid; place-items: center; background: rgb(18 20 24 / .78); color: #fff; font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .sell .card.on .count { background: var(--brand); }
+  .sell .less { position: absolute; top: 6px; left: 6px; width: 26px; height: 26px; border-radius: 999px; border: 0; cursor: pointer;
+    display: none; place-items: center; background: #fff; box-shadow: 0 2px 6px rgb(20 18 40 / .3); }
+  .sell .card.on .less { display: grid; }
+  .sellbar { position: sticky; bottom: 16px; margin-top: 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 12px 12px 20px; border-radius: 999px; background: rgb(18 20 24 / .92); color: #f6f7f9;
+    box-shadow: 0 16px 40px -18px rgb(14 12 24 / .6); font-variant-numeric: tabular-nums; }
+  .sellbar span { font-size: 14px; font-weight: 600; }
+  .sellbar b { font-size: 16px; }
+  .sellbar .btn { height: 40px; background: #f6f7f9; color: var(--ink); }
+
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 12px); opacity: 0; pointer-events: none;
+    max-width: min(92vw, 520px); padding: 12px 18px; border-radius: 14px; background: var(--ink); color: #f6f7f9;
+    font-size: 14px; font-weight: 600; line-height: 1.5; box-shadow: 0 14px 36px -16px rgb(14 12 24 / .6);
+    transition: opacity .3s var(--ease), transform .3s var(--ease); }
+  .toast.on { opacity: 1; transform: translate(-50%, 0); }
+  .toast.bad { background: var(--danger); }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="wordmark" href="./" aria-label="카드로우 홈"><img src="assets/logo-cardraw.png?v=20261205" alt="카드로우" width="640" height="219" decoding="async"></a>
+    </header>
+    <div class="qnav" id="qnav" data-open="false">
+      <button class="qnav-toggle" id="qnav-toggle" type="button" aria-expanded="false" aria-controls="qnav-menu" aria-label="빠른 메뉴 열기"><span class="qnav-x" aria-hidden="true"></span></button>
+      <div id="qnav-menu" role="menu" aria-label="빠른 메뉴">
+        <button class="qnav-item" type="button" role="menuitem" data-go="dex" style="--i:0; --cx:-7.5px; --cy:-7.5px; --ox:-52px" tabindex="-1"><span class="qnav-chip"></span><i class="ph-fill ph-cards" aria-hidden="true"></i><span class="qnav-label">도감</span></button>
+        <button class="qnav-item" type="button" role="menuitem" data-go="me" style="--i:1; --cx:7.5px; --cy:-7.5px; --ox:-100px" tabindex="-1"><span class="qnav-chip"></span><i class="ph-fill ph-user" aria-hidden="true"></i><span class="qnav-label">마이페이지</span></button>
+        <button class="qnav-item" type="button" role="menuitem" data-go="wish" style="--i:2; --cx:-7.5px; --cy:7.5px; --ox:-148px" tabindex="-1"><span class="qnav-chip"></span><i class="ph-fill ph-heart" aria-hidden="true"></i><span class="qnav-label">위시리스트</span></button>
+        <button class="qnav-item" type="button" role="menuitem" data-go="top" style="--i:3; --cx:7.5px; --cy:7.5px; --ox:-196px" tabindex="-1"><span class="qnav-chip"></span><i class="ph-bold ph-arrow-line-up" aria-hidden="true"></i><span class="qnav-label">맨 위로</span></button>
+      </div>
+    </div>
+    <main id="main" aria-busy="true">
+      <section class="gate" id="gate" hidden>
+        <h1>매일 바뀌는 상점에서 팩을 열어 보세요</h1>
+        <p>카드 수집 게임은 로그인한 계정으로 이어집니다. 골드와 모은 카드는 계정에 저장돼요.</p>
+        <a class="btn btn-main" href="login.html?next=game.html">로그인</a>
+      </section>
+
+      <section id="play" hidden>
+        <div class="head">
+          <div>
+            <h1>카드 수집</h1>
+            <p class="meta" id="today"></p>
+          </div>
+          <div class="wallet">
+            <dl>
+              <div><dt>골드</dt><dd class="gold" id="gold">0</dd></div>
+              <div><dt>무료 방문</dt><dd id="visits">0<span>/4</span></dd></div>
+              <div><dt>박스</dt><dd id="boxes">0<span>/3</span></dd></div>
+            </dl>
+            <button class="btn btn-line" id="daily" type="button"><i class="ph ph-calendar-check" aria-hidden="true"></i>출석 골드 <small>+3,000G</small></button>
+          </div>
+        </div>
+
+        <div class="spots" role="tablist" aria-label="상점" id="spots"></div>
+        <div class="shelf" id="shelf" role="tabpanel" aria-live="polite"></div>
+
+        <section class="result" id="result" hidden aria-live="polite">
+          <div class="result-head">
+            <h2 id="result-title"></h2>
+            <p class="note" id="result-note"></p>
+          </div>
+          <div id="result-god"></div>
+          <div class="cards" id="result-cards"></div>
+          <p class="rest" id="result-rest"></p>
+        </section>
+
+        <section class="sell" id="sell" hidden>
+          <h2>카드 매입</h2>
+          <p>카드로우샵이 등급마다 정해진 값으로 사 갑니다. 카드를 누를 때마다 한 장씩 담겨요.</p>
+          <div class="cards" id="sell-cards"></div>
+          <div class="sellbar" id="sellbar" hidden>
+            <span><b id="sell-n">0</b>장 · <b id="sell-g">0</b>G</span>
+            <button class="btn" id="sell-go" type="button">매입하기</button>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="games.js?v=20261219c"></script>
+<script src="auth.js?v=20261220a"></script>
+<script>
+(() => {
+  const A = window.CardrawAuth;
+  const $ = id => document.getElementById(id);
+  const fmt = n => Number(n).toLocaleString('ko-KR');
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+  const SPOTS = [
+    { id: 'official',   name: '공식 카드샵', icon: 'ph-storefront',     note: '최신 팩 3종 · 정가. 같은 팩은 하루 1박스' },
+    { id: 'cardraw',    name: '카드로우샵',   icon: 'ph-cards',          note: '구판까지 5종 · 정가보다 20% 비싸요. 카드 매입' },
+    { id: 'vending',    name: '카드 자판기',  icon: 'ph-vault',          note: '최신 팩 3종 · 정가. 낱팩만 팔아요' },
+    { id: 'stationery', name: '문구점',       icon: 'ph-pencil-simple',  note: '구판 3종 · 정가보다 50~80% 비싸요' }
+  ];
+  const ERR = {
+    GAME_LOGIN_REQUIRED: '로그인이 풀렸어요. 다시 로그인해 주세요.',
+    GAME_DAILY_TAKEN: '오늘 출석 골드는 이미 받았어요. 내일 자정에 다시 받을 수 있어요.',
+    GAME_NOT_ON_SHELF: '지금 진열된 팩이 아니에요. 자정이 지나 진열이 바뀌었을 수 있어요.',
+    GAME_NO_VISITS: '오늘 무료 방문을 모두 썼어요. 박스는 아직 살 수 있어요.',
+    GAME_NO_BOXES_HERE: '카드 자판기는 낱팩만 팔아요.',
+    GAME_NO_BOXES_LEFT: '박스는 하루 3개까지 살 수 있어요.',
+    GAME_BOX_LIMIT: '공식 카드샵은 같은 팩을 하루 1박스만 팔아요.',
+    GAME_NOT_ENOUGH_GOLD: '골드가 모자라요.',
+    GAME_NOTHING_TO_SELL: '팔 카드를 먼저 골라 주세요.',
+    GAME_OFFLINE: '서버에 연결할 수 없어요. 잠시 뒤 다시 시도해 주세요.'
+  };
+  const errText = e => {
+    const m = (e && (e.message || e.msg)) || '';
+    const code = (m.match(/GAME_[A-Z_]+/) || [])[0];
+    if (code && ERR[code]) return ERR[code];
+    if (/could not find the function|PGRST202|does not exist/i.test(m)) return '게임 서버가 아직 준비되지 않았어요.';
+    return '요청을 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.';
+  };
+  let toastT = 0;
+  const toast = (msg, bad) => {
+    const t = $('toast'); t.textContent = msg; t.classList.toggle('bad', !!bad); t.classList.add('on');
+    clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3600);
+  };
+
+  let DATA = null, status = null, spot = 'official', shelf = [], owned = [], picked = new Map(), busy = false;
+  const card = (set, n) => DATA.cards[set] && DATA.cards[set][n];
+  const HIT = new Set(['RR', 'RRR', 'ACE', 'K', 'S', 'AR', 'CHR', 'MA', 'PIKA', 'CLS', 'SR', 'CSR', 'SSR', 'HR', 'SAR', 'UR', 'BWR', 'MUR', 'FUR', 'RGB']);
+
+  function paintStatus() {
+    $('gold').textContent = fmt(status.gold) + 'G';
+    $('visits').innerHTML = `${status.visitsLeft}<span>/4</span>`;
+    $('boxes').innerHTML = `${status.boxesLeft}<span>/3</span>`;
+    const d = $('daily'); d.disabled = status.dailyTaken;
+    d.innerHTML = status.dailyTaken ? '<i class="ph ph-check" aria-hidden="true"></i>오늘 출석 완료'
+                                    : '<i class="ph ph-calendar-check" aria-hidden="true"></i>출석 골드 <small>+3,000G</small>';
+    const [y, m, dd] = status.today.split('-');
+    $('today').textContent = `${+y}년 ${+m}월 ${+dd}일 진열 · 상점은 매일 자정에 바뀌어요`;
+  }
+
+  function paintSpots() {
+    $('spots').innerHTML = SPOTS.map(s => `
+      <button class="spot" role="tab" type="button" data-spot="${s.id}" aria-selected="${s.id === spot}" tabindex="${s.id === spot ? 0 : -1}">
+        <b><i class="ph ${s.icon}" aria-hidden="true"></i>${s.name}</b><span>${s.note}</span>
+      </button>`).join('');
+  }
+
+  function paintShelf() {
+    const el = $('shelf');
+    if (!shelf.length) { el.innerHTML = '<p class="empty">오늘은 이 상점에 진열된 팩이 없어요.</p>'; return; }
+    el.innerHTML = shelf.map(p => {
+      const boxPrice = p.price * p.box;
+      const canPack = status.visitsLeft > 0 && status.gold >= p.price;
+      const canBox = status.boxesLeft > 0 && status.gold >= boxPrice;
+      const [y, m] = p.date.split('-');
+      return `<article class="pack">
+        <div class="pack-art"><img src="assets/sets/pokemon/${esc(p.id)}.png?v=20261210a" alt="" width="220" height="446" decoding="async" onerror="this.remove()"></div>
+        <div>
+          <h3>${esc(p.name)}</h3>
+          <p class="sub">${esc(p.kind)} · ${p.cards}장 · ${+y}년 ${+m}월</p>
+          <p class="price">1팩 ${fmt(p.price)}G${p.price !== p.list ? `<s>정가 ${fmt(p.list)}G</s>` : ''}</p>
+          <div class="acts">
+            <button class="btn btn-main" type="button" data-open="pack" data-pack="${esc(p.id)}" ${canPack ? '' : 'disabled'}>1팩 열기</button>
+            ${p.boxes ? `<button class="btn btn-line" type="button" data-open="box" data-pack="${esc(p.id)}" ${canBox ? '' : 'disabled'}>박스 <small>${p.box}팩 ${fmt(boxPrice)}G</small></button>` : ''}
+          </div>
+        </div>
+      </article>`;
+    }).join('');
+  }
+
+  async function loadShelf() {
+    $('shelf').innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+    const { data, error } = await A.game.rpc('game_shop', { p_spot: spot });
+    if (error) { $('shelf').innerHTML = `<p class="empty">${esc(errText(error))}</p>`; return; }
+    shelf = data || [];
+    paintShelf();
+  }
+
+  const tile = (set, n, i) => {
+    const c = card(set, n) || { name: `${n}번`, grade: '', img: '' };
+    return `<div class="card${HIT.has(c.grade) ? ' hit' : ''}" style="--i:${i}">
+      <div class="face">${c.img ? `<img src="${esc(c.img)}" alt="${esc(c.name)}" loading="lazy" decoding="async" onerror="this.remove()">` : ''}</div>
+      <p>${esc(c.name)}<em>${esc(c.grade)}</em></p></div>`;
+  };
+
+  function paintResult(res, unit) {
+    const p = shelf.find(x => x.id === res.pack) || { name: '' };
+    const packs = res.packs || [];
+    const gods = packs.filter(x => x.god).length;
+    $('result-title').textContent = unit === 'box' ? `${p.name} 박스 개봉` : `${p.name} 개봉`;
+    $('result-note').textContent = unit === 'box' ? `${packs.length}팩 · ${packs.reduce((a, x) => a + x.cards.length, 0)}장` : `${packs[0]?.cards.length || 0}장`;
+    $('result-god').innerHTML = gods ? `<p class="god"><i class="ph-fill ph-sparkle" aria-hidden="true"></i>갓팩${gods > 1 ? ` ${gods}팩` : ''}이 나왔어요</p>` : '';
+    let list = packs.flatMap(x => x.cards);
+    let rest = '';
+    if (unit === 'box') {   // a box: the rare cards, best first; the rest as a count
+      const order = ['RGB', 'FUR', 'MUR', 'BWR', 'UR', 'SAR', 'HR', 'SSR', 'CLS', 'CSR', 'SR', 'MA', 'AR', 'CHR', 'S', 'K', 'PIKA', 'RRR', 'RR', 'ACE'];
+      const hits = list.filter(n => HIT.has(card(res.pack, n)?.grade));
+      rest = `그 밖의 카드 ${list.length - hits.length}장도 함께 담았어요.`;
+      list = hits.sort((a, b) => order.indexOf(card(res.pack, a).grade) - order.indexOf(card(res.pack, b).grade));
+    }
+    const box = $('result-cards');
+    box.classList.remove('reveal'); void box.offsetWidth;
+    box.innerHTML = list.map((n, i) => tile(res.pack, n, Math.min(i, 24))).join('');
+    box.classList.add('reveal');
+    $('result-rest').textContent = rest;
+    $('result').hidden = false;
+    $('result').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  }
+
+  async function open(unit, pack) {
+    if (busy) return;
+    const p = shelf.find(x => x.id === pack);
+    if (unit === 'box' && !confirm(`${p.name} 박스(${p.box}팩)를 ${fmt(p.price * p.box)}G에 살까요?`)) return;
+    busy = true;
+    document.querySelectorAll('[data-open]').forEach(b => b.disabled = true);
+    const { data, error } = await A.game.rpc('game_open', { p_spot: spot, p_pack: pack, p_unit: unit });
+    busy = false;
+    if (error) { toast(errText(error), true); paintShelf(); return; }
+    status = data.status; paintStatus(); paintShelf();
+    paintResult(data, unit);
+    if (spot === 'cardraw') loadOwned();
+  }
+
+  // 카드로우샵 매입: owned copies grouped by card, priciest first
+  const key = (set, n) => `${set}:${n}`;
+  const priceOf = g => DATA.buyback[card(g.set, g.n)?.grade] || 0;
+  const groups = () => {
+    const m = new Map();
+    for (const r of owned) {
+      const k = key(r.set_id, r.n);
+      if (!m.has(k)) m.set(k, { set: r.set_id, n: r.n, ids: [] });
+      m.get(k).ids.push(r.id);
+    }
+    return [...m.values()].sort((a, b) => priceOf(b) - priceOf(a) || b.ids.length - a.ids.length);
+  };
+  function paintSell() {
+    const gs = groups();
+    $('sell-cards').innerHTML = gs.length ? gs.map((g, i) => {
+      const k = key(g.set, g.n), on = picked.get(k) || 0, c = card(g.set, g.n);
+      return `<div class="card${on ? ' on' : ''}" style="--i:${i}">
+        <button class="pick" type="button" data-k="${k}" aria-label="${esc(c?.name || '')} ${fmt(priceOf(g))}G, ${g.ids.length}장 중 ${on}장 담음">
+          <div class="face">${c?.img ? `<img src="${esc(c.img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}</div>
+          <p>${esc(c?.name || '')}<em>${esc(c?.grade || '')} · ${fmt(priceOf(g))}G</em></p>
+        </button>
+        <span class="count">${on ? `${on}/` : ''}${g.ids.length}</span>
+        <button class="less" type="button" data-less="${k}" aria-label="한 장 빼기"><i class="ph ph-minus" aria-hidden="true"></i></button>
+      </div>`;
+    }).join('') : '<p class="empty">아직 모은 카드가 없어요. 팩을 열면 여기에 쌓여요.</p>';
+    let n = 0, g = 0;
+    for (const grp of gs) { const on = picked.get(key(grp.set, grp.n)) || 0; n += on; g += on * priceOf(grp); }
+    $('sell-n').textContent = fmt(n); $('sell-g').textContent = fmt(g);
+    $('sellbar').hidden = !n;
+  }
+  async function loadOwned() {
+    const { data, error } = await A.game.cards();
+    if (error) { $('sell-cards').innerHTML = `<p class="empty">${esc(errText(error))}</p>`; return; }
+    owned = data; picked = new Map(); paintSell();
+  }
+  async function sell() {
+    if (busy) return;
+    const ids = [];
+    for (const g of groups()) ids.push(...g.ids.slice(0, picked.get(key(g.set, g.n)) || 0));
+    if (!ids.length) return;
+    if (!confirm(`카드 ${ids.length}장을 ${$('sell-g').textContent}G에 팔까요? 판 카드는 되돌릴 수 없어요.`)) return;
+    busy = true; $('sell-go').disabled = true;
+    const { data, error } = await A.game.rpc('game_sell', { p_ids: ids });
+    busy = false; $('sell-go').disabled = false;
+    if (error) { toast(errText(error), true); return; }
+    status = data.status; paintStatus(); paintShelf();
+    toast(`${fmt(data.sold)}장을 팔아 ${fmt(data.gold)}G를 받았어요.`);
+    loadOwned();
+  }
+
+  function pick(s) {
+    spot = s; paintSpots(); loadShelf();
+    $('result').hidden = true;          // the last opening belonged to the previous shop
+    $('sell').hidden = spot !== 'cardraw';
+    if (spot === 'cardraw') loadOwned();
+  }
+
+  $('spots').addEventListener('click', e => { const b = e.target.closest('[data-spot]'); if (b && b.dataset.spot !== spot) pick(b.dataset.spot); });
+  $('spots').addEventListener('keydown', e => {   // arrow keys move between the tabs
+    if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+    const i = SPOTS.findIndex(s => s.id === spot), j = (i + (e.key === 'ArrowRight' ? 1 : SPOTS.length - 1)) % SPOTS.length;
+    pick(SPOTS[j].id); $('spots').querySelector(`[data-spot="${SPOTS[j].id}"]`).focus();
+  });
+  $('shelf').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b && !b.disabled) open(b.dataset.open, b.dataset.pack); });
+  $('daily').addEventListener('click', async () => {
+    $('daily').disabled = true;
+    const { data, error } = await A.game.rpc('game_claim_daily');
+    if (error) { toast(errText(error), true); $('daily').disabled = status.dailyTaken; return; }
+    status = data; paintStatus(); paintShelf(); toast('출석 골드 3,000G를 받았어요.');
+  });
+  $('sell-cards').addEventListener('click', e => {
+    const less = e.target.closest('[data-less]'), add = e.target.closest('[data-k]');
+    const k = less ? less.dataset.less : add?.dataset.k; if (!k) return;
+    const max = owned.filter(r => key(r.set_id, r.n) === k).length, now = picked.get(k) || 0;
+    const next = less ? Math.max(0, now - 1) : Math.min(max, now + 1);
+    next ? picked.set(k, next) : picked.delete(k);
+    paintSell();
+    $('sell-cards').querySelector(`[data-${less ? 'less' : 'k'}="${k}"]`)?.focus();
+  });
+  $('sell-go').addEventListener('click', sell);
+
+  (async () => {
+    const s = A && A.available ? await A.session() : null;
+    $('main').setAttribute('aria-busy', 'false');
+    if (!s) { $('gate').hidden = false; return; }
+    $('play').hidden = false;
+    paintSpots();
+    $('shelf').innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+    const [st, data] = await Promise.all([
+      A.game.rpc('game_status'),
+      fetch('data/game/pokemon-packs.json?v=20261220a').then(r => r.ok ? r.json() : null).catch(() => null)
+    ]);
+    if (st.error || !data) {
+      $('shelf').innerHTML = `<p class="empty">${esc(st.error ? errText(st.error) : '팩 정보를 불러오지 못했어요. 새로고침해 주세요.')}</p>`;
+      return;
+    }
+    DATA = data; status = st.data; paintStatus(); loadShelf();
+  })();
+})();
+
+  /* --- Quick menu (same behaviour as the dex's) --- */
+  (() => {
+    const nav = document.getElementById('qnav'), toggle = document.getElementById('qnav-toggle');
+    const items = [...nav.querySelectorAll('.qnav-item')];
+    const setOpen = on => {
+      nav.dataset.open = on;
+      toggle.setAttribute('aria-expanded', on);
+      toggle.setAttribute('aria-label', on ? '빠른 메뉴 닫기' : '빠른 메뉴 열기');
+      items.forEach(b => b.tabIndex = on ? 0 : -1);
+    };
+    toggle.addEventListener('click', () => setOpen(nav.dataset.open !== 'true'));
+    const go = {
+      dex: () => { location.href = './'; },
+      me: async () => { location.href = (await window.CardrawAuth?.session()) ? 'mypage.html' : 'login.html?next=mypage.html'; },
+      wish: () => { location.href = 'wishlist.html'; },
+      top: () => window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    };
+    items.forEach(b => b.addEventListener('click', () => { go[b.dataset.go]?.(); if (b.dataset.go === 'top') setOpen(false); }));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && nav.dataset.open === 'true') { setOpen(false); toggle.focus(); } });
+    document.addEventListener('pointerdown', e => { if (nav.dataset.open === 'true' && !nav.contains(e.target)) setOpen(false); });
+  })();
+</script>
+<link rel="stylesheet" href="site-footer.css">
+<script src="site-footer.js?v=20261220a"></script>
+</body>
+</html>

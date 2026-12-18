@@ -19,7 +19,8 @@
           <a class="sf-name" href="./">카드로우</a>
           <p>트레이딩 카드 게임 도감 · 비상업 팬 프로젝트</p>
         </div>
-        <nav class="sf-nav" aria-label="사이트 정보">
+        <nav class="sf-nav" aria-label="사이트 메뉴">
+          ${link('game.html', '카드 수집 게임')}
           ${link('privacy.html', '개인정보처리방침', ' is-key')}
           ${link('terms.html', '이용약관')}
           <a class="sf-link" href="mailto:${CONTACT}">문의 및 권리 침해 신고</a>
@@ -31,7 +32,7 @@
         ${RIGHTS.map(([g, r]) => `<div><dt>${g}</dt><dd>${r}</dd></div>`).join('')}
       </dl>
       <div class="sf-base">
-        <p>콜라보 카드의 원작 권리는 각 원작 권리자에게 있습니다. 일부 포켓몬 이름 데이터: PokeAPI · 영문판 카드 데이터: TCGdex · 디지몬 카드 데이터: <a href="https://github.com/jeffinitelyjeff/open-tcg-json" target="_blank" rel="noopener">open-tcg-json</a></p>
+        <p>콜라보 카드의 원작 권리는 각 원작 권리자에게 있습니다. 일부 포켓몬 이름 데이터: PokeAPI · 영문판 카드 데이터: TCGdex · 디지몬 카드 데이터: <a href="https://github.com/jeffinitelyjeff/open-tcg-json" target="_blank" rel="noopener">open-tcg-json</a> · 리프트 바운드 프로모 카드 데이터: <a href="https://riftcodex.com" target="_blank" rel="noopener">Riftcodex</a> · <a href="https://riftbound.org" target="_blank" rel="noopener">riftbound.org</a></p>
         <p>© ${new Date().getFullYear()} 카드로우 · <a href="mailto:${CONTACT}">${CONTACT}</a></p>
       </div>
     </div>`;
