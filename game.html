@@ -199,6 +199,8 @@
   .pack .sub { margin-top: 4px; font-size: 13px; color: var(--ink-soft); }
   .pack .price { margin-top: 12px; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .pack .price s { margin-left: 6px; font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+  .pack .stock { margin-top: 4px; font-size: 13px; font-weight: 700; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+  .pack .stock.out { color: var(--danger); }
   .pack .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
   .pack .acts .btn { height: 40px; padding: 0 16px; font-size: 14px; }
   .empty { grid-column: 1 / -1; padding: 40px 0; color: var(--ink-soft); font-size: 15px; }
@@ -326,6 +328,11 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="games.js?v=20261219c"></script>
 <script src="auth.js?v=20261220a"></script>
+<link rel="stylesheet" href="card-fx.css?v=20261227k">
+<link rel="stylesheet" href="card-peek.css?v=20261217a">
+<script src="card-fx.js?v=20261227k"></script>
+<script src="card-peek.js?v=20261227l"></script>
+<script src="game-open.js?v=20261219b"></script>
 <script>
 (() => {
   const A = window.CardrawAuth;
@@ -348,6 +355,7 @@
     GAME_NO_BOXES_LEFT: '박스는 하루 3개까지 살 수 있어요.',
     GAME_BOX_LIMIT: '공식 카드샵은 같은 팩을 하루 1박스만 팔아요.',
     GAME_NOT_ENOUGH_GOLD: '골드가 모자라요.',
+    GAME_SOLD_OUT: '자판기에서 이 팩이 오늘 다 팔렸어요. 자정에 다시 채워져요.',
     GAME_NOTHING_TO_SELL: '팔 카드를 먼저 골라 주세요.',
     GAME_OFFLINE: '서버에 연결할 수 없어요. 잠시 뒤 다시 시도해 주세요.'
   };
@@ -370,8 +378,9 @@
 
   function paintStatus() {
     $('gold').textContent = fmt(status.gold) + 'G';
-    $('visits').innerHTML = `${status.visitsLeft}<span>/4</span>`;
-    $('boxes').innerHTML = `${status.boxesLeft}<span>/3</span>`;
+    // a test account (supabase/009) has no daily limits
+    $('visits').innerHTML = status.tester ? '무제한' : `${status.visitsLeft}<span>/4</span>`;
+    $('boxes').innerHTML = status.tester ? '무제한' : `${status.boxesLeft}<span>/3</span>`;
     const d = $('daily'); d.disabled = status.dailyTaken;
     d.innerHTML = status.dailyTaken ? '<i class="ph ph-check" aria-hidden="true"></i>오늘 출석 완료'
                                     : '<i class="ph ph-calendar-check" aria-hidden="true"></i>출석 골드 <small>+3,000G</small>';
@@ -391,7 +400,8 @@
     if (!shelf.length) { el.innerHTML = '<p class="empty">오늘은 이 상점에 진열된 팩이 없어요.</p>'; return; }
     el.innerHTML = shelf.map(p => {
       const boxPrice = p.price * p.box;
-      const canPack = status.visitsLeft > 0 && status.gold >= p.price;
+      const soldOut = p.stock != null && p.stock <= 0;   // 카드 자판기: one shared stock per slot, refilled at midnight
+      const canPack = (!soldOut || status.tester) && status.visitsLeft > 0 && status.gold >= p.price;
       const canBox = status.boxesLeft > 0 && status.gold >= boxPrice;
       const [y, m] = p.date.split('-');
       return `<article class="pack">
@@ -400,8 +410,9 @@
           <h3>${esc(p.name)}</h3>
           <p class="sub">${esc(p.kind)} · ${p.cards}장 · ${+y}년 ${+m}월</p>
           <p class="price">1팩 ${fmt(p.price)}G${p.price !== p.list ? `<s>정가 ${fmt(p.list)}G</s>` : ''}</p>
+          ${p.stock != null ? `<p class="stock${soldOut ? ' out' : ''}">${soldOut ? '품절 · 자정에 다시 채워져요' : `남은 재고 ${fmt(p.stock)}팩`}</p>` : ''}
           <div class="acts">
-            <button class="btn btn-main" type="button" data-open="pack" data-pack="${esc(p.id)}" ${canPack ? '' : 'disabled'}>1팩 열기</button>
+            <button class="btn btn-main" type="button" data-open="pack" data-pack="${esc(p.id)}" ${canPack ? '' : 'disabled'}>${soldOut && !status.tester ? '품절' : '1팩 열기'}</button>
             ${p.boxes ? `<button class="btn btn-line" type="button" data-open="box" data-pack="${esc(p.id)}" ${canBox ? '' : 'disabled'}>박스 <small>${p.box}팩 ${fmt(boxPrice)}G</small></button>` : ''}
           </div>
         </div>
@@ -445,7 +456,6 @@
     box.classList.add('reveal');
     $('result-rest').textContent = rest;
     $('result').hidden = false;
-    $('result').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   }
 
   async function open(unit, pack) {
@@ -456,10 +466,15 @@
     document.querySelectorAll('[data-open]').forEach(b => b.disabled = true);
     const { data, error } = await A.game.rpc('game_open', { p_spot: spot, p_pack: pack, p_unit: unit });
     busy = false;
-    if (error) { toast(errText(error), true); paintShelf(); return; }
-    status = data.status; paintStatus(); paintShelf();
-    paintResult(data, unit);
+    if (error) { toast(errText(error), true); if (spot === 'vending') loadShelf(); else paintShelf(); return; }
+    status = data.status; paintStatus();
+    if (spot === 'vending') loadShelf(); else paintShelf();
     if (spot === 'cardraw') loadOwned();
+    // the opening itself (game-open.js); what came out stays below the shelf afterwards
+    if (window.GameOpen) {
+      window.GameOpen.play({ packs: data.packs || [], pack: { id: data.pack, name: p.name }, cards: DATA.cards[data.pack] || {},
+        unit, bonus: !!data.bonus, date: p.date, onClose: () => paintResult(data, unit) });
+    } else paintResult(data, unit);
   }
 
   // 카드로우샵 매입: owned copies grouped by card, priciest first

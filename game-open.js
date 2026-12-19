@@ -1,0 +1,609 @@
+/* Pack opening for the card game (STEP 1, owner decisions 2026-12-19). One drop-in: window.GameOpen.play(opts).
+   game.html calls it after game_open; the 3D shops will call the same sequence later.
+
+   opts = { packs: [{ god, cards: [n, ...] }], pack: { id, name }, cards: { n: { code, name, grade, img } },
+            unit: 'pack' | 'box', bonus: bool (자판기 1+1), date: 'YYYY-MM-DD', onClose() }
+
+   The sequence, as the owner chose it:
+   - the pack appears large; drag along the tear line at its top to rip it open (a tap tears it by itself)
+   - god packs: chrome light leaks out of the tear
+   - the cards come up as a face-up stack, rares last; tap or swipe to send the front card flying to a pile beside
+   - a rare next in line glows from behind the front card: SR·CSR white, SAR·HR·SSR rainbow, UR·MUR·BWR gold,
+     RGB·FUR chrome (god packs too); AR-class cards (AR CHR S K MA CLS) get no warning, only a small glint as they surface
+   - after the last card the pile fans out into one row (a swipeable row on phones); a card opens the dex's detail view
+   - '모두 보기' skips to the row; a box lays out its packs to open one by one or all at once; 1+1 drops a second pack
+   - sound (synthesised, no files): vinyl tear, card swish, a clear bell rising with the grade; on by default */
+(() => {
+  const SOUND_KEY = 'cardraw.game.sound';
+  const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const EASE = 'cubic-bezier(.16, 1, .3, 1)';
+
+  // grade -> place in the pack (rares last) and its effect
+  const RANK = { C: 0, U: 0, R: 0, REG: 0, NRG: 0, PIKA: 1, RR: 2, ACE: 2, RRR: 2,
+    AR: 3, CHR: 3, S: 3, K: 3, MA: 3, CLS: 3, SR: 4, CSR: 4, SAR: 5, HR: 5, SSR: 5, UR: 6, MUR: 6, BWR: 6, RGB: 7, FUR: 7 };
+  const rank = g => RANK[g] ?? 0;
+  const tierOf = g => { const r = rank(g); return r === 3 ? 'glint' : r >= 4 ? r - 3 : 0; };   // 'glint' | 1..4 | 0
+
+  /* ---------- sound ---------- */
+  let ac = null, noiseBuf = null;
+  const soundOn = () => localStorage.getItem(SOUND_KEY) !== 'off';
+  function audio() {                     // first made inside a gesture, so autoplay rules allow it
+    if (!soundOn()) return null;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      if (!noiseBuf) {
+        noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+        const d = noiseBuf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      }
+      return ac;
+    } catch (_) { return null; }
+  }
+  function noise(dur, { freq = 2600, q = 0.9, type = 'bandpass', gain = 0.22, attack = 0.004, at = 0 } = {}) {
+    const a = audio(); if (!a) return;
+    const t = a.currentTime + at, src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    src.buffer = noiseBuf; src.loop = true;
+    f.type = type; f.frequency.value = freq; f.Q.value = q;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + attack); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    src.connect(f).connect(g).connect(a.destination);
+    src.start(t, Math.random() * 0.8); src.stop(t + dur + 0.02);
+  }
+  function bell(f0, vol, len, at = 0) {   // three inharmonic partials, like a small bell
+    const a = audio(); if (!a) return;
+    [[1, 1], [2.76, 0.32], [5.4, 0.14]].forEach(([m, v]) => {
+      const t = a.currentTime + at, o = a.createOscillator(), g = a.createGain();
+      o.type = 'sine'; o.frequency.value = f0 * m;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * v, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + len);
+      o.connect(g).connect(a.destination); o.start(t); o.stop(t + len + 0.05);
+    });
+  }
+  const SFX = {
+    tearGrain: () => noise(0.03 + Math.random() * 0.03, { freq: 2200 + Math.random() * 2600, q: 1.4, gain: 0.1 + Math.random() * 0.12 }),
+    tearRip: () => { for (let i = 0; i < 14; i++) noise(0.05, { freq: 1800 + Math.random() * 3200, q: 1.2, gain: 0.15, at: i * 0.028 }); },
+    swish: () => noise(0.16, { type: 'highpass', freq: 1400, q: 0.5, gain: 0.07, attack: 0.03 }),
+    drop: () => {
+      const a = audio(); if (!a) return;
+      const t = a.currentTime, o = a.createOscillator(), g = a.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(60, t + 0.18);
+      g.gain.setValueAtTime(0.22, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+      o.connect(g).connect(a.destination); o.start(t); o.stop(t + 0.25);
+      noise(0.05, { freq: 900, gain: 0.07 });
+    },
+    // the warning bell: one note for white, then higher, then a pair, then a rising triad for chrome
+    chime: tier => {
+      const f = [0, 880, 1046.5, 1318.5, 1568][tier] || 880;
+      const notes = tier >= 4 ? [f, f * 1.26, f * 1.5] : tier === 3 ? [f, f * 1.5] : [f];
+      notes.forEach((n, k) => bell(n, 0.1 + tier * 0.02, 1.1 + tier * 0.25, k * 0.11));
+    },
+    glint: () => bell(2093, 0.035, 0.5)
+  };
+
+  /* ---------- styles ---------- */
+  const css = document.createElement('style');
+  css.textContent = `
+  .go { position: fixed; inset: 0; z-index: 35; display: grid; grid-template-rows: auto 1fr auto; color: var(--ink, #121418);
+    background: radial-gradient(80% 70% at 50% 40%, #f6f8fb 0%, #e3e7ee 62%, #d5dae3 100%);
+    font-family: "SUIT Variable", SUIT, system-ui, sans-serif; overflow: hidden; touch-action: none; user-select: none;
+    opacity: 0; transition: opacity .3s ${EASE}; }
+  .go.on { opacity: 1; }
+  .go-top { display: flex; align-items: center; gap: 12px; padding: 12px clamp(16px, 3vw, 32px); min-height: 64px; }
+  .go-title { font-size: 16px; font-weight: 800; letter-spacing: -0.01em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .go-sub { flex: none; font-size: 13px; font-weight: 600; color: var(--ink-soft, #5d626c); font-variant-numeric: tabular-nums; }
+  .go-chip { flex: none; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; color: #1b2142;
+    background: linear-gradient(180deg, #fff 0%, #e6ecf8 42%, #a9b5da 58%, #eef2fb 100%);
+    box-shadow: inset 0 .5px 0 rgb(255 255 255 / .95), 0 0 0 .5px rgb(18 20 24 / .3), 0 2px 4px -1px rgb(20 16 40 / .35); }
+  .go-chip[hidden] { display: none; }
+  .go-sp { margin-left: auto; }
+  .go-ibtn { all: unset; box-sizing: border-box; flex: none; width: 40px; height: 40px; border-radius: 999px; display: grid; place-items: center;
+    cursor: pointer; font-size: 20px; color: var(--ink-soft, #5d626c); transition: background-color .2s, color .2s; }
+  .go-ibtn:hover { background: rgb(18 20 24 / .07); color: var(--ink, #121418); }
+  .go :focus-visible { outline: 2px solid var(--ink, #121418); outline-offset: 3px; }
+  .go-stage { position: relative; min-height: 0; }
+  .go-bottom { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px 14px;
+    padding: 10px 16px calc(18px + env(safe-area-inset-bottom)); min-height: 76px; }
+  .go-btn { all: unset; box-sizing: border-box; height: 44px; padding: 0 20px; border-radius: 999px; display: inline-flex; align-items: center;
+    gap: 8px; cursor: pointer; font-size: 15px; font-weight: 700; white-space: nowrap; transition: background-color .2s, transform .15s ${EASE}; }
+  .go-btn:active { transform: scale(.98); }
+  .go-btn.main { background: var(--ink, #121418); color: #f6f7f9; }
+  .go-btn.main:hover { background: #2a2e36; }
+  .go-btn.line { background: rgb(255 255 255 / .72); box-shadow: inset 0 0 0 1px rgb(18 20 24 / .14); }
+  .go-btn.line:hover { background: #fff; }
+  .go-hint { font-size: 13px; font-weight: 600; color: var(--ink-soft, #5d626c); }
+
+  /* the pack and its tear. The art sits over a plain foil, so a missing image still leaves a pack to tear */
+  .go-pack { all: unset; position: absolute; left: 50%; top: 50%; width: var(--pw); height: var(--ph); translate: -50% -50%;
+    cursor: grab; touch-action: none; }
+  .go-pack.drop { animation: goDrop .62s ${EASE} both; }
+  @keyframes goDrop { from { transform: translateY(-70vh) rotate(-4deg); } 70% { transform: translateY(6px) rotate(.6deg); } to { transform: none; } }
+  .go-pack .pc, .go-p2, .go-bx i { background: var(--art) center / 100% 100% no-repeat; }
+  .go.noart .go-pack .pc, .go.noart .go-p2, .go.noart .go-bx i { background: linear-gradient(160deg, #f4f6fa, #b9c1d2 55%, #e9edf4); border-radius: 4px; }
+  .go-pack .pc { position: absolute; inset: 0; filter: drop-shadow(0 18px 22px rgb(20 18 40 / .3)); }
+  .go-pack .torn { filter: drop-shadow(0 6px 8px rgb(20 18 40 / .28)); }
+  .go-line { position: absolute; left: 9%; right: 9%; top: var(--ty); border-top: 1.5px dashed rgb(255 255 255 / .9);
+    filter: drop-shadow(0 0 1px rgb(18 20 24 / .7)); pointer-events: none; }
+  .go-nudge { position: absolute; left: 50%; bottom: calc(100% + 14px); translate: -50% 0; white-space: nowrap;
+    font-size: 13px; font-weight: 700; color: var(--ink-soft, #5d626c); display: flex; gap: 6px; align-items: center; pointer-events: none; }
+  @media (prefers-reduced-motion: no-preference) { .go-nudge i { animation: goNudge 1.6s ${EASE} infinite; } }
+  @keyframes goNudge { 0%, 100% { transform: translateX(-3px); opacity: .5; } 50% { transform: translateX(5px); opacity: 1; } }
+  .go-leak { position: absolute; left: -8%; right: -8%; top: calc(var(--ty) - 26px); height: 52px; pointer-events: none; opacity: 0;
+    background: radial-gradient(50% 50% at 50% 50%, #fff 0%, rgb(214 228 255 / .9) 26%, rgb(150 176 255 / .45) 52%, transparent 74%);
+    filter: blur(6px); mix-blend-mode: screen; }
+  .go-flash { position: absolute; inset: 0; pointer-events: none; opacity: 0;
+    background: radial-gradient(60% 55% at 50% 45%, rgb(255 255 255 / .9), rgb(200 214 255 / .35) 45%, transparent 75%); }
+  .go-p2 { position: absolute; top: 50%; right: clamp(12px, 8vw, 120px); width: calc(var(--pw) * .5); height: calc(var(--ph) * .5);
+    translate: 0 -50%; filter: drop-shadow(0 10px 14px rgb(20 18 40 / .3)); transition: opacity .3s; }
+  .go-p2 .go-chip { position: absolute; top: -12px; left: 50%; translate: -50% 0; }
+
+  /* the stack, the pile and the row */
+  .go-card { position: absolute; left: 0; top: 0; width: var(--cw); aspect-ratio: 63 / 88; border-radius: 4.6% / 3.29%;
+    background: #e9ebef; box-shadow: 0 14px 26px -12px rgb(20 18 40 / .5); }
+  .go-card img, .go-tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; -webkit-user-drag: none; }
+  .go-face { position: absolute; inset: 0; display: grid; place-items: center; padding: 12%; text-align: center; font-size: 14px; font-weight: 800;
+    color: var(--ink-soft, #5d626c); background: linear-gradient(160deg, #fff, #eef1f6); border-radius: inherit; word-break: keep-all; }
+  .go-stack .go-card { cursor: pointer; }
+  .go-cue { position: absolute; pointer-events: none; border-radius: 8% / 5.8%; opacity: 0; transition: opacity .5s ${EASE}; }
+  .go-cue.on { opacity: 1; }
+  .go-cue.t1, .go-tile[data-t="1"]::before { box-shadow: 0 0 16px 5px rgb(255 255 255 / .95), 0 0 44px 12px rgb(178 196 238 / .5); }
+  .go-cue.t2, .go-tile[data-t="2"]::before { background: conic-gradient(from var(--a, 0deg), #ffb3d1, #ffe5a3, #b9f5d0, #a9d8ff, #d6b8ff, #ffb3d1); filter: blur(14px); }
+  .go-cue.t3, .go-tile[data-t="3"]::before { background: conic-gradient(from var(--a, 0deg), #fff3c4, #e8b94a, #fff8de, #c99a2e, #fff3c4); filter: blur(13px); }
+  .go-cue.t4, .go-tile[data-t="4"]::before { background: conic-gradient(from var(--a, 0deg), #fff, #d6e1ff, #8a9ad0, #2a2337, #f4f8ff, #9fb3ec, #3a3347, #c6d4ff, #fff); filter: blur(12px); }
+  @property --a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+  @media (prefers-reduced-motion: no-preference) {
+    .go-cue.on.t1 { animation: goBreathe 1.8s ease-in-out infinite; }
+    .go-cue.on.t2, .go-cue.on.t3 { animation: goSpin 3.2s linear infinite, goBreathe 1.8s ease-in-out infinite; }
+    .go-cue.on.t4 { animation: goSpin 2.2s linear infinite, goBreathe 1.4s ease-in-out infinite; }
+  }
+  @keyframes goSpin { to { --a: 360deg; } }
+  @keyframes goBreathe { 0%, 100% { opacity: .72; } 50% { opacity: 1; } }
+  .go-spark { position: absolute; width: 4px; height: 4px; border-radius: 50%; pointer-events: none; background: #fff6d8;
+    box-shadow: 0 0 6px 2px rgb(255 214 120 / .8); }
+  /* the moment a rare surfaces: one pass of light across the print, coloured by its tier */
+  .go-sheen { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
+  .go-sheen::after { content: ""; position: absolute; inset: -30%; transform: translateX(-80%);
+    background: linear-gradient(115deg, transparent 38%, var(--sh, rgb(255 255 255 / .8)) 49%, transparent 60%); mix-blend-mode: screen; }
+  .go-sheen.run::after { transition: transform .9s ${EASE}; transform: translateX(80%); }
+  .go-cap { position: absolute; left: 50%; translate: -50% 0; max-width: 90%; text-align: center; pointer-events: none; }
+  .go-cap b { display: block; font-size: 17px; font-weight: 800; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .go-cap span { font-size: 13px; font-weight: 700; color: var(--ink-soft, #5d626c); }
+  .go-cap.r span { color: var(--brand, #4c5fd7); }
+
+  /* a finished card: in the row, the box summary. Rares keep a still glow of their tier */
+  .go-tile { all: unset; box-sizing: border-box; position: relative; display: block; aspect-ratio: 63 / 88;
+    border-radius: 4.6% / 3.29%; cursor: pointer; background: #e9ebef; box-shadow: 0 12px 22px -12px rgb(20 18 40 / .5);
+    transition: translate .25s ${EASE}; }
+  .go-tile[data-t]::before { content: ""; position: absolute; inset: -5px; border-radius: 7% / 5%; z-index: -1; opacity: .8; pointer-events: none; }
+  @media (hover: hover) { .go-tile:hover { translate: 0 -4px; } }
+  .go-tile em { position: absolute; left: 0; right: 0; top: calc(100% + 8px); text-align: center; font-style: normal;
+    font-size: 12px; font-weight: 700; color: var(--ink-soft, #5d626c); }
+  .go-tile[data-t] em { color: var(--brand, #4c5fd7); }
+  .go-row { position: absolute; inset: 0; display: flex; align-items: center; gap: clamp(12px, 1.4vw, 18px); overflow-x: auto;
+    padding: 0 max(24px, calc(50% - var(--rw) / 2)) 24px; scroll-snap-type: x proximity; scrollbar-width: none; touch-action: pan-x; isolation: isolate; }
+  .go-row::-webkit-scrollbar { display: none; }
+  .go-row .go-tile { flex: none; width: var(--cw); scroll-snap-align: center; }
+
+  /* a box: its packs, to open one by one */
+  .go-box { position: absolute; inset: 0; overflow-y: auto; padding: 8px clamp(16px, 4vw, 48px) 24px; touch-action: pan-y;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(58px, 7vw, 86px), 1fr)); gap: 18px 12px; align-content: start; }
+  .go-bx { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 6px; justify-items: center; }
+  .go-bx i { display: block; width: 100%; aspect-ratio: 220 / 446; filter: drop-shadow(0 8px 10px rgb(20 18 40 / .28));
+    transition: transform .25s ${EASE}, opacity .3s, filter .3s; }
+  @media (hover: hover) { .go-bx:hover i { transform: translateY(-4px); } }
+  .go-bx span { font-size: 12px; font-weight: 700; color: var(--ink-soft, #5d626c); min-height: 1.2em; }
+  .go-bx.done i { opacity: .35; filter: grayscale(.6); }
+  .go-bx.done span { color: var(--ink, #121418); }
+  .go-bx.r span { color: var(--brand, #4c5fd7); }
+  .go-sum { position: absolute; inset: 0; overflow-y: auto; padding: 14px clamp(16px, 4vw, 48px) 32px; touch-action: pan-y; isolation: isolate; }
+  .go-sum .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(92px, 11vw, 140px), 1fr)); gap: 34px 16px; }
+  .go-sum p { margin-top: 30px; font-size: 14px; color: var(--ink-soft, #5d626c); }
+  @media (prefers-reduced-motion: reduce) { .go, .go-cue, .go-sheen.run::after, .go-tile { transition: none; } .go-pack.drop { animation: none; } }
+  `;
+  document.head.appendChild(css);
+
+  /* ---------- the player ---------- */
+  function play(o) {
+    const P = o.packs || [], CARDS = o.cards || {}, art = `assets/sets/pokemon/${encodeURIComponent(o.pack.id)}.png?v=20261210a`;
+    const info = n => CARDS[n] || { code: String(n), name: `${n}번`, grade: '', img: '' };
+    const order = cards => cards.map((n, i) => [n, i]).sort((a, b) => rank(info(a[0]).grade) - rank(info(b[0]).grade) || a[1] - b[1]).map(x => x[0]);
+    const opened = P.map(() => false);
+    const back = document.activeElement;
+    let closed = false, keyHandler = null;
+
+    const el = document.createElement('div');
+    el.className = 'go'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', `${o.pack.name} 개봉`);
+    el.innerHTML = `
+      <div class="go-top"><span class="go-title">${esc(o.pack.name)}</span><span class="go-sub" aria-live="polite"></span><span class="go-chip go-god" hidden>갓팩</span>
+        <span class="go-sp"></span>
+        <button class="go-ibtn go-snd" type="button"></button>
+        <button class="go-ibtn go-x" type="button" aria-label="닫기"><i class="ph ph-x" aria-hidden="true"></i></button></div>
+      <div class="go-stage"></div>
+      <div class="go-bottom"></div>`;
+    document.body.appendChild(el);
+    const probe = new Image(); probe.onerror = () => el.classList.add('noart'); probe.src = art;
+    document.documentElement.style.overflow = 'hidden';
+    requestAnimationFrame(() => el.classList.add('on'));
+    const stage = el.querySelector('.go-stage'), bottom = el.querySelector('.go-bottom'), sub = el.querySelector('.go-sub'), god = el.querySelector('.go-god');
+    const snd = el.querySelector('.go-snd');
+    const paintSnd = () => {
+      snd.innerHTML = `<i class="ph ${soundOn() ? 'ph-speaker-high' : 'ph-speaker-slash'}" aria-hidden="true"></i>`;
+      snd.setAttribute('aria-label', soundOn() ? '소리 끄기' : '소리 켜기');
+    };
+    paintSnd();
+    snd.addEventListener('click', () => { try { localStorage.setItem(SOUND_KEY, soundOn() ? 'off' : 'on'); } catch (_) {} paintSnd(); });
+    const onKey = e => {
+      if (document.querySelector('.cp:not([hidden])')) return;      // the detail view handles its own keys
+      if (e.key === 'Escape') close(); else keyHandler?.(e);
+    };
+    document.addEventListener('keydown', onKey);
+    el.querySelector('.go-x').addEventListener('click', close);
+    function close() {
+      if (closed) return; closed = true;
+      document.removeEventListener('keydown', onKey);
+      el.classList.remove('on');
+      setTimeout(() => { el.remove(); document.documentElement.style.overflow = ''; back?.focus?.({ preventScroll: true }); o.onClose?.(); }, reduce() ? 0 : 300);
+    }
+    const buttons = list => {   // [[html, 'main' | 'line', fn], ...]
+      bottom.innerHTML = '';
+      list.forEach(([label, cls, fn]) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = `go-btn ${cls}`; b.innerHTML = label;
+        b.addEventListener('click', fn); bottom.appendChild(b);
+      });
+      return bottom.querySelector('.go-btn');
+    };
+    const hint = t => { bottom.innerHTML = `<span class="go-hint">${t}</span>`; };
+
+    const size = () => {
+      const r = stage.getBoundingClientRect();
+      const ph = Math.min(r.height * 0.8, 470), pw = ph * 220 / 446;
+      const cw = Math.min(300, r.width * (r.width < 640 ? 0.62 : 0.3), (r.height - 80) * 63 / 88);
+      return { W: r.width, H: r.height, ph, pw, cw, ch: cw * 88 / 63, phone: r.width < 640 };
+    };
+    const face = n => { const c = info(n); return c.img ? `<img src="${esc(c.img)}" alt="" draggable="false" decoding="async" onerror="this.remove()"><span class="go-face" style="z-index:-1">${esc(c.name)}</span>` : `<span class="go-face">${esc(c.name)}</span>`; };
+    const entry = n => { const c = info(n); return { name: c.name, game: 'pokemon', set: o.pack.id, code: c.code, image: c.img, setName: o.pack.name, setDate: o.date, gradeLabel: c.grade, rarity: c.grade, src: '카드 수집 게임' }; };
+    const peek = (list, i) => window.CardPeek?.open(list.map(entry), i);
+    const tileHTML = (n, i) => {
+      const c = info(n), t = tierOf(c.grade);
+      return `<button class="go-tile" type="button" data-i="${i}"${typeof t === 'number' && t ? ` data-t="${t}"` : ''} aria-label="${esc(c.name)} ${esc(c.grade)}, 자세히 보기">${face(n)}<em>${esc(c.grade)}</em></button>`;
+    };
+
+    /* tear one pack open; resolves with the pack element once it is open */
+    function tear(pk, extra) {
+      return new Promise(resolve => {
+        const s = size(), TY = 0.115;
+        stage.innerHTML = '';
+        const btn = document.createElement('button');
+        btn.type = 'button'; btn.className = 'go-pack drop';
+        btn.setAttribute('aria-label', '팩 뜯기');
+        btn.style.cssText = `--pw:${s.pw}px; --ph:${s.ph}px; --art:url("${art}"); --ty:${TY * 100}%`;
+        // a jagged tear: points across the width, a little above and below the line
+        const pts = Array.from({ length: 23 }, (_, i) => [i / 22 * 100, (TY + (Math.random() - 0.5) * 0.014 + (i % 2 ? 0.004 : -0.004)) * 100]);
+        const yAt = x => { const i = Math.min(21, Math.floor(x / 100 * 22)); const [x0, y0] = pts[i], [x1, y1] = pts[i + 1]; return y0 + (y1 - y0) * ((x - x0) / (x1 - x0)); };
+        const strip = (a, b) => {   // the top strip between x = a% and b%
+          const inner = pts.filter(p => p[0] > a && p[0] < b).reverse();
+          return `polygon(${a}% 0, ${b}% 0, ${b}% ${yAt(b)}%, ${inner.map(p => `${p[0]}% ${p[1]}%, `).join('')}${a}% ${yAt(a)}%)`;
+        };
+        btn.innerHTML = `<span class="pc body" style="clip-path:polygon(${pts.map(p => `${p[0]}% ${p[1]}%`).join(', ')}, 100% 100%, 0 100%)"></span>
+          <span class="pc torn"></span><span class="pc rest"></span>
+          <span class="go-leak"></span><span class="go-line"></span><span class="go-nudge"><i class="ph-bold ph-arrow-right" aria-hidden="true"></i>윗부분을 밀어서 뜯기</span>`;
+        stage.appendChild(btn);
+        if (extra) {   // 1+1: the second pack drops beside, waiting its turn
+          const p2 = document.createElement('div');
+          p2.className = 'go-p2'; p2.style.cssText = `--pw:${s.pw}px; --ph:${s.ph}px; --art:url("${art}")`;
+          p2.innerHTML = '<span class="go-chip">1+1</span>';
+          stage.appendChild(p2);
+          if (!reduce()) p2.animate([{ transform: 'translateY(-70vh)' }, { transform: 'translateY(5px)', offset: 0.75 }, { transform: 'none' }], { duration: 640, delay: 700, easing: EASE, fill: 'backwards' });
+          setTimeout(SFX.drop, 700);
+        }
+        setTimeout(SFX.drop, 80);
+        hint('팩 윗부분을 옆으로 밀거나 눌러서 뜯어 주세요');
+        const torn = btn.querySelector('.torn'), rest = btn.querySelector('.rest'), leak = btn.querySelector('.go-leak');
+        const line = btn.querySelector('.go-line'), nudge = btn.querySelector('.go-nudge');
+        let p = 0, done = false;
+        const draw = () => {
+          const x = p * 100;
+          torn.style.clipPath = strip(0, Math.max(0.01, x));
+          rest.style.clipPath = strip(x, 100);
+          torn.style.transformOrigin = `${x}% ${TY * 100}%`;
+          torn.style.transform = `rotate(${-p * 16}deg) translateY(${-p * 4}px)`;
+          line.style.opacity = String(Math.max(0, 1 - p * 1.4));
+          nudge.style.opacity = String(Math.max(0, 1 - p * 3));
+          if (pk.god) leak.style.opacity = String(Math.min(1, p * 1.6));
+        };
+        draw();
+        const finish = async () => {
+          if (done) return; done = true;
+          keyHandler = null; p = 1; draw();
+          if (pk.god) {
+            god.hidden = false;
+            const fl = document.createElement('div'); fl.className = 'go-flash'; stage.appendChild(fl);
+            fl.animate([{ opacity: 0 }, { opacity: .85, offset: .3 }, { opacity: 0 }], { duration: reduce() ? 1 : 1100, easing: 'ease-out', fill: 'forwards' });
+            SFX.chime(4);
+          }
+          if (!reduce()) {
+            torn.animate([{ transform: torn.style.transform, opacity: 1 }, { transform: 'translate(-30px, -140px) rotate(-38deg)', opacity: 0 }], { duration: 520, easing: EASE, fill: 'forwards' });
+            await sleep(pk.god ? 700 : 280);
+          }
+          resolve(btn);
+        };
+        const autoTear = () => {
+          if (done) return;
+          audio(); SFX.tearRip();
+          if (reduce()) return finish();
+          const from = p, t1 = performance.now();
+          const step = now => { if (done) return; p = Math.min(1, from + (1 - from) * Math.min(1, (now - t1) / 420)); draw(); if (p < 1) requestAnimationFrame(step); else finish(); };
+          requestAnimationFrame(step);
+        };
+        // drag along the top; a short press is a tap that tears it by itself
+        let x0 = null, t0 = 0, last = 0;
+        btn.addEventListener('pointerdown', e => {
+          if (done) return;
+          btn.setPointerCapture(e.pointerId); x0 = e.clientX; t0 = performance.now(); last = e.clientX; audio();
+        });
+        btn.addEventListener('pointermove', e => {
+          if (x0 === null || done) return;
+          const r = btn.getBoundingClientRect();
+          const np = Math.max(p, Math.min(1, (e.clientX - x0) / (r.width * 0.85)));
+          if (np > p && Math.abs(e.clientX - last) > 7) { SFX.tearGrain(); last = e.clientX; }
+          p = np; draw();
+          if (p >= 0.97) finish();
+        });
+        btn.addEventListener('pointerup', e => {
+          if (x0 === null || done) return;
+          const tap = Math.abs(e.clientX - x0) < 8 && performance.now() - t0 < 400;
+          x0 = null;
+          if (tap || p > 0.55) autoTear();          // a tap, or let go past halfway: it finishes the rip
+        });
+        btn.addEventListener('pointercancel', () => { x0 = null; });
+        btn.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); autoTear(); } });
+        btn.addEventListener('click', e => e.preventDefault());
+        setTimeout(() => btn.focus({ preventScroll: true }), 50);
+      });
+    }
+
+    /* the stack: one card at a time to the pile, then the row */
+    function reveal(pk, packEl) {
+      return new Promise(resolve => {
+        const s = size(), list = order(pk.cards);
+        const stack = document.createElement('div'); stack.className = 'go-stack';
+        const cx = s.W / 2 - s.cw / 2, cy = (s.H - s.ch) / 2 - (s.phone ? 30 : 18);
+        const pileS = s.phone ? 0.3 : 0.56;
+        const pileX = s.phone ? s.W - s.cw * pileS - 14 : Math.min(s.W - s.cw * pileS - 28, cx + s.cw + 48);
+        const pileY = s.phone ? s.H - s.ch * pileS - 8 : cy + s.ch * (1 - pileS) / 2;
+        const cards = list.map((n, i) => {
+          const c = document.createElement('div');
+          c.className = 'go-card'; c.style.setProperty('--cw', `${s.cw}px`);
+          c.innerHTML = face(n) + '<span class="go-sheen"></span>';
+          stack.appendChild(c);
+          return c;
+        });
+        const cue = document.createElement('div'); cue.className = 'go-cue';
+        cue.style.cssText = `left:${cx - 6}px; top:${cy - 6}px; width:${s.cw + 12}px; height:${s.ch + 12}px; z-index:199`;
+        stack.prepend(cue);
+        const cap = document.createElement('div'); cap.className = 'go-cap'; cap.style.top = `${cy + s.ch + 14}px`;
+        stack.appendChild(cap);
+        stage.appendChild(stack);
+        let at = 0;
+        // the front card sits at 200, the cue at 199 just behind it, the rest below
+        const layout = () => cards.forEach((c, i) => {
+          if (i < at) return;
+          const d = i - at;
+          c.style.zIndex = String(d ? 150 - d : 200);
+          c.style.transform = `translate(${cx + Math.min(d, 4) * 1.5}px, ${cy + Math.min(d, 4) * 3}px)`;
+          c.style.filter = d ? `brightness(${1 - Math.min(d, 4) * 0.03})` : '';
+        });
+        layout();
+        stage.querySelector('.go-p2')?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' });
+        if (packEl && !reduce()) {   // the cards rise out of the opened pack as it falls away
+          packEl.style.zIndex = '300'; packEl.style.pointerEvents = 'none';
+          packEl.querySelectorAll('.pc.body, .go-leak').forEach(x => x.animate([{ transform: 'none', opacity: 1 }, { transform: `translateY(${s.ph * 0.7}px)`, opacity: 0 }], { duration: 720, easing: EASE, fill: 'forwards' }));
+          stack.animate([{ transform: `translateY(${s.ch * 0.4}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 720, delay: 120, easing: EASE, fill: 'backwards' });
+          setTimeout(() => packEl.remove(), 760);
+        } else packEl?.remove();
+
+        const sparks = [];
+        const stopSparks = () => { sparks.forEach(x => x.remove()); sparks.length = 0; };
+        const startSparks = () => {   // gold and chrome: a few motes drifting up the sides of the front card
+          if (reduce()) return;
+          for (let k = 0; k < 6; k++) {
+            const m = document.createElement('span'); m.className = 'go-spark';
+            m.style.left = `${cx + (k % 2 ? s.cw + 4 : -8) + Math.random() * 6}px`;
+            m.style.top = `${cy + s.ch * (0.2 + Math.random() * 0.7)}px`;
+            m.style.zIndex = '199';
+            stack.appendChild(m);
+            m.animate([{ transform: 'none', opacity: 0 }, { opacity: 1, offset: 0.3 }, { transform: `translateY(-${30 + Math.random() * 40}px)`, opacity: 0 }],
+              { duration: 1600 + Math.random() * 900, delay: k * 220, iterations: Infinity, easing: 'ease-out' });
+            sparks.push(m);
+          }
+        };
+        const SHEEN = { glint: 'rgb(255 255 255 / .6)', 1: 'rgb(255 255 255 / .85)', 2: 'rgb(255 214 240 / .9)', 3: 'rgb(255 228 150 / .95)', 4: 'rgb(220 232 255 / 1)' };
+        const show = () => {
+          const c = info(list[at]), t = tierOf(c.grade);
+          sub.textContent = `${at + 1} / ${list.length}`;
+          cap.className = `go-cap${t ? ' r' : ''}`;
+          cap.innerHTML = `<b>${esc(c.name)}</b><span>${esc(c.grade)}</span>`;
+          if (t) {   // the card that just surfaced: a pass of light in its tier's colour
+            const sh = cards[at].querySelector('.go-sheen');
+            sh.style.setProperty('--sh', SHEEN[t]);
+            if (!reduce()) requestAnimationFrame(() => requestAnimationFrame(() => sh.classList.add('run')));
+            if (t === 'glint') SFX.glint();
+          }
+          // the next one: if it is SR or above, light leaks from behind the front card
+          stopSparks();
+          const nt = at + 1 < list.length ? tierOf(info(list[at + 1]).grade) : 0;
+          cue.className = 'go-cue';
+          if (typeof nt === 'number' && nt > 0) {
+            cue.classList.add(`t${nt}`);
+            requestAnimationFrame(() => cue.classList.add('on'));
+            setTimeout(() => SFX.chime(nt), 200);
+            if (nt >= 3) startSparks();
+          }
+        };
+        show();
+        bottom.innerHTML = '<span class="go-hint">카드를 옆으로 끌거나 눌러서 넘기기</span>';
+        const allBtn = document.createElement('button'); allBtn.type = 'button'; allBtn.className = 'go-btn line'; allBtn.textContent = '모두 보기';
+        bottom.appendChild(allBtn);
+
+        let busy = false, ended = false;
+        const fly = (c, k, instant) => {
+          const rot = (k % 2 ? 1 : -1) * (3 + Math.random() * 5);
+          const ox = -s.cw * (1 - pileS) / 2, oy = -s.ch * (1 - pileS) / 2;   // scale is about the centre
+          const to = `translate(${pileX + ox + (Math.random() - 0.5) * 8}px, ${pileY + oy + (Math.random() - 0.5) * 8}px) rotate(${rot}deg) scale(${pileS})`;
+          c.style.zIndex = String(210 + k); c.style.filter = '';
+          c.querySelector('.go-sheen')?.classList.remove('run');
+          const from = c.style.transform;
+          c.style.transform = to;
+          if (instant || reduce()) return Promise.resolve();
+          return c.animate([{ transform: from },
+            { transform: `translate(${(cx + pileX + ox) / 2 + s.cw * 0.15}px, ${Math.min(cy, pileY + oy) - 36}px) rotate(${rot * 2}deg) scale(${(1 + pileS) / 2})`, offset: 0.45 },
+            { transform: to }], { duration: 460, easing: EASE }).finished.catch(() => {});
+        };
+        const next = async () => {
+          if (busy || ended) return;
+          busy = true; audio(); SFX.swish();
+          cue.classList.remove('on'); stopSparks();
+          const flight = fly(cards[at], at);
+          at++;
+          if (at >= list.length) { await flight; return spread(); }
+          layout(); show();
+          await sleep(reduce() ? 0 : 170);
+          busy = false;
+        };
+        allBtn.addEventListener('click', () => {
+          if (ended) return;
+          audio(); cue.classList.remove('on'); stopSparks();
+          for (; at < list.length; at++) fly(cards[at], at, true);
+          spread();
+        });
+        // the front card follows the finger, so it can be slid off slowly and the next one peeks out from under it
+        // (owner 2026-12-19: "드래그로 천천히 넘길 수 있게, 뒤에 카드를 조금씩 확인하는 감질맛"). A tap still sends it at once;
+        // let go far enough out, or flick it, and it flies to the pile; otherwise it settles back.
+        let drag = null;
+        const home = () => `translate(${cx}px, ${cy}px)`;
+        stack.addEventListener('pointerdown', e => {
+          const c = e.target.closest('.go-card');
+          if (!c || c !== cards[at] || busy || ended) return;
+          audio(); c.setPointerCapture(e.pointerId);
+          drag = { id: e.pointerId, c, x: e.clientX, y: e.clientY, t: performance.now(), lx: e.clientX, lt: performance.now(), vx: 0, moved: false };
+        });
+        stack.addEventListener('pointermove', e => {
+          if (!drag || e.pointerId !== drag.id) return;
+          const dx = e.clientX - drag.x, dy = e.clientY - drag.y, now = performance.now();
+          if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+          drag.moved = true;
+          drag.vx = (e.clientX - drag.lx) / Math.max(1, now - drag.lt); drag.lx = e.clientX; drag.lt = now;
+          const k = Math.min(1, Math.abs(dx) / s.cw);
+          drag.c.style.transform = `translate(${cx + dx}px, ${cy + dy * 0.35 - k * 10}px) rotate(${dx / s.cw * 9}deg)`;
+          const under = cards[at + 1];
+          if (under) under.style.filter = `brightness(${0.97 + k * 0.03})`;
+        });
+        const release = e => {
+          if (!drag || e.pointerId !== drag.id) return;
+          const d = drag; drag = null;
+          if (!d.moved) { if (performance.now() - d.t < 450) next(); return; }
+          const dx = e.clientX - d.x;
+          if (Math.abs(dx) > s.cw * 0.42 || Math.abs(d.vx) > 0.55) return next();
+          const from = d.c.style.transform;
+          d.c.style.transform = home();
+          if (cards[at + 1]) cards[at + 1].style.filter = 'brightness(.97)';
+          if (!reduce()) d.c.animate([{ transform: from }, { transform: home() }], { duration: 380, easing: EASE });
+        };
+        stack.addEventListener('pointerup', release);
+        stack.addEventListener('pointercancel', release);
+        keyHandler = e => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') { e.preventDefault(); next(); } };
+
+        // the pile fans out into one row: FLIP from each card's place in the pile
+        function spread() {
+          ended = true; keyHandler = null; stopSparks();
+          sub.textContent = `${list.length}장`;
+          const gap = 16, rcw = s.phone ? Math.min(s.W * 0.42, 190) : Math.max(96, Math.min(170, (s.W - 64 - (list.length - 1) * gap) / list.length));
+          const firsts = cards.map(c => c.getBoundingClientRect());
+          const row = document.createElement('div'); row.className = 'go-row';
+          row.style.setProperty('--cw', `${rcw}px`);
+          row.style.setProperty('--rw', `${list.length * rcw + (list.length - 1) * gap}px`);
+          row.innerHTML = list.map(tileHTML).join('');
+          stack.remove(); stage.appendChild(row);
+          if (!reduce()) {
+            [...row.children].forEach((b, i) => {
+              const L = b.getBoundingClientRect(), F = firsts[i];
+              b.animate([{ transform: `translate(${F.left - L.left}px, ${F.top - L.top}px) scale(${F.width / L.width})`, transformOrigin: '0 0' },
+                { transform: 'none', transformOrigin: '0 0' }], { duration: 620, delay: i * 36, easing: EASE, fill: 'backwards' });
+            });
+            SFX.swish(); setTimeout(SFX.swish, 160);
+          }
+          row.addEventListener('click', e => { const b = e.target.closest('.go-tile'); if (b) peek(list, +b.dataset.i); });
+          resolve(row);
+        }
+      });
+    }
+
+    async function openPack(i, extra) {
+      god.hidden = true; sub.textContent = '';
+      const packEl = await tear(P[i], extra);
+      if (closed) return null;
+      opened[i] = true;
+      return reveal(P[i], packEl);
+    }
+    const focusFirst = row => (row?.querySelector('.go-tile') || bottom.querySelector('.go-btn'))?.focus({ preventScroll: true });
+
+    /* a box: its packs in rows; open one, or the rest at once */
+    function boxView() {
+      god.hidden = true;
+      const left = opened.filter(x => !x).length;
+      sub.textContent = `${P.length}팩 중 ${P.length - left}팩 개봉`;
+      stage.innerHTML = '';
+      const g = document.createElement('div'); g.className = 'go-box';
+      g.innerHTML = P.map((pk, i) => {
+        const best = opened[i] ? pk.cards.map(n => info(n).grade).sort((a, b) => rank(b) - rank(a))[0] || '' : '';
+        return `<button class="go-bx${opened[i] ? ' done' : ''}${rank(best) >= 4 ? ' r' : ''}" type="button" data-i="${i}" style="--art:url('${art}')"
+          aria-label="${i + 1}번째 팩${opened[i] ? `, 열었음, 가장 높은 등급 ${esc(best)}` : ', 뜯기'}"><i></i><span>${opened[i] ? esc(best) + (pk.god ? ' 갓팩' : '') : ''}</span></button>`;
+      }).join('');
+      stage.appendChild(g);
+      g.addEventListener('click', async e => {
+        const b = e.target.closest('.go-bx'); if (!b) return;
+        const i = +b.dataset.i;
+        if (opened[i]) { peek(order(P[i].cards).reverse(), 0); return; }
+        const row = await openPack(i);
+        if (closed) return;
+        buttons([['<i class="ph ph-arrow-left" aria-hidden="true"></i>박스로 돌아가기', 'main', boxView]]);
+        focusFirst(row);
+      });
+      buttons(left ? [['남은 팩 모두 열기', 'main', summary]] : [['박스 결과 보기', 'main', summary], ['닫기', 'line', close]]);
+      g.querySelector('.go-bx:not(.done)')?.focus({ preventScroll: true });
+    }
+    function summary() {
+      P.forEach((_, i) => { opened[i] = true; });
+      const all = P.flatMap(pk => pk.cards);
+      const hits = all.filter(n => rank(info(n).grade) >= 1).sort((a, b) => rank(info(b).grade) - rank(info(a).grade));
+      const gods = P.filter(pk => pk.god).length;
+      sub.textContent = `${P.length}팩 ${all.length}장`;
+      god.hidden = !gods; god.textContent = gods > 1 ? `갓팩 ${gods}` : '갓팩';
+      stage.innerHTML = `<div class="go-sum"><div class="grid">${hits.map(tileHTML).join('')}</div>
+        <p>${hits.length ? `레어 카드 ${hits.length}장을 높은 등급부터 보여 드려요. ` : ''}그 밖의 카드 ${all.length - hits.length}장도 함께 담았어요.</p></div>`;
+      const grid = stage.querySelector('.grid');
+      if (!reduce()) [...grid.children].forEach((b, i) => b.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: Math.min(i, 20) * 30, easing: EASE, fill: 'backwards' }));
+      grid.addEventListener('click', e => { const b = e.target.closest('.go-tile'); if (b) peek(hits, +b.dataset.i); });
+      buttons([['박스로 돌아가기', 'line', boxView], ['확인', 'main', close]]);
+      focusFirst(grid);
+    }
+
+    (async () => {
+      if (o.unit === 'box') return boxView();
+      const two = P.length > 1;
+      const row = await openPack(0, two && o.bonus);
+      if (closed) return;
+      if (two) {
+        buttons([['<span class="go-chip">1+1</span>팩 뜯기', 'main', async () => {
+          const r2 = await openPack(1);
+          if (!closed) { buttons([['확인', 'main', close]]); focusFirst(r2); }
+        }]]);
+      } else buttons([['확인', 'main', close]]);
+      focusFirst(row);
+    })();
+    return { close };
+  }
+
+  window.GameOpen = { play, tierOf };
+})();

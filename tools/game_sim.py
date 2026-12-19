@@ -158,9 +158,11 @@ def main():
         print(f"{p['id']:>4} {p['name'][:12]:<12} {p['kindName']:<7} {span}   top {100 * top_packs / packs:.2f}%"
               f"  god {100 * god_packs / packs:.2f}%  sells back {100 * sold / packs / p['price']:.0f}%")
     r = rgb_n / rgb_packs
-    sd = (0.0085 * 0.9915 / rgb_packs) ** 0.5
-    print(f'RGB (30th) {100 * r:.3f}% a pack over {rgb_packs} packs (target 0.85%, 3 sigma {300 * sd:.3f}%)')
-    if abs(r - 0.0085) > 3 * sd:
+    want = next(h['p'] for h in next(x for x in DATA['packs'] if x['id'] == '960')['hits']
+                if h['pick'] == [[1, ['RGB']]]) / 20      # one RGB in that share of 20-pack boxes (capture, 2026-12-19)
+    sd = (want * (1 - want) / rgb_packs) ** 0.5
+    print(f'RGB (30th) {100 * r:.4f}% a pack over {rgb_packs} packs (target {100 * want:.4f}%, 3 sigma {300 * sd:.4f}%)')
+    if abs(r - want) > 3 * sd + 1e-9:
         fails.append('RGB rate off')
     print('PASS' if not fails else 'FAIL\n  ' + '\n  '.join(sorted(set(fails))))
     sys.exit(1 if fails else 0)
