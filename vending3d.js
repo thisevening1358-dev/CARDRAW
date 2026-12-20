@@ -5,6 +5,7 @@
 // <button> on top (keyboard and screen readers use those, not the canvas).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { applyLook, cachedLook } from './chibi-look.js?v=20261221b';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const GLB = 'assets/3d/chibi-vending.glb?v=20261220a';
@@ -35,12 +36,13 @@ export function supported() {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
 }
 
-export async function mount(host, { onSelect, intro = false } = {}) {
+export async function mount(host, { onSelect, intro = false, look = cachedLook() } = {}) {
   host.innerHTML = '<canvas class="v3-canvas" aria-hidden="true"></canvas><div class="v3-slots" role="group" aria-label="자판기 칸"></div>';
   intro = intro && !reduce.matches;
   // the chibi loads beside the machine; if it fails or is slow, the machine just shows as before
   const chibiP = reduce.matches ? Promise.resolve(null) : Promise.race([
-    import(`./${CHIBI}Chibi.mjs${CHIBI_V}`).then(m => m.loadChibi(CHIBI, undefined, CHIBI_V)),
+    import(`./${CHIBI}Chibi.mjs${CHIBI_V}`).then(m => m.loadChibi(CHIBI, undefined, CHIBI_V))
+      .then(c => { applyLook(c, look); return c; }),          // dressed as in the showroom's wardrobe (chibi-look.js)
     new Promise(res => setTimeout(() => res(null), 20000)),
   ]).catch(err => { console.warn('chibi', err); return null; });
   // the walk waits up to 6 s for the chibi; any other visit shows the machine at once and the chibi joins when it lands
@@ -434,5 +436,7 @@ export async function mount(host, { onSelect, intro = false } = {}) {
   fit();
   if (chibi && intro && walkFrom) startWalk();
   else if (alley) chibiP.then(c => { if (!c || !alive) return; chibi = c; park(); fit(); });   // no alley: the machine alone, as before
-  return { setPacks, select, vend, dispose, refresh: fit, walking: () => !!walk };
+  // a look changed in the showroom's wardrobe while this scene was kept: the chibi changes too (and any chibi still loading)
+  function setLook(l) { look = l; if (chibi) { applyLook(chibi, l); kick(); } }   // a chibi still loading picks up look when it lands
+  return { setPacks, select, vend, dispose, refresh: fit, walking: () => !!walk, setLook };
 }
