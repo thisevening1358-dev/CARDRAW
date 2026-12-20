@@ -212,6 +212,51 @@
   .inv button:hover:not(:disabled) img { transform: scale(1.06); }
   .room.focused .room-bar, .room.focused .room-edit { display: none; }
 
+  /* 방 넓히기: the camera pulls back over the room and the land on offer; a tag sits on each strip with its price,
+     and one card bottom left says what you have and asks before any gold is spent */
+  .room.expanding .room-bar, .room.expanding .room-edit, .room-stage.expanding .r3-stick { display: none; }
+  .expand { position: absolute; inset: 0; pointer-events: none; }
+  /* the last frame of the old room, held over the stage while the bigger room comes in under it, then faded away */
+  .room-freeze { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; transition: opacity .55s var(--ease); }
+  .room-freeze[hidden] { display: none; }
+  .room-freeze.out { opacity: 0; }
+  .expand.building .ex-tag { opacity: 0; pointer-events: none; translate: -50% -30%; transition: opacity .25s, translate .3s var(--ease); }
+  .expand[hidden] { display: none; }
+  .ex-tag { position: absolute; left: 0; top: 0; pointer-events: auto; translate: -50% -50%;
+    display: grid; justify-items: center; gap: 1px; padding: 9px 16px 10px; border-radius: 16px; cursor: pointer;
+    font: inherit; color: var(--room-ink); border: 1px solid color-mix(in srgb, var(--room-ink) 14%, transparent);
+    background: color-mix(in srgb, var(--room-bg) 86%, transparent); backdrop-filter: blur(10px);
+    box-shadow: 0 12px 26px -16px rgb(14 12 24 / .5); animation: r-rise .42s var(--ease) backwards; animation-delay: .5s; }
+  .ex-tag b { display: inline-flex; align-items: center; gap: 5px; font-size: 13.5px; font-weight: 700; }
+  .ex-tag b i { font-size: 15px; }
+  .ex-tag span { font-size: 15px; font-weight: 800; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+  .ex-tag small { font-size: 11.5px; font-weight: 600; color: var(--room-soft); }
+  .ex-tag:hover:not(:disabled), .ex-tag.hot:not(:disabled) { background: var(--room-bg); transform: translateY(-2px); }
+  .ex-tag[aria-pressed="true"], .ex-tag[aria-pressed="true"]:hover:not(:disabled) { background: var(--room-ink); color: var(--room-bg); border-color: transparent; transform: translateY(-2px); }
+  .ex-tag[aria-pressed="true"] small { color: inherit; opacity: .7; }
+  .ex-tag:disabled { cursor: not-allowed; opacity: .62; }
+  .ex-tag:focus-visible { outline: 2px solid var(--room-ink); outline-offset: 2px; }
+  .ex-card { position: absolute; left: var(--edge); bottom: max(var(--gutter), env(safe-area-inset-bottom)); pointer-events: auto;
+    width: min(360px, calc(100% - var(--edge) * 2)); padding: 18px 18px 16px; border-radius: 22px; color: var(--room-ink);
+    background: color-mix(in srgb, var(--room-bg) 88%, transparent); backdrop-filter: blur(14px);
+    border: 1px solid color-mix(in srgb, var(--room-ink) 12%, transparent); box-shadow: 0 18px 40px -22px rgb(14 12 24 / .5);
+    animation: r-rise .42s var(--ease) backwards; animation-delay: .25s; }
+  .ex-card h2 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
+  .ex-card .ex-meta { margin: 6px 0 0; font-size: 13.5px; color: var(--room-soft); font-variant-numeric: tabular-nums; }
+  .ex-card .ex-meta b { color: var(--room-ink); font-weight: 700; }
+  .ex-card .ex-ask { margin: 14px 0 0; font-size: 14.5px; line-height: 1.5; }
+  .ex-card .ex-ask:empty { display: none; }
+  .ex-acts { display: flex; gap: 8px; margin-top: 14px; }
+  .ex-acts .btn { flex: 1; height: 46px; font-size: 15px; }
+  .ex-acts [hidden] { display: none; }
+  .ex-acts .btn:focus-visible { outline: 2px solid var(--room-ink); outline-offset: 2px; }
+  .room.dark .ex-acts .btn-main { background: #ece7df; color: #1c1d20; }
+  .room.dark .ex-acts .btn-main:hover:not(:disabled) { background: #fff; }
+  .room.dark .ex-acts .btn-line { background: rgb(255 255 255 / .08); border-color: rgb(255 255 255 / .18); color: #ece7df; }
+  .ex-ask:not(:empty) { animation: r-fade .3s var(--ease) backwards; }
+  @media (max-width: 760px) { .ex-card { right: var(--edge); width: auto; } .ex-tag { padding: 8px 13px 9px; } }
+  @media (prefers-reduced-transparency: reduce) { .ex-tag, .ex-card { backdrop-filter: none; background: var(--room-bg); } }
+
   /* 거치대 보기: the camera has flown up to one stand; back on the left, the card's name and the card choice on the right */
   .stand-view { position: absolute; left: var(--edge); right: var(--edge); bottom: max(var(--gutter), env(safe-area-inset-bottom));
     display: flex; align-items: center; justify-content: space-between; gap: 16px; pointer-events: none; }
@@ -555,10 +600,24 @@
             <button type="button" class="inv-open" id="inv-open" aria-expanded="false" aria-controls="inv"><i class="ph ph-armchair" aria-hidden="true"></i>가구</button>
           </div>
           <div class="room-bar">
+            <button class="btn btn-line" id="ex-start" type="button" hidden><i class="ph ph-arrows-out-simple" aria-hidden="true"></i>넓히기</button>
             <button class="btn btn-line" id="ed-start" type="button" hidden><i class="ph ph-paint-roller" aria-hidden="true"></i>꾸미기</button>
             <button class="btn btn-main" id="go-shop" type="button"><i class="ph ph-storefront" aria-hidden="true"></i>팩 사러가기</button>
             <button class="btn btn-line" id="ed-cancel" type="button" hidden>취소</button>
             <button class="btn btn-main" id="ed-done" type="button" hidden><i class="ph ph-check" aria-hidden="true"></i>완료</button>
+          </div>
+          <img class="room-freeze" id="room-freeze" alt="" hidden>
+          <div class="expand" id="expand" hidden>
+            <div id="ex-tags"></div>
+            <div class="ex-card" role="region" aria-labelledby="ex-h">
+              <h2 id="ex-h">방 넓히기</h2>
+              <p class="ex-meta" id="ex-meta"></p>
+              <p class="ex-ask" id="ex-ask" role="status"></p>
+              <div class="ex-acts">
+                <button class="btn btn-line" id="ex-close" type="button">닫기</button>
+                <button class="btn btn-main" id="ex-buy" type="button" hidden><i class="ph ph-check" aria-hidden="true"></i>넓히기</button>
+              </div>
+            </div>
           </div>
           <div class="stand-view" id="stand-view" hidden>
             <button type="button" class="sv-back" id="sv-back"><i class="ph ph-arrow-left" aria-hidden="true"></i>뒤로</button>
@@ -669,6 +728,7 @@
     GAME_OFFLINE: '서버에 연결할 수 없어요. 잠시 뒤 다시 시도해 주세요.',
     GAME_ROOM_NOT_OWNED: '가지고 있지 않은 가구가 있어요.', GAME_ROOM_OUTSIDE: '방 밖에 놓인 가구가 있어요.',
     GAME_ROOM_BAD_ITEM: '알 수 없는 가구가 있어요.', GAME_ROOM_TOO_MANY: '가구가 너무 많아요.', GAME_ROOM_BAD: '배치를 다시 확인해 주세요.',
+    GAME_ROOM_MAX: '방은 4x4까지 넓힐 수 있어요.', GAME_ROOM_PRICE: '가격이 바뀌었어요. 다시 확인해 주세요.',
     GAME_LOOK_BAD: '저장할 수 없는 커마예요. 다시 골라 주세요.', GAME_ROOM_NO_CARD: '가지고 있지 않은 카드예요. 판 카드는 꽂을 수 없어요.', GAME_ROOM_CARD_TWICE: '같은 카드는 거치대 하나에만 꽂을 수 있어요.',
 };
   const errText = e => {
@@ -1084,6 +1144,7 @@
     $('room').classList.toggle('editing', on);
     $('room-edit').hidden = !on;
     $('ed-start').hidden = on || !room; $('go-shop').hidden = on;
+    $('ex-start').hidden = on || !room || !roomSaves;
     $('ed-cancel').hidden = !on; $('ed-done').hidden = !on;
     $('ed-done').disabled = !roomSaves;
     $('room-note').textContent = on && !roomSaves ? '지금은 배치를 저장할 수 없어요. 잠시 뒤 다시 들어와 주세요.' : '';
@@ -1126,6 +1187,100 @@
     roomData = data;
     room.endEdit(true, data.items); toast('방 배치를 저장했어요.'); $('ed-start').focus();
   });
+  // ---- 방 넓히기 (supabase 014): a tag on each strip of land on offer, a confirm in the card, then the room again
+  const EX_SIDE = { x: '오른쪽', z: '왼쪽' };               // the view looks in from the front corner: +x runs right, +z left
+  let exPick = null, exBusy = false;
+  const exSize = () => [roomData?.w ?? 2, roomData?.d ?? 2];
+  const exOffer = () => { const [w, d] = exSize(); return ['x', 'z'].filter(k => R3.expandPrice(w, d, k) != null); };
+  function paintExpand(st) {                                 // room3d: { spots } where the strips sit, { hover }, { pick }
+    if (!st || $('expand').hidden) return;
+    if (st.spots) {
+      const [w, d] = exSize(), gold = status?.gold ?? 0;
+      $('ex-tags').innerHTML = Object.entries(st.spots).map(([k, p]) => {
+        const price = R3.expandPrice(w, d, k), n = k === 'x' ? d : w, short = gold < price;
+        return `<button type="button" class="ex-tag" data-dir="${k}" style="left:${p.x.toFixed(1)}px;top:${p.y.toFixed(1)}px"
+            aria-pressed="${exPick === k}" ${short ? 'disabled' : ''} aria-label="${EX_SIDE[k]}으로 ${n}칸 넓히기, ${fmt(price)}G${short ? ', 골드가 모자라요' : ''}">
+          <b><i class="ph ph-plus" aria-hidden="true"></i>${EX_SIDE[k]} ${n}칸</b><span>${fmt(price)}G</span>${short ? '<small>골드가 모자라요</small>' : ''}</button>`;
+      }).join('');
+    }
+    if ('hover' in st) $('ex-tags').querySelectorAll('.ex-tag').forEach(b => b.classList.toggle('hot', b.dataset.dir === st.hover));
+    if (st.pick) {
+      const b = $('ex-tags').querySelector(`[data-dir="${st.pick}"]`);
+      if (b && !b.disabled) choose(st.pick); else if (b) toast('골드가 모자라요.', true);
+    }
+  }
+  function paintExCard() {
+    const [w, d] = exSize(), gold = status?.gold ?? 0;
+    $('ex-meta').innerHTML = `지금 <b>${w}x${d}</b> 방 · 보유 골드 <b>${fmt(gold)}G</b>`;
+    if (!exPick) {
+      $('ex-ask').textContent = exOffer().length ? '바닥에 표시된 곳 중 넓힐 쪽을 골라 주세요. 한 번에 한 줄씩 넓어져요.' : '이미 가장 큰 방이에요.';
+      $('ex-buy').hidden = true; $('ex-close').textContent = '닫기';
+    } else {
+      const price = R3.expandPrice(w, d, exPick), n = exPick === 'x' ? d : w;
+      const [nw, nd] = exPick === 'x' ? [w + 1, d] : [w, d + 1];
+      $('ex-ask').textContent = `${EX_SIDE[exPick]}으로 ${n}칸 넓혀 ${nw}x${nd} 방으로 만들까요? ${fmt(price)}G를 쓰고 ${fmt(gold - price)}G가 남아요.`;
+      $('ex-buy').hidden = false; $('ex-close').textContent = '취소';
+    }
+    $('ex-tags').querySelectorAll('.ex-tag').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.dir === exPick)));
+  }
+  function choose(k) { exPick = k; room?.expandHover(k); paintExCard(); $('ex-buy').focus({ preventScroll: true }); }
+  function openExpand(instant = false) {
+    if (!room || !R3 || editState.on || exBusy) return;
+    exPick = null; $('expand').hidden = false; $('expand').classList.remove('building'); $('room').classList.add('expanding');
+    paintExCard();
+    if (!room.startExpand(exOffer(), instant)) { closeExpand(); return; }
+    $('ex-close').focus({ preventScroll: true });
+  }
+  function closeExpand(keepRoom) {
+    if ($('expand').hidden) return;
+    $('expand').hidden = true; $('room').classList.remove('expanding'); $('ex-tags').innerHTML = ''; exPick = null;
+    $('room-stage').classList.remove('expanding');
+    if (!keepRoom) room?.endExpand();
+  }
+  $('ex-start').addEventListener('click', () => openExpand());
+  $('ex-tags').addEventListener('click', e => { const b = e.target.closest('.ex-tag'); if (b && !b.disabled) choose(b.dataset.dir); });
+  $('ex-tags').addEventListener('pointerover', e => room?.expandHover(e.target.closest('.ex-tag')?.dataset.dir || exPick));
+  $('ex-tags').addEventListener('pointerleave', () => room?.expandHover(exPick));
+  $('ex-close').addEventListener('click', () => {
+    if (exPick) { exPick = null; room?.expandHover(null); paintExCard(); $('ex-close').focus(); return; }   // 취소: back to choosing
+    closeExpand(); $('ex-start').focus();
+  });
+  addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || $('expand').hidden || e.defaultPrevented) return;
+    e.preventDefault(); $('ex-close').click();
+  });
+  let exReopen = false;                                     // after a purchase: the bigger room opens straight into 넓히기
+  $('ex-buy').addEventListener('click', async () => {
+    if (!exPick || exBusy || !room) return;
+    const [w, d] = exSize(), dir = exPick, price = R3.expandPrice(w, d, dir);
+    exBusy = true; $('ex-buy').disabled = true; $('ex-close').disabled = true;
+    const { data, error } = await lookRpc('game_room_expand', { p_dir: dir, p_price: price });
+    if (error || !data?.room) {
+      exBusy = false; $('ex-buy').disabled = false; $('ex-close').disabled = false;
+      toast(error ? errText(error) : '방을 넓히지 못했어요. 잠시 뒤 다시 시도해 주세요.', true); return;
+    }
+    status = data.status; paintStatus();
+    // paid: the hammers knock the new strip into floor, then the room comes back at its new size, still in 넓히기
+    $('expand').classList.add('building'); $('ex-buy').hidden = true;
+    $('ex-ask').textContent = `${EX_SIDE[dir]}에 새 바닥을 깔고 있어요.`;
+    $('ex-meta').innerHTML = `지금 <b>${w}x${d}</b> 방 · 보유 골드 <b>${fmt(status?.gold ?? 0)}G</b>`;
+    const was = room;
+    await Promise.race([was.build(dir), new Promise(r => setTimeout(r, 6500))]);   // a hidden tab stops frames: never wait for ever
+    roomData = data.room;
+    if (room !== was) { exBusy = false; $('ex-close').disabled = false; $('ex-buy').disabled = false; return; }   // left for a shop meanwhile
+    const shot = room.snapshot(), fz = $('room-freeze');
+    fz.src = shot; fz.classList.remove('out'); fz.hidden = false;
+    closeExpand(true); $('room').classList.add('expanding');   // the bar stays out of the way until 넓히기 opens again
+    room.dispose(); room = null; paintEdit({ on: false });  // every piece keeps its spot: the room only grows away from the walls
+    exReopen = true; mountRoom();
+    toast(`방이 ${roomData.w}x${roomData.d}로 넓어졌어요.`);
+  });
+  function afterMount() {                                    // mountRoom calls this once the room is up
+    const fz = $('room-freeze');
+    if (exReopen) { exReopen = false; exBusy = false; $('ex-close').disabled = false; $('ex-buy').disabled = false; openExpand(true); }
+    if (!fz.hidden) { requestAnimationFrame(() => fz.classList.add('out')); setTimeout(() => { fz.hidden = true; fz.removeAttribute('src'); }, 600); }
+  }
+
   // ---- 거치대 보기 and 카드 고르기
   function paintFocus(st) {
     const on = !!st;
@@ -1428,21 +1583,22 @@
   }
   function mountRoom() {
     if (room || roomLoad) return;
-    $('room-stage').classList.add('loading');
+    if ($('room-freeze').hidden) $('room-stage').classList.add('loading');   // after 넓히기 the old room's last frame stands in
     loadRoomCards();
-    roomLoad = Promise.all([import('./room3d.js?v=20261221c'), loadRoom(), loadLook().catch(() => null)]).then(async ([m, rd]) => {
+    roomLoad = Promise.all([import('./room3d.js?v=20261221j'), loadRoom(), loadLook().catch(() => null)]).then(async ([m, rd]) => {
       if (!m.supported()) { no3d(); return; }
       R3 = m;
       const r = await m.mount($('room-stage'), {
         cardImage: id => cardInfo(id)?.img || null, onEdit: paintEdit, onFocus: paintFocus,
-        look: lookSaved, onDress: paintDress, dressInset,
+        look: lookSaved, onDress: paintDress, dressInset, onExpand: paintExpand,
         ...(rd ? { size: [rd.w, rd.d], items: rd.items, owned: rd.owned } : {}),
       });
       if (shopOf()) { r.dispose(); return; }                // left for a shop while it loaded
       room = r;
       r.refreshCards();                                     // the cards may have come in while it loaded
       paintEdit({ on: false });
-    }).catch(err => { console.warn('room 3d', err); no3d(); })
+      afterMount();
+    }).catch(err => { console.warn('room 3d', err); exReopen = false; exBusy = false; $('room-freeze').hidden = true; no3d(); })
       .finally(() => { roomLoad = null; $('room-stage').classList.remove('loading'); });
   }
   function route() {
@@ -1450,6 +1606,7 @@
     $('room').hidden = !!s; $('shops').hidden = !s;
     document.body.classList.toggle('in-room', !s);
     if (s) {
+      closeExpand(true); exReopen = false; exBusy = false; $('ex-close').disabled = false; $('ex-buy').disabled = false; $('room-freeze').hidden = true;
       room?.dispose(); room = null; paintEdit({ on: false }); paintFocus(null); closePicker(true); paintDress(false);   // one live 3D scene at a time (phones); unsaved placing is dropped
       if (s !== spot || !$('shelf').innerHTML) pick(s);
     } else mountRoom();

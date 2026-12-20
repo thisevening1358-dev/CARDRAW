@@ -42,6 +42,17 @@ const Y90 = Math.PI / 2;
 const WALK = { rate: 2.3, speed: 0.28 * 2.3 };   // Walk_InPlace covers 0.28 m a cycle: speed follows the rate, no foot slide
 // Shift held runs (keyboard only for now): Run_InPlace at its own pace, speed from Run_Forward's own stride
 const RUN = { rate: 1.4, speed: WALK.speed * 2.5 };   // rate 1.4: the same steps a second as the walk
+// 방 넓히기 (supabase 014): one whole column (+x, the open right side) or row (+z, the open left side) at a time, 4 x 4 at most.
+// The price is 014's own formula: 2,500 G x the tiles after buying x the tiles bought, rounded up to 1,000 G.
+export const ROOM_MAX = 4;
+// the hammers that build the new land: drawn here until a model comes (set the path then). A model should lie with its
+// handle along +x from the origin (the end held), the head at the far end, striking face toward -y, about 0.4 m long.
+const HAMMER_GLB = './assets/3d/hammer.glb?v=20261221';
+export function expandPrice(w, d, dir) {
+  if (dir === 'x' ? w >= ROOM_MAX : d >= ROOM_MAX) return null;
+  const after = dir === 'x' ? (w + 1) * d : w * (d + 1), bought = dir === 'x' ? d : w;
+  return Math.ceil(2500 * after * bought / 1000) * 1000;
+}
 const BODY = 0.28;                               // how close the chibi gets to a wall or the open edge
 const REACH = 0.14;                              // how close it gets to a piece of furniture
 
@@ -110,7 +121,7 @@ function buildRoom(kit, w, d) {
 }
 
 export async function mount(host, { size = [2, 2], items = [], owned = START_OWNED, cardImage = () => null, onEdit, onFocus,
-  look = null, onDress, dressInset = () => ({ right: 0, bottom: 0, top: 0 }) } = {}) {
+  look = null, onDress, dressInset = () => ({ right: 0, bottom: 0, top: 0 }), onExpand } = {}) {
   const late = ms => new Promise(res => setTimeout(() => res(null), ms));
   const chibiP = Promise.race([
     import(`./${CHIBI}Chibi.mjs${CHIBI_V}`).then(m => m.loadChibi(CHIBI, undefined, CHIBI_V)), late(20000),
@@ -237,6 +248,7 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
   }
   // small timed animations run by the render loop: fn(k) with k eased 0..1
   const tweens = [];
+  const ticks = new Set();                                   // things that run every frame for a while (the building)
   const ease = x => x >= 1 ? 1 : 1 - Math.pow(2, -10 * x);  // exponential ease-out
   function tween(ms, fn, done) {
     if (reduce.matches || ms <= 0) { fn(1); done?.(); kick(); return; }
@@ -281,7 +293,7 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
   function onKey(e) {
     if (e.key === 'Shift') { shift = e.type === 'keydown'; kick(); }   // run while held (also outside the room's keys)
     const k = KEY[e.code];
-    if (!k || typing(e) || !onScreen || edit.on || view || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (!k || typing(e) || !onScreen || edit.on || view || grow.on || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.type === 'keydown') keys.add(k); else keys.delete(k);
     if (e.code.startsWith('Arrow')) e.preventDefault();      // arrows move the chibi, not the page
     kick();
@@ -450,11 +462,11 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
   // outside placement mode: a stand under the pointer shows it can be opened; a click on it brings the camera close
   const usable = e => { const it = pieceAt(e); return it && (it.type === 'stand_card' || CATALOG[it.type].use === 'wardrobe') ? it : null; };
   canvas.addEventListener('pointermove', e => {
-    if (edit.on || view || e.pointerType !== 'mouse') return;
+    if (edit.on || view || grow.on || e.pointerType !== 'mouse') return;
     canvas.style.cursor = usable(e) ? 'pointer' : '';
   });
   canvas.addEventListener('pointerup', e => {
-    if (edit.on || view || !downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 8) return;
+    if (edit.on || view || grow.on || !downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 8) return;
     const it = usable(e); if (!it) return;
     canvas.style.cursor = '';
     if (it.type === 'stand_card') api.focus(it); else api.dress();
@@ -488,6 +500,202 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
     hold({ ...it, from: it });
     paintItems();
   });
+  // ---------------------------------------------------------------- 방 넓히기
+  // the land each purchase adds lies flat beside the open edge: pale tiles with a dashed outline, warmer under the pointer
+  const grow = { on: false, hover: null, strips: {} };
+  function makeStrip(dir) {
+    const g = new THREE.Group(), n = dir === 'x' ? d : w, gap = 0.05;
+    // a pale wood tone, the colour of the base's own edge, so the land reads on the light and the dark backdrop alike
+    const fill = new THREE.MeshBasicMaterial({ color: 0xd9b07a, transparent: true, opacity: 0.26, depthWrite: false });
+    const edge = new THREE.LineDashedMaterial({ color: 0xc89a5e, transparent: true, opacity: 0.85, dashSize: 0.12, gapSize: 0.08 });
+    const tileGeo = new THREE.PlaneGeometry(TILE - gap * 2, TILE - gap * 2).rotateX(-Math.PI / 2);
+    for (let k = 0; k < n; k++) {
+      const [i, j] = dir === 'x' ? [w, k] : [k, d];
+      const m = new THREE.Mesh(tileGeo, fill); m.position.set((i + 0.5) * TILE, 0.003, (j + 0.5) * TILE); g.add(m);
+      const x0 = i * TILE + gap, x1 = (i + 1) * TILE - gap, z0 = j * TILE + gap, z1 = (j + 1) * TILE - gap, y = 0.004;
+      const pts = [x0, y, z0, x1, y, z0, x1, y, z0, x1, y, z1, x1, y, z1, x0, y, z1, x0, y, z1, x0, y, z0];
+      const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+      const l = new THREE.LineSegments(lg, edge); l.computeLineDistances(); g.add(l);
+    }
+    g.userData = { fill, edge, tileGeo };
+    return g;
+  }
+  function paintStrips() {
+    for (const [dir, g] of Object.entries(grow.strips)) {
+      const on = grow.hover === dir;
+      g.userData.fill.opacity = on ? 0.5 : 0.26; g.userData.fill.color.set(on ? 0xe8bf82 : 0xd9b07a);
+      g.userData.edge.opacity = on ? 1 : 0.85;
+    }
+    kick();
+  }
+  const stripAt = e => {                                       // which strip lies under the pointer
+    const p = floorAt(e); if (!p) return null;
+    if (grow.strips.x && p.x >= W && p.x <= W + TILE && p.z >= 0 && p.z <= D) return 'x';
+    if (grow.strips.z && p.z >= D && p.z <= D + TILE && p.x >= 0 && p.x <= W) return 'z';
+    return null;
+  };
+  canvas.addEventListener('pointermove', e => {
+    if (!grow.on) return;
+    const s = stripAt(e);
+    if (e.pointerType === 'mouse') canvas.style.cursor = s ? 'pointer' : '';
+    if (s !== grow.hover) { grow.hover = s; paintStrips(); onExpand?.({ hover: s }); }
+  });
+  canvas.addEventListener('pointerup', e => {
+    if (!grow.on || !downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 8) return;
+    const s = stripAt(e); if (s) onExpand?.({ pick: s });
+  });
+  const growCorners = () => {                                  // the room plus the land on offer, for the camera
+    const mx = grow.strips.x ? W + TILE : W, mz = grow.strips.z ? D + TILE : D;
+    return Array.from({ length: 8 }, (_, k) => new THREE.Vector3(k & 1 ? mx : -WALL_T, k & 2 ? WALL_H : -BASE, k & 4 ? mz : -WALL_T));
+  };
+  function growPose(out) {
+    const pts = growCorners(), c = new THREE.Vector3();
+    pts.forEach(p => c.add(p)); c.multiplyScalar(1 / 8); c.y = WALL_H * 0.3;
+    out.aim = c;
+    out.pos.copy(c).addScaledVector(VIEW, fitDistance(0.84, 0.62, pts, c));
+    const cam = new THREE.PerspectiveCamera(); cam.position.copy(out.pos); cam.lookAt(c); out.quat.copy(cam.quaternion);
+    return out;
+  }
+  function growSpots() {                                       // where each strip's middle lands on screen, for its price tag
+    const cam = new THREE.PerspectiveCamera(camera.fov, camera.aspect, 0.1, 60);
+    cam.position.copy(camTo.pos); cam.quaternion.copy(camTo.quat); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+    const out = {};
+    for (const dir of Object.keys(grow.strips)) {
+      const p = dir === 'x' ? new THREE.Vector3(W + TILE / 2, 0, D / 2) : new THREE.Vector3(W / 2, 0, D + TILE / 2);
+      p.project(cam);
+      out[dir] = { x: (p.x + 1) / 2 * host.clientWidth, y: (1 - p.y) / 2 * host.clientHeight };
+    }
+    return out;
+  }
+
+  // the building: a hammer over each new tile knocks three times, each blow puffing dust, and the pale land fills in wood
+  let hammerP = null;
+  function hammerModel() {
+    return hammerP ??= (HAMMER_GLB ? new GLTFLoader().loadAsync(HAMMER_GLB).then(g => g.scene).catch(() => null) : Promise.resolve(null)).then(m => {
+      if (m) { m.traverse(o => { if (o.isMesh) o.castShadow = true; }); return m; }
+      const h = new THREE.Group();                         // stand-in: a wooden handle with a dark grip and a steel head
+      const wood = new THREE.MeshStandardMaterial({ color: 0xb98a55, roughness: 0.7 });
+      const grip = new THREE.MeshStandardMaterial({ color: 0x3a3330, roughness: 0.85 });
+      const steel = new THREE.MeshStandardMaterial({ color: 0x6a6f77, metalness: 0.65, roughness: 0.35 });
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.019, 0.36, 12).rotateZ(Y90), wood); handle.position.x = 0.18;
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.021, 0.1, 12).rotateZ(Y90), grip); band.position.x = 0.06;
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.15, 0.07), steel); head.position.set(0.36, 0, 0);
+      const face = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.03, 16), steel); face.position.set(0.36, -0.085, 0);
+      h.add(handle, band, head, face);
+      h.traverse(o => { if (o.isMesh) o.castShadow = true; });
+      return h;
+    });
+  }
+  let dustTex = null;
+  const dustTexture = () => dustTex ??= (() => {             // one soft round puff, drawn once
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 2, 32, 32, 31);
+    r.addColorStop(0, 'rgba(255,255,255,.95)'); r.addColorStop(0.45, 'rgba(255,255,255,.45)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
+  // dust: soft sprites that drift, swell and fade. One list for all of it, run by one tick
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  function dustBits() {
+    const bits = [];
+    const add = (pos, vel, life, s0, s1, peak, drag = 2.4) => {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTexture(), color: 0xdcd2c4, transparent: true, depthWrite: false, opacity: 0 }));
+      sp.position.copy(pos); sp.material.rotation = rnd(0, Math.PI * 2); group.add(sp);
+      bits.push({ sp, v: vel, t: 0, life, s0, s1, peak, drag, spin: rnd(-0.6, 0.6) });
+    };
+    const step = dt => {
+      for (let k = bits.length - 1; k >= 0; k--) {
+        const p = bits[k]; p.t += dt; const x = Math.min(1, p.t / p.life);
+        if (x >= 1) { p.sp.removeFromParent(); p.sp.material.dispose(); bits.splice(k, 1); continue; }
+        p.v.multiplyScalar(Math.max(0, 1 - p.drag * dt)); p.sp.position.addScaledVector(p.v, dt);
+        const sz = p.s0 + (p.s1 - p.s0) * (1 - (1 - x) ** 3); p.sp.scale.set(sz, sz, 1);
+        p.sp.material.rotation += p.spin * dt;
+        p.sp.material.opacity = p.peak * (x < 0.14 ? x / 0.14 : (1 - x) ** 1.3);
+      }
+    };
+    const clear = () => { bits.forEach(p => { p.sp.removeFromParent(); p.sp.material.dispose(); }); bits.length = 0; };
+    return { add, step, clear, get count() { return bits.length; } };
+  }
+  async function build(dir) {
+    const g = grow.strips[dir]; if (!g) return;
+    const fill = g.userData.fill, wood = new THREE.Color(0x7b4b2d), pale = fill.color.clone(), op0 = fill.opacity;
+    grow.hover = null; g.userData.edge.opacity = 1;
+    const tiles = g.children.filter(o => o.isMesh).map(o => o.position.clone());
+    if (reduce.matches) { fill.color.copy(wood); fill.opacity = 0.9; kick(); return; }
+    const model = await hammerModel();
+    const HSIZE = 1.9, CLOUD = 0.62;                       // toy-big hammers (about 0.75 m); a cloud as wide and tall as the chibi
+    const dust = dustBits(), V = (x, y, z) => new THREE.Vector3(x, y, z);
+    // a billow over the tile: puffs rise from anywhere inside it and swell up to the chibi's height
+    const billow = (c, n) => { for (let k = 0; k < n; k++) {
+      const a = rnd(0, Math.PI * 2), r = Math.sqrt(Math.random()) * CLOUD * 0.8;
+      dust.add(V(c.x + Math.cos(a) * r, rnd(0.08, 0.4), c.z + Math.sin(a) * r), V(Math.cos(a) * rnd(0.08, 0.3), rnd(0.45, 0.85), Math.sin(a) * rnd(0.08, 0.3)),
+        rnd(1.3, 1.9), rnd(0.35, 0.5), rnd(0.85, 1.25), rnd(0.5, 0.68), 0.9);
+    } };
+    // a blow at the rim: a round burst rolling out along the floor, and puffs thrown in toward the middle
+    const burst = (at, c, big) => {
+      const n = big ? 20 : 14, off = rnd(0, Math.PI * 2);
+      for (let k = 0; k < n; k++) {
+        const a = off + (k / n) * Math.PI * 2 + rnd(-0.15, 0.15), v = (big ? 1.7 : 1.35) * rnd(0.85, 1.15);
+        dust.add(V(at.x, 0.05, at.z), V(Math.cos(a) * v, rnd(0.03, 0.14), Math.sin(a) * v), rnd(0.8, 1.15), 0.16, rnd(0.5, 0.75), rnd(0.5, 0.66));
+      }
+      const tx = c.x - at.x, tz = c.z - at.z;
+      for (let k = 0; k < (big ? 7 : 5); k++)
+        dust.add(V(at.x, rnd(0.1, 0.3), at.z), V(tx * rnd(0.8, 1.6), rnd(0.55, 0.95), tz * rnd(0.8, 1.6)), rnd(1.1, 1.6), 0.3, rnd(0.85, 1.2), rnd(0.5, 0.66), 1.4);
+    };
+    // hammers stand on the cloud's edge, each at its own spot round it, handle out, knocking in
+    const hammers = tiles.flatMap((c, ti) => {
+      const n = tiles.length < 3 ? 3 : 2, a0 = rnd(0, Math.PI * 2);
+      return Array.from({ length: n }, (_, j) => {
+        const a = a0 + (j / n) * Math.PI * 2 + rnd(-0.5, 0.5), rim = CLOUD * rnd(0.85, 1.1);
+        const at = V(c.x + Math.cos(a) * rim, 0, c.z + Math.sin(a) * rim), yaw = Math.PI - a + rnd(-0.35, 0.35);
+        const pivot = new THREE.Group(), h = model.clone();
+        pivot.rotation.order = 'YXZ'; pivot.rotation.set(rnd(-0.3, 0.3), yaw, 0);
+        pivot.position.copy(at).add(V(-Math.cos(yaw) * 0.36 * HSIZE, 0, Math.sin(yaw) * 0.36 * HSIZE));
+        pivot.add(h); group.add(pivot); pivot.scale.setScalar(0.001);
+        const period = rnd(0.3, 0.42), strikes = 3 + (Math.random() < 0.45);
+        return { pivot, h, at, c, y0: 0.1 * HSIZE, lift: rnd(0.04, 0.42), swing: rnd(0.75, 1.55), period, strikes,
+          start: ti * 0.14 + rnd(0, 0.3), hits: 0, end: strikes * period };
+      });
+    });
+    const allHits = hammers.reduce((a, m) => a + m.strikes, 0);
+    const lastHit = Math.max(...hammers.map(m => m.start + m.end));
+    const total = lastHit + 0.9;                           // let the dust thin before the room is swapped
+    let t = 0, landed = 0, feed = 0;
+    tiles.forEach(c => billow(c, 16));
+    await new Promise(res => {
+      const f = dt => {
+        t += dt;
+        if (t < lastHit) { feed += dt * 38 * tiles.length; const k = Math.floor(feed); if (k) { feed -= k; for (let i = 0; i < k; i++) billow(tiles[(Math.random() * tiles.length) | 0], 1); } }
+        for (const m of hammers) {
+          const lt = t - m.start;
+          const grow = THREE.MathUtils.clamp((lt + 0.18) / 0.18, 0.001, 1), gone = lt > m.end ? Math.max(0.001, 1 - (lt - m.end) / 0.22) : 1;
+          m.pivot.scale.setScalar(HSIZE * grow * gone);
+          if (lt < 0) { m.h.rotation.z = m.swing; m.pivot.position.y = m.y0 + m.lift; continue; }
+          const n = Math.floor(lt / m.period), ph = (lt % m.period) / m.period;
+          let up;                                            // 1 = all the way back, 0 = on the floor
+          if (n >= m.strikes) up = Math.min(1, (lt - m.end) / 0.18) * 0.6;
+          else if (ph < 0.45) up = 1 - (1 - ph / 0.45) ** 3;           // snap back up
+          else if (ph < 0.56) up = 1;                                   // a beat at the top
+          else if (ph < 0.7) up = 1 - ((ph - 0.56) / 0.14) ** 2;       // and down hard
+          else up = 0.12 * Math.sin((ph - 0.7) / 0.3 * Math.PI) * (1 - (ph - 0.7) / 0.3);   // a little bounce off the floor
+          m.h.rotation.z = m.swing * up;
+          m.pivot.position.y = m.y0 + m.lift * up;
+          if (n < m.strikes && ph >= 0.7 && m.hits <= n) {
+            m.hits = n + 1; landed++; burst(m.at, m.c, n === m.strikes - 1);
+            const k = landed / allHits;
+            fill.color.copy(pale).lerp(wood, k); fill.opacity = op0 + (0.9 - op0) * k;
+          }
+        }
+        dust.step(dt);
+        if (t >= total) { ticks.delete(f); hammers.forEach(m => m.pivot.removeFromParent()); fill.color.copy(wood); fill.opacity = 0.9; res(); }
+      };
+      ticks.add(f); kick();
+    });
+    // what dust is left keeps fading on its own, under the frame held over the swap
+    const tail = dt => { dust.step(dt); if (!dust.count) ticks.delete(tail); };
+    ticks.add(tail); kick();
+  }
+
   function onEditKey(e) {
     if (view && e.key === 'Escape' && !typing(e) && !e.defaultPrevented) { e.preventDefault(); api.unfocus(); return; }
     if (!edit.on || typing(e)) return;
@@ -668,7 +876,36 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
       onFocus?.({ card: it.card });
       return before;
     },
+    // 방 넓히기: the land each purchase adds, shown beside the open edges (dirs: the ones still on offer)
+    startExpand(dirs = ['x', 'z'], instant = false) {
+      if (edit.on || view || grow.on) return false;
+      keys.clear(); stick.x = stick.y = 0;
+      if (walking && chibi) { walking = false; running = false; chibi.play('Idle', 0.2); }
+      grow.on = true; grow.hover = null;
+      for (const dir of dirs) { const g = makeStrip(dir); grow.strips[dir] = g; group.add(g); }
+      grid.visible = true; host.classList.add('expanding');
+      growPose(camTo);
+      if (instant) { camera.position.copy(camTo.pos); camera.quaternion.copy(camTo.quat); kick(); } else flyTo(camTo.pos, camTo.quat, 700);
+      onExpand?.({ spots: growSpots() });
+      return true;
+    },
+    build: dir => build(dir),                                // the hammers on a strip just bought; resolves when done
+    snapshot() { renderer.render(scene, camera); return canvas.toDataURL('image/png'); },   // the frame as it is now
+    expandHover(dir) { if (grow.on && grow.hover !== dir) { grow.hover = dir; paintStrips(); } },
+    endExpand() {
+      if (!grow.on) return;
+      grow.on = false; grow.hover = null; canvas.style.cursor = '';
+      for (const g of Object.values(grow.strips)) {
+        g.removeFromParent(); g.userData.tileGeo.dispose(); g.userData.fill.dispose(); g.userData.edge.dispose();
+        g.traverse(o => { if (o.isLineSegments) o.geometry.dispose(); });
+      }
+      grow.strips = {}; grid.visible = false; host.classList.remove('expanding');
+      const back = new THREE.PerspectiveCamera(camera.fov, camera.aspect);
+      back.position.copy(aim).addScaledVector(VIEW, fitDistance(0.9, 0.74)); back.lookAt(aim);
+      flyTo(back.position, back.quaternion, 560);
+    },
     startEdit() {
+      if (grow.on) return;
       edit.on = true; edit.snapshot = placed.map(it => ({ ...it }));
       keys.clear(); stick.x = stick.y = 0; host.classList.add('editing'); grid.visible = true;
       report(); kick();
@@ -721,13 +958,13 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
   // ---------------------------------------------------------------- loop and framing
   const aim = new THREE.Vector3(W / 2, WALL_H * 0.36, D / 2);
   const probe = new THREE.PerspectiveCamera(), v = new THREE.Vector3();
-  function fitDistance(mx, my) {                             // back off along VIEW until every corner sits inside
+  function fitDistance(mx, my, pts = corners, at = aim) {   // back off along VIEW until every corner sits inside
     probe.fov = camera.fov; probe.aspect = camera.aspect; probe.near = 0.1; probe.far = 80; probe.updateProjectionMatrix();
     let lo = 1, hi = 60;
     for (let k = 0; k < 28; k++) {
       const dist = (lo + hi) / 2;
-      probe.position.copy(aim).addScaledVector(VIEW, dist); probe.lookAt(aim); probe.updateMatrixWorld();
-      const ok = corners.every(p => { v.copy(p).project(probe); return Math.abs(v.x) < mx && Math.abs(v.y) < my; });
+      probe.position.copy(at).addScaledVector(VIEW, dist); probe.lookAt(at); probe.updateMatrixWorld();
+      const ok = pts.every(p => { v.copy(p).project(probe); return Math.abs(v.x) < mx && Math.abs(v.y) < my; });
       if (ok) hi = dist; else lo = dist;
     }
     return hi;
@@ -739,6 +976,7 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
     camera.aspect = cw / ch;
     camera.updateProjectionMatrix();
     if (view && (view.kind === 'dress' ? dressPose(camTo) : focusPose(view.item, camTo))) { camera.position.copy(camTo.pos); camera.quaternion.copy(camTo.quat); }
+    else if (grow.on) { growPose(camTo); camera.position.copy(camTo.pos); camera.quaternion.copy(camTo.quat); onExpand?.({ spots: growSpots() }); }
     else {
       camera.position.copy(aim).addScaledVector(VIEW, fitDistance(0.9, 0.74));   // full window: room above and below for the logo and the shop button
       camera.lookAt(aim);
@@ -750,11 +988,12 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
     const dt = last ? Math.min(0.05, (t - last) / 1000) : 0;
     last = t;
     runTweens(t);
+    for (const f of [...ticks]) f(dt);
     move(dt);
     if (!walking && chibi) chibi.mixer.timeScale = 1;
     chibi?.mixer.update(dt);
     renderer.render(scene, camera);
-    if ((chibi || tweens.length) && onScreen && !document.hidden && alive) kick(); else last = 0;
+    if ((chibi || tweens.length || ticks.size) && onScreen && !document.hidden && alive) kick(); else last = 0;
   }
   function kick() { if (!raf && alive) raf = requestAnimationFrame(frame); }
   const ro = new ResizeObserver(fit); ro.observe(host);
