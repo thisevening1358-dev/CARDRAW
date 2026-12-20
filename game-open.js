@@ -2,7 +2,8 @@
    game.html calls it after game_open; the 3D shops will call the same sequence later.
 
    opts = { packs: [{ god, cards: [n, ...] }], pack: { id, name }, cards: { n: { code, name, grade, img } },
-            unit: 'pack' | 'box', bonus: bool (자판기 1+1), date: 'YYYY-MM-DD', onClose() }
+            unit: 'pack' | 'box', count: packs bought (several packs open like a box), bonus: bool (자판기 1+1),
+            date: 'YYYY-MM-DD', onClose() }
 
    The sequence, as the owner chose it:
    - the pack appears large; drag along the tear line at its top to rip it open (a tap tears it by itself)
@@ -185,20 +186,54 @@
   .go-row::-webkit-scrollbar { display: none; }
   .go-row .go-tile { flex: none; width: var(--cw); scroll-snap-align: center; }
 
-  /* a box: its packs, to open one by one */
-  .go-box { position: absolute; inset: 0; overflow-y: auto; padding: 8px clamp(16px, 4vw, 48px) 24px; touch-action: pan-y;
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(58px, 7vw, 86px), 1fr)); gap: 18px 12px; align-content: start; }
-  .go-bx { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 6px; justify-items: center; }
-  .go-bx i { display: block; width: 100%; aspect-ratio: 220 / 446; filter: drop-shadow(0 8px 10px rgb(20 18 40 / .28));
+  /* a box (or several packs): one centred row, the middle pack in front, the side packs a little smaller and dimmer
+     (owner sketch 2026-12-20). A horizontal chrome tick bar under it (the main page's scroll ticks, laid on their side)
+     scrubs through the packs. */
+  .go-cf { position: absolute; inset: 0; overflow: hidden; touch-action: pan-y; --pw: clamp(112px, 20vw, 200px); }
+  .go-cf .go-bx { position: absolute; left: 50%; top: 46%; width: var(--pw); margin-left: calc(var(--pw) / -2);
+    translate: 0 -50%; transition: transform .5s ${EASE}, filter .5s ${EASE}, opacity .5s; will-change: transform; }
+  .go-cf.drag .go-bx { transition: none; }
+  .go-bx { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 8px; justify-items: center; }
+  .go-bx:focus-visible { outline: none; }
+  .go-bx:focus-visible i { outline: 2px solid var(--ink, #121418); outline-offset: 4px; border-radius: 4px; }
+  .go-bx i { display: block; width: 100%; aspect-ratio: 220 / 446; filter: drop-shadow(0 12px 14px rgb(20 18 40 / .3));
     transition: transform .25s ${EASE}, opacity .3s, filter .3s; }
-  @media (hover: hover) { .go-bx:hover i { transform: translateY(-4px); } }
+  @media (hover: hover) { .go-bx.mid:hover i { transform: translateY(-5px); } }
   .go-bx span { font-size: 12px; font-weight: 700; color: var(--ink-soft, #5d626c); min-height: 1.2em; }
-  .go-bx.done i { opacity: .35; filter: grayscale(.6); }
+  .go-bx.done i { opacity: .4; filter: grayscale(.6) drop-shadow(0 8px 10px rgb(20 18 40 / .2)); }
   .go-bx.done span { color: var(--ink, #121418); }
   .go-bx.r span { color: var(--brand, #4c5fd7); }
+  .go-ticks { position: absolute; left: 50%; bottom: 18px; translate: -50% 0; width: min(420px, 72vw); height: 30px;
+    display: flex; justify-content: space-between; align-items: flex-end; cursor: ew-resize; touch-action: none; }
+  .go-ticks[hidden] { display: none; }
+  .go-tick { --s: 1; --hy: 30%; position: relative; width: 4px; height: calc(9px * var(--s)); border-radius: 999px;
+    background:
+      linear-gradient(180deg, transparent calc(var(--hy) - 16%), rgb(255 255 255 / .95) var(--hy), transparent calc(var(--hy) + 16%)),
+      linear-gradient(90deg, #ffffff 0%, #e4ecff 18%, #9aa8d6 36%, #1c1219 50%, #2a2337 60%, #6f86d8 76%, #c9d6ff 92%, #f2f6ff 100%);
+    box-shadow: inset .5px 0 0 rgb(255 255 255 / .9), inset -.5px 0 0 rgb(30 40 90 / .45), 1.5px 0 1.5px -.5px rgb(20 16 40 / .45), 0 0 0 .5px rgb(28 26 48 / .18);
+    opacity: .6; }
+  .go-tick::after { content: ""; position: absolute; left: .5px; top: .5px; width: 1.5px; height: 3px; border-radius: 999px; background: rgb(255 255 255 / .85); filter: blur(.3px); }
+  /* the stand-in box (a real model comes later): front, side, top and a lid that swings open */
+  .go-crate { position: absolute; left: 50%; top: 52%; width: clamp(150px, 24vw, 230px); aspect-ratio: 5 / 7; translate: -50% -50%; perspective: 900px; }
+  .go-crate .f { position: absolute; inset: 0; z-index: 3; border-radius: 6px; background: var(--art) center 30% / 130% auto no-repeat, #2a3350;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / .25), inset 0 -60px 60px -30px rgb(10 12 24 / .45), 0 24px 40px -20px rgb(20 18 40 / .55); }
+  .go.noart .go-crate .f { background: linear-gradient(160deg, #e9edf4, #9aa6c0); }
+  .go-crate .sd { position: absolute; top: 0; bottom: 0; left: 100%; width: 16%; z-index: 2; transform-origin: left; transform: skewY(-35deg);
+    background: linear-gradient(90deg, #1c2238, #3a4466); border-radius: 0 4px 4px 0; }
+  .go-crate .lid { position: absolute; left: 0; right: 0; bottom: 100%; height: 11%; z-index: 4; transform-origin: bottom; border-radius: 5px 5px 2px 2px;
+    background: linear-gradient(180deg, #4a5578, #2a3350); box-shadow: inset 0 1px 0 rgb(255 255 255 / .3); }
+  .go-crate .pk { position: absolute; left: 14%; width: 72%; bottom: 8%; aspect-ratio: 220 / 446; z-index: 1;
+    background: var(--art) center / 100% 100% no-repeat; filter: drop-shadow(0 6px 8px rgb(20 18 40 / .3)); }
+  .go.noart .go-crate .pk { background: linear-gradient(160deg, #f4f6fa, #b9c1d2 55%, #e9edf4); }
   .go-sum { position: absolute; inset: 0; overflow-y: auto; padding: 14px clamp(16px, 4vw, 48px) 32px; touch-action: pan-y; isolation: isolate; }
-  .go-sum .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(92px, 11vw, 140px), 1fr)); gap: 34px 16px; }
-  .go-sum p { margin-top: 30px; font-size: 14px; color: var(--ink-soft, #5d626c); }
+  /* every row centred, the last one too; cards about 20% larger than the old stretched grid (owner 2026-12-20) */
+  .go-sum .grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 34px 16px; }
+  .go-sum .grid > * { flex: none; width: clamp(130px, 14.5vw, 190px); }
+  .go-sum p { margin-top: 30px; font-size: 14px; color: var(--ink-soft, #5d626c); text-align: center; }
+  /* centred top to bottom too; auto margins keep the top reachable when the cards run past the screen */
+  .go-sum { display: flex; flex-direction: column; }
+  .go-sum .grid { margin-top: auto; }
+  .go-sum p { margin-bottom: auto; }
   @media (prefers-reduced-motion: reduce) { .go, .go-cue, .go-sheen.run::after, .go-tile { transition: none; } .go-pack.drop { animation: none; } }
   `;
   document.head.appendChild(css);
@@ -280,7 +315,7 @@
         btn.style.cssText = `--pw:${s.pw}px; --ph:${s.ph}px; --art:url("${art}"); --ty:${TY * 100}%`;
         // a jagged tear: points across the width, a little above and below the line
         const pts = Array.from({ length: 23 }, (_, i) => [i / 22 * 100, (TY + (Math.random() - 0.5) * 0.014 + (i % 2 ? 0.004 : -0.004)) * 100]);
-        const yAt = x => { const i = Math.min(21, Math.floor(x / 100 * 22)); const [x0, y0] = pts[i], [x1, y1] = pts[i + 1]; return y0 + (y1 - y0) * ((x - x0) / (x1 - x0)); };
+        const yAt = x => { const i = Math.max(0, Math.min(21, Math.floor(x / 100 * 22) || 0)); const [x0, y0] = pts[i], [x1, y1] = pts[i + 1]; return y0 + (y1 - y0) * ((x - x0) / (x1 - x0)); };
         const strip = (a, b) => {   // the top strip between x = a% and b%
           const inner = pts.filter(p => p[0] > a && p[0] < b).reverse();
           return `polygon(${a}% 0, ${b}% 0, ${b}% ${yAt(b)}%, ${inner.map(p => `${p[0]}% ${p[1]}%, `).join('')}${a}% ${yAt(a)}%)`;
@@ -303,6 +338,7 @@
         const line = btn.querySelector('.go-line'), nudge = btn.querySelector('.go-nudge');
         let p = 0, done = false;
         const draw = () => {
+          if (!Number.isFinite(p)) p = 0;
           const x = p * 100;
           torn.style.clipPath = strip(0, Math.max(0.01, x));
           rest.style.clipPath = strip(x, 100);
@@ -518,13 +554,14 @@
         function spread() {
           ended = true; keyHandler = null; stopSparks();
           sub.textContent = `${list.length}장`;
-          const gap = 16, rcw = s.phone ? Math.min(s.W * 0.42, 190) : Math.max(96, Math.min(170, (s.W - 64 - (list.length - 1) * gap) / list.length));
+          const gap = 16, rcw = 1.2 * (s.phone ? Math.min(s.W * 0.42, 190) : Math.max(96, Math.min(170, (s.W - 64 - (list.length - 1) * gap) / list.length)));   // 20% larger (owner 2026-12-20)
           const firsts = cards.map(c => c.getBoundingClientRect());
           const row = document.createElement('div'); row.className = 'go-row';
           row.style.setProperty('--cw', `${rcw}px`);
           row.style.setProperty('--rw', `${list.length * rcw + (list.length - 1) * gap}px`);
           row.innerHTML = list.map(tileHTML).join('');
           stack.remove(); stage.appendChild(row);
+          row.scrollLeft = (row.scrollWidth - row.clientWidth) / 2;   // wider than the screen: open on the middle card
           if (!reduce()) {
             [...row.children].forEach((b, i) => {
               const L = b.getBoundingClientRect(), F = firsts[i];
@@ -549,31 +586,117 @@
     const focusFirst = row => (row?.querySelector('.go-tile') || bottom.querySelector('.go-btn'))?.focus({ preventScroll: true });
 
     /* a box: its packs in rows; open one, or the rest at once */
-    function boxView() {
+    // a box, or several packs bought at once: the packs laid out to open one by one or all together
+    const isBox = o.unit === 'box', BACK = isBox ? '박스로 돌아가기' : '팩 목록으로';
+    let at = Math.floor((P.length - 1) / 2), intro = isBox && !reduce();   // the pack in front; the box opens only once
+    const sleepIf = ms => (closed ? Promise.resolve() : sleep(ms));
+    const T = ms => Math.round(ms / 0.7 * 0.85);   // box motion: 30% slower, then 15% faster again (owner 2026-12-20)
+    // box opens, the packs rise out of it, the box drops away; then the packs come back down into the row
+    async function crateIntro() {
+      const c = document.createElement('div'); c.className = 'go-crate'; c.style.setProperty('--art', `url("${art}")`);
+      c.innerHTML = '<div class="lid"></div><div class="sd"></div>' + '<div class="pk"></div>'.repeat(5) + '<div class="f"></div>';
+      stage.appendChild(c);
+      const pks = [...c.querySelectorAll('.pk')];
+      c.animate([{ opacity: 0, transform: 'translateY(30px) scale(.92)' }, { opacity: 1, transform: 'none' }], { duration: T(420), easing: EASE, fill: 'both' });
+      await sleepIf(T(380));
+      c.querySelector('.lid').animate([{ transform: 'rotateX(0)' }, { transform: 'rotateX(-115deg) translateY(-4px)', opacity: .9 }], { duration: T(460), easing: EASE, fill: 'forwards' });
+      await sleepIf(T(300));
+      // the packs shoot straight up out of the box and off the top, no fanning out
+      pks.forEach((k, j) => k.animate([{ transform: 'none' }, { transform: 'translateY(-90vh)' }],
+        { duration: T(700), delay: T(j * 45), easing: 'cubic-bezier(.55, 0, .75, .35)', fill: 'forwards' }));
+      await sleepIf(T(380));
+      // then the box falls away below
+      for (const part of c.querySelectorAll('.f, .sd, .lid'))
+        part.animate([{ transform: getComputedStyle(part).transform === 'none' ? 'none' : getComputedStyle(part).transform, opacity: 1 },
+          { transform: 'translateY(70vh)', opacity: 0 }], { duration: T(520), easing: 'cubic-bezier(.5, 0, .9, .4)', fill: 'forwards' });
+      await sleepIf(T(560));
+      c.remove();
+    }
+    // open one pack of the box; its result offers the next unopened pack straight away
+    async function openAt(i) {
+      keyHandler = null;
+      at = i;
+      const row = await openPack(i);
+      if (closed) return;
+      const next = P.map((_, k) => (i + 1 + k) % P.length).find(k => !opened[k]);
+      const back = ['<i class="ph ph-arrow-left" aria-hidden="true"></i>' + BACK, 'line', boxView];
+      buttons(next != null ? [back, ['다음 팩 열기', 'main', () => openAt(next)]]
+                           : [back, [isBox ? '박스 결과 보기' : '전체 결과 보기', 'main', summary]]);
+      focusFirst(row);
+    }
+    async function boxView() {
       god.hidden = true;
       const left = opened.filter(x => !x).length;
       sub.textContent = `${P.length}팩 중 ${P.length - left}팩 개봉`;
       stage.innerHTML = '';
-      const g = document.createElement('div'); g.className = 'go-box';
-      g.innerHTML = P.map((pk, i) => {
-        const best = opened[i] ? pk.cards.map(n => info(n).grade).sort((a, b) => rank(b) - rank(a))[0] || '' : '';
-        return `<button class="go-bx${opened[i] ? ' done' : ''}${rank(best) >= 4 ? ' r' : ''}" type="button" data-i="${i}" style="--art:url('${art}')"
-          aria-label="${i + 1}번째 팩${opened[i] ? `, 열었음, 가장 높은 등급 ${esc(best)}` : ', 뜯기'}"><i></i><span>${opened[i] ? esc(best) + (pk.god ? ' 갓팩' : '') : ''}</span></button>`;
-      }).join('');
+      bottom.innerHTML = '';
+      const fall = intro || (!isBox && !reduce() && !opened.some(Boolean));
+      if (intro) { intro = false; await crateIntro(); if (closed) return; }
+      // opened packs leave the row (owner 2026-12-20); only the unopened ones stay
+      const vis = P.map((_, i) => i).filter(i => !opened[i]);
+      if (!vis.length) return summary();
+      const N = vis.length;
+      const g = document.createElement('div'); g.className = 'go-cf';
+      g.innerHTML = vis.map(i => `<button class="go-bx" type="button" data-i="${i}" style="--art:url('${art}')" aria-label="${i + 1}번째 팩, 뜯기"><i></i><span></span></button>`).join('');
+      const COUNT = N < 2 ? 0 : innerWidth < 768 ? 25 : 41;
+      const bar = document.createElement('div'); bar.className = 'go-ticks'; bar.hidden = !COUNT; bar.setAttribute('aria-hidden', 'true');
+      bar.innerHTML = '<span class="go-tick"></span>'.repeat(COUNT);
+      g.appendChild(bar);
       stage.appendChild(g);
+      const bxs = [...g.querySelectorAll('.go-bx')], ticks = [...bar.children];
+      // pos counts along the row of unopened packs; start at the pack in front, or the next one after it
+      let pos = Math.max(0, vis.findIndex(i => i >= at)); if (vis[pos] < at) pos = N - 1;
+      function layout() {
+        const W = bxs[0]?.offsetWidth || 160;
+        bxs.forEach((b, i) => {
+          const d = i - pos, a = Math.abs(d);
+          const x = Math.sign(d) * (Math.min(a, 1) * W * 0.79 + Math.max(0, a - 1) * W * 0.48);   // 20% wider than first cut
+          b.style.transform = `translateX(${x.toFixed(1)}px) scale(${Math.max(0.3, 1 - a * 0.09).toFixed(3)})`;   // keeps shrinking to the ends
+          const far = Math.max(0, a - 2);                                           // past two packs out: fade and blur
+          b.style.filter = a < 0.5 ? 'none' : `brightness(${Math.max(0.7, 1 - a * 0.08).toFixed(3)}) saturate(${Math.max(0.6, 1 - a * 0.1).toFixed(3)})${far ? ` blur(${(far * 1.6).toFixed(2)}px)` : ''}`;
+          b.style.opacity = Math.max(0, 1 - far * 0.26).toFixed(3);
+          b.style.zIndex = String(100 - Math.round(a * 10));
+          b.classList.toggle('mid', Math.round(pos) === i);
+          b.tabIndex = Math.round(pos) === i ? 0 : -1;
+        });
+        const pp = N > 1 ? pos / (N - 1) : 0.5, tAt = pp * (COUNT - 1);
+        ticks.forEach((t, i) => {
+          const k = Math.exp(-((i - tAt) ** 2) / 5);
+          t.style.setProperty('--s', (1 + k * 1.9).toFixed(3));
+          t.style.opacity = (0.5 + k * 0.5).toFixed(3);
+          t.style.setProperty('--hy', (((pp * 260 + i * 7) % 150) - 25).toFixed(1) + '%');
+        });
+      }
+      const goTo = (v, focus) => { pos = Math.max(0, Math.min(N - 1, v)); at = vis[pos]; layout(); if (focus) bxs[pos].focus({ preventScroll: true }); };
+      at = vis[pos];
+      layout();
+      if (fall) bxs.forEach((b, i) => b.querySelector('i').animate([{ transform: 'translateY(-75vh)', opacity: 0 }, { transform: 'none', opacity: 1 }],
+        { duration: T(720), delay: T(Math.min(Math.abs(i - pos), 8) * 60), easing: 'cubic-bezier(.2, .9, .25, 1.08)', fill: 'backwards' }));
+      // drag along the bar to move through the packs
+      const scrub = e => {
+        const r = bar.getBoundingClientRect();
+        pos = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (N - 1);
+        layout();
+      };
+      bar.addEventListener('pointerdown', e => { bar.setPointerCapture(e.pointerId); g.classList.add('drag'); scrub(e); });
+      bar.addEventListener('pointermove', e => { if (bar.hasPointerCapture(e.pointerId)) scrub(e); });
+      const release = () => { if (!g.classList.contains('drag')) return; g.classList.remove('drag'); goTo(Math.round(pos), true); };
+      bar.addEventListener('pointerup', release); bar.addEventListener('pointercancel', release);
+      new ResizeObserver(layout).observe(g);
+      keyHandler = e => {
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); goTo(Math.round(pos) + (e.key === 'ArrowRight' ? 1 : -1), true); }
+      };
       g.addEventListener('click', async e => {
         const b = e.target.closest('.go-bx'); if (!b) return;
-        const i = +b.dataset.i;
-        if (opened[i]) { peek(order(P[i].cards).reverse(), 0); return; }
-        const row = await openPack(i);
-        if (closed) return;
-        buttons([['<i class="ph ph-arrow-left" aria-hidden="true"></i>박스로 돌아가기', 'main', boxView]]);
-        focusFirst(row);
+        const i = +b.dataset.i, v = vis.indexOf(i);
+        if (v !== Math.round(pos)) { goTo(v, true); return; }   // a side pack comes to the front first
+        openAt(i);
       });
-      buttons(left ? [['남은 팩 모두 열기', 'main', summary]] : [['박스 결과 보기', 'main', summary], ['닫기', 'line', close]]);
-      g.querySelector('.go-bx:not(.done)')?.focus({ preventScroll: true });
+      buttons([['남은 팩 모두 열기', 'main', summary]]);
+      bxs[pos]?.focus({ preventScroll: true });
     }
     function summary() {
+      keyHandler = null;
       P.forEach((_, i) => { opened[i] = true; });
       const all = P.flatMap(pk => pk.cards);
       const hits = all.filter(n => rank(info(n).grade) >= 1).sort((a, b) => rank(info(b).grade) - rank(info(a).grade));
@@ -585,12 +708,12 @@
       const grid = stage.querySelector('.grid');
       if (!reduce()) [...grid.children].forEach((b, i) => b.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: Math.min(i, 20) * 30, easing: EASE, fill: 'backwards' }));
       grid.addEventListener('click', e => { const b = e.target.closest('.go-tile'); if (b) peek(hits, +b.dataset.i); });
-      buttons([['박스로 돌아가기', 'line', boxView], ['확인', 'main', close]]);
+      buttons([['확인', 'main', close]]);
       focusFirst(grid);
     }
 
     (async () => {
-      if (o.unit === 'box') return boxView();
+      if (isBox || (o.count || 1) > 1) return void boxView();
       const two = P.length > 1;
       const row = await openPack(0, two && o.bonus);
       if (closed) return;

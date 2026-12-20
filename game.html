@@ -206,6 +206,14 @@
   .pack .stock.out { color: var(--danger); }
   .pack .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
   .pack .acts .btn { height: 40px; padding: 0 16px; font-size: 14px; }
+  .pack .acts .btn small, .vend-pick .btn small { margin-left: 2px; font-size: 12px; font-weight: 600; opacity: .7; font-variant-numeric: tabular-nums; }
+  /* how many packs (same rule everywhere: one free visit per pack) */
+  .qty { display: inline-flex; align-items: center; height: 40px; border-radius: 999px; border: 1px solid var(--line); background: rgb(255 255 255 / .7); }
+  .qty button { all: unset; display: grid; place-items: center; width: 36px; height: 100%; border-radius: 999px; cursor: pointer; color: var(--ink); font-size: 15px; }
+  .qty button:hover:not(:disabled) { background: rgb(18 20 24 / .06); }
+  .qty button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+  .qty button:disabled { color: rgb(18 20 24 / .25); cursor: default; }
+  .qty output { min-width: 26px; text-align: center; font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
   .empty { grid-column: 1 / -1; padding: 40px 0; color: var(--ink-soft); font-size: 15px; }
   .skel { height: 196px; border-radius: 14px; background: linear-gradient(100deg, rgb(255 255 255 / .4) 30%, rgb(255 255 255 / .8) 50%, rgb(255 255 255 / .4) 70%) 0 0 / 300% 100%;
     animation: skel 1.4s linear infinite; }
@@ -230,6 +238,11 @@
     background: rgb(255 255 255 / .92); color: var(--ink); font-size: 11px; font-weight: 800; white-space: nowrap;
     font-variant-numeric: tabular-nums; box-shadow: 0 2px 8px -3px rgb(20 24 40 / .35); }
   .v3-slot.out { cursor: default; }
+  .v3-skip { position: absolute; right: 14px; bottom: 14px; z-index: 2; padding: 7px 14px; border-radius: 999px; border: 0; cursor: pointer;
+    background: rgb(255 255 255 / .82); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700;
+    box-shadow: 0 6px 18px -10px rgb(20 18 40 / .45); backdrop-filter: blur(6px); }
+  .v3-skip:hover { background: #fff; }
+  .v3-skip:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
   .v3-slot.out .v3-tag { color: var(--danger); }
   .vend-pick { padding: 24px; border-radius: 14px; background: #fff; border: 1px solid var(--line-soft);
     box-shadow: 0 18px 48px -28px rgb(26 30 60 / .4); }
@@ -242,6 +255,9 @@
   .vend-pick .stock { margin-top: 4px; font-size: 13px; font-weight: 700; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
   .vend-pick .stock.out { color: var(--danger); }
   .vend-pick .btn { width: 100%; height: 48px; margin-top: 20px; font-size: 15px; }
+  .vend-pick .buy { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; margin-top: 20px; }
+  .vend-pick .buy .qty { height: 48px; }
+  .vend-pick .buy .btn { margin-top: 0; }
   .vend-pick .hint { margin-top: 12px; font-size: 13px; line-height: 1.5; color: var(--ink-soft); word-break: keep-all; }
   @media (max-width: 900px) {
     .vend { grid-template-columns: 1fr; }
@@ -275,7 +291,27 @@
   .sell { margin-top: 40px; }
   .sell h2 { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
   .sell > p { margin-top: 8px; font-size: 14px; color: var(--ink-soft); }
-  .sell .cards { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
+  .sell .cards { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); user-select: none; -webkit-user-select: none; }
+  .sell .cards img { -webkit-user-drag: none; }
+  .sell-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; }
+  .sell-grades { display: flex; flex-wrap: wrap; gap: 6px; }
+  .sell-grade { height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: rgb(255 255 255 / .7);
+    color: var(--ink-soft); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; font-variant-numeric: tabular-nums;
+    transition: background-color .2s, color .2s, border-color .2s; }
+  .sell-grade:hover { background: #fff; color: var(--ink); }
+  .sell-grade[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #f6f7f9; }
+  .sell-grade small { margin-left: 5px; font-size: 12px; font-weight: 600; opacity: .7; }
+  .sell-acts { display: flex; gap: 6px; }
+  .sell-acts .btn { height: 34px; padding: 0 14px; font-size: 13px; }
+  .sell-acts .btn:disabled { opacity: .45; cursor: default; }
+  .sell .cards.dragging .pick { cursor: copy; }
+  .sellbar[hidden] { display: none; }
+  @media (max-width: 640px) {      /* one swipeable row of grade tabs instead of a tall wall */
+    .sell-tools { display: grid; }
+    .sell-grades { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -20px; padding: 2px 20px; }
+    .sell-grades::-webkit-scrollbar { display: none; }
+    .sell-grade { flex: none; }
+  }
   .sell .card { position: relative; }
   .sell .pick { all: unset; display: block; cursor: pointer; border-radius: 6px; }
   .sell .pick:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
@@ -357,7 +393,14 @@
 
         <section class="sell" id="sell" hidden>
           <h2>카드 매입</h2>
-          <p>카드로우샵이 등급마다 정해진 값으로 사 갑니다. 카드를 누를 때마다 한 장씩 담겨요.</p>
+          <p>카드로우샵이 등급마다 정해진 값으로 사 갑니다. 카드를 누를 때마다 한 장씩 담기고, 누른 채로 끌면 지나간 카드가 한 번에 담겨요.</p>
+          <div class="sell-tools" id="sell-tools" hidden>
+            <div class="sell-grades" id="sell-grades" role="group" aria-label="등급"></div>
+            <div class="sell-acts">
+              <button class="btn btn-line" id="sell-all" type="button">전체 선택</button>
+              <button class="btn btn-line" id="sell-reset" type="button">초기화</button>
+            </div>
+          </div>
           <div class="cards" id="sell-cards"></div>
           <div class="sellbar" id="sellbar" hidden>
             <span><b id="sell-n">0</b>장 · <b id="sell-g">0</b>G</span>
@@ -376,7 +419,7 @@
 <link rel="stylesheet" href="card-peek.css?v=20261217a">
 <script src="card-fx.js?v=20261227k"></script>
 <script src="card-peek.js?v=20261227l"></script>
-<script src="game-open.js?v=20261219b"></script>
+<script src="game-open.js?v=20261220h"></script>
 <script>
 (() => {
   const A = window.CardrawAuth;
@@ -394,7 +437,9 @@
     GAME_LOGIN_REQUIRED: '로그인이 풀렸어요. 다시 로그인해 주세요.',
     GAME_DAILY_TAKEN: '오늘 출석 골드는 이미 받았어요. 내일 자정에 다시 받을 수 있어요.',
     GAME_NOT_ON_SHELF: '지금 진열된 팩이 아니에요. 자정이 지나 진열이 바뀌었을 수 있어요.',
-    GAME_NO_VISITS: '오늘 무료 방문을 모두 썼어요. 박스는 아직 살 수 있어요.',
+    GAME_NO_VISITS: '남은 무료 방문이 모자라요. 팩 하나에 방문 1회가 들어요. 박스는 아직 살 수 있어요.',
+    GAME_BAD_COUNT: '살 수 있는 팩 수를 넘었어요.',
+    GAME_NOT_ENOUGH_STOCK: '자판기에 남은 재고보다 많이 살 수 없어요.',
     GAME_NO_BOXES_HERE: '카드 자판기는 낱팩만 팔아요.',
     GAME_NO_BOXES_LEFT: '박스는 하루 3개까지 살 수 있어요.',
     GAME_BOX_LIMIT: '공식 카드샵은 같은 팩을 하루 1박스만 팔아요.',
@@ -416,7 +461,7 @@
     clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3600);
   };
 
-  let DATA = null, status = null, spot = 'official', shelf = [], owned = [], picked = new Map(), busy = false;
+  let DATA = null, status = null, spot = 'official', shelf = [], owned = [], picked = new Map(), sellGrade = '', busy = false;
   const card = (set, n) => DATA.cards[set] && DATA.cards[set][n];
   const HIT = new Set(['RR', 'RRR', 'ACE', 'K', 'S', 'AR', 'CHR', 'MA', 'PIKA', 'CLS', 'SR', 'CSR', 'SSR', 'HR', 'SAR', 'UR', 'BWR', 'MUR', 'FUR', 'RGB']);
 
@@ -444,10 +489,12 @@
   const noMotion = matchMedia('(prefers-reduced-motion: reduce)');
   function want3d() { return spot === 'vending' && !noMotion.matches; }
   function load3d() {
-    if (!v3load) v3load = import('./vending3d.js?v=20261220a').then(async m => {
+    if (!v3load) v3load = import('./vending3d.js?v=20261220h').then(async m => {
       if (!m.supported()) return null;
       $('vend-stage').classList.add('loading');
-      v3 = await m.mount($('vend-stage'), { onSelect: id => { v3pick = id; paintPick(); } });
+      // the walk up the street plays once a session (stage 2); after that the chibi just waits by the machine
+      let seen = false; try { seen = sessionStorage.getItem('cardraw.vendWalk') === '1'; sessionStorage.setItem('cardraw.vendWalk', '1'); } catch (_) {}
+      v3 = await m.mount($('vend-stage'), { intro: !seen, onSelect: id => { v3pick = id; paintPick(); } });
       $('vend-stage').classList.remove('loading');
       return v3;
     }).catch(err => { console.warn('vending 3d', err); $('vend-stage').classList.remove('loading'); return null; });
@@ -460,7 +507,7 @@
     const canPack = (!soldOut || status.tester) && status.visitsLeft > 0 && status.gold >= p.price;
     const [y, m] = p.date.split('-');
     const why = soldOut && !status.tester ? '자정에 다시 채워져요.' : status.visitsLeft <= 0 ? '오늘 방문 기회를 다 썼어요.'
-      : status.gold < p.price ? '골드가 모자라요.' : '1+1이 나오면 한 팩을 더 받아요.';
+      : status.gold < p.price ? '골드가 모자라요.' : '팩마다 1+1이 나오면 한 팩을 더 받아요. 팩 하나에 무료 방문 1회가 들어요.';
     $('vend-pick').innerHTML = `<div class="pick-top">
         <div class="pick-art"><img src="assets/sets/pokemon/${esc(p.id)}.png?v=20261210a" alt="" width="220" height="446" decoding="async" onerror="this.remove()"></div>
         <div>
@@ -470,7 +517,7 @@
           ${p.stock != null ? `<p class="stock${soldOut ? ' out' : ''}">${soldOut ? '품절' : `남은 재고 ${fmt(p.stock)}팩`}</p>` : ''}
         </div>
       </div>
-      <button class="btn btn-main" type="button" data-open="pack" data-pack="${esc(p.id)}" ${canPack ? '' : 'disabled'}>${soldOut && !status.tester ? '품절' : '1팩 사기'}</button>
+      <div class="buy">${canPack ? qtyHTML(p) : ''}<button class="btn btn-main" type="button" data-open="pack" data-pack="${esc(p.id)}" ${canPack ? '' : 'disabled'}${canPack ? '' : ' style="grid-column: 1 / -1"'}>${packLabel(p, canPack ? qtyOf(p) : 1, soldOut).replace('열기', '사기')}</button></div>
       <p class="hint">${why}</p>`;
     v3?.select(p.id);
   }
@@ -485,11 +532,45 @@
     paintPick();
     return true;
   }
-  $('vend-pick').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b && !b.disabled) open(b.dataset.open, b.dataset.pack); });
+  $('vend-pick').addEventListener('click', e => {
+    if (step(e, paintPick)) return;
+    const b = e.target.closest('[data-open]'); if (b && !b.disabled) open(b.dataset.open, b.dataset.pack);
+  });
   noMotion.addEventListener?.('change', () => paintShelf());
+
+  // how many packs to buy, per pack on today's shelf. Each pack takes one free visit (owner 2026-12-20), so the most is
+  // what's left of today's visits, the gold, the vending stock and one box (the packs come from one box).
+  const qty = new Map();
+  const maxQty = p => {
+    let m = Math.min(p.box || 1, status.tester ? 10 : status.visitsLeft);
+    if (p.stock != null && !status.tester) m = Math.min(m, p.stock);
+    return Math.max(1, Math.min(m, Math.floor(status.gold / p.price) || 1));
+  };
+  const qtyOf = p => Math.min(qty.get(p.id) || 1, maxQty(p));
+  const qtyHTML = p => {
+    const n = qtyOf(p), max = maxQty(p);
+    return `<div class="qty" role="group" aria-label="${esc(p.name)} 살 팩 수">
+      <button type="button" data-step="-1" data-pack="${esc(p.id)}" aria-label="한 팩 줄이기" ${n <= 1 ? 'disabled' : ''}><i class="ph ph-minus" aria-hidden="true"></i></button>
+      <output aria-live="polite">${n}</output>
+      <button type="button" data-step="1" data-pack="${esc(p.id)}" aria-label="한 팩 늘리기" ${n >= max ? 'disabled' : ''}><i class="ph ph-plus" aria-hidden="true"></i></button>
+    </div>`;
+  };
+  const packLabel = (p, n, soldOut) => soldOut && !status.tester ? '품절' : n > 1 ? `${n}팩 열기 <small>${fmt(p.price * n)}G</small>` : '1팩 열기';
+  function step(e, repaint) {
+    const b = e.target.closest('[data-step]'); if (!b) return false;
+    const p = shelf.find(x => x.id === b.dataset.pack); if (!p) return true;
+    qty.set(p.id, Math.max(1, Math.min(maxQty(p), qtyOf(p) + +b.dataset.step)));
+    repaint();
+    document.querySelector(`[data-step="${b.dataset.step}"][data-pack="${CSS.escape(p.id)}"]:not(:disabled)`)?.focus()
+      || document.querySelector(`[data-step][data-pack="${CSS.escape(p.id)}"]:not(:disabled)`)?.focus();
+    return true;
+  }
 
   function paintShelf() {
     paint3d();
+    paintList();
+  }
+  function paintList() {
     const el = $('shelf');
     if (!shelf.length) { el.innerHTML = '<p class="empty">오늘은 이 상점에 진열된 팩이 없어요.</p>'; return; }
     el.innerHTML = shelf.map(p => {
@@ -506,7 +587,8 @@
           <p class="price">1팩 ${fmt(p.price)}G${p.price !== p.list ? `<s>정가 ${fmt(p.list)}G</s>` : ''}</p>
           ${p.stock != null ? `<p class="stock${soldOut ? ' out' : ''}">${soldOut ? '품절 · 자정에 다시 채워져요' : `남은 재고 ${fmt(p.stock)}팩`}</p>` : ''}
           <div class="acts">
-            <button class="btn btn-main" type="button" data-open="pack" data-pack="${esc(p.id)}" ${canPack ? '' : 'disabled'}>${soldOut && !status.tester ? '품절' : '1팩 열기'}</button>
+            ${canPack ? qtyHTML(p) : ''}
+            <button class="btn btn-main" type="button" data-open="pack" data-pack="${esc(p.id)}" ${canPack ? '' : 'disabled'}>${packLabel(p, canPack ? qtyOf(p) : 1, soldOut)}</button>
             ${p.boxes ? `<button class="btn btn-line" type="button" data-open="box" data-pack="${esc(p.id)}" ${canBox ? '' : 'disabled'}>박스 <small>${p.box}팩 ${fmt(boxPrice)}G</small></button>` : ''}
           </div>
         </div>
@@ -533,12 +615,13 @@
     const p = shelf.find(x => x.id === res.pack) || { name: '' };
     const packs = res.packs || [];
     const gods = packs.filter(x => x.god).length;
-    $('result-title').textContent = unit === 'box' ? `${p.name} 박스 개봉` : `${p.name} 개봉`;
-    $('result-note').textContent = unit === 'box' ? `${packs.length}팩 · ${packs.reduce((a, x) => a + x.cards.length, 0)}장` : `${packs[0]?.cards.length || 0}장`;
+    const many = unit === 'box' || (res.count || 1) > 1;
+    $('result-title').textContent = unit === 'box' ? `${p.name} 박스 개봉` : many ? `${p.name} ${packs.length}팩 개봉` : `${p.name} 개봉`;
+    $('result-note').textContent = many ? `${packs.length}팩 · ${packs.reduce((a, x) => a + x.cards.length, 0)}장` : `${packs[0]?.cards.length || 0}장`;
     $('result-god').innerHTML = gods ? `<p class="god"><i class="ph-fill ph-sparkle" aria-hidden="true"></i>갓팩${gods > 1 ? ` ${gods}팩` : ''}이 나왔어요</p>` : '';
     let list = packs.flatMap(x => x.cards);
     let rest = '';
-    if (unit === 'box') {   // a box: the rare cards, best first; the rest as a count
+    if (many) {   // a box or several packs: the rare cards, best first; the rest as a count
       const order = ['RGB', 'FUR', 'MUR', 'BWR', 'UR', 'SAR', 'HR', 'SSR', 'CLS', 'CSR', 'SR', 'MA', 'AR', 'CHR', 'S', 'K', 'PIKA', 'RRR', 'RR', 'ACE'];
       const hits = list.filter(n => HIT.has(card(res.pack, n)?.grade));
       rest = `그 밖의 카드 ${list.length - hits.length}장도 함께 담았어요.`;
@@ -558,18 +641,21 @@
     if (unit === 'box' && !confirm(`${p.name} 박스(${p.box}팩)를 ${fmt(p.price * p.box)}G에 살까요?`)) return;
     busy = true;
     document.querySelectorAll('[data-open]').forEach(b => b.disabled = true);
-    const { data, error } = await A.game.rpc('game_open', { p_spot: spot, p_pack: pack, p_unit: unit });
+    const count = unit === 'pack' ? qtyOf(p) : 1;
+    // p_count only when it's more than one, so one pack still works before supabase/010 is run
+    const { data, error } = await A.game.rpc('game_open', { p_spot: spot, p_pack: pack, p_unit: unit, ...(count > 1 ? { p_count: count } : {}) });
     if (error) { busy = false; toast(errText(error), true); if (spot === 'vending') loadShelf(); else paintShelf(); return; }
     status = data.status; paintStatus();
     if (spot === 'vending') loadShelf(); else paintShelf();
     if (spot === 'cardraw') loadOwned();
     // the opening itself (game-open.js); what came out stays below the shelf afterwards
     // the pack drops first; busy stays on until then so a second tap can't buy again mid-drop
-    if (spot === 'vending' && v3 && !$('vend').hidden) await v3.vend(pack, data.bonus ? 2 : 1).catch(() => {});
+    if (spot === 'vending' && v3 && !$('vend').hidden) await v3.vend(pack, (data.packs || []).length || 1).catch(() => {});
+    qty.delete(pack);
     busy = false;
     if (window.GameOpen) {
       window.GameOpen.play({ packs: data.packs || [], pack: { id: data.pack, name: p.name }, cards: DATA.cards[data.pack] || {},
-        unit, bonus: !!data.bonus, date: p.date, onClose: () => paintResult(data, unit) });
+        unit, count: data.count || 1, bonus: !!data.bonus, date: p.date, onClose: () => paintResult(data, unit) });
     } else paintResult(data, unit);
   }
 
@@ -585,23 +671,51 @@
     }
     return [...m.values()].sort((a, b) => priceOf(b) - priceOf(a) || b.ids.length - a.ids.length);
   };
-  function paintSell() {
-    const gs = groups();
-    $('sell-cards').innerHTML = gs.length ? gs.map((g, i) => {
-      const k = key(g.set, g.n), on = picked.get(k) || 0, c = card(g.set, g.n);
-      return `<div class="card${on ? ' on' : ''}" style="--i:${i}">
+  const gradeOf = g => card(g.set, g.n)?.grade || '';
+  const GRADE_LABEL = { PIKA: '피카츄', CLS: '클래식', NRG: '에너지', REG: '일반' };   // the dex's names for grades that aren't printed letters
+  function cardHTML(g, i) {
+    const k = key(g.set, g.n), on = picked.get(k) || 0, c = card(g.set, g.n);
+    return `<div class="card${on ? ' on' : ''}" style="--i:${i}" data-card="${k}">
         <button class="pick" type="button" data-k="${k}" aria-label="${esc(c?.name || '')} ${fmt(priceOf(g))}G, ${g.ids.length}장 중 ${on}장 담음">
-          <div class="face">${c?.img ? `<img src="${esc(c.img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}</div>
+          <div class="face">${c?.img ? `<img src="${esc(c.img)}" alt="" loading="lazy" decoding="async" draggable="false" onerror="this.remove()">` : ''}</div>
           <p>${esc(c?.name || '')}<em>${esc(c?.grade || '')} · ${fmt(priceOf(g))}G</em></p>
         </button>
         <span class="count">${on ? `${on}/` : ''}${g.ids.length}</span>
         <button class="less" type="button" data-less="${k}" aria-label="한 장 빼기"><i class="ph ph-minus" aria-hidden="true"></i></button>
       </div>`;
-    }).join('') : '<p class="empty">아직 모은 카드가 없어요. 팩을 열면 여기에 쌓여요.</p>';
+  }
+  // one card's badge and ring, without repainting the grid (drag selection calls this on every card it passes)
+  function markCard(k) {
+    const el = $('sell-cards').querySelector(`[data-card="${CSS.escape(k)}"]`), g = groups().find(x => key(x.set, x.n) === k);
+    if (!el || !g) return;
+    const on = picked.get(k) || 0, c = card(g.set, g.n);
+    el.classList.toggle('on', !!on);
+    el.querySelector('.count').textContent = `${on ? `${on}/` : ''}${g.ids.length}`;
+    el.querySelector('.pick').setAttribute('aria-label', `${c?.name || ''} ${fmt(priceOf(g))}G, ${g.ids.length}장 중 ${on}장 담음`);
+  }
+  function paintSellBar() {
     let n = 0, g = 0;
-    for (const grp of gs) { const on = picked.get(key(grp.set, grp.n)) || 0; n += on; g += on * priceOf(grp); }
+    for (const grp of groups()) { const on = picked.get(key(grp.set, grp.n)) || 0; n += on; g += on * priceOf(grp); }
     $('sell-n').textContent = fmt(n); $('sell-g').textContent = fmt(g);
     $('sellbar').hidden = !n;
+    $('sell-reset').disabled = !n;
+    const vis = groups().filter(x => !sellGrade || gradeOf(x) === sellGrade);
+    $('sell-all').disabled = !vis.length || vis.every(x => (picked.get(key(x.set, x.n)) || 0) === x.ids.length);
+  }
+  function paintSell() {
+    const all = groups();
+    // grade tabs: only grades the player owns, priciest first, with how many copies of each
+    const counts = new Map();
+    for (const g of all) counts.set(gradeOf(g), (counts.get(gradeOf(g)) || 0) + g.ids.length);
+    if (sellGrade && !counts.has(sellGrade)) sellGrade = '';
+    const grades = [...counts.keys()].sort((a, b) => (DATA.buyback[b] || 0) - (DATA.buyback[a] || 0) || a.localeCompare(b));
+    const total = all.reduce((t, g) => t + g.ids.length, 0);
+    $('sell-tools').hidden = !all.length;
+    $('sell-grades').innerHTML = [['', '전체', total], ...grades.map(gr => [gr, GRADE_LABEL[gr] || gr || '기타', counts.get(gr)])].map(([v, label, n]) =>
+      `<button class="sell-grade" type="button" data-grade="${esc(v)}" aria-pressed="${v === sellGrade}">${esc(label)}<small>${fmt(n)}</small></button>`).join('');
+    const gs = all.filter(g => !sellGrade || gradeOf(g) === sellGrade);
+    $('sell-cards').innerHTML = gs.length ? gs.map(cardHTML).join('') : '<p class="empty">아직 모은 카드가 없어요. 팩을 열면 여기에 쌓여요.</p>';
+    paintSellBar();
   }
   async function loadOwned() {
     const { data, error } = await A.game.cards();
@@ -636,22 +750,67 @@
     const i = SPOTS.findIndex(s => s.id === spot), j = (i + (e.key === 'ArrowRight' ? 1 : SPOTS.length - 1)) % SPOTS.length;
     pick(SPOTS[j].id); $('spots').querySelector(`[data-spot="${SPOTS[j].id}"]`).focus();
   });
-  $('shelf').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b && !b.disabled) open(b.dataset.open, b.dataset.pack); });
+  $('shelf').addEventListener('click', e => {
+    if (step(e, paintList)) return;
+    const b = e.target.closest('[data-open]'); if (b && !b.disabled) open(b.dataset.open, b.dataset.pack);
+  });
   $('daily').addEventListener('click', async () => {
     $('daily').disabled = true;
     const { data, error } = await A.game.rpc('game_claim_daily');
     if (error) { toast(errText(error), true); $('daily').disabled = status.dailyTaken; return; }
     status = data; paintStatus(); paintShelf(); toast('출석 골드 3,000G를 받았어요.');
   });
+  const maxOf = k => owned.filter(r => key(r.set_id, r.n) === k).length;
   $('sell-cards').addEventListener('click', e => {
+    if (drag.moved) { drag.moved = false; return; }     // the drag already picked these cards
     const less = e.target.closest('[data-less]'), add = e.target.closest('[data-k]');
     const k = less ? less.dataset.less : add?.dataset.k; if (!k) return;
-    const max = owned.filter(r => key(r.set_id, r.n) === k).length, now = picked.get(k) || 0;
-    const next = less ? Math.max(0, now - 1) : Math.min(max, now + 1);
+    const now = picked.get(k) || 0;
+    const next = less ? Math.max(0, now - 1) : Math.min(maxOf(k), now + 1);
     next ? picked.set(k, next) : picked.delete(k);
-    paintSell();
-    $('sell-cards').querySelector(`[data-${less ? 'less' : 'k'}="${k}"]`)?.focus();
+    markCard(k); paintSellBar();
   });
+  // press and drag across cards (mouse and pen; touch keeps scrolling the page): every card the pointer passes gets picked.
+  // Starting on a card that is already picked un-picks instead, so one stroke can also clear a row.
+  const drag = { on: false, moved: false, add: true, seen: new Set() };
+  function dragHit(k) {
+    if (!k || drag.seen.has(k)) return;
+    drag.seen.add(k);
+    if (drag.add) { if (!picked.get(k)) picked.set(k, 1); } else picked.delete(k);
+    markCard(k);
+  }
+  $('sell-cards').addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch' || e.button !== 0 || e.target.closest('[data-less]')) return;
+    const b = e.target.closest('[data-k]'); if (!b) return;
+    Object.assign(drag, { on: true, moved: false, add: !picked.get(b.dataset.k), start: b.dataset.k, seen: new Set() });
+  });
+  addEventListener('pointermove', e => {
+    if (!drag.on) return;
+    const b = document.elementFromPoint(e.clientX, e.clientY)?.closest('#sell-cards [data-k]');
+    if (!b) return;
+    if (!drag.moved && b.dataset.k !== drag.start) {      // left the first card: this is a drag, not a click
+      drag.moved = true;
+      $('sell-cards').classList.add('dragging');
+      dragHit(drag.start);
+    }
+    if (drag.moved) { dragHit(b.dataset.k); paintSellBar(); }
+  });
+  addEventListener('pointerup', () => {
+    if (!drag.on) return;
+    drag.on = false;
+    $('sell-cards').classList.remove('dragging');
+    if (drag.moved) setTimeout(() => { drag.moved = false; }, 0);   // the click that follows pointerup is swallowed first
+  });
+  $('sell-grades').addEventListener('click', e => {
+    const b = e.target.closest('[data-grade]'); if (!b) return;
+    sellGrade = b.dataset.grade; paintSell();
+    $('sell-grades').querySelector(`[data-grade="${CSS.escape(sellGrade)}"]`)?.focus();
+  });
+  $('sell-all').addEventListener('click', () => {      // every copy of every card in the grade tab you are looking at
+    for (const g of groups()) if (!sellGrade || gradeOf(g) === sellGrade) picked.set(key(g.set, g.n), g.ids.length);
+    paintSell();
+  });
+  $('sell-reset').addEventListener('click', () => { picked = new Map(); paintSell(); });
   $('sell-go').addEventListener('click', sell);
 
   (async () => {
