@@ -1,15 +1,18 @@
 // CARDRAW 3D card vending machine (카드 자판기) for game.html.
-// The model is assets/3d/vending.glb, made by tools/blender/vending.py. This module only shows it: the shelf data, prices,
-// stock and buying stay in game.html (game_shop / game_open). Pack faces slot_00..slot_11 get today's pack art; each slot
-// also gets a real <button> on top (keyboard and screen readers use those, not the canvas).
+// The model is assets/3d/chibi-vending.glb (the user's own model, made outside this repo). This module only shows it: the
+// shelf data, prices, stock and buying stay in game.html (game_shop / game_open). The machine has 6 trays x 5 spiral lanes
+// and no pack faces of its own, so the packs are planes built here and stood in the lanes. Each lane also gets a real
+// <button> on top (keyboard and screen readers use those, not the canvas).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-const GLB = 'assets/3d/vending.glb?v=20261219a';
-const SLOTS = 12, COLS = 3;
-const TARGET = new THREE.Vector3(0, 0.9, 0);
-const VIEW = new THREE.Vector3(0.95, 0.32, 3.55).normalize();     // the Blender preview camera's direction
+const GLB = 'assets/3d/chibi-vending.glb?v=20261220a';
+const ROWS = 6, COLS = 5;
+const PACK_H = 0.118, PACK_Z = [-0.035, -0.135, -0.235];    // tray space: a lane runs from z -0.405 (back) to 0 (front)
+const FLOOR_Y = 0.2;                                         // top of the collection floor behind the glass
+const TARGET = new THREE.Vector3(0.05, 0.68, 0);
+const VIEW = new THREE.Vector3(0.62, 0.26, 3.55).normalize();
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const fmt = n => Number(n).toLocaleString('ko-KR');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -25,24 +28,24 @@ export async function mount(host, { onSelect } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;     // AgX greys the pack art out at this light level
-  renderer.toneMappingExposure = 0.92;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.95;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xdfe4ee, 0.5));
-  const key = new THREE.DirectionalLight(0xffffff, 1.6);
-  key.position.set(-1.6, 2.6, 2.2);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xdfe4ee, 0.45));
+  const key = new THREE.DirectionalLight(0xffffff, 1.5);
+  key.position.set(-1.6, 2.6, 2.4);
   key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
-  Object.assign(key.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 0.5, far: 10 });
-  key.shadow.bias = -0.0006;
+  Object.assign(key.shadow.camera, { left: -2, right: 2, top: 2.2, bottom: -1, near: 0.5, far: 8 });
+  key.shadow.bias = -0.0005;
   key.shadow.radius = 5;
   scene.add(key);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.ShadowMaterial({ opacity: 0.12 }));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.ShadowMaterial({ opacity: 0.12 }));
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
   scene.add(floor);
@@ -53,48 +56,42 @@ export async function mount(host, { onSelect } = {}) {
   group.add(root);
   scene.add(group);
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  // real-time transmission renders the scene twice; plain transparency looks the same here and stays light on phones
-  const glass = root.getObjectByName('glass');
-  if (glass) {
-    glass.material = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.04, transparent: true, opacity: 0.07,
-      envMapIntensity: 1.4, depthWrite: false });
-    glass.castShadow = false;
-  }
-  // the export bakes every transform into the vertices, so moving parts pivot on the machine's origin: put each pivot back
-  // at its own center before anything turns or drops
-  const pivot = o => {
-    if (!o?.geometry) return o;
-    o.geometry = o.geometry.clone();
-    o.geometry.computeBoundingBox();
-    const c = o.geometry.boundingBox.getCenter(new THREE.Vector3());
-    o.geometry.translate(-c.x, -c.y, -c.z);
-    o.position.add(c);
-    return o;
-  };
-  root.traverse(o => { if (/^(slot_\d\d|coil_|pick_flap)/.test(o.name)) pivot(o); });
-  const flap = root.getObjectByName('pick_flap');
+  const glass = root.getObjectByName('Window_•_clear');
+  if (glass) { glass.castShadow = false; glass.material.depthWrite = false; glass.renderOrder = 2; }
+  const flap = root.getObjectByName('Pickup_flap_•_rotate_X');
   group.updateMatrixWorld(true);
-  const trayY = flap ? root.worldToLocal(flap.getWorldPosition(new THREE.Vector3())).y : 0.46;   // the pick-up tray
-  if (flap) flap.material = new THREE.MeshPhysicalMaterial({ color: 0x0b0d12, roughness: 0.1, transparent: true, opacity: 0.82 });
 
+  // trays top to bottom, lanes left to right: each lane = its spiral + 3 pack planes (the front one is the one that drops)
+  const trays = [];
+  root.traverse(o => { if (/^Tray_0\d_•_pull/.test(o.name)) trays.push(o); });
+  trays.sort((a, b) => b.position.y - a.position.y);
+  const packGeo = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
   const slots = [];
-  for (let i = 0; i < SLOTS; i++) {
-    const id = String(i).padStart(2, '0');
-    const front = root.getObjectByName(`slot_${id}`);
-    if (!front) continue;
-    slots.push({ i, front, backs: [1, 2].map(k => root.getObjectByName(`slot_${id}_back${k}`)).filter(Boolean),
-      coil: root.getObjectByName(`coil_${Math.floor(i / COLS)}${i % COLS}`), z0: front.position.z, pack: null });
-  }
-  const blank = slots[0]?.front.material;
+  trays.slice(0, ROWS).forEach((tray, r) => {
+    const coils = tray.children.filter(c => /^Spiral_•_linked/.test(c.name)).sort((a, b) => a.position.x - b.position.x);
+    coils.slice(0, COLS).forEach((coil, c) => {
+      const packs = PACK_Z.map(z => {
+        const m = new THREE.Mesh(packGeo);
+        m.position.set(coil.position.x, 0.003, z);
+        m.rotation.x = -0.06;                 // leans back into the spiral a little
+        m.castShadow = true;
+        m.visible = false;
+        tray.add(m);
+        return m;
+      });
+      slots.push({ i: slots.length, r, c, tray, coil, front: packs[0], backs: packs.slice(1), z0: PACK_Z[0], pack: null });
+    });
+  });
 
   const loader = new THREE.TextureLoader(), mats = new Map();
   const matOf = id => {
     if (!mats.has(id)) mats.set(id, loader.loadAsync(`assets/sets/pokemon/${id}.png?v=20261210a`).then(t => {
       t.colorSpace = THREE.SRGBColorSpace;
-      t.flipY = false;                                    // glTF UVs
       t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-      return new THREE.MeshStandardMaterial({ map: t, roughness: 0.38, metalness: 0.05, alphaTest: 0.4, side: THREE.DoubleSide });
-    }).catch(() => blank));
+      const m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.36, metalness: 0.05, alphaTest: 0.4, side: THREE.DoubleSide });
+      m.userData.aspect = t.image.width / t.image.height || 0.5;
+      return m;
+    }).catch(() => null));
     return mats.get(id);
   };
 
@@ -110,7 +107,7 @@ export async function mount(host, { onSelect } = {}) {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const d = Math.max(1.0 * 1.06 / t, 0.56 * 1.16 / (t * camera.aspect));   // half height 0.92 + margin, half width 0.46
+    const d = Math.max(0.685 * 1.2 / t, 0.6 * 1.16 / (t * camera.aspect));   // half height 0.685, half width 0.5 + the side panel
     camera.position.copy(TARGET).addScaledVector(VIEW, d);
     camera.lookAt(TARGET);
     camera.updateProjectionMatrix();
@@ -133,7 +130,7 @@ export async function mount(host, { onSelect } = {}) {
   host.addEventListener('pointerleave', onLeave);
 
   const box = new THREE.Box3(), v = new THREE.Vector3();
-  function place() {           // keep each slot button over its pack
+  function place() {           // keep each lane button over its front pack
     const w = host.clientWidth, h = host.clientHeight;
     for (const s of slots) {
       const b = layer.children[s.i];
@@ -151,7 +148,7 @@ export async function mount(host, { onSelect } = {}) {
     }
   }
 
-  const want = s => s.z0 + (s.i === sel ? 0.03 : s.i === hover ? 0.012 : 0);   // the chosen pack comes forward a little
+  const want = s => s.z0 + (s.i === sel ? 0.022 : s.i === hover ? 0.01 : 0);   // the chosen pack comes forward a little
   function frame(now) {
     raf = 0;
     if (!alive) return;
@@ -173,7 +170,7 @@ export async function mount(host, { onSelect } = {}) {
   function kick() { if (!raf && alive) raf = requestAnimationFrame(frame); }
   document.addEventListener('visibilitychange', kick);
 
-  // ---------------------------------------------------------------- slots
+  // ---------------------------------------------------------------- lanes
   layer.addEventListener('click', e => {
     const b = e.target.closest('[data-i]');
     if (!b || b.disabled) return;
@@ -189,13 +186,14 @@ export async function mount(host, { onSelect } = {}) {
     kick();
   }
 
-  // a short shelf fills the machine column by column: 3 packs -> one pack per column, down all 4 rows
-  const packAt = (packs, i) => packs.length ? packs[packs.length <= COLS ? i % COLS : i] : null;
+  // a short shelf repeats to fill all 30 lanes: up to 6 packs -> one pack per tray (3 packs: A B C A B C from the top),
+  // more than 6 -> lane by lane
+  const packAt = (packs, s) => !packs.length ? null : packs.length <= ROWS ? packs[s.r % packs.length] : packs[s.i % packs.length];
   async function setPacks(list) {
     const packs = (list || []).slice(0, slots.length);
     layer.innerHTML = slots.map(s => {
-      const p = packAt(packs, s.i);
-      const first = p && slots.findIndex(x => packAt(packs, x.i) === p) === s.i;
+      const p = packAt(packs, s);
+      const first = p && slots.find(x => packAt(packs, x) === p) === s;
       if (!p) return `<button class="v3-slot" type="button" data-i="${s.i}" disabled hidden></button>`;
       if (!first) return `<button class="v3-slot" type="button" data-i="${s.i}" tabindex="-1" aria-hidden="true"></button>`;
       const out = p.stock != null && p.stock <= 0;
@@ -204,11 +202,14 @@ export async function mount(host, { onSelect } = {}) {
         <span class="v3-tag">${out ? '품절' : `${fmt(p.price)}G`}</span></button>`;
     }).join('');
     await Promise.all(slots.map(async s => {
-      const p = packAt(packs, s.i);
+      const p = packAt(packs, s);
       s.pack = p || null;
-      const left = !p ? 0 : p.stock == null ? 3 : Math.max(0, Math.min(3, p.stock));
-      const m = p ? await matOf(p.id) : blank;
-      [s.front, ...s.backs].forEach((o, k) => { o.material = m; o.visible = k < left; });
+      const m = p ? await matOf(p.id) : null;
+      const left = !p || !m ? 0 : p.stock == null ? 3 : Math.max(0, Math.min(3, p.stock));
+      [s.front, ...s.backs].forEach((o, k) => {
+        if (m) { o.material = m; o.scale.set(PACK_H * m.userData.aspect, PACK_H, 1); }
+        o.visible = k < left;
+      });
     }));
     if (sel >= 0 && !slots[sel]?.pack) sel = -1;
     choose(sel);
@@ -221,31 +222,31 @@ export async function mount(host, { onSelect } = {}) {
     choose(s ? s.i : -1);
   }
 
-  // the coil turns and the pack (and the 1+1 pack) drops to the tray behind the flap
+  // the chosen lane's spiral turns and its front pack (and the 1+1 pack) drops to the floor behind the glass
   async function vend(id, count = 1) {
     const s = slots[sel]?.pack?.id === id ? slots[sel] : slots.find(x => x.pack?.id === id);
     if (!s || reduce.matches || !onScreen) return;
-    const coil = s.coil, r0 = coil ? coil.rotation.z : 0;
-    const spin = tween(700 + (count - 1) * 380, k => { if (coil) coil.rotation.z = r0 - ease(k) * Math.PI * 2 * count; });
+    const coil = s.coil, r0 = coil.rotation.z;
+    const spin = tween(760 + (count - 1) * 420, k => { coil.rotation.z = r0 + ease(k) * Math.PI * 2 * count; });
     const drops = [];
     for (let n = 0; n < count; n++) {
-      drops.push(new Promise(res => setTimeout(res, 260 + n * 380)).then(async () => {
+      drops.push(new Promise(res => setTimeout(res, 300 + n * 420)).then(async () => {
         const p = s.front.clone();
-        p.material = s.front.material;
         p.visible = true;
-        (s.front.parent || root).add(p);
-        root.attach(p);                           // same spot on screen, now in machine space (tray at y 0.46)
-        const y0 = p.position.y, z0 = p.position.z, rx = p.rotation.x;
-        await tween(320, k => { p.position.z = z0 + ease(k) * 0.065; p.rotation.x = rx + ease(k) * 0.35; });
-        const fall = y0 - trayY;
-        await tween(Math.max(260, fall * 520), k => {
+        s.tray.add(p);
+        p.position.z = s.z0;
+        await tween(300, k => { p.position.z = s.z0 + ease(k) * 0.05; p.rotation.x = -0.06 + ease(k) * 0.3; });
+        root.attach(p);                       // same spot on screen, now in machine space
+        const y0 = p.position.y, rx = p.rotation.x, fall = y0 - FLOOR_Y;
+        await tween(Math.max(280, fall * 520), k => {
           p.position.y = y0 - fall * k * k;
-          p.rotation.x = rx + 0.35 + k * 1.1;
+          p.rotation.x = rx + k * 1.15;
         });
+        await new Promise(res => setTimeout(res, 220));
         root.remove(p);
-        if (flap) {
-          const fz = flap.position.z;
-          tween(260, k => { flap.position.z = fz - Math.sin(k * Math.PI) * 0.012; });
+        if (flap) {                            // the pick-up door on the right nods once: the pack is ready to take
+          const fx = flap.rotation.x;
+          tween(380, k => { flap.rotation.x = fx - Math.sin(k * Math.PI) * 0.35; });
         }
       }));
     }

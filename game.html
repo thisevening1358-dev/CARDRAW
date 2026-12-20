@@ -226,7 +226,7 @@
     border-radius: 6px; -webkit-tap-highlight-color: transparent; }
   .v3-slot:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
   .v3-slot[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--brand); }
-  .v3-tag { position: absolute; left: 50%; top: calc(100% + 4px); transform: translateX(-50%); padding: 2px 7px; border-radius: 999px;
+  .v3-tag { position: absolute; left: 50%; bottom: -10px; transform: translateX(-50%); padding: 2px 7px; border-radius: 999px;
     background: rgb(255 255 255 / .92); color: var(--ink); font-size: 11px; font-weight: 800; white-space: nowrap;
     font-variant-numeric: tabular-nums; box-shadow: 0 2px 8px -3px rgb(20 24 40 / .35); }
   .v3-slot.out { cursor: default; }
@@ -444,7 +444,7 @@
   const noMotion = matchMedia('(prefers-reduced-motion: reduce)');
   function want3d() { return spot === 'vending' && !noMotion.matches; }
   function load3d() {
-    if (!v3load) v3load = import('./vending3d.js?v=20261219b').then(async m => {
+    if (!v3load) v3load = import('./vending3d.js?v=20261220a').then(async m => {
       if (!m.supported()) return null;
       $('vend-stage').classList.add('loading');
       v3 = await m.mount($('vend-stage'), { onSelect: id => { v3pick = id; paintPick(); } });
