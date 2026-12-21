@@ -19,21 +19,32 @@
 // A click on a wardrobe piece (CATALOG use: 'wardrobe', the drawer chest for now) opens 커마: the chibi turns to the
 // camera, the camera comes round to its front, and the page dresses it (chibi-look.js). Drag sideways to turn it.
 import * as THREE from 'three';
-import { applyLook } from './chibi-look.js?v=20261221b';
+import { mistLens } from './room-mist.js?v=20261221d';
+import { applyLook, colourHairs, hairOf } from './chibi-look.js?v=20261221c';
+import { FINISH, BASE_FINISH, BASE_TINT, BASE_WOODS, WOODS, PAINT_PRESETS, CARPET_PRESETS, isHex, finishInfo, finishTexture, finishSwatch, finishColor,
+  woodTexture, woodSwatch } from './room-finish.js?v=20261221h';
+export { FINISH, BASE_FINISH, BASE_TINT, WOODS, PAINT_PRESETS, CARPET_PRESETS };
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const KIT = 'assets/3d/room_kit.glb?v=20261220a';
+const PART_T = 0.08, PART_H = 2.2;                   // 가벽: 8 cm thick, as tall as the room's own walls (owner's call)
 export const CATALOG = {
   stand_card:   { glb: 'assets/3d/stand_card.glb?v=20261220a',   name: '카드 거치대', kind: 'prop',      size: [0.24, 0.2] },
   futon:        { glb: 'assets/3d/futon.glb?v=20261220a',        name: '이불',        kind: 'furniture', size: [1.1, 1.45] },
   drawer_small: { glb: 'assets/3d/drawer_small.glb?v=20261220a', name: '작은 서랍장', kind: 'furniture', size: [0.6, 0.36], use: 'wardrobe' },
+  // 가벽: built here from the kit's own materials (no model file), so 벽지 and paint go onto it too. It stands on a line
+  // between two tiles (never on the room's own walls or its open edges), ry 0 along x, 1 along z. Bought with gold
+  // (supabase 016, the same price there).
+  partition:    { build: 'partition', name: '가벽', kind: 'wall', size: [1.5, PART_T], price: 40000 },
 };
+// what the shop sells for the room, by type (016's game_room_item_price)
+export const ITEM_PRICE = Object.fromEntries(Object.entries(CATALOG).filter(([, c]) => c.price).map(([t, c]) => [t, c.price]));
 // what a new account owns (the same list as game_rooms.owned's default in 012), all of it in the inventory
 export const START_OWNED = { stand_card: 4, futon: 1, drawer_small: 1 };
 const PROP_GRID = 0.25, FINE = 15;                  // props: a 0.25 m grid and 15° turns (Shift+R)
 const CARD = { w: 0.25, h: 0.35 };               // a card in the room (about 4x real size, so it reads beside the chibi)
-const CHIBI = 'assets/3d/chibi/', CHIBI_V = '?v=20261220a';
+const CHIBI = 'assets/3d/chibi/', CHIBI_V = '?v=20261221a';
 const TILE = 1.5, WALL_H = 2.2, WALL_T = 0.12, BASE = 0.15;
 // looking down on the room from its open front-right corner, like a miniature on a table
 const VIEW = new THREE.Vector3(1, 0.92, 1).normalize();
@@ -42,9 +53,10 @@ const Y90 = Math.PI / 2;
 const WALK = { rate: 2.3, speed: 0.28 * 2.3 };   // Walk_InPlace covers 0.28 m a cycle: speed follows the rate, no foot slide
 // Shift held runs (keyboard only for now): Run_InPlace at its own pace, speed from Run_Forward's own stride
 const RUN = { rate: 1.4, speed: WALK.speed * 2.5 };   // rate 1.4: the same steps a second as the walk
-// 방 넓히기 (supabase 014): one whole column (+x, the open right side) or row (+z, the open left side) at a time, 4 x 4 at most.
-// The price is 014's own formula: 2,500 G x the tiles after buying x the tiles bought, rounded up to 1,000 G.
-export const ROOM_MAX = 4;
+// 방 넓히기 (supabase 014, 016): one whole column (+x, the open right side) or row (+z, the open left side) at a time.
+// The price is 014's own formula: 2,500 G x the tiles after buying x the tiles bought, rounded up to 1,000 G; it climbs
+// fast. ROOM_MAX is the cap each way, 10 x 10 (owner's call; 016 has the same).
+export const ROOM_MAX = 10;
 // the hammers that build the new land: drawn here until a model comes (set the path then). A model should lie with its
 // handle along +x from the origin (the end held), the head at the far end, striking face toward -y, about 0.4 m long.
 const HAMMER_GLB = './assets/3d/hammer.glb?v=20261221';
@@ -68,7 +80,9 @@ export async function thumbs(types, px = 144) {
       const pm = new THREE.PMREMGenerator(r), env = pm.fromScene(new RoomEnvironment(r), 0.04).texture;
       const cam = new THREE.PerspectiveCamera(24, 1, 0.01, 50), box = new THREE.Box3(), sph = new THREE.Sphere();
       for (const t of todo) {
-        const g = await new GLTFLoader().loadAsync(CATALOG[t].glb).catch(() => null);
+        const g = CATALOG[t].build === 'partition'
+          ? await (thumbKit ??= new GLTFLoader().loadAsync(KIT).then(k => k.scene).catch(() => null)).then(k => k && { scene: partitionModel(k).clone() })
+          : await new GLTFLoader().loadAsync(CATALOG[t].glb).catch(() => null);
         if (!g) { thumbCache.set(t, null); continue; }
         const sc = new THREE.Scene(); sc.environment = env;
         sc.add(new THREE.HemisphereLight(0xfff3e2, 0xcbbfae, 0.9));
@@ -84,7 +98,7 @@ export async function thumbs(types, px = 144) {
         cam.lookAt(sph.center); cam.updateProjectionMatrix();
         r.render(sc, cam);
         thumbCache.set(t, r.domElement.toDataURL('image/png'));
-        g.scene.traverse(o => { if (o.isMesh) { o.geometry.dispose(); [].concat(o.material).forEach(m => { m.map?.dispose(); m.dispose(); }); } });
+        if (!CATALOG[t].build) g.scene.traverse(o => { if (o.isMesh) { o.geometry.dispose(); [].concat(o.material).forEach(m => { m.map?.dispose(); m.dispose(); }); } });
       }
       env.dispose(); pm.dispose();
     } finally { r.dispose(); r.forceContextLoss(); }
@@ -92,6 +106,45 @@ export async function thumbs(types, px = 144) {
   return Object.fromEntries(types.map(t => [t, thumbCache.get(t) || null]));
 }
 
+// a 가벽 from the kit's materials: a wood core with wallpaper on both faces and a post at each end
+// (posts of two walls meeting at a grid point fall on the same spot, so an L or a T joint closes cleanly)
+function partitionModel(kit, wallMat) {
+  const mat = n => { let m = null; kit.traverse(o => { if (!m && o.isMesh && o.material.name === n) m = o.material; }); return m; };
+  const edge = mat('M_Edge') || new THREE.MeshStandardMaterial({ color: 0xc9a173, roughness: 0.6 });
+  const paper = wallMat || mat('M_Wallpaper') || edge;
+  // the kit's meshes carry vertex colours (COLOR_0) and its materials read them: give ours the kit's own average tint
+  const tint = new Map();
+  kit.traverse(o => {
+    if (!o.isMesh || tint.has(o.material) || !o.geometry.attributes.color) return;
+    const c = o.geometry.attributes.color, sum = [0, 0, 0];
+    for (let k = 0; k < c.count; k++) { sum[0] += c.getX(k); sum[1] += c.getY(k); sum[2] += c.getZ(k); }
+    tint.set(o.material, sum.map(v => v / c.count));
+  });
+  const g = new THREE.Group(), L = TILE - PART_T, add = (geo, m, x, y, z) => {
+    if (m.vertexColors) {
+      const [r, gg, b] = tint.get(m) || [1, 1, 1], n = geo.attributes.position.count, arr = new Float32Array(n * 3);
+      for (let k = 0; k < n; k++) arr.set([r, gg, b], k * 3);
+      geo.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+    }
+    const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); g.add(o); return o;
+  };
+  add(new THREE.BoxGeometry(L, PART_H, PART_T), edge, 0, PART_H / 2, 0);
+  for (const x of [-TILE / 2, TILE / 2]) add(new THREE.BoxGeometry(PART_T + 0.004, PART_H + 0.004, PART_T + 0.004), edge, x, (PART_H + 0.004) / 2, 0);
+  // the faces take the wall's own texture just as the room's walls do (v 0 at the top, 2.19 m; 1 at the floor)
+  const face = side => {
+    const geo = new THREE.PlaneGeometry(L, PART_H), uv = geo.attributes.uv, pos = geo.attributes.position;
+    for (let k = 0; k < uv.count; k++) {
+      const x = pos.getX(k), y = pos.getY(k) + PART_H / 2;
+      uv.setXY(k, side > 0 ? (x + L / 2) / TILE : (L / 2 - x) / TILE, Math.max(0, 1 - y / 2.192));
+    }
+    const o = add(geo, paper, 0, PART_H / 2, side * (PART_T / 2 + 0.001));
+    if (side < 0) o.rotation.y = Math.PI;
+  };
+  face(1); face(-1);
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return g;
+}
+let thumbKit = null;
 export function supported() {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
 }
@@ -105,9 +158,24 @@ function buildRoom(kit, w, d) {
     o.position.set(x, 0, z); o.rotation.set(0, ry, 0);
     room.add(o); return o;
   };
+  // no skirting board (걸레받이, the owner had it taken out): the kit's wallpaper starts above it at 8 cm, so its lower edge
+  // is brought down to the floor. The UVs stay, so every finish still ends at its own bottom edge
+  const skirts = [];
+  part('Wall_Segment').traverse(o => {
+    if (!o.isMesh) return;
+    if (o.material.name === 'M_Baseboard') skirts.push(o);
+    if (o.material.name !== 'M_Wallpaper') return;
+    const pos = o.geometry.attributes.position;
+    for (let k = 0; k < pos.count; k++) if (pos.getY(k) < 0.1) pos.setY(k, 0);
+    pos.needsUpdate = true; o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere();
+  });
+  skirts.forEach(o => o.removeFromParent());
   for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) put('Floor_Tile', i * TILE, j * TILE);
-  for (let i = 0; i < w; i++) { put('Wall_Segment', i * TILE, 0); put('Base_Edge', i * TILE, d * TILE); }
-  for (let j = 0; j < d; j++) { put('Wall_Segment', 0, (j + 1) * TILE, Y90); put('Base_Edge', w * TILE, (j + 1) * TILE, Y90); }
+  // the base's edge runs on under the ends of the walls, so wall and floor read as one block: the piece next to a wall is
+  // drawn out by the wall's thickness (8%, too little to see in the grain)
+  const under = (o, atWall, back) => { if (atWall) { o.scale.x = 1 + WALL_T / TILE; if (back) o.position.x -= WALL_T; } };
+  for (let i = 0; i < w; i++) { put('Wall_Segment', i * TILE, 0); under(put('Base_Edge', i * TILE, d * TILE), i === 0, true); }
+  for (let j = 0; j < d; j++) { put('Wall_Segment', 0, (j + 1) * TILE, Y90); under(put('Base_Edge', w * TILE, (j + 1) * TILE, Y90), j === 0, false); }
   put('Wall_Corner', 0, 0);
   put('Wall_EndCap', w * TILE, 0);
   put('Wall_EndCap', -WALL_T, d * TILE, -Y90);
@@ -121,10 +189,10 @@ function buildRoom(kit, w, d) {
 }
 
 export async function mount(host, { size = [2, 2], items = [], owned = START_OWNED, cardImage = () => null, onEdit, onFocus,
-  look = null, onDress, dressInset = () => ({ right: 0, bottom: 0, top: 0 }), onExpand } = {}) {
+  look = null, onDress, dressInset = () => ({ right: 0, bottom: 0, top: 0 }), onExpand, finish = {} } = {}) {
   const late = ms => new Promise(res => setTimeout(() => res(null), ms));
   const chibiP = Promise.race([
-    import(`./${CHIBI}Chibi.mjs${CHIBI_V}`).then(m => m.loadChibi(CHIBI, undefined, CHIBI_V)), late(20000),
+    import(`./${CHIBI}Chibi.mjs${CHIBI_V}`).then(m => m.loadChibi(CHIBI, undefined, CHIBI_V, { hair: hairOf(look) })), late(20000),
   ]).catch(err => { console.warn('chibi', err); return null; });
   // no kit (or no kit within 12 s), no room: mount throws and game.html says so (the shops stay reachable)
   const kit = (await Promise.race([new GLTFLoader().loadAsync(KIT),
@@ -151,19 +219,95 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
   sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02; sun.shadow.radius = 4;
   scene.add(sun, sun.target);
 
-  const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 60);
+  const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 240);
   const group = new THREE.Group(); scene.add(group);
   let raf = 0, alive = true, onScreen = true;
+  // the dreamy lens over every frame: sharp round the chibi wherever it walks, soft towards the edges. Close up on a card or
+  // in 커마 it thins out so colours stay true; while placing furniture or choosing land nothing is blurred, and zooming in
+  // clears the edges too
+  const lens = mistLens(renderer), eye = new THREE.Vector2(0.5, 0.5), eyeV = new THREE.Vector3();
+  let mist = 1, edgeBlur = 1;
+  function draw(dt = 0) {
+    const calm = !chibi, ease = calm ? 1 : Math.min(1, dt * 4);   // no chibi: no steady frames to ease over
+    mist += ((view ? 0.3 : 1) - mist) * ease;
+    edgeBlur += ((view || edit.on || grow.on ? 0 : 1 / Math.max(1, zoom.nowK) ** 2) - edgeBlur) * ease;
+    if (chibi) { chibi.actor.getWorldPosition(eyeV); eyeV.y += 0.5; eyeV.project(camera); eye.set(eyeV.x / 2 + 0.5, eyeV.y / 2 + 0.5); }
+    renderer.render(scene, camera); lens.apply(mist, edgeBlur, eye);
+  }
 
   // ---------------------------------------------------------------- the room
   const [w, d] = size;
   const room = buildRoom(kit, w, d);
   group.add(room);
+  // 벽지·바닥 (room-finish.js): every clone shares the kit's M_Wallpaper / M_Floor, so one material swap repaints them
+  // all. The wall corner gets its own copy: its UVs are squeezed into a 12 cm strip, so it takes the finish's plain colour.
+  const mats = {}, corner = [];
+  room.traverse(o => {
+    if (!o.isMesh) return;
+    const n = o.material.name;
+    if (n === 'M_Wallpaper' || n === 'M_Floor') {
+      let inCorner = false; for (let p = o; p; p = p.parent) if (p.name === 'Wall_Corner') inCorner = true;
+      if (inCorner) { o.material = o.material.clone(); corner.push(o.material); }
+      else mats[n === 'M_Wallpaper' ? 'wall' : 'floor'] ??= o.material;
+    }
+  });
+  const orig = {};
+  for (const k in mats) orig[k] = { map: mats[k].map, color: mats[k].color.clone(), roughness: mats[k].roughness };
+  const cornerOrig = corner.map(m => ({ map: m.map, color: m.color.clone() }));
+  const fin = { ...BASE_FINISH, ...BASE_TINT, woods: { ...BASE_WOODS } };
+  // 컬러 벽지: the kit's paper with its ivory taken out and its fibres brought up, so any colour sits on a real paper grain.
+  // lift: what the material colour is scaled by, so the wall averages the very colour that was picked
+  let paper = null;
+  function paperTexture() {
+    const src = orig.wall?.map, img = src?.image; if (!img) return null;
+    if (paper) return paper;
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+    const id = g.getImageData(0, 0, c.width, c.height), px = id.data; let sum = 0;
+    for (let k = 0; k < px.length; k += 4) sum += px[k + 1];
+    const mean = sum / (px.length / 4), MID = 226;
+    for (let k = 0; k < px.length; k += 4) px[k] = px[k + 1] = px[k + 2] = MID + (px[k + 1] - mean) * 2.6;
+    g.putImageData(id, 0, 0);
+    const t = src.clone(); t.image = c; t.source = new THREE.Source(c); t.needsUpdate = true;
+    return paper = { tex: t, lift: 1 / new THREE.Color(`rgb(${MID},${MID},${MID})`).r };
+  }
+  function setFinish(kind, id, tints) {                       // tints { paint, paper, carpet, woods }: the free choices, each kept on its own
+    const m = mats[kind], f = finishInfo(kind, id); if (!m || !f) return;
+    fin[kind] = id;
+    for (const k in BASE_TINT) if (isHex(tints?.[k])) fin[k] = tints[k].toLowerCase();
+    for (const k in BASE_WOODS) if (WOODS[tints?.woods?.[k]]) fin.woods = { ...fin.woods, [k]: tints.woods[k] };
+    const own = f.tint === 'paper' ? paperTexture() : null;
+    const aniso = renderer.capabilities.getMaxAnisotropy();
+    const tex = own?.tex || (f.wood ? woodTexture(id, fin.woods, aniso, orig.floor?.map?.image) : finishTexture(kind, id, aniso));
+    if (!tex) { m.map = orig[kind].map; m.color.copy(orig[kind].color); m.roughness = orig[kind].roughness; m.bumpMap = null; }
+    else {
+      m.map = tex; m.color.set(f.tint ? fin[f.tint] : 0xffffff); m.color.multiplyScalar(own?.lift ?? f.lift ?? 1);
+      m.roughness = own || f.base ? orig[kind].roughness : f.rough ?? 0.8; m.bumpMap = f.bump || own ? tex : null; m.bumpScale = 1.2;
+    }
+    m.needsUpdate = true;
+    if (kind === 'wall') corner.forEach((c, i) => {
+      if (tex) { c.map = null; c.color.set(finishColor(kind, id, fin)); } else { c.map = cornerOrig[i].map; c.color.copy(cornerOrig[i].color); }
+      c.needsUpdate = true;
+    });
+    kick();
+  }
+  // a swatch for 꾸미기; the kit's own look is cut from its texture
+  function swatchOf(kind, id, woods, size = 112) {
+    const f = finishInfo(kind, id); if (!f) return null;
+    if (f.wood && !(f.base && (woods?.[id] ?? f.wood) === f.wood)) return woodSwatch(id, woods, size, orig.floor?.map?.image);
+    const img = f.tint === 'paper' ? paperTexture()?.tex.image : f.base ? orig[kind]?.map?.image : null;
+    if (!img) return finishSwatch(kind, id, size);
+    const c = document.createElement('canvas'); c.width = c.height = size;
+    c.getContext('2d').drawImage(img, 0, 0, img.width * 0.5, img.height * 0.5, 0, 0, size, size);
+    return c.toDataURL('image/png');
+  }
   const W = w * TILE, D = d * TILE;
   const centre = new THREE.Vector3(W / 2, 0, D / 2);
   sun.position.set(W + 2.6, 5.2, D + 1.8); sun.target.position.copy(centre);
   const R = Math.hypot(W, D) / 2 + 1;
-  Object.assign(sun.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 0.5, far: 20 });
+  Object.assign(sun.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 0.5, far: 20 + R * 2 });
+  sun.position.addScaledVector(new THREE.Vector3(W + 2.6, 5.2, D + 1.8).sub(centre).normalize(), Math.max(0, R - 4));   // farther off in a big room
+  if (R > 8) sun.shadow.mapSize.set(4096, 4096);
   sun.shadow.camera.updateProjectionMatrix();
   // what the camera must keep in frame: the whole room from the base up to the wall tops
   const bounds = new THREE.Box3(new THREE.Vector3(-WALL_T, -BASE, -WALL_T), new THREE.Vector3(W, WALL_H, D));
@@ -173,6 +317,7 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
   // ---------------------------------------------------------------- placed things
   const models = new Map();                                  // type -> Promise<scene>, loaded once, cloned per piece
   function modelOf(type) {
+    if (CATALOG[type].build === 'partition') { if (!models.has(type)) models.set(type, Promise.resolve(partitionModel(kit, mats.wall))); return models.get(type); }
     if (!models.has(type)) models.set(type, new GLTFLoader().loadAsync(CATALOG[type].glb).then(g => {
       g.scene.traverse(o => {
         if (!o.isMesh) return;
@@ -246,6 +391,21 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
     }
     kick();
   }
+  // a 가벽 just put down rises out of the floor with a little dust along its foot
+  function raise(it) {
+    const o = objs.get(it); if (!o || reduce.matches) return;
+    o.scale.y = 0.001;
+    tween(560, k => { o.scale.y = Math.max(0.001, k); });
+    const dust = dustBits(), along = (it.ry & 1) ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0);
+    const out = new THREE.Vector3(along.z, 0, along.x);
+    for (let k = 0; k < 14; k++) {
+      const s = rnd(-0.7, 0.7), side = Math.random() < 0.5 ? -1 : 1;
+      const p = new THREE.Vector3(it.x, 0.05, it.z).addScaledVector(along, s);
+      dust.add(p, out.clone().multiplyScalar(side * rnd(0.4, 0.9)).add(new THREE.Vector3(0, rnd(0.05, 0.25), 0)), rnd(0.7, 1.1), 0.12, rnd(0.35, 0.55), rnd(0.4, 0.55));
+    }
+    const f = dt => { dust.step(dt); if (!dust.count) ticks.delete(f); };
+    ticks.add(f); kick();
+  }
   // small timed animations run by the render loop: fn(k) with k eased 0..1
   const tweens = [];
   const ticks = new Set();                                   // things that run every frame for a while (the building)
@@ -268,7 +428,7 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
     if (!c || !alive) return;
     chibi = c;
     c.actor.traverse(o => { if (o.isMesh) o.castShadow = true; });
-    if (look) applyLook(c, look);
+    if (look) applyLook(c, look, kick);
     const rf = c.clips.Run_Forward, tr = rf?.tracks.find(t => t.name === 'Root.position');
     if (tr && rf.duration > 0) {                             // metres a second at RUN.rate, so the feet don't slide
       const v = tr.values, d = Math.abs(v[v.length - 1] - v[2]) * c.actor.scale.z;
@@ -387,11 +547,33 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
   const report = () => onEdit?.({ on: edit.on, holding: edit.held?.type || null, fine: edit.held ? CATALOG[edit.held.type].kind === 'prop' : false,
     valid: edit.valid, left: ownedLeft() });
   // where the held piece would go for a floor point, and whether it may
+  const isWall = it => CATALOG[it.type]?.kind === 'wall';
+  // the 가벽 (if any) on the edge a piece of furniture backs onto: ry 0 backs onto -z, 1 onto -x, 2 onto +z, 3 onto +x
+  function backWall(i, j, ry) {
+    const [x, z, r] = [[(i + 0.5) * TILE, j * TILE, 0], [i * TILE, (j + 0.5) * TILE, 1], [(i + 0.5) * TILE, (j + 1) * TILE, 0], [(i + 1) * TILE, (j + 0.5) * TILE, 1]][ry];
+    return placed.find(o => isWall(o) && (o.ry & 1) === r && Math.abs(o.x - x) < 0.01 && Math.abs(o.z - z) < 0.01) || null;
+  }
   function snap(it, px, pz) {
     const [hx, hz] = half(it);
+    if (isWall(it)) {
+      // a 가벽 goes on the nearest line between two tiles: ry 0 along x (a line z = j), ry 1 along z (a line x = i)
+      it.ry &= 1; it.rf = 0; it.gx = px; it.gz = pz;
+      if (it.ry === 0) {
+        it.x = (THREE.MathUtils.clamp(Math.floor(px / TILE), 0, w - 1) + 0.5) * TILE;
+        it.z = THREE.MathUtils.clamp(Math.round(pz / TILE), 1, Math.max(1, d - 1)) * TILE;
+        if (d < 2) return false;
+      } else {
+        it.x = THREE.MathUtils.clamp(Math.round(px / TILE), 1, Math.max(1, w - 1)) * TILE;
+        it.z = (THREE.MathUtils.clamp(Math.floor(pz / TILE), 0, d - 1) + 0.5) * TILE;
+        if (w < 2) return false;
+      }
+      return allowed(it);
+    }
     if (CATALOG[it.type].kind === 'furniture') {
       const i = THREE.MathUtils.clamp(Math.floor(px / TILE), 0, w - 1), j = THREE.MathUtils.clamp(Math.floor(pz / TILE), 0, d - 1);
-      const cx = (i + 0.5) * TILE, cz = (j + 0.5) * TILE, gap = 0.02;
+      const cx = (i + 0.5) * TILE, cz = (j + 0.5) * TILE;
+      // backed onto a 가벽: off its face, as far as the tile allows a deep piece (the futon) to stay inside
+      const deep = 2 * (it.ry & 1 ? hx : hz), gap = backWall(i, j, it.ry) ? Math.max(0.02, Math.min(PART_T / 2 + 0.02, TILE - deep - 0.004)) : 0.02;
       // its back to the tile's back edge: ry 0 backs onto -z, 1 onto -x, 2 onto +z, 3 onto +x
       it.x = cx + [0, -(TILE / 2 - hx - gap), 0, TILE / 2 - hx - gap][it.ry];
       it.z = cz + [-(TILE / 2 - hz - gap), 0, TILE / 2 - hz - gap, 0][it.ry];
@@ -400,17 +582,30 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
       const gx = Math.round(px / PROP_GRID) * PROP_GRID, gz = Math.round(pz / PROP_GRID) * PROP_GRID;
       it.gx = gx; it.gz = gz;                                // the grid point it was aimed at: the next step starts here
       const i = THREE.MathUtils.clamp(Math.floor(gx / TILE), 0, w - 1), j = THREE.MathUtils.clamp(Math.floor(gz / TILE), 0, d - 1);
-      it.x = THREE.MathUtils.clamp(gx, i * TILE + hx + 0.02, (i + 1) * TILE - hx - 0.02);
-      it.z = THREE.MathUtils.clamp(gz, j * TILE + hz + 0.02, (j + 1) * TILE - hz - 0.02);
+      const m = PART_T / 2 + 0.01;                          // clear of a 가벽 on the tile's edge
+      it.x = THREE.MathUtils.clamp(gx, i * TILE + hx + m, (i + 1) * TILE - hx - m);
+      it.z = THREE.MathUtils.clamp(gz, j * TILE + hz + m, (j + 1) * TILE - hz - m);
     }
     return allowed(it);
   }
+  // furniture backed onto the edge a new 가벽 takes: it steps forward off the wall once the wall is down
+  const backedOn = (fu, wl) => {
+    if (CATALOG[fu.type].kind !== 'furniture') return false;
+    const [i, j] = tileOf(fu), r = fu.ry;
+    const [x, z, a] = [[(i + 0.5) * TILE, j * TILE, 0], [i * TILE, (j + 0.5) * TILE, 1], [(i + 0.5) * TILE, (j + 1) * TILE, 0], [(i + 1) * TILE, (j + 0.5) * TILE, 1]][r];
+    return (wl.ry & 1) === a && Math.abs(wl.x - x) < 0.01 && Math.abs(wl.z - z) < 0.01;
+  };
   function allowed(it) {
-    const furn = CATALOG[it.type].kind === 'furniture', b = boxOf(it, -0.005);
+    const furn = CATALOG[it.type].kind === 'furniture', wall = isWall(it), b = boxOf(it, -0.005);
     for (const o of placed) {
       if (o === it) continue;
-      const oFurn = CATALOG[o.type].kind === 'furniture';
-      if ((furn || oFurn) && sameTile(o, it)) return false;  // furniture keeps its tile to itself
+      const oFurn = CATALOG[o.type].kind === 'furniture', oWall = isWall(o);
+      if (wall && oWall) {                                    // walls meet at their ends; only the same edge twice is refused
+        if ((o.ry & 1) === (it.ry & 1) && Math.abs(o.x - it.x) < 0.01 && Math.abs(o.z - it.z) < 0.01) return false;
+        continue;
+      }
+      if (wall && backedOn(o, it)) continue;
+      if (!wall && !oWall && (furn || oFurn) && sameTile(o, it)) return false;  // furniture keeps its tile to itself
       if (hit(b, boxOf(o, -0.005))) return false;
     }
     return true;
@@ -557,7 +752,7 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
     return out;
   }
   function growSpots() {                                       // where each strip's middle lands on screen, for its price tag
-    const cam = new THREE.PerspectiveCamera(camera.fov, camera.aspect, 0.1, 60);
+    const cam = new THREE.PerspectiveCamera(camera.fov, camera.aspect, 0.1, 240);
     cam.position.copy(camTo.pos); cam.quaternion.copy(camTo.quat); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
     const out = {};
     for (const dir of Object.keys(grow.strips)) {
@@ -618,7 +813,7 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
   }
   async function build(dir) {
     const g = grow.strips[dir]; if (!g) return;
-    const fill = g.userData.fill, wood = new THREE.Color(0x7b4b2d), pale = fill.color.clone(), op0 = fill.opacity;
+    const fill = g.userData.fill, wood = new THREE.Color(finishColor('floor', fin.floor, fin) || '#7b4b2d'), pale = fill.color.clone(), op0 = fill.opacity;
     grow.hover = null; g.userData.edge.opacity = 1;
     const tiles = g.children.filter(o => o.isMesh).map(o => o.position.clone());
     if (reduce.matches) { fill.color.copy(wood); fill.opacity = 0.9; kick(); return; }
@@ -643,7 +838,9 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
         dust.add(V(at.x, rnd(0.1, 0.3), at.z), V(tx * rnd(0.8, 1.6), rnd(0.55, 0.95), tz * rnd(0.8, 1.6)), rnd(1.1, 1.6), 0.3, rnd(0.85, 1.2), rnd(0.5, 0.66), 1.4);
     };
     // hammers stand on the cloud's edge, each at its own spot round it, handle out, knocking in
+    const every = Math.max(1, Math.ceil(tiles.length / 5));       // a long strip: hammers on every few tiles, not all of them
     const hammers = tiles.flatMap((c, ti) => {
+      if (ti % every) return [];
       const n = tiles.length < 3 ? 3 : 2, a0 = rnd(0, Math.PI * 2);
       return Array.from({ length: n }, (_, j) => {
         const a = a0 + (j / n) * Math.PI * 2 + rnd(-0.5, 0.5), rim = CLOUD * rnd(0.85, 1.1);
@@ -654,18 +851,19 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
         pivot.add(h); group.add(pivot); pivot.scale.setScalar(0.001);
         const period = rnd(0.3, 0.42), strikes = 3 + (Math.random() < 0.45);
         return { pivot, h, at, c, y0: 0.1 * HSIZE, lift: rnd(0.04, 0.42), swing: rnd(0.75, 1.55), period, strikes,
-          start: ti * 0.14 + rnd(0, 0.3), hits: 0, end: strikes * period };
+          start: (ti / every) * 0.14 + rnd(0, 0.3), hits: 0, end: strikes * period };
       });
     });
     const allHits = hammers.reduce((a, m) => a + m.strikes, 0);
     const lastHit = Math.max(...hammers.map(m => m.start + m.end));
     const total = lastHit + 0.9;                           // let the dust thin before the room is swapped
     let t = 0, landed = 0, feed = 0;
-    tiles.forEach(c => billow(c, 16));
+    const per = Math.min(1, 5 / tiles.length);                   // the same dust overall past five tiles, spread along
+    tiles.forEach(c => billow(c, Math.max(4, Math.round(16 * per))));
     await new Promise(res => {
       const f = dt => {
         t += dt;
-        if (t < lastHit) { feed += dt * 38 * tiles.length; const k = Math.floor(feed); if (k) { feed -= k; for (let i = 0; i < k; i++) billow(tiles[(Math.random() * tiles.length) | 0], 1); } }
+        if (t < lastHit) { feed += dt * 38 * Math.min(tiles.length, 5); const k = Math.floor(feed); if (k) { feed -= k; for (let i = 0; i < k; i++) billow(tiles[(Math.random() * tiles.length) | 0], 1); } }
         for (const m of hammers) {
           const lt = t - m.start;
           const grow = THREE.MathUtils.clamp((lt + 0.18) / 0.18, 0.001, 1), gone = lt > m.end ? Math.max(0.001, 1 - (lt - m.end) / 0.22) : 1;
@@ -703,7 +901,7 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
     else if ((e.key === 'r' || e.key === 'R') && edit.held) { e.preventDefault(); if (e.shiftKey) api.turnFine(); else api.rotate(); }
     else if (edit.held && e.key.startsWith('Arrow') && !typing(e)) {   // keys move the held piece too
       e.preventDefault();
-      const it = edit.held, st = CATALOG[it.type].kind === 'furniture' ? TILE : PROP_GRID;
+      const it = edit.held, st = CATALOG[it.type].kind === 'prop' ? PROP_GRID : TILE;
       // the view looks along the floor diagonal, so each arrow takes one floor axis: up/down along z, left/right along x
       const ax = [e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0, e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0];
       edit.valid = snap(it, (it.gx ?? it.x) + ax[0] * st, (it.gz ?? it.z) + ax[1] * st); paintGhost();
@@ -752,9 +950,11 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
     return true;
   }
   const hidden = [];                                         // pieces between the camera and the chibi, out of sight in 커마
+  let flights = 0;                                           // while the camera is on its way the zoom leaves it alone
   function flyTo(pos, quat, ms, done) {
     const p0 = camera.position.clone(), q0 = camera.quaternion.clone();
-    tween(ms, k => { camera.position.lerpVectors(p0, pos, k); camera.quaternion.slerpQuaternions(q0, quat, k); }, done);
+    flights++;
+    tween(ms, k => { camera.position.lerpVectors(p0, pos, k); camera.quaternion.slerpQuaternions(q0, quat, k); }, () => { flights--; done?.(); });
   }
 
   // a part on its own, from the front, drawn by the room's renderer into a corner and copied out in the same task
@@ -805,12 +1005,15 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
     renderer.setViewport(0, 0, size.x, size.y);
     parts.forEach((m, i) => { m.visible = was[i]; });
     keep.forEach(([o, v]) => { o.visible = v; });
-    renderer.render(scene, camera);
+    draw();
     return out;
   }
 
   const api = {
     refreshCards: () => paintCards(),
+    setFinish,                                               // (kind 'wall' | 'floor', id from FINISH, { paint, paper, carpet, woods })
+    finish: () => ({ ...fin }),
+    finishSwatch: swatchOf,
     focus(it) {
       if (edit.on || view || !objs.get(it)) return;
       keys.clear(); stick.x = stick.y = 0;
@@ -845,9 +1048,11 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
       onDress?.(true);
     },
     reframe() { if (view?.kind === 'dress' && dressPose(camTo)) flyTo(camTo.pos, camTo.quat, 380); },
-    setLook(l) { look = l; if (chibi) { applyLook(chibi, l); kick(); } },
+    setLook(l) { look = l; if (chibi) { applyLook(chibi, l, kick); kick(); } },
+    // the wardrobe's other parts, fetched when it opens (a part that fails just keeps its icon)
+    loadParts: keys => chibi ? Promise.allSettled(keys.map(k => chibi.need(k))) : Promise.resolve([]),
     // pictures of the chibi's parts for the wardrobe grid: { key: [mesh keys] } -> { key: dataURL }, drawn from the front
-    partThumbs(sets, px = 120) { return chibi ? shoot(sets, px) : {}; },
+    partThumbs(sets, px = 120) { if (!chibi) return {}; colourHairs(chibi); return shoot(sets, px); },
     spinBack() { if (chibi) { const a = chibi.actor, r0 = a.rotation.y; let t = facing - r0; t = Math.atan2(Math.sin(t), Math.cos(t)); tween(420, k => { a.rotation.y = r0 + t * k; }); } },
     unfocus() {
       if (!view) return;
@@ -857,14 +1062,12 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
       while (hidden.length) hidden.pop().visible = true;
       if (was === 'dress') {
         clearTimeout(waveT); chibi?.play('Idle', 0.3); api.spinBack();   // a turned-round chibi faces the camera again
-        const back = new THREE.PerspectiveCamera(camera.fov, camera.aspect);
-        back.position.copy(aim).addScaledVector(VIEW, fitDistance(0.9, 0.74)); back.lookAt(aim);
+        const back = homePose();
         flyTo(back.position, back.quaternion, 640);
         onDress?.(false);
         return;
       }
-      const back = new THREE.PerspectiveCamera(camera.fov, camera.aspect);
-      back.position.copy(aim).addScaledVector(VIEW, fitDistance(0.9, 0.74)); back.lookAt(aim);
+      const back = homePose();
       flyTo(back.position, back.quaternion, 560, () => { if (chibi && !view) { chibi.actor.visible = true; kick(); } });
       onFocus?.(null);
     },
@@ -890,7 +1093,7 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
       return true;
     },
     build: dir => build(dir),                                // the hammers on a strip just bought; resolves when done
-    snapshot() { renderer.render(scene, camera); return canvas.toDataURL('image/png'); },   // the frame as it is now
+    snapshot() { draw(); return canvas.toDataURL('image/png'); },   // the frame as it is now
     expandHover(dir) { if (grow.on && grow.hover !== dir) { grow.hover = dir; paintStrips(); } },
     endExpand() {
       if (!grow.on) return;
@@ -900,8 +1103,7 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
         g.traverse(o => { if (o.isLineSegments) o.geometry.dispose(); });
       }
       grow.strips = {}; grid.visible = false; host.classList.remove('expanding');
-      const back = new THREE.PerspectiveCamera(camera.fov, camera.aspect);
-      back.position.copy(aim).addScaledVector(VIEW, fitDistance(0.9, 0.74)); back.lookAt(aim);
+      const back = homePose();
       flyTo(back.position, back.quaternion, 560);
     },
     startEdit() {
@@ -910,15 +1112,16 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
       keys.clear(); stick.x = stick.y = 0; host.classList.add('editing'); grid.visible = true;
       report(); kick();
     },
+    setOwned(next) { owned = { ...next }; report(); },      // after a purchase in placement mode
     take(type) {                                             // a piece out of the inventory
       if (!edit.on || !(ownedLeft()[type] > 0)) return;
       if (edit.held) api.cancelHold();
-      const it = { type, x: W / 2, z: D / 2, ry: 0, rf: 0 };
+      const it = { type, x: zoom.at.x, z: zoom.at.z, ry: 0, rf: 0 };   // the middle of what is on screen
       hold(it);
     },
     rotate() {
       const it = edit.held; if (!it) return;
-      it.ry = (it.ry + 1) & 3;
+      it.ry = isWall(it) ? (it.ry & 1) ^ 1 : (it.ry + 1) & 3;
       edit.valid = snap(it, it.gx ?? it.x, it.gz ?? it.z); paintGhost();
     },
     turnFine() {                                             // small props only: 15° at a time
@@ -930,7 +1133,10 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
     place() {
       const it = edit.held; if (!it || !edit.valid) return false;
       const { from, ...clean } = it;
-      dropGhost(); placed.push(clean); paintItems(); report();
+      dropGhost(); placed.push(clean);
+      if (isWall(clean)) for (const o of placed) if (backedOn(o, clean)) snap(o, o.x, o.z);   // off the new wall's face
+      const shown = paintItems(); report();
+      if (isWall(clean) && !from) shown.then(() => raise(clean));
       return true;
     },
     cancelHold() {                                           // a picked-up piece goes back where it was; a new one back in the bag
@@ -959,8 +1165,8 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
   const aim = new THREE.Vector3(W / 2, WALL_H * 0.36, D / 2);
   const probe = new THREE.PerspectiveCamera(), v = new THREE.Vector3();
   function fitDistance(mx, my, pts = corners, at = aim) {   // back off along VIEW until every corner sits inside
-    probe.fov = camera.fov; probe.aspect = camera.aspect; probe.near = 0.1; probe.far = 80; probe.updateProjectionMatrix();
-    let lo = 1, hi = 60;
+    probe.fov = camera.fov; probe.aspect = camera.aspect; probe.near = 0.1; probe.far = 240; probe.updateProjectionMatrix();
+    let lo = 1, hi = 200;
     for (let k = 0; k < 28; k++) {
       const dist = (lo + hi) / 2;
       probe.position.copy(at).addScaledVector(VIEW, dist); probe.lookAt(at); probe.updateMatrixWorld();
@@ -969,17 +1175,106 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
     }
     return hi;
   }
+  // ---------------------------------------------------------------- zoom and pan: the wheel and a right-button drag, or two fingers
+  // The view never turns, so a zoom is only how near the camera is (k: 1 = the whole room) and which spot it looks at (at).
+  // The spot under the pointer stays under it. Walking while zoomed in brings the chibi back to the middle.
+  let base = 20;                                             // the distance that shows the whole room, set in fit()
+  const NEAREST = 5.5, FARTHEST = 0.7;
+  const zoom = { k: 1, at: aim.clone(), nowK: 1, nowAt: aim.clone() };
+  const zoomable = () => !view && !grow.on;
+  function holdZoom() {                                      // inside its limits: the middle of the screen never leaves the room
+    zoom.k = THREE.MathUtils.clamp(zoom.k, FARTHEST, Math.max(1.5, base / NEAREST));
+    zoom.at.x = THREE.MathUtils.clamp(zoom.at.x, 0, W);
+    zoom.at.z = THREE.MathUtils.clamp(zoom.at.z, 0, D);
+    zoom.at.y = aim.y;
+  }
+  function homePose() {                                      // where the camera rests outside the close-ups, at the zoom chosen
+    holdZoom(); zoom.nowK = zoom.k; zoom.nowAt.copy(zoom.at);
+    const c = new THREE.PerspectiveCamera(camera.fov, camera.aspect);
+    c.position.copy(zoom.at).addScaledVector(VIEW, base / zoom.k); c.lookAt(zoom.at);
+    return c;
+  }
+  const zoomPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -aim.y);
+  function spotAt(x, y) {                                    // the spot under a screen point once the zoom has settled
+    const r = canvas.getBoundingClientRect();
+    probe.fov = camera.fov; probe.aspect = camera.aspect; probe.near = 0.1; probe.far = 240; probe.updateProjectionMatrix();
+    probe.position.copy(zoom.at).addScaledVector(VIEW, base / zoom.k); probe.lookAt(zoom.at); probe.updateMatrixWorld();
+    ndc.set((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2);
+    ray.setFromCamera(ndc, probe);
+    return ray.ray.intersectPlane(zoomPlane, new THREE.Vector3());
+  }
+  function zoomBy(f, x, y, x1 = x, y1 = y) {                 // f times nearer; what was under (x, y) ends up under (x1, y1)
+    const p = spotAt(x, y);
+    zoom.k = THREE.MathUtils.clamp(zoom.k * f, FARTHEST, Math.max(1.5, base / NEAREST));
+    const q = p && spotAt(x1, y1);
+    if (q) zoom.at.add(p).sub(q);
+    holdZoom(); kick();
+  }
+  let drag = false, pan = null;                              // drag: the view is held by a hand, so it keeps right up with it
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch' || e.button !== 2) return;
+    downAt = null;                                           // the right button never opens or picks up a piece
+    if (!zoomable()) return;
+    pan = { id: e.pointerId, x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId);
+    canvas.style.cursor = 'grabbing';
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!pan || e.pointerId !== pan.id) return;
+    if (!(e.buttons & 2) || !zoomable()) { panEnd(e); return; }
+    drag = true; zoomBy(1, pan.x, pan.y, e.clientX, e.clientY);
+    pan.x = e.clientX; pan.y = e.clientY; canvas.style.cursor = 'grabbing';
+  });
+  const panEnd = e => { if (pan && e.pointerId === pan.id) { pan = null; canvas.style.cursor = ''; } };
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(n, panEnd);
+  canvas.addEventListener('wheel', e => {
+    if (!zoomable()) return;
+    e.preventDefault();
+    const dy = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1) * (e.ctrlKey ? 6 : 1);   // ctrl: a trackpad pinch
+    drag = false;
+    zoomBy(Math.exp(-THREE.MathUtils.clamp(dy, -160, 160) * 0.0016), e.clientX, e.clientY);
+    if (dy > 0 && zoom.k < 1.3) { zoom.at.lerp(aim, 0.3); holdZoom(); }   // on the way out the room settles back in the middle
+  }, { passive: false });
+  const fingers = new Map();
+  canvas.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch') return;
+    fingers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (fingers.size > 1) downAt = null;                     // two fingers are never a tap
+  });
+  canvas.addEventListener('pointermove', e => {
+    const was = fingers.get(e.pointerId); if (!was) return;
+    const other = [...fingers].find(([id]) => id !== e.pointerId)?.[1], now = [e.clientX, e.clientY];
+    fingers.set(e.pointerId, now);
+    if (!other || fingers.size !== 2 || !zoomable()) return;
+    const gap = p => Math.max(24, Math.hypot(p[0] - other[0], p[1] - other[1])), mid = p => [(p[0] + other[0]) / 2, (p[1] + other[1]) / 2];
+    drag = true; zoomBy(gap(now) / gap(was), ...mid(was), ...mid(now));
+  });
+  for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, e => fingers.delete(e.pointerId));
+  function zoomStep(dt) {                                    // ease the camera to the zoom chosen
+    if (flights || !zoomable()) return;
+    if (walking && chibi && !pan && fingers.size < 2) {      // zoomed in: after the chibi; the whole room in view: back to its middle
+      const a = zoom.k > 1.02 ? chibi.actor.position : aim, m = 1 - Math.exp(-dt * 3.2);
+      zoom.at.x += (a.x - zoom.at.x) * m; zoom.at.z += (a.z - zoom.at.z) * m; holdZoom();
+    }
+    const m = reduce.matches ? 1 : 1 - Math.exp(-dt * (drag ? 32 : 11));
+    if (Math.abs(zoom.nowK - zoom.k) < 1e-4 && zoom.nowAt.distanceToSquared(zoom.at) < 1e-8) return;
+    // nearness and spot move together, so the spot under the pointer holds still on the way too
+    const d0 = 1 / zoom.nowK, d1 = 1 / zoom.k;
+    zoom.nowK = 1 / (d0 + (d1 - d0) * m); zoom.nowAt.lerp(zoom.at, m);
+    camera.position.copy(zoom.nowAt).addScaledVector(VIEW, base / zoom.nowK);
+    if (!chibi) kick();
+  }
   function fit() {
     const cw = host.clientWidth, ch = host.clientHeight;
     if (!cw || !ch) return;
     renderer.setSize(cw, ch, false);
     camera.aspect = cw / ch;
     camera.updateProjectionMatrix();
+    base = fitDistance(0.9, 0.74);                           // full window: room above and below for the logo and the shop button
     if (view && (view.kind === 'dress' ? dressPose(camTo) : focusPose(view.item, camTo))) { camera.position.copy(camTo.pos); camera.quaternion.copy(camTo.quat); }
     else if (grow.on) { growPose(camTo); camera.position.copy(camTo.pos); camera.quaternion.copy(camTo.quat); onExpand?.({ spots: growSpots() }); }
     else {
-      camera.position.copy(aim).addScaledVector(VIEW, fitDistance(0.9, 0.74));   // full window: room above and below for the logo and the shop button
-      camera.lookAt(aim);
+      const at = homePose(); camera.position.copy(at.position); camera.quaternion.copy(at.quaternion);
     }
     kick();
   }
@@ -992,7 +1287,8 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
     move(dt);
     if (!walking && chibi) chibi.mixer.timeScale = 1;
     chibi?.mixer.update(dt);
-    renderer.render(scene, camera);
+    zoomStep(dt);
+    draw(dt);
     if ((chibi || tweens.length || ticks.size) && onScreen && !document.hidden && alive) kick(); else last = 0;
   }
   function kick() { if (!raf && alive) raf = requestAnimationFrame(frame); }
@@ -1015,11 +1311,13 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
       o.geometry.dispose();
       [].concat(o.material).forEach(m => { if (seen.has(m)) return; seen.add(m); m.map?.dispose(); m.dispose(); });
     });
-    renderer.dispose(); pmrem.dispose();
+    lens.dispose(); renderer.dispose(); pmrem.dispose();
     host.innerHTML = '';
   }
 
   fit();
   paintItems();
+  setFinish('wall', finishInfo('wall', finish.wall) ? finish.wall : fin.wall, finish);   // the saved 벽지·바닥 and colours
+  setFinish('floor', finishInfo('floor', finish.floor) ? finish.floor : fin.floor, finish);
   return api;
 }

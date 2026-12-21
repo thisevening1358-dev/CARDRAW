@@ -15,7 +15,7 @@ language sql immutable set search_path = public as $$
     and not exists (select 1 from jsonb_object_keys(p) k
       where k not in ('hair','skin','face','top','bottom','shoes','gloves','acc','hairColor','skinColor','eyeColor'))
     and not exists (select 1 from jsonb_each(p) e where jsonb_typeof(e.value) not in ('string', 'null'))
-    and coalesce(p->>'hair', 'hair_00') in ('hair_00')
+    and coalesce(p->>'hair', 'hair_00') in ('hair_00', 'hair_01', 'hair_02', 'hair_03')
     and coalesce(p->>'skin', 'base') = 'base'
     and coalesce(p->>'face', 'face_00') = 'face_00'
     and coalesce(p->>'top', 'outfit_00') in ('outfit_00')

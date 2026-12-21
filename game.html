@@ -118,15 +118,22 @@
   @keyframes skel { to { background-position: -150% 0; } }
 
   /* 쇼룸 (room3d.js, stage 3): the first screen, the whole window. Only the logo, the quick menu, the way to the shops and
-     the light/dark switch sit over it. The room backdrop has two tones: a soft light grey, and a toned-down dark */
+     the light/dark switch sit over it. The light backdrop is the main page's own studio (index.html main + its vignette,
+     with that page's contrast/saturate grade and grain worked into the colours); the dark one is the same studio with the lights down */
   .room { --room-ink: var(--ink); --room-soft: var(--ink-soft);
     position: fixed; inset: 0; z-index: 5; overflow: hidden;
-    background: radial-gradient(90% 80% at 50% 45%, #f1efeb 0%, #dedad3 100%); }
+    background:
+      radial-gradient(115% 88% at 50% 45%, transparent 50%, rgb(13 9 22 / .26) 100%),
+      radial-gradient(70% 60vh at 50% 38vh, #f4f6fb 0%, transparent 70%),
+      linear-gradient(180deg, #e2e7ef 0, #f4f6fb 52vh, #e6eaf1 100vh); }
   /* the dark backdrop is its own layer that fades in over the light one: gradients themselves cannot transition */
   .room::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .6s var(--ease);
-    background: radial-gradient(90% 80% at 50% 45%, #34373a 0%, #202225 100%); }
+    background:
+      radial-gradient(115% 88% at 50% 45%, transparent 50%, rgb(6 7 14 / .42) 100%),
+      radial-gradient(70% 60vh at 50% 38vh, #353b48 0%, transparent 70%),
+      linear-gradient(180deg, #20242d 0, #2f3541 52vh, #242933 100vh); }
   .room.dark::before { opacity: 1; }
-  .room.dark { --room-ink: #ece7df; --room-soft: #a29d95; }
+  .room.dark { --room-ink: #e9ecf3; --room-soft: #a3aab8; }
   /* every control on the room eases between states, the light/dark switch included */
   .room button { transition: background-color .3s var(--ease), color .3s var(--ease), border-color .3s var(--ease),
     box-shadow .3s var(--ease), opacity .2s, transform .22s var(--ease); }
@@ -153,9 +160,9 @@
   .room-bar { display: flex; gap: 10px; }
   .room-bar .btn { height: 52px; padding: 0 26px; font-size: 16px; box-shadow: 0 14px 30px -14px rgb(14 12 24 / .55); }
   .room-bar .btn-line { padding: 0 20px; box-shadow: 0 10px 24px -16px rgb(14 12 24 / .4); }
-  .room.dark .room-bar .btn-main { background: #ece7df; color: #1c1d20; }
+  .room.dark .room-bar .btn-main { background: #e9ecf3; color: #171a21; }
   .room.dark .room-bar .btn-main:hover:not(:disabled) { background: #fff; }
-  .room.dark .room-bar .btn-line { background: rgb(255 255 255 / .08); border-color: rgb(255 255 255 / .18); color: #ece7df; }
+  .room.dark .room-bar .btn-line { background: rgb(255 255 255 / .08); border-color: rgb(255 255 255 / .18); color: #e9ecf3; }
   .room.dark .room-bar .btn-line:hover:not(:disabled) { background: rgb(255 255 255 / .14); }
   .room-bar [hidden] { display: none; }
   /* 배치모드: the inventory tray bottom-left, what to do with the held piece above it */
@@ -165,7 +172,7 @@
   .inv { display: flex; gap: 8px; padding: 8px; border-radius: 18px; overflow-x: auto; scrollbar-width: none;
     background: color-mix(in srgb, var(--room-bg, #fff) 72%, transparent); backdrop-filter: blur(10px);
     border: 1px solid color-mix(in srgb, var(--room-ink) 12%, transparent); box-shadow: 0 14px 30px -18px rgb(14 12 24 / .45); }
-  .room { --room-bg: #fbfaf8; } .room.dark { --room-bg: #2a2c30; }
+  .room { --room-bg: #f8f9fc; } .room.dark { --room-bg: #282d37; }
   .inv button { flex: none; width: 88px; display: grid; justify-items: center; gap: 2px; padding: 8px 6px 8px; border-radius: 12px; cursor: pointer;
     border: 1px solid transparent; background: none; color: var(--room-ink); font: inherit; font-size: 12.5px; font-weight: 600;
     transition: background .2s, border-color .2s, transform .15s; }
@@ -175,8 +182,79 @@
   .inv button:active:not(:disabled) { transform: scale(.97); }
   .inv button[aria-pressed="true"] { border-color: color-mix(in srgb, var(--room-ink) 30%, transparent); background: color-mix(in srgb, var(--room-ink) 9%, transparent); }
   .inv button:disabled { opacity: .38; cursor: default; }
+  .inv .inv-buy { border: 1px dashed color-mix(in srgb, var(--room-ink) 22%, transparent); }
+  .inv-plus { position: relative; display: grid; place-items: center; }
+  .inv-plus > i.ph-plus-circle { position: absolute; right: -6px; bottom: -2px; font-size: 18px; color: var(--room-ink);
+    background: var(--room-bg); border-radius: 50%; }
   .inv button:focus-visible, .held button:focus-visible { outline: 2px solid var(--room-ink); outline-offset: 1px; }
-  .inv { order: 1; } .held { order: 2; } .room-note { order: 3; } .inv-open { order: 4; }
+  .inv, .fin { order: 1; } .held { order: 2; } .room-note { order: 3; } .ed-tabs { order: 4; }
+  .ed-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  /* 벽지·바닥: two rows of swatches, one per surface; a pick shows in the room at once, 완료 keeps it */
+  .fin { display: grid; gap: 4px; padding: 8px 10px; border-radius: 18px; min-width: 0; max-width: min(900px, calc(100vw - 2 * var(--gutter)));
+    background: color-mix(in srgb, var(--room-bg, #fff) 78%, transparent); backdrop-filter: blur(10px);
+    border: 1px solid color-mix(in srgb, var(--room-ink) 12%, transparent); box-shadow: 0 14px 30px -18px rgb(14 12 24 / .45); }
+  .fin[hidden] { display: none; }
+  .fin:not([hidden]) { animation: r-open .34s var(--ease) backwards; transform-origin: 0 100%; }
+  .fin-seg { display: inline-flex; justify-self: start; gap: 2px; padding: 3px; border-radius: 999px;
+    background: color-mix(in srgb, var(--room-ink) 7%, transparent); }
+  .fin-seg button { height: 28px; padding: 0 16px; border-radius: 999px; border: 0; background: none; cursor: pointer;
+    font: inherit; font-size: 13px; font-weight: 700; color: var(--room-soft); transition: background .2s, color .2s; }
+  .fin-seg button[aria-pressed="true"] { background: var(--room-bg); color: var(--room-ink); box-shadow: 0 2px 6px -3px rgb(14 12 24 / .35); }
+  .fin-seg button:focus-visible { outline: 2px solid var(--room-ink); outline-offset: 1px; }
+  .fin-row[hidden], .fin-k[hidden] { display: none; }
+  .fin-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .fin-k { flex: none; width: 34px; font-size: 12.5px; font-weight: 700; color: var(--room-soft); }
+  .fin-list { display: flex; gap: 4px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .fin-list::-webkit-scrollbar { display: none; }
+  .fin-list button { flex: none; width: 88px; display: grid; justify-items: center; align-content: start; word-break: keep-all; gap: 5px; padding: 6px 4px 7px; border-radius: 12px; cursor: pointer;
+    border: 1px solid transparent; background: none; color: var(--room-ink); font: inherit; font-size: 12px; font-weight: 600; line-height: 1.25;
+    text-align: center; transition: background .2s, border-color .2s, transform .15s; }
+  .fin-list button span { width: 54px; height: 54px; border-radius: 10px; background: var(--chip) center / cover;
+    box-shadow: inset 0 0 0 1px rgb(14 12 24 / .12), 0 4px 10px -6px rgb(14 12 24 / .4); transition: transform .3s var(--ease); }
+  .fin-list button:hover { background: color-mix(in srgb, var(--room-ink) 7%, transparent); }
+  .fin-list button:hover span { transform: scale(1.05); }
+  .fin-list button:active { transform: scale(.97); }
+  .fin-list button[aria-pressed="true"] { border-color: color-mix(in srgb, var(--room-ink) 30%, transparent); background: color-mix(in srgb, var(--room-ink) 9%, transparent); }
+  .fin-list button[aria-pressed="true"] span { box-shadow: 0 0 0 2px var(--room-bg), 0 0 0 4px var(--room-ink); }
+  .fin-list button:focus-visible { outline: 2px solid var(--room-ink); outline-offset: 1px; }
+  .fin-list button small { font-size: 11px; font-weight: 600; color: var(--room-soft); font-variant-numeric: tabular-nums; }
+  .fin-list button span.paint { background-blend-mode: multiply; display: grid; place-items: center; color: rgb(255 255 255 / .85); font-size: 20px; text-shadow: 0 1px 3px rgb(0 0 0 / .35); }
+  .fin-paint { display: flex; align-items: center; gap: 8px; padding: 6px 0 2px; flex-wrap: wrap; }
+  .fin-chips { flex-wrap: wrap; }
+  .fin-paint[hidden], .fin-buy[hidden], .fin-wood[hidden] { display: none; }
+  /* 나무 종류: the wood a plank floor is laid in; one row that slides on a narrow screen */
+  .fin-wood { display: flex; align-items: center; gap: 8px; padding: 6px 0 2px; min-width: 0; }
+  .fin-woods { display: flex; gap: 6px; flex: 1; min-width: 0; padding: 3px; margin: -3px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .fin-woods::-webkit-scrollbar { display: none; }
+  .fin-woods button { flex: none; display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px 0 6px; border-radius: 999px; cursor: pointer;
+    font: inherit; font-size: 12.5px; font-weight: 600; white-space: nowrap; color: var(--room-ink); background: none;
+    border: 1px solid color-mix(in srgb, var(--room-ink) 16%, transparent); transition: background .2s, border-color .2s, transform .15s; }
+  .fin-woods button span { width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(14 12 24 / .15); }
+  .fin-woods button:hover { background: color-mix(in srgb, var(--room-ink) 7%, transparent); }
+  .fin-woods button:active { transform: scale(.97); }
+  .fin-woods button[aria-pressed="true"] { border-color: var(--room-ink); background: color-mix(in srgb, var(--room-ink) 9%, transparent); }
+  .fin-woods button:focus-visible { outline: 2px solid var(--room-ink); outline-offset: 1px; }
+  .fin-chips { display: flex; gap: 6px; }
+  .fin-chips button { width: 26px; height: 26px; border-radius: 50%; border: 0; cursor: pointer; box-shadow: inset 0 0 0 1px rgb(14 12 24 / .15); transition: transform .15s; }
+  .fin-chips button:hover { transform: scale(1.1); }
+  .fin-chips button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--room-bg), 0 0 0 4px var(--room-ink); }
+  .fin-chips button:focus-visible, .fin-hex:focus-visible, .fin-pick:focus-within { outline: 2px solid var(--room-ink); outline-offset: 2px; }
+  .fin-pick { position: relative; display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 999px; cursor: pointer;
+    font-size: 12.5px; font-weight: 700; color: var(--room-ink); border: 1px solid color-mix(in srgb, var(--room-ink) 16%, transparent);
+    background: conic-gradient(from 90deg, #e46a6a, #e9c46a, #8ecf7a, #6ab3e4, #a77ae4, #e46a6a) left 8px center / 14px 14px no-repeat; padding-left: 28px; }
+  .fin-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .fin-hex { width: 84px; height: 30px; padding: 0 10px; border-radius: 8px; font: inherit; font-size: 13px; font-variant-numeric: tabular-nums;
+    color: var(--room-ink); background: color-mix(in srgb, var(--room-bg) 60%, transparent); border: 1px solid color-mix(in srgb, var(--room-ink) 18%, transparent); }
+  .fin-buy { display: grid; gap: 6px; padding-top: 8px; margin-top: 2px; border-top: 1px solid color-mix(in srgb, var(--room-ink) 10%, transparent); }
+  .fin-deal { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .fin-deal p { margin: 0; color: var(--room-ink); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  .fin-deal .btn { height: 36px; padding: 0 16px; font-size: 13.5px; flex: none; }
+  .room.dark .fin-deal .btn-main { background: #e9ecf3; color: #171a21; }
+  .fin-hint { margin: 0; font-size: 11.5px; color: var(--room-soft); }
+  .fin-buy:not([hidden]) { animation: r-fade .3s var(--ease) backwards; }
+  @media (max-width: 760px) { .room.editing .room-edit { bottom: calc(max(var(--gutter), env(safe-area-inset-bottom)) + 62px); } }
+  @media (max-width: 760px) { .fin-list button { width: 70px; font-size: 11.5px; } .fin-list button span { width: 46px; height: 46px; } .fin-k { width: 28px; } }
+  @media (prefers-reduced-transparency: reduce) { .fin { backdrop-filter: none; background: var(--room-bg); } }
   .inv[hidden] { display: none; }
   .inv button img { width: 52px; height: 52px; object-fit: contain; filter: drop-shadow(0 4px 6px rgb(14 12 24 / .18)); }
   .inv-open { justify-self: start; height: 44px; padding: 0 18px; border-radius: 999px; display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
@@ -213,7 +291,7 @@
   .room.focused .room-bar, .room.focused .room-edit { display: none; }
 
   /* 방 넓히기: the camera pulls back over the room and the land on offer; a tag sits on each strip with its price,
-     and one card bottom left says what you have and asks before any gold is spent */
+     and a few lines bottom left, straight on the scene with no panel, say what you have and ask before any gold is spent */
   .room.expanding .room-bar, .room.expanding .room-edit, .room-stage.expanding .r3-stick { display: none; }
   .expand { position: absolute; inset: 0; pointer-events: none; }
   /* the last frame of the old room, held over the stage while the bigger room comes in under it, then faded away */
@@ -222,7 +300,7 @@
   .room-freeze.out { opacity: 0; }
   .expand.building .ex-tag { opacity: 0; pointer-events: none; translate: -50% -30%; transition: opacity .25s, translate .3s var(--ease); }
   .expand[hidden] { display: none; }
-  .ex-tag { position: absolute; left: 0; top: 0; pointer-events: auto; translate: -50% -50%;
+  .ex-tag { position: absolute; left: 0; top: 0; pointer-events: auto; translate: -50% -50%; white-space: nowrap; width: max-content;
     display: grid; justify-items: center; gap: 1px; padding: 9px 16px 10px; border-radius: 16px; cursor: pointer;
     font: inherit; color: var(--room-ink); border: 1px solid color-mix(in srgb, var(--room-ink) 14%, transparent);
     background: color-mix(in srgb, var(--room-bg) 86%, transparent); backdrop-filter: blur(10px);
@@ -236,26 +314,33 @@
   .ex-tag[aria-pressed="true"] small { color: inherit; opacity: .7; }
   .ex-tag:disabled { cursor: not-allowed; opacity: .62; }
   .ex-tag:focus-visible { outline: 2px solid var(--room-ink); outline-offset: 2px; }
-  .ex-card { position: absolute; left: var(--edge); bottom: max(var(--gutter), env(safe-area-inset-bottom)); pointer-events: auto;
-    width: min(360px, calc(100% - var(--edge) * 2)); padding: 18px 18px 16px; border-radius: 22px; color: var(--room-ink);
-    background: color-mix(in srgb, var(--room-bg) 88%, transparent); backdrop-filter: blur(14px);
-    border: 1px solid color-mix(in srgb, var(--room-ink) 12%, transparent); box-shadow: 0 18px 40px -22px rgb(14 12 24 / .5);
+  .ex-card { position: absolute; left: var(--edge); bottom: max(var(--gutter), env(safe-area-inset-bottom)); pointer-events: none;
+    width: min(340px, calc(100% - var(--edge) * 2)); color: var(--room-ink);
+    text-shadow: 0 0 10px var(--room-bg), 0 0 3px var(--room-bg);   /* keeps the words readable if a big room's floor runs under them */
     animation: r-rise .42s var(--ease) backwards; animation-delay: .25s; }
   .ex-card h2 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
-  .ex-card .ex-meta { margin: 6px 0 0; font-size: 13.5px; color: var(--room-soft); font-variant-numeric: tabular-nums; }
+  .ex-card .ex-meta { margin: 10px 0 0; font-size: 13.5px; color: var(--room-soft); font-variant-numeric: tabular-nums; }
   .ex-card .ex-meta b { color: var(--room-ink); font-weight: 700; }
-  .ex-card .ex-ask { margin: 14px 0 0; font-size: 14.5px; line-height: 1.5; }
+  .ex-card .ex-ask { margin: 10px 0 0; font-size: 14.5px; line-height: 1.65; word-break: keep-all; text-wrap: balance; }
   .ex-card .ex-ask:empty { display: none; }
-  .ex-acts { display: flex; gap: 8px; margin-top: 14px; }
-  .ex-acts .btn { flex: 1; height: 46px; font-size: 15px; }
+  .ex-acts { display: flex; gap: 8px; margin-top: 16px; text-shadow: none; }
+  .ex-acts .btn { pointer-events: auto; height: 44px; padding: 0 20px; font-size: 15px; }
   .ex-acts [hidden] { display: none; }
   .ex-acts .btn:focus-visible { outline: 2px solid var(--room-ink); outline-offset: 2px; }
-  .room.dark .ex-acts .btn-main { background: #ece7df; color: #1c1d20; }
+  .room.dark .ex-acts .btn-main { background: #e9ecf3; color: #171a21; }
   .room.dark .ex-acts .btn-main:hover:not(:disabled) { background: #fff; }
-  .room.dark .ex-acts .btn-line { background: rgb(255 255 255 / .08); border-color: rgb(255 255 255 / .18); color: #ece7df; }
+  .room.dark .ex-acts .btn-line { background: rgb(255 255 255 / .08); border-color: rgb(255 255 255 / .18); color: #e9ecf3; }
   .ex-ask:not(:empty) { animation: r-fade .3s var(--ease) backwards; }
+  @media (min-width: 761px) {                               /* PC: room to spare, so the words run wide and large */
+    .ex-card { width: min(760px, calc(100% - var(--edge) * 2)); }
+    .ex-card h2 { font-size: clamp(30px, 2.8vw, 40px); line-height: 1.15; letter-spacing: -0.035em; }
+    .ex-card .ex-meta { margin-top: 18px; font-size: 17px; }
+    .ex-card .ex-ask { margin-top: 14px; font-size: 19px; line-height: 1.7; }
+    .ex-acts { gap: 10px; margin-top: 26px; }
+    .ex-acts .btn { height: 50px; padding: 0 26px; font-size: 16.5px; }
+  }
   @media (max-width: 760px) { .ex-card { right: var(--edge); width: auto; } .ex-tag { padding: 8px 13px 9px; } }
-  @media (prefers-reduced-transparency: reduce) { .ex-tag, .ex-card { backdrop-filter: none; background: var(--room-bg); } }
+  @media (prefers-reduced-transparency: reduce) { .ex-tag { backdrop-filter: none; background: var(--room-bg); } }
 
   /* 거치대 보기: the camera has flown up to one stand; back on the left, the card's name and the card choice on the right */
   .stand-view { position: absolute; left: var(--edge); right: var(--edge); bottom: max(var(--gutter), env(safe-area-inset-bottom));
@@ -278,8 +363,8 @@
   .sv-acts { display: flex; gap: 8px; }
   .sv-acts .btn { height: 48px; padding: 0 22px; box-shadow: 0 14px 30px -14px rgb(14 12 24 / .5); }
   .sv-acts .btn[hidden] { display: none; }
-  .room.dark .sv-acts .btn-main { background: #ece7df; color: #1c1d20; }
-  .room.dark .sv-acts .btn-line { background: rgb(255 255 255 / .08); border-color: rgb(255 255 255 / .18); color: #ece7df; }
+  .room.dark .sv-acts .btn-main { background: #e9ecf3; color: #171a21; }
+  .room.dark .sv-acts .btn-line { background: rgb(255 255 255 / .08); border-color: rgb(255 255 255 / .18); color: #e9ecf3; }
   @media (max-width: 640px) {   /* the card's name on its own row, back and the card buttons under it */
     .stand-view { display: grid; grid-template-columns: auto 1fr; grid-template-areas: "name name" "back acts"; gap: 12px; }
     .sv-info { display: contents; }
@@ -355,8 +440,8 @@
   .ck-hex[aria-invalid="true"] { border-color: #c0392b; }
   .dr-foot { display: flex; gap: 8px; justify-content: flex-end; padding: 12px 18px 16px; border-top: 1px solid color-mix(in srgb, var(--room-ink) 8%, transparent); }
   .dr-foot .btn { height: 44px; }
-  .room.dark .dr-foot .btn-main { background: #ece7df; color: #1c1d20; }
-  .room.dark .dr-foot .btn-line { background: rgb(255 255 255 / .08); border-color: rgb(255 255 255 / .18); color: #ece7df; }
+  .room.dark .dr-foot .btn-main { background: #e9ecf3; color: #171a21; }
+  .room.dark .dr-foot .btn-line { background: rgb(255 255 255 / .08); border-color: rgb(255 255 255 / .18); color: #e9ecf3; }
   .dr-hint { position: absolute; z-index: 6; left: var(--edge); bottom: max(var(--gutter), env(safe-area-inset-bottom)); display: inline-flex; align-items: center; gap: 8px;
     padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--room-soft); pointer-events: none;
     background: color-mix(in srgb, var(--room-bg) 70%, transparent); backdrop-filter: blur(8px); animation: r-fade .5s var(--ease) .9s backwards; }
@@ -431,7 +516,9 @@
   /* phones and tablets: a thumb stick bottom left takes the place of WASD */
   .r3-stick { position: absolute; left: var(--gutter); bottom: max(var(--gutter), env(safe-area-inset-bottom)); width: 112px; height: 112px;
     border-radius: 999px; touch-action: none; display: none;
-    background: color-mix(in srgb, var(--room-ink) 7%, transparent); border: 1px solid color-mix(in srgb, var(--room-ink) 16%, transparent); }
+    /* its own pale ground: zoomed in, it lies over the dark floor */
+    background: color-mix(in srgb, color-mix(in srgb, var(--room-bg) 92%, var(--room-ink)) 62%, transparent); backdrop-filter: blur(8px);
+    border: 1px solid color-mix(in srgb, var(--room-ink) 16%, transparent); }
   .r3-stick i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 999px;
     background: color-mix(in srgb, var(--room-ink) 30%, transparent); }
   @media (pointer: coarse) { .r3-stick { display: block; } }
@@ -596,8 +683,31 @@
               <button type="button" id="ed-put" class="put"><i class="ph ph-check" aria-hidden="true"></i>놓기</button>
             </div>
             <div class="inv" id="inv" role="group" aria-label="인벤토리" hidden></div>
+            <div class="inv" id="wal" role="group" aria-label="가벽" hidden></div>
             <p class="room-note" id="room-note" role="status"></p>
-            <button type="button" class="inv-open" id="inv-open" aria-expanded="false" aria-controls="inv"><i class="ph ph-armchair" aria-hidden="true"></i>가구</button>
+            <div class="fin" id="fin" role="group" aria-label="벽지와 바닥" hidden>
+              <div class="fin-seg" role="group" aria-label="고를 곳">
+                <button type="button" data-seg="wall" aria-pressed="true">벽</button><button type="button" data-seg="floor" aria-pressed="false">바닥</button>
+              </div>
+              <div class="fin-row" id="fin-row-wall"><span class="fin-k" id="fin-wall-k" hidden>벽</span><div class="fin-list" id="fin-wall" role="group" aria-labelledby="fin-wall-k"></div></div>
+              <div class="fin-row" id="fin-row-floor" hidden><span class="fin-k" id="fin-floor-k" hidden>바닥</span><div class="fin-list" id="fin-floor" role="group" aria-labelledby="fin-floor-k"></div></div>
+              <div class="fin-paint" id="fin-paint" hidden>
+                <span class="fin-k">색</span>
+                <div class="fin-chips" id="fin-paint-chips" role="group" aria-label="추천 색"></div>
+                <label class="fin-pick"><input type="color" id="fin-paint-pick" aria-label="색 고르기"><span>직접 고르기</span></label>
+                <input class="fin-hex" id="fin-paint-hex" type="text" inputmode="text" maxlength="7" spellcheck="false" aria-label="색 코드">
+              </div>
+              <div class="fin-wood" id="fin-wood" hidden>
+                <span class="fin-k" id="fin-wood-k">나무</span>
+                <div class="fin-woods" id="fin-woods" role="group" aria-labelledby="fin-wood-k"></div>
+              </div>
+              <div class="fin-buy" id="fin-buy" role="status" hidden></div>
+            </div>
+            <div class="ed-tabs">
+              <button type="button" class="inv-open" id="inv-open" aria-expanded="false" aria-controls="inv"><i class="ph ph-armchair" aria-hidden="true"></i>가구</button>
+              <button type="button" class="inv-open" id="fin-open" aria-expanded="false" aria-controls="fin"><i class="ph ph-paint-brush-household" aria-hidden="true"></i>벽지·바닥</button>
+              <button type="button" class="inv-open" id="wal-open" aria-expanded="false" aria-controls="wal"><i class="ph ph-wall" aria-hidden="true"></i>가벽</button>
+            </div>
           </div>
           <div class="room-bar">
             <button class="btn btn-line" id="ex-start" type="button" hidden><i class="ph ph-arrows-out-simple" aria-hidden="true"></i>넓히기</button>
@@ -728,7 +838,8 @@
     GAME_OFFLINE: '서버에 연결할 수 없어요. 잠시 뒤 다시 시도해 주세요.',
     GAME_ROOM_NOT_OWNED: '가지고 있지 않은 가구가 있어요.', GAME_ROOM_OUTSIDE: '방 밖에 놓인 가구가 있어요.',
     GAME_ROOM_BAD_ITEM: '알 수 없는 가구가 있어요.', GAME_ROOM_TOO_MANY: '가구가 너무 많아요.', GAME_ROOM_BAD: '배치를 다시 확인해 주세요.',
-    GAME_ROOM_MAX: '방은 4x4까지 넓힐 수 있어요.', GAME_ROOM_PRICE: '가격이 바뀌었어요. 다시 확인해 주세요.',
+    GAME_ROOM_FINISH_BAD: '고를 수 없는 벽지·바닥이에요.', GAME_ROOM_FINISH_OWNED: '이미 가지고 있어요.',
+    GAME_ROOM_FINISH_NOT_OWNED: '사지 않은 벽지·바닥은 저장할 수 없어요.', GAME_ROOM_MAX: '방은 10x10까지 넓힐 수 있어요.', GAME_ROOM_PRICE: '가격이 바뀌었어요. 다시 확인해 주세요.',
     GAME_LOOK_BAD: '저장할 수 없는 커마예요. 다시 골라 주세요.', GAME_ROOM_NO_CARD: '가지고 있지 않은 카드예요. 판 카드는 꽂을 수 없어요.', GAME_ROOM_CARD_TWICE: '같은 카드는 거치대 하나에만 꽂을 수 있어요.',
 };
   const errText = e => {
@@ -772,7 +883,7 @@
   const noMotion = matchMedia('(prefers-reduced-motion: reduce)');
   function want3d() { return spot === 'vending' && !noMotion.matches; }
   function load3d() {
-    if (!v3load) v3load = import('./vending3d.js?v=20261221b').then(async m => {
+    if (!v3load) v3load = import('./vending3d.js?v=20261221c').then(async m => {
       if (!m.supported()) return null;
       $('vend-stage').classList.add('loading');
       // the walk up the street plays once a session (stage 2); after that the chibi just waits by the machine
@@ -1135,9 +1246,122 @@
   // the account's room (supabase/012_game_room.sql). Without it (not run yet, or offline) the room still shows, empty,
   // with the starting inventory, and placing works but cannot be saved
   let roomData = null, roomSaves = false, R3 = null, editState = { on: false };
-  const ICON = { stand_card: 'ph-cards', futon: 'ph-bed', drawer_small: 'ph-archive' };
+  const ICON = { stand_card: 'ph-cards', futon: 'ph-bed', drawer_small: 'ph-archive', partition: 'ph-wall' };
+  let itemBusy = false;                                    // a room-shop purchase on its way
   let THUMB = {};                                          // small pictures of the pieces (room3d.thumbs), icons until they come
-  const openInv = open => { $('inv').hidden = !open; $('inv-open').setAttribute('aria-expanded', String(open)); };
+  // 가구, 벽지·바닥, 가벽: one panel open at a time
+  const showPanel = (id, open) => {
+    for (const k of ['inv', 'fin', 'wal']) {
+      if (k !== id && !open) continue;
+      const on = k === id && open; $(k).hidden = !on; $(k + '-open').setAttribute('aria-expanded', String(on));
+    }
+  };
+  const openInv = open => showPanel('inv', open), openWal = open => showPanel('wal', open);
+  // 벽지·바닥 (room-finish.js through room3d; bought and saved by supabase 015). finSaved is what the server has on the
+  // walls, finDraft what is showing. A finish not owned yet can be tried on; 완료 keeps only what the room owns.
+  let finSaved = null, finDraft = null, finBusy = false, finKind = 'wall';
+  const SWATCH = {};                                        // id -> picture, drawn once
+  const openFin = open => { showPanel('fin', open); if (open) paintFin(); };
+  const finOwned = (kind, id) => !!R3?.FINISH[kind].find(f => f.id === id)?.base || (roomData?.finishes || []).includes(id);
+  const finOf = (kind, id) => R3?.FINISH[kind].find(f => f.id === id);
+  const finTint = (kind = finKind) => (finDraft && finOf(kind, finDraft[kind])?.tint) || null;   // 'paint' | 'paper' | 'carpet': the free colour in use
+  const swKey = f => f.wood ? f.id + ':' + finDraft.woods[f.id] : f.id;
+  function paintFin() {
+    if (!R3 || !room || !finDraft) return;
+    for (const kind of ['wall', 'floor']) {
+      $('fin-' + kind).innerHTML = R3.FINISH[kind].map(f => {
+        const own = finOwned(kind, f.id), on = finDraft[kind] === f.id;
+        const pic = SWATCH[swKey(f)] ? `background-image:url(${SWATCH[swKey(f)]});` : '';
+        const bg = f.tint ? `${pic}background-color:${finDraft[f.tint]}` : pic;
+        return `<button type="button" data-kind="${kind}" data-id="${f.id}" aria-pressed="${on}"${own ? '' : ` aria-label="${esc(f.name)}, ${fmt(f.price)}G"`}>` +
+          `<span class="${f.tint ? 'paint ' : ''}${SWATCH[swKey(f)] ? 'done' : ''}" style="--chip:${f.chip};${bg}" aria-hidden="true">${f.tint ? '<i class="ph ph-palette"></i>' : ''}</span>` +
+          `${esc(f.name)}${own ? '' : `<small>${fmt(f.price)}G</small>`}</button>`;
+      }).join('');
+    }
+    // what is picked but not owned yet: its price and 사기; a finish with a free colour (컬러 벽지, 컬러 페인트): its colour
+    const want = ['wall', 'floor'].map(k => [k, finDraft[k]]).filter(([k, id]) => !finOwned(k, id));
+    const gold = status?.gold ?? 0;
+    $('fin-buy').hidden = !want.length;
+    $('fin-buy').innerHTML = want.map(([k, id]) => {
+      const f = finOf(k, id), short = gold < f.price;
+      return `<div class="fin-deal"><p><b>${esc(f.name)}</b> ${fmt(f.price)}G${short ? ' · 골드가 모자라요' : ''}</p>` +
+        `<button type="button" class="btn btn-main" data-buy="${k}" ${short || finBusy ? 'disabled' : ''}><i class="ph ph-coins" aria-hidden="true"></i>사기</button></div>`;
+    }).join('') + `<p class="fin-hint">사기 전에는 미리보기만 돼요. 완료하면 사지 않은 건 원래대로 돌아가요.</p>`;
+    for (const k of ['wall', 'floor']) {                  // one surface at a time, so the room stays in view
+      $('fin-row-' + k).hidden = k !== finKind;
+      $('fin').querySelector(`[data-seg="${k}"]`).setAttribute('aria-pressed', String(k === finKind));
+    }
+    const tint = finTint(), painting = !!tint;
+    $('fin-paint').hidden = !painting;
+    if (painting) {
+      $('fin-paint-chips').innerHTML = (tint === 'carpet' ? R3.CARPET_PRESETS : R3.PAINT_PRESETS).map(c =>
+        `<button type="button" data-paint="${c}" style="background:${c}" aria-label="${c}" aria-pressed="${finDraft[tint] === c}"></button>`).join('');
+      if (document.activeElement !== $('fin-paint-hex')) $('fin-paint-hex').value = finDraft[tint];
+      $('fin-paint-pick').value = finDraft[tint];
+    }
+    const laid = finKind === 'floor' && finOf('floor', finDraft.floor)?.wood;   // a plank floor: which wood
+    $('fin-wood').hidden = !laid;
+    if (laid) $('fin-woods').innerHTML = Object.entries(R3.WOODS).map(([id, w]) =>
+      `<button type="button" data-wood="${id}" aria-pressed="${finDraft.woods[finDraft.floor] === id}"><span style="background:linear-gradient(100deg, ${w.tones[2]}, ${w.tones[0]} 45%, ${w.tones[3]})" aria-hidden="true"></span>${w.name}</button>`).join('');
+    // the pictures are drawn in the page, one a frame so the panel opens at once
+    const todo = [...$('fin').querySelectorAll('.fin-list span:not(.done)')];
+    const next = () => {
+      const sp = todo.shift(); if (!sp || $('fin').hidden || !room) return;
+      const b = sp.parentElement, url = SWATCH[swKey(finOf(b.dataset.kind, b.dataset.id))] ??= room.finishSwatch(b.dataset.kind, b.dataset.id, finDraft.woods);
+      if (url) sp.style.backgroundImage = `url(${url})`;
+      sp.classList.add('done'); setTimeout(next, 0);
+    };
+    setTimeout(next, 0);
+  }
+  function setPaint(hex) {
+    const tint = finTint(); if (!/^#[0-9a-f]{6}$/i.test(hex) || !tint) return;
+    const now = finDraft[tint] = hex.toLowerCase(); room?.setFinish(finKind, finDraft[finKind], finDraft);
+    const sp = $('fin-' + finKind).querySelector(`[data-id="${finDraft[finKind]}"] span`); if (sp) sp.style.backgroundColor = now;
+    $('fin-paint-chips').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.paint === now)));
+    $('fin-paint-pick').value = now;
+  }
+  $('fin').addEventListener('click', async e => {
+    const seg = e.target.closest('[data-seg]'); if (seg) { finKind = seg.dataset.seg; paintFin(); return; }
+    const c = e.target.closest('[data-paint]'); if (c) { setPaint(c.dataset.paint); $('fin-paint-hex').value = c.dataset.paint; return; }
+    const wood = e.target.closest('[data-wood]');
+    if (wood && room && finDraft) {
+      finDraft.woods = { ...finDraft.woods, [finDraft.floor]: wood.dataset.wood };
+      room.setFinish('floor', finDraft.floor, finDraft); paintFin();
+      $('fin-woods').querySelector(`[data-wood="${wood.dataset.wood}"]`)?.focus({ preventScroll: true });
+      return;
+    }
+    const buy = e.target.closest('[data-buy]');
+    if (buy && !finBusy) {
+      const kind = buy.dataset.buy, id = finDraft[kind], f = finOf(kind, id);
+      finBusy = true; buy.disabled = true;
+      const { data, error } = await lookRpc('game_room_finish_buy', { p_kind: kind, p_id: id, p_price: f.price });
+      finBusy = false;
+      if (error || !data?.room) { toast(error ? errText(error) : '사지 못했어요. 잠시 뒤 다시 시도해 주세요.', true); paintFin(); return; }
+      roomData = { ...roomData, ...data.room }; status = data.status; paintStatus();
+      toast(`${f.name} 구매 완료. 완료를 누르면 방에 저장돼요.`); paintFin();
+      $('fin').querySelector(`[data-id="${id}"]`)?.focus();
+      return;
+    }
+    const b = e.target.closest('button[data-kind]'); if (!b || !room || !finDraft) return;
+    finDraft[b.dataset.kind] = b.dataset.id; room.setFinish(b.dataset.kind, b.dataset.id, finDraft); paintFin();
+    $('fin').querySelector(`[data-id="${b.dataset.id}"]`)?.focus();
+  });
+  $('fin-paint-pick').addEventListener('input', e => { setPaint(e.target.value); $('fin-paint-hex').value = e.target.value; });
+  $('fin-paint-hex').addEventListener('input', e => {
+    let v = e.target.value.trim(); if (v && v[0] !== '#') v = '#' + v;
+    if (/^#[0-9a-f]{6}$/i.test(v)) setPaint(v);
+  });
+  $('fin-paint-hex').addEventListener('blur', () => { const t = finTint(); if (t) $('fin-paint-hex').value = finDraft[t]; });
+  $('fin-open').addEventListener('click', () => {
+    const open = $('fin').hidden; openFin(open);
+    if (open) $('fin').querySelector('button[aria-pressed="true"]')?.focus();
+  });
+  const finChanged = () => finSaved && finDraft &&
+    (['wall', 'floor', 'paint', 'paper', 'carpet'].some(k => finSaved[k] !== finDraft[k]) || Object.keys(finDraft.woods).some(k => finSaved.woods[k] !== finDraft.woods[k]));
+  function undoFin() {
+    if (room && finSaved) { room.setFinish('wall', finSaved.wall, finSaved); room.setFinish('floor', finSaved.floor, finSaved); }
+    finDraft = finSaved && { ...finSaved };
+  }
   function paintEdit(st) {
     editState = st;
     const on = !!st.on;
@@ -1148,25 +1372,51 @@
     $('ed-cancel').hidden = !on; $('ed-done').hidden = !on;
     $('ed-done').disabled = !roomSaves;
     $('room-note').textContent = on && !roomSaves ? '지금은 배치를 저장할 수 없어요. 잠시 뒤 다시 들어와 주세요.' : '';
-    if (!on) openInv(false);
+    if (!on) { openInv(false); openFin(false); openWal(false); }
     if (!on || !R3) return;
     $('held').hidden = !st.holding;
     $('ed-fine').hidden = !st.fine;
     $('ed-put').disabled = !st.valid;
-    $('inv').innerHTML = Object.keys(R3.CATALOG).filter(t => (roomData?.owned?.[t] ?? R3.START_OWNED[t]) > 0).map(t => {
+    const pic = t => THUMB[t] ? `<img src="${THUMB[t]}" alt="">` : `<i class="ph ${ICON[t] || 'ph-cube'}" aria-hidden="true"></i>`;
+    const have = t => roomData?.owned?.[t] ?? R3.START_OWNED[t] ?? 0, isWall = t => R3.CATALOG[t].kind === 'wall';
+    const tile = t => {
       const n = Math.max(0, st.left?.[t] ?? 0);
       return `<button type="button" data-type="${t}" aria-pressed="${st.holding === t}" ${n ? '' : 'disabled'}>` +
-        (THUMB[t] ? `<img src="${THUMB[t]}" alt="">` : `<i class="ph ${ICON[t] || 'ph-cube'}" aria-hidden="true"></i>`) +
-        `${esc(R3.CATALOG[t].name)}<small>${n}개</small></button>`;
-    }).join('');
+        `${pic(t)}${esc(R3.CATALOG[t].name)}<small>${n}개</small></button>`;
+    };
+    const sale = ([t, price]) =>                             // the room shop: one more, for gold
+      `<button type="button" class="inv-buy" data-buy-item="${t}" aria-label="${esc(R3.CATALOG[t].name)} 사기, ${fmt(price)}G" ${itemBusy ? 'disabled' : ''}>` +
+        `<span class="inv-plus">${pic(t)}<i class="ph ph-plus-circle" aria-hidden="true"></i></span>${esc(R3.CATALOG[t].name)} 사기<small>${fmt(price)}G</small></button>`;
+    for (const [id, want] of [['inv', false], ['wal', true]]) {   // walls have their own tab, everything else is furniture
+      $(id).innerHTML = Object.keys(R3.CATALOG).filter(t => isWall(t) === want && have(t) > 0).map(tile).join('') +
+        Object.entries(R3.ITEM_PRICE || {}).filter(([t]) => isWall(t) === want).map(sale).join('');
+    }
   }
-  $('inv').addEventListener('click', e => {
+  for (const id of ['inv', 'wal']) $(id).addEventListener('click', async e => {
+    const buy = e.target.closest('button[data-buy-item]');
+    if (buy && room && !itemBusy) {
+      const t = buy.dataset.buyItem, price = R3.ITEM_PRICE[t], name = R3.CATALOG[t].name;
+      if ((status?.gold ?? 0) < price) { toast(`골드가 모자라요. ${name}은 ${fmt(price)}G예요.`, true); return; }
+      itemBusy = true; paintEdit(editState);
+      const { data, error } = await lookRpc('game_room_item_buy', { p_type: t, p_price: price });
+      itemBusy = false;
+      if (error || !data?.room) { toast(error ? errText(error) : '사지 못했어요. 잠시 뒤 다시 시도해 주세요.', true); paintEdit(editState); return; }
+      roomData = { ...roomData, owned: data.room.owned }; status = data.status; paintStatus();
+      room.setOwned(data.room.owned);                       // repaints the tray through onEdit
+      toast(`${name} 1개 구매 완료. 눌러서 방에 놓아 보세요.`);
+      $(id).querySelector(`button[data-type="${t}"]`)?.focus();
+      return;
+    }
     const b = e.target.closest('button[data-type]'); if (!b || !room) return;
-    openInv(false); room.take(b.dataset.type);              // the tray folds away so the room is clear for placing
+    showPanel(id, false); room.take(b.dataset.type);              // the tray folds away so the room is clear for placing
   });
   $('inv-open').addEventListener('click', () => {
     const open = $('inv').hidden; openInv(open);
     if (open) $('inv').querySelector('button:not(:disabled)')?.focus();
+  });
+  $('wal-open').addEventListener('click', () => {
+    const open = $('wal').hidden; openWal(open);
+    if (open) $('wal').querySelector('button:not(:disabled)')?.focus();
   });
   $('ed-fine').addEventListener('click', () => room?.turnFine());
   $('ed-rotate').addEventListener('click', () => room?.rotate());
@@ -1175,17 +1425,32 @@
   $('ed-start').addEventListener('click', () => {
     if (!room) return;
     openInv(false); room.startEdit(); $('inv-open').focus();
+    finSaved = room.finish(); finDraft = { ...finSaved };
     if (R3 && !Object.keys(THUMB).length) R3.thumbs(Object.keys(R3.CATALOG)).then(t => { THUMB = t; if (editState.on) paintEdit(editState); }).catch(() => {});
   });
-  $('ed-cancel').addEventListener('click', () => { room?.endEdit(false); $('ed-start').focus(); });
+  $('ed-cancel').addEventListener('click', () => { undoFin(); room?.endEdit(false); $('ed-start').focus(); });
   $('ed-done').addEventListener('click', async () => {
     if (!room || !roomSaves) return;
     const b = $('ed-done'); b.disabled = true;
     const { data, error } = await A.game.rpc('game_room_save', { p_items: room.layout() });
+    if (error || !data) { b.disabled = false; toast(error ? errText(error) : '배치를 저장하지 못했어요.', true); return; }
+    roomData = { ...roomData, ...data };                    // the layout save does not send the finish back
+    let note = '방 배치를 저장했어요.', dropped = false;
+    for (const k of ['wall', 'floor']) if (finDraft && !finOwned(k, finDraft[k])) {   // tried on, not bought: back it goes
+      const tint = finTint(k), id = finDraft[k];           // and the colour or wood tried on it
+      if (tint) finDraft[tint] = finSaved[tint];
+      if (finOf(k, id)?.wood) finDraft.woods = { ...finDraft.woods, [id]: finSaved.woods[id] };
+      finDraft[k] = finSaved[k]; room.setFinish(k, finSaved[k], finDraft); dropped = true;
+    }
+    if (finChanged()) {
+      const f = await lookRpc('game_room_finish', { p_wall: finDraft.wall, p_floor: finDraft.floor, p_paint: finDraft.paint, p_paper: finDraft.paper,
+        p_carpet: finDraft.carpet, p_woods: finDraft.woods });
+      if (f.error || !f.data) { undoFin(); note = '배치는 저장했지만 벽지·바닥은 저장하지 못했어요.'; }
+      else { roomData = { ...roomData, ...f.data }; finSaved = { ...finDraft }; note = '방 꾸미기를 저장했어요.'; }
+    }
     b.disabled = false;
-    if (error || !data) { toast(error ? errText(error) : '배치를 저장하지 못했어요.', true); return; }
-    roomData = data;
-    room.endEdit(true, data.items); toast('방 배치를 저장했어요.'); $('ed-start').focus();
+    if (dropped && !note.includes('못했')) note += ' 사지 않은 벽지·바닥은 원래대로 돌아갔어요.';
+    room.endEdit(true, data.items); toast(note, note.includes('못했')); $('ed-start').focus();
   });
   // ---- 방 넓히기 (supabase 014): a tag on each strip of land on offer, a confirm in the card, then the room again
   const EX_SIDE = { x: '오른쪽', z: '왼쪽' };               // the view looks in from the front corner: +x runs right, +z left
@@ -1364,12 +1629,12 @@
     const before = room.setCard(id);
     const { data, error } = await A.game.rpc('game_room_save', { p_items: room.layout() });
     if (error || !data) { room.setCard(before); toast(error ? errText(error) : '거치대를 저장하지 못했어요.', true); return; }
-    roomData = data;
+    roomData = { ...roomData, ...data };
     toast(id ? '카드를 거치대에 꽂았어요.' : '거치대에서 카드를 뺐어요.');
   }
   // ---- 커마: the chibi's look (chibi-look.js; saved by supabase 013, and in this browser for the other 3D scenes)
   let LK = null, lookSaved = null, lookDraft = null, lookTab = 'hair', lookThumbs = {}, lookSaving = false, reshoot = 0;
-  const lookLoad = import('./chibi-look.js?v=20261221b').then(m => { LK = m; lookSaved ??= m.cachedLook(); return m; });
+  const lookLoad = import('./chibi-look.js?v=20261221c').then(m => { LK = m; lookSaved ??= m.cachedLook(); return m; });
   // a look saved only in this browser (the server said no) goes up first; otherwise the server's look wins
   const UNSYNCED = 'cardraw.lookUnsynced';
   // supabase hands back a thenable without .catch: wrapped in a real promise, so a missing function (013 not run yet)
@@ -1413,6 +1678,7 @@
     $('dr-tabs').innerHTML = LK.SLOTS.map(s => `<button type="button" role="tab" id="drt-${s.id}" data-slot="${s.id}"
       aria-selected="${s.id === lookTab}" tabindex="${s.id === lookTab ? 0 : -1}"><i class="ph ${s.icon}" aria-hidden="true"></i>${s.label}</button>`).join('');
     shootThumbs();
+    room?.loadParts(LK.ITEMS.hair.list.map(it => it.mesh)).then(() => { if (lookDraft) { shootThumbs('hair'); showThumbs(); } });   // the hairs not worn
     paintLook(true);
     requestAnimationFrame(() => room?.reframe());           // the panel is in: frame the chibi in what is left
     $('dr-tabs').querySelector('[aria-selected="true"]').focus({ preventScroll: true });
@@ -1426,6 +1692,13 @@
       for (const it of LK.ITEMS[s.id].list) sets[it.id] = s.id === 'skin' ? ['base_body', 'base_under', 'face_00'] : [it.mesh];
     }
     Object.assign(lookThumbs, room.partThumbs(sets, 128));
+  }
+  function showThumbs() {                                    // new pictures into the cells on screen, nothing else redrawn
+    $('dr-body').querySelectorAll('.dr-cell[data-item]').forEach(b => {
+      const src = lookThumbs[b.dataset.item]; if (!src) return;
+      const img = b.querySelector('img');
+      if (img) img.src = src; else b.innerHTML = `<img src="${src}" alt="" draggable="false">`;
+    });
   }
   function paintLook(enter = false) {
     const s = LK.SLOTS.find(x => x.id === lookTab), spec = LK.ITEMS[s.id], cur = lookDraft[s.id];
@@ -1497,8 +1770,7 @@
     clearTimeout(reshoot);
     reshoot = setTimeout(() => {                             // the item picture in the new colour, once the hand stops
       if (!lookDraft) return; shootThumbs(s.id);
-      const img = $('dr-body').querySelector(`.dr-cell[aria-pressed="true"] img`), it = lookDraft[s.id];
-      if (img && lookThumbs[it]) img.src = lookThumbs[it];
+      showThumbs();
     }, 260);
   }
   let svDrag = null;
@@ -1585,13 +1857,13 @@
     if (room || roomLoad) return;
     if ($('room-freeze').hidden) $('room-stage').classList.add('loading');   // after 넓히기 the old room's last frame stands in
     loadRoomCards();
-    roomLoad = Promise.all([import('./room3d.js?v=20261221j'), loadRoom(), loadLook().catch(() => null)]).then(async ([m, rd]) => {
+    roomLoad = Promise.all([import('./room3d.js?v=20261221ze'), loadRoom(), loadLook().catch(() => null)]).then(async ([m, rd]) => {
       if (!m.supported()) { no3d(); return; }
       R3 = m;
       const r = await m.mount($('room-stage'), {
         cardImage: id => cardInfo(id)?.img || null, onEdit: paintEdit, onFocus: paintFocus,
         look: lookSaved, onDress: paintDress, dressInset, onExpand: paintExpand,
-        ...(rd ? { size: [rd.w, rd.d], items: rd.items, owned: rd.owned } : {}),
+        ...(rd ? { size: [rd.w, rd.d], items: rd.items, owned: rd.owned, finish: { wall: rd.wall, floor: rd.floor, paint: rd.paint, paper: rd.paper, carpet: rd.carpet, woods: rd.woods } } : {}),
       });
       if (shopOf()) { r.dispose(); return; }                // left for a shop while it loaded
       room = r;

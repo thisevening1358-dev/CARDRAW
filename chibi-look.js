@@ -19,9 +19,12 @@ export const SLOTS = [
   { id: 'acc',    label: '악세사리', icon: 'ph-sparkle' },
 ];
 // what can go in each category: mesh is the chibi part (Chibi.mjs meshes key). none: the category may be left empty.
-// A new part needs its GLB in assets/3d/chibi, a slot in Chibi.mjs, an entry here and the same id in supabase 013.
+// A new part needs its GLB in assets/3d/chibi, a slot in Chibi.mjs (a hair_NN needs none), an entry here and the same id in
+// supabase 013. Only the hair worn is loaded with the chibi; the others come when picked, or when the wardrobe opens.
 export const ITEMS = {
-  hair:   { none: true,  list: [{ id: 'hair_00', name: '앞머리 생머리', mesh: 'hair_00' }] },
+  hair:   { none: true,  list: [
+    { id: 'hair_00', name: '앞머리 생머리', mesh: 'hair_00' }, { id: 'hair_01', name: '앞머리 단발', mesh: 'hair_01' },
+    { id: 'hair_02', name: '반묶음 생머리', mesh: 'hair_02' }, { id: 'hair_03', name: '레이어드 웨이브', mesh: 'hair_03' }] },
   skin:   { none: false, list: [{ id: 'base', name: '기본 피부', mesh: 'base_body' }] },
   face:   { none: false, list: [{ id: 'face_00', name: '기본 얼굴', mesh: 'face_00' }] },
   top:    { none: true,  list: [{ id: 'outfit_00', name: '트레이닝 세트', mesh: 'outfit_00', covers: 'bottom' }] },
@@ -55,10 +58,10 @@ export const itemOf = (slot, id) => ITEMS[slot]?.list.find(it => it.id === id) |
 // ---------------------------------------------------------------- applying a look to a loaded chibi
 const state = new WeakMap();                                  // chibi -> the original maps and the made textures
 const lum = (d, i) => (0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]) / 255;
-function pixels(tex) {
+function pixels(tex, most = Infinity) {                         // most: the widest the copy may be
   const img = tex?.image; if (!img?.width) return null;
-  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
-  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
+  const k = Math.min(1, most / img.width), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, c.width, c.height);
   return { c, g, data: g.getImageData(0, 0, c.width, c.height) };
 }
 function madeTexture(src, canvas) {
@@ -93,19 +96,40 @@ function irisMask(px) {
   return mask;
 }
 function tint(hex) { const c = new THREE.Color(hex); c.convertLinearToSRGB(); return [c.r * 255, c.g * 255, c.b * 255]; }
-function paintHair(st, hex) {
-  const { src, base } = st.hair, out = st.hair.g.createImageData(base.width, base.height), d = base.data, o = out.data;
+// how dark and how light a hair's own strands run (its 5th and 97th percent): each model's texture has its own range
+function strandRange(px) {
+  const d = px.data, bins = new Uint32Array(256); let n = 0;
+  for (let i = 0; i < d.length; i += 16) if (d[i + 3] > 120) { bins[Math.min(255, lum(d, i) * 255 | 0)]++; n++; }
+  const at = p => { let s = 0; for (let b = 0; b < 256; b++) if ((s += bins[b]) >= n * p) return b / 255; return 1; };
+  const lo = at(0.05), hi = at(0.97);
+  return [lo, Math.max(0.05, hi - lo)];
+}
+function paintHair(h, hex) {
+  if (h.hex === hex) return h.tex;
+  const { src, base, range: [lo, span] } = h, out = h.g.createImageData(base.width, base.height), d = base.data, o = out.data;
   const [r, g, b] = tint(hex);
   for (let i = 0; i < d.length; i += 4) {
-    const n = Math.max(0, Math.min(1, (lum(d, i) - 0.075) / 0.14));   // the strands' own light and dark
+    const n = Math.max(0, Math.min(1, (lum(d, i) - lo) / span));   // the strands' own light and dark
     // the picked colour is the hair's own colour, as on the skin: the strands only shade it a little either way,
     // and no white is added, so a picked colour stays clear rather than greyed
     const k = 0.8 + 0.3 * n, w = n * n * 5;
     o[i] = Math.min(255, r * k + w); o[i + 1] = Math.min(255, g * k + w); o[i + 2] = Math.min(255, b * k + w); o[i + 3] = d[i + 3];
   }
-  st.hair.g.putImageData(out, 0, 0);
-  if (!st.hair.tex) st.hair.tex = madeTexture(src, st.hair.c); else st.hair.tex.needsUpdate = true;
-  return st.hair.tex;
+  h.g.putImageData(out, 0, 0); h.hex = hex;
+  if (!h.tex) h.tex = madeTexture(src, h.c); else h.tex.needsUpdate = true;
+  return h.tex;
+}
+function colourHair(c, st, key, hex) {
+  const mat = c.meshes[key]?.material; if (!mat?.map) return;
+  let h = st.hairs[key];
+  if (!h) { const p = pixels(mat.map, 1024); if (!p) return; h = st.hairs[key] = { orig: mat.map, src: mat.map, c: p.c, g: p.g, base: p.data, range: strandRange(p.data), tex: null, hex: null }; }
+  const t = hex ? paintHair(h, hex) : h.orig;
+  if (mat.map !== t) { mat.map = t; mat.needsUpdate = true; }
+}
+// every loaded hair in the look's colour, for the wardrobe's pictures (applyLook only paints the one worn)
+export function colourHairs(c) {
+  const st = state.get(c); if (!st) return;
+  for (const k of Object.keys(c.meshes)) if (k.startsWith('hair_')) colourHair(c, st, k, st.look?.hairColor);
 }
 function paintEyes(st, hex) {
   const { src, base, mask } = st.eyes, out = new ImageData(new Uint8ClampedArray(base.data), base.width, base.height), o = out.data;
@@ -121,9 +145,7 @@ function paintEyes(st, hex) {
 }
 function setup(c) {
   if (state.has(c)) return state.get(c);
-  const m = c.meshes, st = { hair: null, eyes: null, skin: null };
-  const hm = m.hair_00?.material, hp = pixels(hm?.map);
-  if (hp) st.hair = { src: hm.map, orig: hm.map, c: hp.c, g: hp.g, base: hp.data, tex: null };
+  const m = c.meshes, st = { hairs: {}, look: null, eyes: null, skin: null };
   const fm = m.face_00?.material, fp = pixels(fm?.map);
   if (fp) st.eyes = { src: fm.map, orig: fm.map, c: fp.c, g: fp.g, base: fp.data, mask: irisMask(fp), tex: null };
   const bm = m.base_body?.material;
@@ -131,12 +153,15 @@ function setup(c) {
   state.set(c, st);
   return st;
 }
-export function applyLook(c, raw) {
+export const hairOf = raw => itemOf('hair', normalizeLook(raw).hair)?.mesh || null;   // the hair to load with the chibi
+// onLate: called once a hair that had to be fetched first is on
+export function applyLook(c, raw, onLate) {
   if (!c?.meshes) return;
-  const look = normalizeLook(raw), m = c.meshes, st = setup(c);
-  c.equip({ hair: !!look.hair, face: true, outfit: !!look.top, shoes: !!look.shoes, prop: !!look.acc });
-  const hm = m.hair_00?.material;
-  if (hm && st.hair) { const t = look.hairColor ? paintHair(st, look.hairColor) : st.hair.orig; if (hm.map !== t) { hm.map = t; hm.needsUpdate = true; } }
+  const look = normalizeLook(raw), m = c.meshes, st = setup(c), hair = hairOf(look);
+  st.look = look;
+  c.equip({ hair, face: true, outfit: !!look.top, shoes: !!look.shoes, prop: !!look.acc });
+  if (hair && !m[hair]) c.need(hair).then(() => { if (hairOf(st.look) === hair) applyLook(c, st.look); onLate?.(); }).catch(e => console.warn('hair', e));
+  else if (hair) colourHair(c, st, hair, look.hairColor);
   const fm = m.face_00?.material;
   if (fm && st.eyes) { const t = look.eyeColor ? paintEyes(st, look.eyeColor) : st.eyes.orig; if (fm.map !== t) { fm.map = t; fm.needsUpdate = true; } }
   const bm = m.base_body?.material;
