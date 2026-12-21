@@ -439,7 +439,11 @@
   .ck-hex:focus-visible { outline: 2px solid var(--room-ink); outline-offset: 1px; }
   .ck-hex[aria-invalid="true"] { border-color: #c0392b; }
   .dr-foot { display: flex; gap: 8px; justify-content: flex-end; padding: 12px 18px 16px; border-top: 1px solid color-mix(in srgb, var(--room-ink) 8%, transparent); }
-  .dr-foot .btn { height: 44px; }
+  .dr-foot .btn { height: 44px; flex: none; }
+  .dr-fee { flex: 1; min-width: 0; margin: 0; align-self: center; display: grid; gap: 2px; font-size: 13px; line-height: 1.35; color: var(--room-ink); word-break: keep-all; }
+  .dr-fee span { font-size: 12.5px; color: var(--room-soft); font-variant-numeric: tabular-nums; }
+  .dr-fee .short { color: #c0392b; } .room.dark .dr-fee .short { color: #ff9d8f; }
+  .dr-deal { margin-top: 14px; }
   .room.dark .dr-foot .btn-main { background: #e9ecf3; color: #171a21; }
   .room.dark .dr-foot .btn-line { background: rgb(255 255 255 / .08); border-color: rgb(255 255 255 / .18); color: #e9ecf3; }
   .dr-hint { position: absolute; z-index: 6; left: var(--edge); bottom: max(var(--gutter), env(safe-area-inset-bottom)); display: inline-flex; align-items: center; gap: 8px;
@@ -752,6 +756,7 @@
             <div class="dr-tabs" id="dr-tabs" role="tablist" aria-label="커마 카테고리"></div>
             <div class="dr-body" id="dr-body" role="tabpanel"></div>
             <div class="dr-foot">
+              <p class="dr-fee" id="dr-fee" aria-live="polite"></p>
               <button class="btn btn-line" id="dr-cancel" type="button">취소</button>
               <button class="btn btn-main" id="dr-done" type="button"><i class="ph ph-check" aria-hidden="true"></i>완료</button>
             </div>
@@ -883,7 +888,7 @@
   const noMotion = matchMedia('(prefers-reduced-motion: reduce)');
   function want3d() { return spot === 'vending' && !noMotion.matches; }
   function load3d() {
-    if (!v3load) v3load = import('./vending3d.js?v=20261221c').then(async m => {
+    if (!v3load) v3load = import('./vending3d.js?v=20261221d').then(async m => {
       if (!m.supported()) return null;
       $('vend-stage').classList.add('loading');
       // the walk up the street plays once a session (stage 2); after that the chibi just waits by the machine
@@ -1632,12 +1637,10 @@
     roomData = { ...roomData, ...data };
     toast(id ? '카드를 거치대에 꽂았어요.' : '거치대에서 카드를 뺐어요.');
   }
-  // ---- 커마: the chibi's look (chibi-look.js; saved by supabase 013, and in this browser for the other 3D scenes)
-  let LK = null, lookSaved = null, lookDraft = null, lookTab = 'hair', lookThumbs = {}, lookSaving = false, reshoot = 0;
-  const lookLoad = import('./chibi-look.js?v=20261221c').then(m => { LK = m; lookSaved ??= m.cachedLook(); return m; });
-  // a look saved only in this browser (the server said no) goes up first; otherwise the server's look wins
-  const UNSYNCED = 'cardraw.lookUnsynced';
-  // supabase hands back a thenable without .catch: wrapped in a real promise, so a missing function (013 not run yet)
+  // ---- 커마: the chibi's look (chibi-look.js; saved and charged by supabase 017, and in this browser for the other 3D scenes)
+  let LK = null, lookSaved = null, lookDraft = null, lookTab = 'hair', lookThumbs = {}, lookSaving = false, reshoot = 0, lookOwned = [], lookBusy = false;
+  const lookLoad = import('./chibi-look.js?v=20261221d').then(m => { LK = m; lookOwned = m.STARTERS; lookSaved ??= m.cachedLook(); return m; });
+  // supabase hands back a thenable without .catch: wrapped in a real promise, so a missing function (017 not run yet)
   // or a dropped connection is an ordinary { error } and never stops the showroom
   const lookRpc = (fn, args) => Promise.resolve().then(() => A.game.rpc(fn, args)).catch(e => ({ data: null, error: e }));
   const lookSend = l => Object.fromEntries(Object.entries(l).filter(([k, v]) => v !== LK.DEFAULT_LOOK[k]));
@@ -1645,17 +1648,27 @@
   function loadLook() {
     return lookAsk ??= (async () => {
       const m = await lookLoad;
-      let pending = false; try { pending = localStorage.getItem(UNSYNCED) === '1'; } catch (_) {}
-      if (pending) {
-        const { data, error } = await lookRpc('game_look_save', { p_look: lookSend(lookSaved) });
-        if (!error && data) try { localStorage.removeItem(UNSYNCED); } catch (_) {}
-      } else {
-        const { data, error } = await lookRpc('game_look_get');
-        if (!error && data && typeof data === 'object') { lookSaved = m.normalizeLook(data); m.cacheLook(lookSaved); }
-      }
+      // the server's look always wins: a change costs gold, so one that was not saved is never sent up later by itself
+      const { data, error } = await lookRpc('game_look_get');
+      if (!error && data && typeof data === 'object') takeLook(data);
       pushLook();
       return lookSaved;
     })();
+  }
+  function takeLook(d) {                                     // the server's answer: the saved look and the parts owned
+    lookSaved = LK.normalizeLook(d.look && typeof d.look === 'object' ? d.look : d);
+    if (Array.isArray(d.owned)) lookOwned = d.owned;
+    if (d.status) { status = d.status; paintStatus(); }
+    LK.cacheLook(lookSaved);
+  }
+  const lookKept = slot => !LK.PAY_EACH.includes(slot);      // bought once and kept, not paid at every change
+  const lookMissing = () => LK.SLOTS.filter(s => lookKept(s.id) && lookDraft[s.id] && !lookOwned.includes(lookDraft[s.id]));
+  function paintFee() {                                      // the foot of the wardrobe: what 완료 will take
+    if (!lookDraft) return;
+    const from = lookSaved || LK.DEFAULT_LOOK, list = LK.lookChanges(from, lookDraft), fee = LK.lookFee(from, lookDraft), short = fee > (status?.gold ?? 0);
+    $('dr-fee').innerHTML = fee ? `<b>${list.map(s => s.label).join('·')} 변경</b><span${short ? ' class="short"' : ''}>${short ? `${fmt(fee - (status?.gold ?? 0))}G 모자라요` : `보유 ${fmt(status?.gold ?? 0)}G`}</span>` : '';
+    $('dr-done').innerHTML = fee ? `<i class="ph ph-coins" aria-hidden="true"></i>${fmt(fee)}G 내고 완료` : '<i class="ph ph-check" aria-hidden="true"></i>완료';
+    $('dr-done').disabled = lookSaving || (fee > 0 && short);
   }
   function pushLook() { room?.setLook(lookSaved); v3?.setLook?.(lookSaved); }   // both 3D scenes, whichever are up
   // the free part of the window, for the camera: the panel on the right, or the sheet at the bottom on phones
@@ -1706,7 +1719,7 @@
     $('dr-body').setAttribute('aria-labelledby', 'drt-' + s.id);
     const cells = [];
     if (spec.none) cells.push(`<button type="button" class="dr-cell" data-item="" aria-pressed="${cur === null}" aria-label="없음"><i class="ph ph-prohibit" aria-hidden="true"></i></button>`);
-    for (const it of spec.list) cells.push(`<button type="button" class="dr-cell" data-item="${it.id}" aria-pressed="${cur === it.id}" aria-label="${esc(it.name)}" title="${esc(it.name)}">
+    for (const it of spec.list) cells.push(`<button type="button" class="dr-cell" data-item="${it.id}" aria-pressed="${cur === it.id}" aria-label="${esc(it.name)}${lookKept(s.id) && !lookOwned.includes(it.id) ? `, ${fmt(LK.ITEM_PRICE)}G` : ''}" title="${esc(it.name)}">
       ${lookThumbs[it.id] ? `<img src="${lookThumbs[it.id]}" alt="" draggable="false">` : `<i class="ph ${s.icon}" aria-hidden="true"></i>`}</button>`);
     while (cells.length < 10) cells.push('<span class="dr-cell slot" aria-hidden="true"></span>');   // two rows of the wardrobe, the rest still empty
     const curName = cur ? LK.itemOf(s.id, cur)?.name : (spec.list.length ? '없음' : '');
@@ -1717,6 +1730,13 @@
       : '';
     let html = `<div class="dr-head"><h3>${s.label}</h3><span>${esc(curName || '')}</span></div>
       <div class="dr-grid" role="group" aria-label="${s.label} 아이템">${cells.join('')}</div>${note ? `<p class="dr-note">${note}</p>` : ''}`;
+    if (!lookKept(s.id)) html += `<p class="dr-note">바꿀 때마다 ${fmt(LK.CHANGE_PRICE)}G예요. ${s.id === 'hair' ? '모양과 색을 함께 바꿔도 한 번만 내요.' : '완료 전에는 자유롭게 미리 봐요.'}</p>`;
+    else if (cur && !lookOwned.includes(cur)) {
+      const short = (status?.gold ?? 0) < LK.ITEM_PRICE;
+      html += `<div class="fin-deal dr-deal"><p><b>${esc(curName)}</b> ${fmt(LK.ITEM_PRICE)}G${short ? ' · 골드가 모자라요' : ''}</p>` +
+        `<button type="button" class="btn btn-main" data-look-buy ${short || lookBusy ? 'disabled' : ''}><i class="ph ph-coins" aria-hidden="true"></i>사기</button></div>` +
+        `<p class="dr-note">한 번 사면 계속 가지고 있어요. 사지 않고 완료하면 원래대로 돌아가요.</p>`;
+    }
     if (s.color) {
       const c = lookDraft[s.color];
       html += `<div class="dr-colors"><div class="dr-head"><h3>${s.colorLabel}</h3>
@@ -1730,6 +1750,7 @@
           </div>
         </div></div>`;
     }
+    paintFee();
     $('dr-body').classList.toggle('enter', enter);
     $('dr-body').innerHTML = html;
     if (s.color) { cpHsv = hexToHsv(lookDraft[s.color] || LK.BASE[s.color]); paintCp(); }
@@ -1765,7 +1786,7 @@
     cpHsv = { ...cpHsv, ...next };
     const s = LK.SLOTS.find(x => x.id === lookTab);
     lookDraft[s.color] = hsvToHex(cpHsv);
-    paintCp(skipHex);
+    paintCp(skipHex); paintFee();
     if (!cpRaf) cpRaf = requestAnimationFrame(() => { cpRaf = 0; if (lookDraft) room?.setLook(lookDraft); });   // once a frame
     clearTimeout(reshoot);
     reshoot = setTimeout(() => {                             // the item picture in the new colour, once the hand stops
@@ -1817,6 +1838,7 @@
   $('dr-body').addEventListener('click', e => {
     const s = LK.SLOTS.find(x => x.id === lookTab);
     const cell = e.target.closest('.dr-cell[data-item]'), sw = e.target.closest('[data-color]');
+    if (e.target.closest('[data-look-buy]')) { buyLook(s.id, lookDraft[s.id]); return; }
     if (cell) lookDraft[s.id] = cell.dataset.item || null;
     else if (sw && s.color) lookDraft[s.color] = sw.dataset.color || null;
     else return;
@@ -1827,18 +1849,36 @@
     $('dr-body').querySelector(cell ? `.dr-cell[data-item="${keep.item}"]` : `[data-color="${keep.color}"]`)?.focus({ preventScroll: true });
   });
   $('dr-cancel').addEventListener('click', () => { room?.unfocus(); $('go-shop').focus(); });
+  async function buyLook(slot, id) {                          // a part to keep; it stays on, 완료 saves it
+    if (lookBusy || !id) return;
+    lookBusy = true; paintLook();
+    const { data, error } = await lookRpc('game_look_buy', { p_slot: slot, p_id: id, p_price: LK.ITEM_PRICE });
+    lookBusy = false;
+    if (error || !data?.owned) toast(error ? errText(error) : '사지 못했어요. 잠시 뒤 다시 시도해 주세요.', true);
+    else { lookOwned = data.owned; status = data.status; paintStatus(); toast(`${LK.itemOf(slot, id).name} 구매 완료. 완료를 누르면 입은 채로 저장돼요.`); }
+    if (lookDraft) paintLook();
+  }
   $('dr-done').addEventListener('click', async () => {
-    if (!lookDraft) return;
-    if (!changed()) { room?.unfocus(); return; }
-    lookSaving = true; $('dr-done').disabled = true;
-    const { data, error } = await lookRpc('game_look_save', { p_look: lookSend(lookDraft) });
-    $('dr-done').disabled = false;
-    lookSaved = { ...lookDraft }; LK.cacheLook(lookSaved);  // kept in this browser either way, so the other scenes match
-    try { if (error || !data) localStorage.setItem(UNSYNCED, '1'); else localStorage.removeItem(UNSYNCED); } catch (_) {}
-    if (error || !data) toast('지금은 서버에 저장하지 못해 이 기기에 먼저 저장했어요. 다음에 들어올 때 다시 올려 둘게요.', true);
-    else toast('커마를 저장했어요.');
+    if (!lookDraft || lookSaving) return;
+    const left = lookMissing(), saved = lookSaved || LK.DEFAULT_LOOK;
+    for (const s of left) lookDraft[s.id] = saved[s.id];     // tried on but not bought: back to what was worn
+    if (left.length) room?.setLook(lookDraft);
+    if (!changed()) { room?.unfocus(); if (left.length) toast('사지 않은 아이템은 원래대로 돌렸어요.'); return; }
+    const fee = LK.lookFee(saved, lookDraft);
+    lookSaving = true; paintFee();
+    const { data, error } = await lookRpc('game_look_save', { p_look: lookSend(lookDraft), p_price: fee });
+    if (error || !data?.look) {                             // nothing was taken: the wardrobe stays open with the picks in it
+      if (error && /GAME_ROOM_PRICE/.test(error.message || '')) {   // changed on another device meanwhile: price it against that
+        const now = await lookRpc('game_look_get'); if (!now.error && now.data) takeLook(now.data);
+      }
+      lookSaving = false; if (lookDraft) paintLook(); else pushLook();
+      toast(error ? errText(error) : '저장하지 못했어요. 골드는 그대로예요. 잠시 뒤 다시 시도해 주세요.', true);
+      return;
+    }
+    takeLook(data);
+    toast((fee ? `${fmt(fee)}G를 내고 커마를 저장했어요.` : '커마를 저장했어요.') + (left.length ? ' 사지 않은 아이템은 뺐어요.' : ''));
     pushLook();
-    room?.unfocus();
+    if (lookDraft) room?.unfocus();
     lookSaving = false;
     $('go-shop').focus();
   });

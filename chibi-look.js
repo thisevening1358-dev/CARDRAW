@@ -4,7 +4,7 @@
 //   hair:  the strand texture is near-black, so it is rebuilt on a canvas: its light and dark kept, the hue swapped
 //   skin:  base_body is one flat colour, so the map gives way to the chosen colour
 //   eyes:  the irises are found once in the face texture (a fill from inside each eye) and only those pixels are tinted
-// game_look_save (supabase 013) checks a saved look against the same ids; colours may be any #rrggbb.
+// game_look_save (supabase 017) checks a saved look against the same ids; colours may be any #rrggbb.
 import * as THREE from 'three';
 
 // the 8 wardrobe categories, in the order of the tabs. color: the look key the colour picker sets for that category
@@ -20,7 +20,7 @@ export const SLOTS = [
 ];
 // what can go in each category: mesh is the chibi part (Chibi.mjs meshes key). none: the category may be left empty.
 // A new part needs its GLB in assets/3d/chibi, a slot in Chibi.mjs (a hair_NN needs none), an entry here and the same id in
-// supabase 013. Only the hair worn is loaded with the chibi; the others come when picked, or when the wardrobe opens.
+// supabase 017. Only the hair worn is loaded with the chibi; the others come when picked, or when the wardrobe opens.
 export const ITEMS = {
   hair:   { none: true,  list: [
     { id: 'hair_00', name: '앞머리 생머리', mesh: 'hair_00' }, { id: 'hair_01', name: '앞머리 단발', mesh: 'hair_01' },
@@ -53,6 +53,12 @@ export function normalizeLook(raw) {
   }
   return out;
 }
+// what a change costs (G); supabase 017 works the same sums out itself and refuses any other price.
+// hair, skin, face: paid at every change, the part and its colour together; nothing is kept. The rest: bought once and kept.
+export const CHANGE_PRICE = 10000, ITEM_PRICE = 8000, PAY_EACH = ['hair', 'skin', 'face'];
+export const STARTERS = ['outfit_00', 'shoes_00', 'prop_heart'];   // everyone's from the start
+export const lookChanges = (from, to) => SLOTS.filter(s => PAY_EACH.includes(s.id) && (from[s.id] !== to[s.id] || from[s.color] !== to[s.color]));
+export const lookFee = (from, to) => lookChanges(from, to).length * CHANGE_PRICE;
 export const itemOf = (slot, id) => ITEMS[slot]?.list.find(it => it.id === id) || null;
 
 // ---------------------------------------------------------------- applying a look to a loaded chibi

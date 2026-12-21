@@ -5,7 +5,7 @@
 // <button> on top (keyboard and screen readers use those, not the canvas).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { applyLook, cachedLook, hairOf } from './chibi-look.js?v=20261221c';
+import { applyLook, cachedLook, hairOf } from './chibi-look.js?v=20261221d';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const GLB = 'assets/3d/chibi-vending.glb?v=20261220a';

@@ -1,3 +1,4 @@
+-- NOTE (2026-12-21): replaced whole by 017_game_look_price.sql. Do NOT run this file after 017: saving would be free again.
 -- 013: the chibi's look (커마) per account, kept beside the showroom room (012 must run first) (2026-12-20).
 -- The wardrobe (a drawer chest in the room) dresses the chibi: one item per category, or none where the category
 -- may be empty, plus a free hair, skin and eye colour (#rrggbb, lower case). The ids are the same lists as
