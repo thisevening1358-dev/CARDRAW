@@ -57,9 +57,9 @@ const YAW0 = Math.atan2(VIEW.x, VIEW.z), TILT0 = Math.asin(VIEW.y), YAW_SPAN = 0
 const dirOf = (yaw, tilt, out = new THREE.Vector3()) => out.set(Math.sin(yaw) * Math.cos(tilt), Math.sin(tilt), Math.cos(yaw) * Math.cos(tilt));
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const Y90 = Math.PI / 2;
-const WALK = { rate: 2.3, speed: 0.28 * 2.3 };   // Walk_InPlace covers 0.28 m a cycle: speed follows the rate, no foot slide
+const WALK = { rate: 2.99, speed: 0.28 * 2.99 };   // Walk_InPlace covers 0.28 m a cycle: speed follows the rate, no foot slide
 // Shift held runs (keyboard only for now): Run_InPlace at its own pace, speed from Run_Forward's own stride
-const RUN = { rate: 1.4, speed: WALK.speed * 2.5 };   // rate 1.4: the same steps a second as the walk
+const RUN = { rate: 1.82, speed: WALK.speed * 2.5 };   // rate 1.82: the same steps a second as the walk
 // 방 넓히기 (supabase 014, 016): one whole column (+x, the open right side) or row (+z, the open left side) at a time.
 // The price is 014's own formula: 2,500 G x the tiles after buying x the tiles bought, rounded up to 1,000 G; it climbs
 // fast. ROOM_MAX is the cap each way, 10 x 10 (owner's call; 016 has the same).
@@ -507,18 +507,16 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
   const padUp = e => { if (e.pointerId !== padId) return; padId = null; stick.x = stick.y = 0; knob.style.transform = ''; kick(); };
   pad.addEventListener('pointerup', padUp); pad.addEventListener('pointercancel', padUp);
 
-  // 감정표현: the user's own motions, facing whoever looks. A dance goes on until something else happens, the rest play once
+  // 감정표현: the user's own motions, done the way the chibi is facing. A dance goes on until something else happens, the rest play once
   let emoting = null;                                        // { name, prop: was the heart out before }
   function emote(name) {                                     // the one that is playing, asked again, stops if it is a dance
     if (!chibi || view || edit.on || grow.on || walking || !chibi.clips[name]) return;
     if (emoting?.name === name && name.startsWith('Dance_')) { endEmote(); return; }
     clearTimeout(waveT);
     const heart = chibi.meshes.prop_heart, prop = emoting ? emoting.prop : heart?.visible;
-    const mine = emoting = { name, prop };
+    emoting = { name, prop };
     if (heart) heart.visible = prop || name === 'Shy_FingerHeart';
     chibi.play(name, 0.2);
-    const a = chibi.actor, r0 = a.rotation.y, t = turned.yaw - r0, by = Math.atan2(Math.sin(t), Math.cos(t));
-    if (Math.abs(by) > 0.02) tween(420, k => { if (emoting === mine) a.rotation.y = r0 + by * k; });
     onEmote?.(name); kick();
   }
   function endEmote(rest = true) {
