@@ -22,7 +22,7 @@
 // camera, the camera comes round to its front, and the page dresses it (chibi-look.js). Drag sideways to turn it.
 import * as THREE from 'three';
 import { mistLens } from './room-mist.js?v=20261221d';
-import { applyLook, colourHairs, hairOf } from './chibi-look.js?v=20261221d';
+import { applyLook, colourHairs, hairOf } from './chibi-look.js?v=20261221e';
 import { FINISH, BASE_FINISH, BASE_TINT, BASE_WOODS, WOODS, PAINT_PRESETS, CARPET_PRESETS, isHex, finishInfo, finishTexture, finishSwatch, finishColor,
   woodTexture, woodSwatch } from './room-finish.js?v=20261221h';
 export { FINISH, BASE_FINISH, BASE_TINT, WOODS, PAINT_PRESETS, CARPET_PRESETS };

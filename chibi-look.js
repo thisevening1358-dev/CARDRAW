@@ -20,11 +20,13 @@ export const SLOTS = [
 ];
 // what can go in each category: mesh is the chibi part (Chibi.mjs meshes key). none: the category may be left empty.
 // A new part needs its GLB in assets/3d/chibi, a slot in Chibi.mjs (a hair_NN needs none), an entry here and the same id in
-// supabase 017. Only the hair worn is loaded with the chibi; the others come when picked, or when the wardrobe opens.
+// supabase 017 (a hair also in 018). Only the hair worn is loaded with the chibi; the others come when picked, or when the wardrobe opens.
 export const ITEMS = {
   hair:   { none: true,  list: [
     { id: 'hair_00', name: '앞머리 생머리', mesh: 'hair_00' }, { id: 'hair_01', name: '앞머리 단발', mesh: 'hair_01' },
-    { id: 'hair_02', name: '반묶음 생머리', mesh: 'hair_02' }, { id: 'hair_03', name: '레이어드 웨이브', mesh: 'hair_03' }] },
+    { id: 'hair_02', name: '반묶음 생머리', mesh: 'hair_02' }, { id: 'hair_03', name: '레이어드 웨이브', mesh: 'hair_03' },
+    { id: 'hair_04', name: '댄디컷', mesh: 'hair_04' }, { id: 'hair_05', name: '웨이브 울프컷', mesh: 'hair_05' },
+    { id: 'hair_06', name: '가르마컷', mesh: 'hair_06' }, { id: 'hair_07', name: '반삭', mesh: 'hair_07' }] },
   skin:   { none: false, list: [{ id: 'base', name: '기본 피부', mesh: 'base_body' }] },
   face:   { none: false, list: [{ id: 'face_00', name: '기본 얼굴', mesh: 'face_00' }] },
   top:    { none: true,  list: [{ id: 'outfit_00', name: '트레이닝 세트', mesh: 'outfit_00', covers: 'bottom' }] },

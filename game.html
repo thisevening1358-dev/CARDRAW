@@ -964,7 +964,7 @@
   const noMotion = matchMedia('(prefers-reduced-motion: reduce)');
   function want3d() { return spot === 'vending' && !noMotion.matches; }
   function load3d() {
-    if (!v3load) v3load = import('./vending3d.js?v=20261221d').then(async m => {
+    if (!v3load) v3load = import('./vending3d.js?v=20261221e').then(async m => {
       if (!m.supported()) return null;
       $('vend-stage').classList.add('loading');
       // the walk up the street plays once a session (stage 2); after that the chibi just waits by the machine
@@ -1758,7 +1758,7 @@
   }
   // ---- 커마: the chibi's look (chibi-look.js; saved and charged by supabase 017, and in this browser for the other 3D scenes)
   let LK = null, lookSaved = null, lookDraft = null, lookTab = 'hair', lookThumbs = {}, lookSaving = false, reshoot = 0, lookOwned = [], lookBusy = false;
-  const lookLoad = import('./chibi-look.js?v=20261221d').then(m => { LK = m; lookOwned = m.STARTERS; lookSaved ??= m.cachedLook(); return m; });
+  const lookLoad = import('./chibi-look.js?v=20261221e').then(m => { LK = m; lookOwned = m.STARTERS; lookSaved ??= m.cachedLook(); return m; });
   // supabase hands back a thenable without .catch: wrapped in a real promise, so a missing function (017 not run yet)
   // or a dropped connection is an ordinary { error } and never stops the showroom
   const lookRpc = (fn, args) => Promise.resolve().then(() => A.game.rpc(fn, args)).catch(e => ({ data: null, error: e }));
@@ -2016,7 +2016,7 @@
     if (room || roomLoad) return;
     if ($('room-freeze').hidden) $('room-stage').classList.add('loading');   // after 넓히기 the old room's last frame stands in
     loadRoomCards();
-    roomLoad = Promise.all([import('./room3d.js?v=20261221zr'), loadRoom(), loadLook().catch(() => null)]).then(async ([m, rd]) => {
+    roomLoad = Promise.all([import('./room3d.js?v=20261221zs'), loadRoom(), loadLook().catch(() => null)]).then(async ([m, rd]) => {
       if (!m.supported()) { no3d(); return; }
       R3 = m;
       const r = await m.mount($('room-stage'), {
