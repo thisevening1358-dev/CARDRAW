@@ -31,7 +31,7 @@ BASE = 'https://www.unionarena-tcg.com/jp/cardlist/'
 
 # dex set id -> the card search's series id
 PACKS = {
-    'dgm-1': 570158, 'ex-mgs': 570218, 'mgs-1': 570142, 'ex-rez': 570217, 'rez-1': 570140, 'stg-1': 570157,
+    'upd-1': 570159, 'dgm-1': 570158, 'ex-mgs': 570218, 'mgs-1': 570142, 'ex-rez': 570217, 'rez-1': 570140, 'stg-1': 570157,
     'ex-blc-3': 570215, 'ex-blc': 570207, 'ttg-1': 570156, 'imc-1': 570155, 'mst-1': 570154, 'iys-1': 570150,
     'csm-1': 570153, 'kjn-1': 570152, 'slg-1': 570151, 'mss-1': 570149, 'kgd-1': 570148, 'tkg-1': 570147,
     'kgr-1': 570146, 'tlr-1': 570145, 'eva-1': 570144, 'smd-1': 570143, 'rnk-1': 570141, 'ex-aot': 570210,

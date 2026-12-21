@@ -3000,6 +3000,7 @@ render();
      to 446 high at assets/sets/unionarena/<id>.png. Grouped by title (tabs and rail dividers): titles by their newest
      pack, each title's packs newest first. */
   GAMES.find(g => g.id === 'unionarena').sets = [
+    { id: 'upd-1', name: '우마무스메 프리티 더비', date: '2026-12-11', code: 'UA59BT', ip: 'umamusume' },
     { id: 'dgm-1', name: '디그레이맨', date: '2026-11-27', code: 'UA58BT', ip: 'dgrayman' },
     { id: 'ex-mgs', name: '모노가타리 Vol.2', date: '2026-11-27', code: 'EX18BT', ip: 'monogatari' },
     { id: 'mgs-1', name: '모노가타리', date: '2025-07-25', code: 'UA42BT', ip: 'monogatari' },
@@ -3237,6 +3238,8 @@ render();
     { id: 'UAUSSS', label: 'U☆☆☆', note: '언커먼 패러렐 ☆☆☆' },
     { id: 'UASRSS', label: 'SR☆☆', note: '슈퍼 레어 패러렐 ☆☆' },
     { id: 'UARSS', label: 'R☆☆', note: '레어 패러렐 ☆☆' },
+    { id: 'UAUSS', label: 'U☆☆', note: '언커먼 패러렐 ☆☆' },
+    { id: 'UACSS', label: 'C☆☆', note: '커먼 패러렐 ☆☆' },
     { id: 'UASRS', label: 'SR☆', note: '슈퍼 레어 패러렐' },
     { id: 'UARS', label: 'R☆', note: '레어 패러렐' },
     { id: 'UAUS', label: 'U☆', note: '언커먼 패러렐' },
@@ -3904,7 +3907,7 @@ render();
     aogiri: '아오기리 고교', chiikawa: '치이카와', dandadan: '단다단', azurlane: '벽람항로', lycoris: '리코리스 리코일',
     shinchan: '짱구는 못말려', spyfamily: '스파이 패밀리', fairytail: '페어리테일', adventuretime: '어드벤처 타임', eternalreturn: '이터널 리턴', stellarblade: '스텔라 블레이드', browndust2: '브라운더스트2', kaguya: '초카구야히메',
     epicseven: '에픽세븐',
-    dgrayman: '디그레이맨', steinsgate: '슈타인즈 게이트', bleach: '블리치', gurrenlagann: '천원돌파 그렌라간',
+    umamusume: '우마무스메', dgrayman: '디그레이맨', steinsgate: '슈타인즈 게이트', bleach: '블리치', gurrenlagann: '천원돌파 그렌라간',
     imascg: '아이돌마스터 신데렐라 걸즈', mushoku: '무직전생', inuyasha: '이누야샤', chainsawman: '체인소맨',
     kagejitsu: '어둠의 실력자가 되고 싶어서!', sololeveling: '나 혼자만 레벨업', mato: '마도정병의 슬레이브', kingdom: '킹덤',
     tokyoghoul: '도쿄 구울', kagurabachi: '카구라바치', toloveru: 'To LOVE 트러블', evangelion: '에반게리온',
