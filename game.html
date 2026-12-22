@@ -190,7 +190,8 @@
   #inv:not([hidden]) { display: grid; gap: 6px; overflow: hidden; max-width: min(760px, calc(100vw - 2 * var(--edge))); }
   .inv-tabs, .inv-row { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
   .inv-row { gap: 8px; }
-  .inv .inv-tabs button { width: auto; display: inline-flex; align-items: center; gap: 5px; padding: 0 12px; height: 34px; border-radius: 999px;
+  .inv-tabs { gap: 4px; }
+  .inv .inv-tabs button { width: auto; display: inline-flex; align-items: center; gap: 5px; padding: 0 10px; height: 34px; border-radius: 999px;
     font-size: 12.5px; font-weight: 700; color: var(--room-soft); }
   .inv .inv-tabs button i { font-size: 16px; }
   .inv .inv-tabs button[aria-selected="true"] { background: var(--on); color: var(--on-ink); }
@@ -1749,7 +1750,8 @@
   $('inv').addEventListener('click', e => {                  // a tab: the row below changes, the tray stays open
     const b = e.target.closest('button[data-tab]'); if (!b) return;
     e.stopPropagation(); invTab = b.dataset.tab; paintEdit(editState);
-    $('inv').querySelector(`button[data-tab="${invTab}"]`)?.focus();
+    const tab = $('inv').querySelector(`button[data-tab="${invTab}"]`);
+    tab?.focus({ preventScroll: true }); tab?.scrollIntoView({ block: 'nearest', inline: 'center' });
     $('inv').querySelector('.inv-row').scrollLeft = 0;
   }, true);
   for (const id of ['inv', 'wal']) $(id).addEventListener('click', e => {
@@ -2367,7 +2369,7 @@
     if (room || roomLoad) return;
     if ($('room-freeze').hidden) $('room-stage').classList.add('loading');   // after 넓히기 the old room's last frame stands in
     loadRoomCards();
-    roomLoad = Promise.all([import('./room3d.js?v=20261222zi'), loadRoom(), loadLook().catch(() => null)]).then(async ([m, rd]) => {
+    roomLoad = Promise.all([import('./room3d.js?v=20261223m'), loadRoom(), loadLook().catch(() => null)]).then(async ([m, rd]) => {
       if (!m.supported()) { no3d(); return; }
       R3 = m;
       const r = await m.mount($('room-stage'), {

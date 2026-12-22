@@ -21,20 +21,21 @@
 // A click on a wardrobe piece (CATALOG use: 'wardrobe', the drawer chest for now) opens 커마: the chibi turns to the
 // camera, the camera comes round to its front, and the page dresses it (chibi-look.js). Drag sideways to turn it.
 import * as THREE from 'three';
-import * as sfx from './room-sound.js?v=20261222b';
+import * as sfx from './room-sound.js?v=20261223c';
 import { mistLens } from './room-mist.js?v=20261221d';
 import { applyLook, blink, colourParts, facesReady, wornOf } from './chibi-look.js?v=20261222b';
 import { FINISH, BASE_FINISH, BASE_TINT, BASE_WOODS, WOODS, PAINT_PRESETS, CARPET_PRESETS, isHex, finishInfo, finishTexture, finishSwatch, finishColor,
   woodTexture, woodSwatch } from './room-finish.js?v=20261221h';
 export { FINISH, BASE_FINISH, BASE_TINT, WOODS, PAINT_PRESETS, CARPET_PRESETS };
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { windowSun } from './room-sun.js?v=20261223k';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const KIT = 'assets/3d/room_kit.glb?v=20261220a';
 const PART_T = 0.08, PART_H = 2.2;                   // 가벽: 8 cm thick, as tall as the room's own walls (owner's call)
 export const CATALOG = {
   stand_card:   { glb: 'assets/3d/stand_card.glb?v=20261220a',   name: '카드 거치대', kind: 'prop',      size: [0.24, 0.2] },
-  futon:        { glb: 'assets/3d/futon.glb?v=20261220a',        name: '이불',        kind: 'furniture', size: [1.1, 1.45], use: 'bed', at: 0.12 },
+  futon:        { glb: 'assets/3d/futon.glb?v=20261220a',        name: '이불',        kind: 'furniture', size: [1.1, 1.45], use: 'bed', at: 0.12, h: 0.25 },
   drawer_small: { glb: 'assets/3d/drawer_small.glb?v=20261220a', name: '작은 서랍장', kind: 'furniture', size: [0.6, 0.36], use: 'wardrobe', top: 0.72 },
   // 가벽: built here from the kit's own materials (no model file), so 벽지 and paint go onto it too. It stands on a line
   // between two tiles (never on the room's own walls or its open edges), ry 0 along x, 1 along z. Bought with gold
@@ -57,6 +58,7 @@ export const SHOP = [                                // the tray's tabs, in this
   { id: 'table', name: '테이블', icon: 'ph-desk', price: 35000 }, { id: 'storage', name: '수납장', icon: 'ph-lockers', price: 45000 },
   { id: 'shelf', name: '책장', icon: 'ph-books', price: 45000 }, { id: 'light', name: '조명', icon: 'ph-lamp', price: 25000 },
   { id: 'textile', name: '러그', icon: 'ph-rectangle', price: 20000 }, { id: 'prop', name: '소품', icon: 'ph-plant', price: 12000 },
+  { id: 'window', name: '창문', icon: 'ph-grid-four', price: 30000 },
 ];
 {
   // [name, width, depth, height, at] in the order of STYLES
@@ -92,6 +94,21 @@ export const SHOP = [                                // the tray's tabs, in this
     else Object.assign(c, { kind: 'prop' });
     CATALOG[id] = c;
   });
+  // 창문 11종 (made in Blender, 2026-12-23): they hang on the room's own two walls (never on a 가벽), each at its own
+  // height (sill). Origin: the middle of the foot, on the wall; front +Z. A click opens and shuts them: Door_L and Door_R
+  // swing on their hinges, Slide slides, Pivot turns on its middle (its back half goes through the wall). The box one is fixed.
+  // [name, width, depth, height, sill, how far it opens: radians, or metres for a slide]
+  const WIN = {
+    medieval: ['중세 격자창', 1.18, 0.13, 1.41, 0.46, 1.3], gothic: ['고딕 스테인드글라스 창', 1.2, 0.14, 1.67, 0.36, 1.3], rococo: ['로코코 금장식 창', 1.29, 0.17, 1.75, 0.42, 1.3],
+    modern: ['모던 여닫이창', 1.06, 0.16, 1.36, 0.4, 1.3], nordic: ['북유럽 원목 창', 1.12, 0.14, 1.33, 0.44, 1.3], midcentury: ['미드센추리 컬러 창', 1.18, 0.16, 1.4, 0.4, 1.3],
+    industrial: ['인더스트리얼 철제 창', 1.22, 0.24, 1.38, 0.4, 1.3], korean: ['자개 한지 창', 1.19, 0.11, 1.47, 0.34, 1.3], slim: ['슬림 미닫이창', 1.19, 0.12, 1.57, 0.29, 0.5],
+    box: ['원목 돌출창', 1.18, 0.28, 1.31, 0.37, 0], pivot: ['골유리 회전창', 0.93, 0.07, 1.62, 0.3, 0.8],
+  };
+  for (const [style, [name, sx, sz, h, sill, open]] of Object.entries(WIN)) {
+    const id = `window_${style}`, f = 'assets/3d/furniture/';
+    CATALOG[id] = { glb: `${f}${id}.glb?v=20261223a`, pic: `${f}thumbs/${id}.webp?v=20261223a`, name, group: 'window', style, size: [sx, sz], h, sill,
+      price: price.window, kind: 'window', ...(open ? { use: 'window', open } : {}) };
+  }
 }
 // what the shop sells for the room, by type (016's game_room_item_price)
 export const ITEM_PRICE = Object.fromEntries(Object.entries(CATALOG).filter(([, c]) => c.price).map(([t, c]) => [t, c.price]));
@@ -254,6 +271,9 @@ function buildRoom(kit, w, d) {
   return room;
 }
 
+// day and night (owner 2026-12-23): every time the chibi falls asleep the one turns into the other. Kept here, not in the room, so it
+// lasts when the room is built again (넓히기, back from a shop); a reload starts with day
+const sky = { to: 0, at: 0 };
 export async function mount(host, { size = [2, 2], items = [], owned = START_OWNED, cardImage = () => null, onEdit, onFocus,
   look = null, onDress, dressInset = () => ({ right: 0, bottom: 0, top: 0 }), onExpand, onTurn, onEmote, finish = {} } = {}) {
   const late = ms => new Promise(res => setTimeout(() => res(null), ms));
@@ -268,6 +288,7 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
   host.innerHTML = '<canvas class="r3-canvas" aria-hidden="true"></canvas><div class="r3-stick" aria-hidden="true"><i></i></div>';
   const canvas = host.querySelector('canvas');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.localClippingEnabled = true;                      // the pivot window's glass is cut at the wall (dressWindow)
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -278,7 +299,7 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
-  scene.add(new THREE.HemisphereLight(0xfff3e2, 0xcbbfae, 0.6));
+  const hemi = new THREE.HemisphereLight(0xfff3e2, 0xcbbfae, 0.6); scene.add(hemi);
   // warm light falling in over the open front-right side, so the walls take soft shadows
   const sun = new THREE.DirectionalLight(0xffe9cf, 1.9);
   sun.castShadow = true;
@@ -299,7 +320,7 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
     mist += ((view ? 0.3 : 1) - mist) * ease;
     edgeBlur += ((view || edit.on || grow.on ? 0 : 1 / Math.max(1, zoom.nowK) ** 2) - edgeBlur) * ease;
     if (chibi) { chibi.actor.getWorldPosition(eyeV); eyeV.y += 0.5; eyeV.project(camera); eye.set(eyeV.x / 2 + 0.5, eyeV.y / 2 + 0.5); }
-    placeCut(dt); renderer.render(scene, camera); lens.apply(mist, edgeBlur, eye);
+    placeCut(dt); nightfall(dt); shine(dt); renderer.render(scene, camera); lens.apply(mist, edgeBlur, eye);
   }
 
   // ---------------------------------------------------------------- the room
@@ -489,7 +510,15 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
     const [sx, sz] = CATALOG[it.type].size, a = angle(it), c = Math.abs(Math.cos(a)), s2 = Math.abs(Math.sin(a));
     return [(c * sx + s2 * sz) / 2, (s2 * sx + c * sz) / 2];
   };
-  const boxOf = (it, pad = 0) => { const [hx, hz] = half(it); return { x0: it.x - hx - pad, x1: it.x + hx + pad, z0: it.z - hz - pad, z1: it.z + hz + pad }; };
+  const isWin = it => CATALOG[it.type]?.kind === 'window';
+  const boxOf = (it, pad = 0) => {
+    const [hx, hz] = half(it);
+    if (isWin(it)) {                                         // from the wall outwards
+      const x = it.x + Math.sin(angle(it)) * CATALOG[it.type].size[1] / 2, z = it.z + Math.cos(angle(it)) * CATALOG[it.type].size[1] / 2;
+      return { x0: x - hx - pad, x1: x + hx + pad, z0: z - hz - pad, z1: z + hz + pad };
+    }
+    return { x0: it.x - hx - pad, x1: it.x + hx + pad, z0: it.z - hz - pad, z1: it.z + hz + pad };
+  };
   const hit = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.z0 < b.z1 && b.z0 < a.z1;
 
   // the piece a prop stands on: one with a flat top whose box holds the spot (null: the floor)
@@ -499,8 +528,12 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
   }) || null;
   const hostOf = it => CATALOG[it.type].kind === 'prop' && !CATALOG[it.type].floor ? hostAt(it.x, it.z) : null;   // chairs, floor lamps: never up on a top
   const heightOf = it => {
+    if (isWin(it)) return CATALOG[it.type].sill;
     const h = hostOf(it); return h ? CATALOG[h.type].top : 0;
   };
+  // from the floor up: how low and how high a piece reaches (a low chest and a window over it are not in each other's way)
+  const spanOf = it => { const c = CATALOG[it.type], y = heightOf(it); return [y, c.build ? PART_H : y + (c.h ?? c.top ?? 0.35)]; };
+  const level = (a, b) => { const [a0, a1] = spanOf(a), [b0, b1] = spanOf(b); return a0 < b1 - 0.005 && b0 < a1 - 0.005; };
   const ridersOf = o => CATALOG[o.type].top ? placed.filter(p => p !== o && hostOf(p) === o) : [];
   // where a prop on top goes when its piece has moved or turned: the same spot on the top
   function carry(r, from, to) {
@@ -509,7 +542,9 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
     return { ...r, x: to.x + lx * Math.cos(b) + lz * Math.sin(b), z: to.z - lx * Math.sin(b) + lz * Math.cos(b), ry: (r.ry + to.ry - from.ry + 4) & 3 };
   }
 
-  let placed = items.filter(it => CATALOG[it.type]).map(it => ({ type: it.type, x: +it.x, z: +it.z, ry: (it.ry | 0) & 3,
+  // a window saved anywhere but on the room's two walls stays in the bag
+  const onWall = it => Math.abs((it.ry & 1) ? +it.x : +it.z) < 0.01;
+  let placed = items.filter(it => CATALOG[it.type] && (!isWin(it) || onWall(it))).map(it => ({ type: it.type, x: +it.x, z: +it.z, ry: (it.ry | 0) & 3,
     rf: loose(it.type) ? Math.round(((+it.rf || 0) % 90) / FINE) * FINE % 90 : 0,
     card: it.type === 'stand_card' && typeof it.card === 'string' ? it.card : null }));
   const objs = new Map();                                    // placed item -> its object in the scene
@@ -537,16 +572,120 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
         const m = await modelOf(it.type);
         if (!m || !alive || v !== version) continue;
         o = m.clone(); o.userData.item = it; group.add(o); objs.set(it, o);
+        if (isWin(it)) dressWindow(o);
         if (CATALOG[it.type].use === 'light') o.traverse(q => {   // its own bulb, so each lamp turns on alone
           if (q.isMesh && /Glow/.test(q.material.name)) { q.material = q.material.clone(); q.userData.glow = q.material.emissiveIntensity ?? 1; }
         });
       }
       o.position.set(it.x, heightOf(it), it.z); o.rotation.y = angle(it);
+      if (isWin(it)) {
+        const f = o.userData.wall; if (f) { f.normal.set(-Math.sin(angle(it)), 0, -Math.cos(angle(it))); f.constant = -(f.normal.x * it.x + f.normal.z * it.z); }
+        swingWindow(it);
+      }
     }
     paintCards();
     paintLights();
     unstick();
   }
+  // ---- windows. The pivot one needs a hole in the wall it hangs on, for its back half. Nothing is cut: its sky is painted first, without
+  // depth, then the hole's sides and the turning sash, then a sheet of depth alone over the opening, so the wall (drawn
+  // after) stays out of it.
+  function dressWindow(o) {
+    const sash = o.getObjectByName('Pivot'); if (!sash) return;
+    o.traverse(q => { if (q.isMesh) q.material = q.material.clone(); });   // its own: they are changed below
+    let sky = null; o.traverse(q => { if (q.isMesh && q.material.name === 'M_View') sky = q; });
+    const wall = new THREE.Plane(), panes = [];
+    sash.traverse(q => { if (q.isMesh && !/Glass|Reed/.test(q.material.name)) { q.renderOrder = -4; q.receiveShadow = false; } else if (q.isMesh) panes.push(q); });
+    for (const q of panes) {                                 // the glass: the half in front in its normal turn, the half behind the wall before the lid
+      const m = q.material.clone(), back = new THREE.Mesh(q.geometry, m);
+      Object.assign(m, { clippingPlanes: [wall], transparent: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+        blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
+      back.renderOrder = -3.5; q.add(back);
+    }
+    o.userData.wall = wall;
+    if (!sky) return;
+    sky.renderOrder = -5; sky.material.depthWrite = false; sky.receiveShadow = false;
+    const lid = new THREE.Mesh(sky.geometry, new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }));
+    lid.renderOrder = -3; sky.add(lid);
+    const X = 0.445, Y0 = 0.02, Y1 = 1.6, R = 0.145, deep = WALL_T;   // the opening (window_pivot.glb's own)
+    const line = [[-X, Y1 - R], [-X, Y0], [X, Y0], [X, Y1 - R]];
+    for (let k = 1; k < 9; k++) line.push([X - R + R * Math.cos(k * Y90 / 9), Y1 - R + R * Math.sin(k * Y90 / 9)]);
+    for (let k = 0; k < 9; k++) line.push([-X + R - R * Math.sin(k * Y90 / 9), Y1 - R + R * Math.cos(k * Y90 / 9)]);
+    const pos = [], quad = (a, b) => pos.push(a[0], a[1], 0, b[0], b[1], 0, b[0], b[1], -deep, a[0], a[1], 0, b[0], b[1], -deep, a[0], a[1], -deep);
+    line.forEach((a, k) => quad(a, line[(k + 1) % line.length]));
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals();
+    const rim = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xd9ccb8, roughness: 0.9, side: THREE.DoubleSide }));
+    rim.renderOrder = -4; o.add(rim);
+  }
+  // ---- the sun through them (room-sun.js): shafts, light on the floor and the furniture, motes of dust
+  const sunny = windowSun(renderer, scene, { W, D });
+  const sunBody = [new THREE.Vector4(), new THREE.Vector4()], sunV = new THREE.Vector3();
+  // night: the sky and the light through the windows (room-sun.js), and the room itself turned down and cooler, so the moonlight
+  // shows. Where colours have to be true (커마, 꾸미기, a card up close) the room comes back up; without a window it stays as it is
+  const HUE = [[sun.color, 0xffe9cf, 0x9db6f0], [hemi.color, 0xfff3e2, 0xa9bdf0], [hemi.groundColor, 0xcbbfae, 0x7f8bb0]].map(([c, a, b]) => [c, new THREE.Color(a), new THREE.Color(b)]);
+  const NIGHT_T = 4.2, DIM = 0.52;                           // seconds from one to the other; how far the room goes down
+  let slept = false, dim = -1;
+  function nightfall(dt) {
+    const now = !!rest?.asleep;
+    if (now && !slept) sky.to = 1 - sky.to;
+    slept = now;
+    const go = reduce.matches ? 1 : dt / NIGHT_T;
+    sky.at = sky.at < sky.to ? Math.min(sky.to, sky.at + go) : Math.max(sky.to, sky.at - go);
+    const windows = [...objs.keys()].some(isWin), show = !windows || view?.kind === 'dress' ? 0 : view && view.kind !== 'piece' ? 0.3 : edit.on ? 0.45 : 1;
+    const want = smooth(sky.at) * show, was = dim;
+    dim = dim < 0 || reduce.matches ? want : dim + (want - dim) * Math.min(1, dt * 5);
+    if (Math.abs(dim - want) < 0.001) dim = want;
+    if (dim === was) return;
+    renderer.toneMappingExposure = 1 - DIM * dim;
+    for (const [c, a, b] of HUE) c.lerpColors(a, b, dim);
+    paintLights();
+  }
+  function shine(dt) {
+    const wins = [], things = [], lit = [];
+    for (const [it, o] of objs) {
+      if (isWin(it)) wins.push({ o, side: it.ry & 1, along: it.ry & 1 ? it.z : it.x, sill: heightOf(it), t: winAt.get(lampKey(it))?.t || 0 });
+      else { if (CATALOG[it.type].kind !== 'rug') things.push(o); if (!isWall(it)) lit.push(o); }
+    }
+    const dress = view?.kind === 'dress', who = chibi && chibi.actor.visible && !dress;
+    if (who && wins.length) ['Head', 'Hips'].forEach((n, i) => {
+      const b = chibi.skeleton.getBoneByName(n); if (!b) return sunBody[i].set(0, 0, 0, 0);
+      b.getWorldPosition(sunV); sunBody[i].set(sunV.x, sunV.y + (i ? 0.02 : 0.14), sunV.z, i ? 0.13 : 0.23);
+    });
+    sunny.frame(dt, { wins, things, lit, floor: mats.floor, actor: chibi?.actor, body: who ? sunBody : null, k: dress ? 0 : view?.kind === 'piece' || !view ? 1 : 0.35,
+      still: reduce.matches, height: renderer.domElement.height, camera, dark: smooth(sky.at) });
+  }
+  const SWING = 1.05;                                        // seconds; the window sounds are made to it
+  const winAt = new Map();                                   // key -> { t: 0 shut .. 1 open, to }
+  const smoother = x => { x = THREE.MathUtils.clamp(x, 0, 1); return x * x * x * (x * (x * 6 - 15) + 10); };
+  function swingWindow(it) {
+    const o = objs.get(it), t = winAt.get(lampKey(it))?.t || 0, far = CATALOG[it.type].open; if (!o || !far) return;
+    const part = n => o.getObjectByName(n), one = smoother(t);
+    // two sashes: the left one, with the latch, leads; on the way back it comes last
+    const L = part('Door_L'), R = part('Door_R'), door = part('Door'), slide = part('Slide'), pivot = part('Pivot');
+    if (L) L.rotation.y = -far * smoother(t / 0.88);
+    if (R) R.rotation.y = far * smoother((t - 0.12) / 0.88);
+    if (door) door.rotation.y = -far * one;
+    if (pivot) pivot.rotation.y = far * one;
+    if (slide) { slide.userData.x0 ??= slide.position.x; slide.position.x = slide.userData.x0 - far * one; }
+  }
+  function moveWindows(dt) {
+    let moving = false;
+    for (const it of placed) {
+      const w1 = isWin(it) && winAt.get(lampKey(it)); if (!w1 || w1.t === w1.to) continue;
+      w1.t = reduce.matches ? w1.to : w1.t + Math.sign(w1.to - w1.t) * Math.min(Math.abs(w1.to - w1.t), dt / SWING);
+      if (w1.t !== w1.to) moving = true;
+      swingWindow(it);
+    }
+    if (!moving) ticks.delete(moveWindows);
+  }
+  const winMoving = it => { const w1 = winAt.get(lampKey(it)); return !!w1 && w1.t !== w1.to; };
+  function toggleWindow(it) {
+    const key = lampKey(it), now = winAt.get(key) || { t: 0, to: 0 };
+    now.to = now.to ? 0 : 1; winAt.set(key, now); ticks.add(moveWindows); kick();
+    const done = reduce.matches ? (now.to ? 0 : 0.7) : now.to ? now.t : 1 - now.t;   // turned back half way (or no motion): the sound joins in there
+    sfx.play(it.type + (now.to ? '_open' : '_close'), { chan: key, skip: done * SWING });
+  }
+
   // each stand's own card (item.card); a card that just went in slides down into the groove
   function paintCards(arrive = null) {
     for (const it of placed) {
@@ -700,15 +839,15 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
   const lampAt = new Map();                                  // key -> when it may start to glow: a match is struck first, a chain pulled
   const STRIKE = { light_gothic: 170, light_rococo: 160, light_medieval: 200, light_korean: 180, light_nordic: 140, light_midcentury: 70 };
   function paintLights() {
-    let k = 0;
+    const up = 1 / renderer.toneMappingExposure; let k = 0;   // at night the picture is turned down, not the lamps
     for (const it of placed) {
       const o = objs.get(it); if (!o || CATALOG[it.type].use !== 'light') continue;
       const key = lampKey(it), lv = lit.get(key) || 0, at = o.getObjectByName('Light_Point');
-      o.traverse(m => { if (m.isMesh && m.userData.glow !== undefined) m.material.emissiveIntensity = m.userData.glow * LAMP.core * lv; });
+      o.traverse(m => { if (m.isMesh && m.userData.glow !== undefined) m.material.emissiveIntensity = m.userData.glow * LAMP.core * lv * up; });
       let halo = o.userData.halo;
       if (!halo && at) { halo = o.userData.halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); halo.scale.setScalar(0.5); at.add(halo); }
       if (halo) { halo.visible = lv > 0.01; halo.material.opacity = LAMP.halo * lv; }
-      if (lv > 0.01 && at && k < pool.length) { o.updateMatrixWorld(true); at.getWorldPosition(pool[k].position); pool[k].intensity = LAMP.power * lv; k++; }
+      if (lv > 0.01 && at && k < pool.length) { o.updateMatrixWorld(true); at.getWorldPosition(pool[k].position); pool[k].intensity = LAMP.power * lv * (1 + (up - 1) * 0.6); k++; }
     }
     for (; k < pool.length; k++) pool[k].intensity = 0;
     kick();
@@ -1168,6 +1307,103 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
       if (x >= 1) { const next = mover?.next; finish(); next?.(); }
     } });
   }
+  // ---------------------------------------------------------------- opening and shutting a window by hand (owner 2026-12-23)
+  // A click walks the chibi to where its hands find the sash. Two sashes: it stands between them, takes both by their
+  // edges and steps back as they come. One: it walks round with it, a hand on the edge to pull it, both to push it shut.
+  // The slim one is walked along its rail; the pivot is pushed on one half to open, on the other to shut. The window
+  // leads (moveWindows, and its sound), the feet and hands follow it. Everything below is in the window's own space:
+  // x along the wall, z out into the room; t: 0 shut .. 1 open.
+  const HEAD = 0.34;                                         // how far a sash keeps from the middle of the chibi
+  function sashOf(it) {                                      // t -> [[hinge x, z, edge x, z]]
+    const o = objs.get(it), far = CATALOG[it.type].open; if (!o || !far) return null;
+    const at = n => o.getObjectByName(n)?.position, L = at('Door_L'), R = at('Door_R'), door = at('Door'), slide = o.getObjectByName('Slide'), pivot = at('Pivot');
+    const arm = (h, len, a) => [h.x, h.z, h.x + len * Math.cos(a), h.z + Math.abs(len) * Math.sin(a)];
+    if (L && R) return { kind: 'pair', at: t => [arm(L, -L.x - 0.02, far * smoother(t / 0.88)), arm(R, -R.x + 0.02, far * smoother((t - 0.12) / 0.88))] };
+    if (door) return { kind: 'door', at: t => [arm(door, -2 * door.x - 0.02, far * smoother(t))] };
+    if (slide) { const x0 = (slide.userData.x0 ??= slide.position.x) - 0.52, z = slide.position.z + 0.04; return { kind: 'slide', at: t => [[x0 - far * smoother(t) + 0.5, z, x0 - far * smoother(t), z]] }; }
+    return pivot ? { kind: 'pivot', at: t => [arm(pivot, -0.41, far * smoother(t)), arm(pivot, 0.41, -far * smoother(t))] } : null;
+  }
+  function wayWith(it, opening) {                            // { pos(t), grips(t) }, or null where there is no room for it
+    const sash = sashOf(it); if (!sash) return null;
+    const N = 20, free = q => { const p = local(it, q[0], q[1]); return p.x >= BODY && p.x <= W - BODY && p.z >= BODY && p.z <= D - BODY && !inside(p); };
+    const gap = (q, [ax, az, bx, bz]) => { const u = THREE.MathUtils.clamp(((q[0] - ax) * (bx - ax) + (q[1] - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2), 0, 1); return Math.hypot(q[0] - ax - u * (bx - ax), q[1] - az - u * (bz - az)); };
+    const clear = (q, t, R = HEAD) => sash.at(t).every(g => gap(q, g) >= R - 0.02);
+    const on = ([ax, az, bx, bz], k, off = 0) => { const l = Math.hypot(bx - ax, bz - az), side = Math.sign(bx - ax) || 1; return [ax + (bx - ax) * k - (bz - az) / l * off * side, az + (bz - az) * k + Math.abs(bx - ax) / l * off]; };
+    const half = opening ? 1 : 0;                            // the pivot's: the half that goes out through the wall, or the one that came in
+    const grips = t => { const g = sash.at(t); return sash.kind === 'pair' ? g.map(v2 => on(v2, 0.94, 0.02)) : sash.kind === 'pivot' ? [on(g[half], 0.88, 0.03), on(g[half], 0.5, 0.03)] : sash.kind === 'slide' ? [on(g[0], 1, 0.03), on(g[0], 0.78, 0.03)] : [on(g[0], 0.94, 0.03), on(g[0], 0.68, 0.03)]; };
+    const table = list => ({ grips, kind: sash.kind, pos: t => { const v2 = THREE.MathUtils.clamp(t, 0, 1) * N, k = Math.min(N - 1, Math.floor(v2)), f = v2 - k; return [0, 1].map(c => list[k][c] * (1 - f) + list[k + 1][c] * f); } });
+    for (let R = HEAD; R <= 0.92; R += 0.08) {               // farther out when a chest stands under it
+      let list = [];
+      for (let k = 0; k <= N; k++) {
+        const t = k / N, g = sash.at(t);
+        if (sash.kind === 'pair') { let z = g[0][1] + R; while (z < 1.4 && !clear([0, z], t, R)) z += 0.01; list.push([0, z]); }
+        else if (sash.kind === 'pivot') list.push(opening ? [0.24, g[1][1] + R] : on(g[0], 0.7, R));
+        else list.push(sash.kind === 'slide' ? [g[0][2] + 0.06, g[0][1] + R] : on(g[0], 0.78, R));
+      }
+      if (sash.kind === 'pair') { for (let k = 1; k <= N; k++) list[k][1] = Math.max(list[k][1], list[k - 1][1]); list = list.map((q, k) => [0, [-2, -1, 0, 1, 2].reduce((n, d2) => n + list[THREE.MathUtils.clamp(k + d2, 0, N)][1], 0) / 5]); }
+      if (list.every((q, k) => free(q) && clear(q, k / N))) return table(list);
+    }
+    // no room to go along: from one spot the sash swings clear of, the nearest to it
+    let best = null, bd = 1.5;
+    for (let x = -1.6; x <= 1.6; x += 0.08) for (let z = 0.42; z <= 1.6; z += 0.08) {
+      const q = [x, z], dd = [0, 0.4, 0.8].reduce((n, t) => n + Math.hypot(...grips(t)[0].map((v2, c) => v2 - q[c])), 0) / 3;
+      if (dd < bd && free(q) && [0, 0.2, 0.35, 0.5, 0.65, 0.8, 1].every(t => clear(q, t))) { bd = dd; best = q; }
+    }
+    return best && table(Array(N + 1).fill(best));
+  }
+  const winT = it => winAt.get(lampKey(it))?.t || 0, opens = it => !winAt.get(lampKey(it))?.to;
+  function handleWindow(it) {
+    const opening = opens(it), way = chibi && dims && !reduce.matches && wayWith(it, opening), a = chibi.actor;
+    const from = way && local(it, ...way.pos(winT(it)));
+    if (!way || Math.hypot(from.x - a.position.x, from.z - a.position.z) > 0.3) { face(it); toggleWindow(it); return; }   // no way to it: from here
+    endEmote(false); clearTimeout(waveT); walking = running = false; standStill();
+    const S = ['L', 'R'].map(k => spot(chibi.skeleton.getBoneByName('UpperArm_' + k))), arm = spot(chibi.skeleton.getBoneByName('LowerArm_L')).distanceTo(S[0]) + spot(chibi.skeleton.getBoneByName('LowerArm_L')).distanceTo(spot(chibi.skeleton.getBoneByName('Hand_L')));
+    const o = objs.get(it), low = o.getObjectByName('Door_L') || o.getObjectByName('Door') || o.getObjectByName('Slide') || o.getObjectByName('Pivot');
+    const high = Math.max(new THREE.Box3().setFromObject(low).min.y + 0.07, S[0].y + 0.05);   // the hands: at the shoulder, or the foot of the sash
+    const p0 = a.position.clone(), r0 = a.rotation.y; p0.y = 0;
+    const aside = way.kind === 'pair' ? 0.25 : way.kind === 'door' && opening ? 0.95 : 0.6;   // turned a little to the camera: from straight behind, its head hides what the hands do
+    let tilt = 0;
+    const yawAt = t => { const q = way.pos(t), g = way.grips(t), n = g.length, m = g.reduce((v2, h) => [v2[0] + h[0] / n, v2[1] + h[1] / n], [0, 0]); const p = local(it, ...q), to = local(it, ...m); return Math.atan2(to.x - p.x, to.z - p.z) + tilt; };
+    tilt = THREE.MathUtils.clamp(short(turned.nowYaw - yawAt(0)), -aside, aside);   // the same side all the way through
+    const t0 = winT(it), turn = short(yawAt(t0) - r0), tTurn = turnTime(turn), tGo = tTurn + 0.24;
+    const only = way.kind === 'door' && opening;             // pulled with the hand on the edge's side
+    let went = false, freed = 0, done = 0, ph = 0, gait = 0, last = null, t1 = 0;
+    // which hand takes what, as it will stand
+    const side = (() => { const p = local(it, ...way.pos(t0)), c = Math.cos(r0 + turn), s = Math.sin(r0 + turn); return way.grips(t0).map(q => { const v2 = local(it, ...q); return (v2.x - p.x) * c - (v2.z - p.z) * s; }); })();
+    const hands = side.length > 1 && !only ? (side[0] >= side[1] ? [0, 1] : [1, 0]) : side[0] >= 0 ? [0, null] : [null, 0];
+    const finish = () => { limp(); a.position.y = 0; a.rotation.set(0, a.rotation.y, 0); unstick(); kick(); };
+    setMover({ finish, step: t => {
+      const dt = Math.max(1e-3, t - t1), f = flex = FLEX(); t1 = t;
+      if (!went && t >= tGo) { went = true; if (opens(it) === opening) toggleWindow(it); }
+      const now = winT(it), p = local(it, ...way.pos(now)), k = smooth(t / tTurn);
+      let y = 0;
+      if (t < tTurn) { y = pivot(f, t / tTurn, r0, turn); a.position.set(p0.x + (p.x - p0.x) * k, y, p0.z + (p.z - p0.z) * k); }
+      else { a.position.set(p.x, 0, p.z); a.rotation.y += short(yawAt(now) - a.rotation.y) * Math.min(1, dt * 14); }
+      // the feet keep up with it
+      if (went && last) {
+        const mx = p.x - last.x, mz = p.z - last.z, way2 = Math.hypot(mx, mz), ahead = Math.sign(mx * Math.sin(a.rotation.y) + mz * Math.cos(a.rotation.y)) || 1;
+        gait += (Math.min(1, way2 / dt / 0.45) - gait) * Math.min(1, dt * 12); ph += way2 / 0.42 * ahead;
+        for (const j of [0, 1]) { const w1 = (ph + j / 2) * Math.PI * 2; f.up[j] += 0.42 * Math.sin(w1) * gait + 0.12 * gait; f.knee[j] += 0.55 * Math.max(0, Math.cos(w1)) * gait + 0.14 * gait; }
+        a.position.y = 0.012 * gait * Math.abs(Math.sin(ph * Math.PI * 2));
+      }
+      last = p;
+      const still = went && !winMoving(it); if (still) freed = Math.min(1, freed + dt / 0.34);
+      const take = smooth((t - tTurn * 0.6) / 0.26) * (1 - smooth(freed)), part = went ? Math.min(1, Math.abs(now - t0)) : 0, haul = Math.sin(Math.PI * Math.min(1, part * 1.15));
+      // leaning in to reach it, back to pull, into it to push
+      const pull = opening && way.kind !== 'pivot' && way.kind !== 'slide';
+      const heave = Math.sin(Math.PI * THREE.MathUtils.clamp((t - tGo + 0.12) / 0.34, 0, 1));   // a small bend of the knees as it takes the weight
+      a.position.y -= crouch(f, 0.3 * heave);
+      f.lean += 0.14 * take * (1 - haul) + (pull ? -0.26 : 0.24) * haul * (1 - freed); f.nod -= 0.12 * take + (pull ? -0.1 : 0.1) * haul * (1 - freed);
+      a.updateMatrixWorld(true);
+      const g = way.grips(now).map(q => { const v2 = local(it, ...q); v2.y = high; return a.worldToLocal(v2); });
+      f.hands = hands.map((n, j) => {
+        if (n === null) return { x: 0, y: 0, z: 0, w: 0, lay: 0 };
+        const d1 = g[n].distanceTo(S[j]) / arm;              // out of its reach: the arm lets go
+        return { x: g[n].x, y: g[n].y, z: g[n].z, w: take * (1 - 0.85 * smooth((d1 - 2.6) / 0.8)), lay: 0 };
+      });
+      if (freed >= 1) { done += dt; if (done > 0.05) { const next = mover?.next; finish(); next?.(); } }
+    } });
+  }
   // asleep: a soft z now and then off the forehead, and a bubble at the nose that swells as it breathes out and draws in
   // as it breathes in (none with less motion)
   const zTex = (() => {
@@ -1267,6 +1503,7 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
   // a seat is used from its front: the free spot nearest to it there, at the end of a sofa nearer to the chibi
   function frontOf(it) {
     if (CATALOG[it.type].use === 'bed') return edgeOf(it)?.q || null;
+    if (isWin(it)) { const way = wayWith(it, opens(it)); return way ? local(it, ...way.pos(winT(it))) : null; }
     const near = CATALOG[it.type].size[1] / 2 + REACH + 0.04;
     for (const lx of nearEnd(it)) for (let out = 0; out <= 0.36; out += 0.04) {
       const q = local(it, lx, near + out);
@@ -1308,7 +1545,7 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
     if (rest?.it === it) return;
     if (rest) getUp();                                       // off this one first, then over to the other
     if (mover) { mover.next = () => goTo(it, act, side); return; }
-    const p = chibi.actor.position, b = boxOf(hostOf(it) || it, REACH + 0.06), cl = THREE.MathUtils.clamp, seat = /^(seat|bed)$/.test(CATALOG[it.type].use);
+    const p = chibi.actor.position, b = boxOf(hostOf(it) || it, REACH + 0.06), cl = THREE.MathUtils.clamp, seat = /^(seat|bed|window)$/.test(CATALOG[it.type].use);
     const front = seat && !side ? frontOf(it) : null;
     if (front) {
       const via = wayRound(p, front), far = Math.hypot(front.x - p.x, front.z - p.z);
@@ -1342,7 +1579,7 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
     const a = chibi.actor, t = trip, dx = t.to.x - a.position.x, dz = t.to.z - a.position.z, far = Math.hypot(dx, dz);
     const stop = use => {                                    // there (it uses the piece), or no way round (it just stops)
       trip = null; walking = running = false; chibi.play('Idle', 0.2); chibi.mixer.timeScale = 1;
-      if (use && placed.includes(t.it)) { if (!/^(seat|bed)$/.test(CATALOG[t.it.type].use)) face(t.it); t.act(); }   // a seat, a bed: it turns by itself
+      if (use && placed.includes(t.it)) { if (!/^(seat|bed|window)$/.test(CATALOG[t.it.type].use)) face(t.it); t.act(); }   // a seat, a bed, a window: it turns by itself
       kick();
     };
     if (t.via.length && far < 0.05) { t.to = t.via.shift(); t.best = Infinity; t.stuck = 0; return; }   // round the corner
@@ -1443,10 +1680,10 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
         const host = hostOf(it), h = heightOf(it), y = h + 0.007, x = it.x, z = it.z, e = 0.006;
         put(axes, [[0, y, z, W, y, z], [x, h, z, x, WALL_H, z], [x, y, 0, x, y, D], [x, 0, e, x, WALL_H, e], [e, 0, z, e, WALL_H, z]]);
         const [sx, sz] = CATALOG[it.type].size, a = angle(it), c = Math.cos(a), s = Math.sin(a);
-        const at = (u, v) => [x + u * c + v * s, y + 0.002, z - u * s + v * c], hx = sx / 2, hz = sz / 2;
-        const p = [at(-hx, -hz), at(hx, -hz), at(hx, hz), at(-hx, hz)];
+        const at = (u, v) => [x + u * c + v * s, y + 0.002, z - u * s + v * c], hx = sx / 2, win = isWin(it), hz = win ? sz : sz / 2, bz = win ? 0.01 : -hz;
+        const p = [at(-hx, bz), at(hx, bz), at(hx, hz), at(-hx, hz)];
         put(shape, [...p.map((q, k) => [...q, ...p[(k + 1) % 4]]), [...at(0, hz), ...at(0, hz + 0.16)]]);
-        mesh.visible = !isWall(it);
+        mesh.visible = !isWall(it) && !win;
         // on the floor a patch round the prop, kept inside the room; on a piece, its whole top
         const b = host ? boxOf(host) : { x0: Math.max(0, x - 0.8), x1: Math.min(W, x + 0.8), z0: Math.max(0, z - 0.8), z1: Math.min(D, z + 0.8) };
         mesh.scale.set(b.x1 - b.x0, 1, b.z1 - b.z0); mesh.position.set((b.x0 + b.x1) / 2, h + 0.005, (b.z0 + b.z1) / 2);
@@ -1470,7 +1707,7 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
     return out;
   };
   const report = () => onEdit?.({ on: edit.on, holding: edit.held?.type || null, fine: edit.held ? loose(edit.held.type) : false,
-    turns: edit.held ? !isWall(edit.held) : false, picked: view?.kind === 'piece' ? { type: view.item.type, on: ridersOf(view.item).length, unpaid: unbought().includes(view.item) } : null,
+    turns: edit.held ? !isWall(edit.held) && !isWin(edit.held) : false, picked: view?.kind === 'piece' ? { type: view.item.type, on: ridersOf(view.item).length, unpaid: unbought().includes(view.item) } : null,
     valid: edit.valid, left: ownedLeft() });
   // where the held piece would go for a floor point, and whether it may
   const isWall = it => CATALOG[it.type]?.kind === 'wall';
@@ -1484,20 +1721,35 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
     if (it.x - hx < NEAR) it.x = hx + GAP;
     if (it.z - hz < NEAR) it.z = hz + GAP;
     for (const o of placed) {
-      if (!isWall(o) || o === it) continue;
+      if (o === it || !(isWall(o) || (isWin(o) && level(it, o)))) continue;   // and in front of a window it would stand in
       const wb = boxOf(o), alongZ = o.ry & 1;                // alongZ: the wall runs along z, its faces look along x
       const [c, h, lo, hi, s0, s1, sh] = alongZ ? [it.x, hx, wb.x0, wb.x1, wb.z0, wb.z1, hz] : [it.z, hz, wb.z0, wb.z1, wb.x0, wb.x1, hx];
       const side = alongZ ? it.z : it.x;
       if (side + sh <= s0 || side - sh >= s1) continue;      // not alongside this wall
       let to = null;
       if (c >= (lo + hi) / 2) { const gap = c - h - hi; if (gap > -h && gap < NEAR) to = hi + GAP + h; }
-      else { const gap = lo - (c + h); if (gap > -h && gap < NEAR) to = lo - GAP - h; }
+      else if (!isWin(o)) { const gap = lo - (c + h); if (gap > -h && gap < NEAR) to = lo - GAP - h; }
       if (to !== null) { if (alongZ) it.x = to; else it.z = to; }
     }
     it.x = cl(it.x, hx + GAP, W - hx - GAP); it.z = cl(it.z, hz + GAP, D - hz - GAP);
   }
+  // a window hangs on the room's two walls only (owner: not on a 가벽)
+  const faces = [{ ry: 0, line: 0, lo: 0.02, hi: W - 0.02 }, { ry: 1, line: 0, lo: 0.02, hi: D - 0.02 }];
+  function hang(it, f, along) {
+    const h = CATALOG[it.type].size[0] / 2, a = THREE.MathUtils.clamp(Math.round(along / PROP_GRID) * PROP_GRID, f.lo + h, f.hi - h);
+    it.ry = f.ry; it.rf = 0; it.x = it.gx = f.ry ? f.line : a; it.z = it.gz = f.ry ? a : f.line;
+    return f.hi - f.lo >= h * 2 && allowed(it);
+  }
   function snap(it, px, pz) {
     const [hx, hz] = half(it);
+    if (isWin(it)) {                                         // the nearest wall face
+      let best = null, bd = Infinity;
+      for (const f of faces) {
+        const u = f.ry ? pz : px, v2 = f.ry ? px : pz, dd = Math.hypot(Math.max(f.lo - u, 0, u - f.hi), v2 - f.line) - (f.ry === (it.ry & 1) ? 0.001 : 0);
+        if (dd < bd) { bd = dd; best = f; }
+      }
+      return hang(it, best, best.ry ? pz : px);
+    }
     if (isWall(it)) {
       // a 가벽 goes on the nearest line between two tiles: ry 0 along x (a line z = j), ry 1 along z (a line x = i)
       it.ry &= 1; it.rf = 0; it.gx = px; it.gz = pz;
@@ -1532,13 +1784,20 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
   }
   // furniture a new 가벽 would cut only a little into (its back by the line): it steps off the wall's face once the wall is down
   const backedOn = (fu, wl) => {
-    if (CATALOG[fu.type].kind !== 'furniture') return false;
+    if (CATALOG[fu.type].kind !== 'furniture' || (isWin(wl) && !level(fu, wl))) return false;
     const fb = boxOf(fu), wb = boxOf(wl); if (!hit(boxOf(fu, GAP + 0.005), wb)) return false;
     const pen = wl.ry & 1 ? Math.min(fb.x1 - wb.x0, wb.x1 - fb.x0) : Math.min(fb.z1 - wb.z0, wb.z1 - fb.z0);
     return pen < 0.35;
   };
+  // whether a piece has room to step out from behind a new window
+  function stepsOut(fu, wn) {
+    const t = { ...fu }, wb = boxOf(wn), [hx, hz] = half(t), on = ridersOf(fu);
+    if (wn.ry & 1) t.x = wb.x1 + GAP + hx; else t.z = wb.z1 + GAP + hz;
+    const b = boxOf(t, -0.005);
+    return b.x1 <= W && b.z1 <= D && !placed.some(o => o !== fu && !on.includes(o) && !isRug(o) && level(t, o) && hit(b, boxOf(o, -0.005)));
+  }
   function allowed(it) {
-    const wall = isWall(it), b = boxOf(it, -0.005), host = hostOf(it), rug = isRug(it);
+    const wall = isWall(it), win = isWin(it), b = boxOf(it, -0.005), host = hostOf(it), rug = isRug(it);
     for (const o of placed) {
       if (o === it || o === host) continue;
       if (rug) { if ((isWall(o) || isRug(o)) && hit(b, boxOf(o, -0.005))) return false; continue; }   // a rug goes under any piece; not over another rug, not through a 가벽
@@ -1550,6 +1809,9 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
         continue;
       }
       if (wall && backedOn(o, it)) continue;
+      if (win && backedOn(o, it)) { if (stepsOut(o, it)) continue; return false; }
+      if (win && hostOf(o) && backedOn(hostOf(o), it)) continue;   // it steps out with the chest it is on
+      if ((win || isWin(o)) && !level(it, o)) continue;       // over it or under it
       if (hit(b, boxOf(o, -0.005))) return false;
     }
     return true;
@@ -1566,7 +1828,7 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
     });
     g.traverse(o => {                                        // its own materials, so tinting it leaves the placed copies alone
       if (!o.isMesh) return;
-      o.material = o.material.clone();
+      o.material = o.material.clone(); sunny.sky(o.material);
       o.material.transparent = true; o.material.opacity = 0.62; o.material.depthWrite = false;
       o.material.emissive = new THREE.Color(0x000000); o.castShadow = false;
     });
@@ -1590,8 +1852,20 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
     ray.setFromCamera(ndc, camera);
     return ray.ray.intersectPlane(floorPlane, new THREE.Vector3());
   }
+  // a held window: the spot on the wall under the pointer (off the walls: the floor, and the wall nearest to it)
+  function wallAt() {
+    let best = null, bt = Infinity; const { origin: o, direction: q } = ray.ray;
+    for (const f of faces) {
+      const t = f.ry ? (f.line - o.x) / q.x : (f.line - o.z) / q.z; if (!(t > 0) || t >= bt) continue;
+      const u = f.ry ? o.z + q.z * t : o.x + q.x * t, y = o.y + q.y * t;
+      if (y < 0 || y > WALL_H || u < f.lo - 0.05 || u > f.hi + 0.05) continue;
+      bt = t; best = f.ry ? { x: f.line, z: u } : { x: u, z: f.line };
+    }
+    return best;
+  }
   function aimAt(e) {                                        // where the held piece should go: a prop over a chest means its top
     const p = floorAt(e);
+    if (isWin(edit.held)) return wallAt() || p;
     if (CATALOG[edit.held.type].kind !== 'prop' || CATALOG[edit.held.type].floor) return p;
     const hosts = placed.filter(o => CATALOG[o.type].top && objs.get(o)), h = ray.intersectObjects(hosts.map(o => objs.get(o)), true)[0];
     if (!h) return p;
@@ -1624,9 +1898,11 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
     const it = usable(e);
     if (!it) { trip = null; getUp(); return; }               // a click anywhere else gets the chibi up (or stops its walk)
     const use = CATALOG[it.type].use;
+    if (use === 'window' && !chibi) { toggleWindow(it); return; }
     canvas.style.cursor = '';
     goTo(it, () => {
       if (use === 'light') toggleLamp(it);
+      else if (use === 'window') handleWindow(it);
       else if (use === 'seat' || use === 'bed') restOn(it);
       else if (it.type === 'stand_card') api.focus(it); else api.dress(it);
     });
@@ -2184,6 +2460,9 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
     },
     rotate(dir = 1) {                                        // 1: to the right (clockwise from above), -1: to the left
       const it = edit.held; if (!it) return;
+      if (isWin(it)) {                                       // over to the other wall
+        edit.valid = hang(it, faces[it.ry ^ 1], it.ry ? it.z : it.x); paintGhost(); return;
+      }
       it.ry = isWall(it) ? (it.ry & 1) ^ 1 : (it.ry - dir + 4) & 3;
       edit.valid = snap(it, it.gx ?? it.x, it.gz ?? it.z); paintGhost();
     },
@@ -2198,7 +2477,7 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
       const it = edit.held; if (!it || !edit.valid) return false;
       const { from, riders = [], ...clean } = it;
       dropGhost(); placed.push(clean, ...riders.map(r => carry(r, from, clean)));
-      if (isWall(clean)) for (const o of placed.slice()) if (backedOn(o, clean)) {   // off the new wall's face, with what is on it
+      if (isWall(clean) || isWin(clean)) for (const o of placed.slice()) if (backedOn(o, clean)) {   // off the new wall's (or window's) face, with what is on it
         const was = { ...o }, on = ridersOf(o); snap(o, o.x, o.z);
         for (const r of on) Object.assign(r, carry(r, was, o));
       }
@@ -2432,7 +2711,7 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
       o.geometry.dispose();
       [].concat(o.material).forEach(m => { if (seen.has(m)) return; seen.add(m); m.map?.dispose(); m.dispose(); });
     });
-    lens.dispose(); renderer.dispose(); pmrem.dispose();
+    sunny.dispose(); lens.dispose(); renderer.dispose(); pmrem.dispose();
     host.innerHTML = '';
   }
 
