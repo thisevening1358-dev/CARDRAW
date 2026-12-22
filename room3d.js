@@ -740,7 +740,8 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
   // Sitting down (owner 2026-12-22): it walks round to the front of the seat, turns its back to it in small steps, dips,
   // hops up backwards and sinks into the cushion. Done on the bones here, not in a clip: every seat has its own height
   // and depth, and the hop has to end exactly on it. Lying down (same day): it belly flops over the edge of the bed, kicks
-  // its way up, crawls to the pillow, rolls over onto its back and falls asleep with both hands on its belly.
+  // its way up, crawls to the pillow, rolls over onto its back and falls asleep with both hands on its belly. Getting up
+  // from there: the eyes open first, it rolls onto its side, lets its legs down over the edge, sits up and stands.
   let rest = null, dims = null;                              // rest: { it, kind: 'sit' | 'lie', back: where it gets up to }
   function preparePoses(c) {
     const a = c.actor, ry = a.rotation.y;
@@ -781,8 +782,8 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
   // what is laid over the playing clip, in radians: legs [left, right] (up: thigh forward, knee, foot), the back, the
   // head and the arms, plus the squash of the whole body. The mixer does not write a bone whose value stays the same,
   // so what was added is taken off again before it runs
-  // hands: where the wrists are held, in the body's own space ({ x, y, z, w: how firmly, lay: the palm turned down onto it }), the arms bent to reach
-  const FLEX = () => ({ up: [0, 0], knee: [0, 0], foot: [0, 0], lean: 0, sway: 0, neck: 0, nod: 0, look: 0, arm: 0, swing: 0, squash: 0, hands: null });
+  // leg: both thighs swung sideways. hands: where the wrists are held, in the body's own space ({ x, y, z, w: how firmly, lay: the palm turned down onto it }), the arms bent to reach
+  const FLEX = () => ({ up: [0, 0], knee: [0, 0], foot: [0, 0], leg: 0, lean: 0, sway: 0, neck: 0, nod: 0, look: 0, arm: 0, swing: 0, squash: 0, hands: null });
   const AX = new THREE.Vector3(1, 0, 0), AY = new THREE.Vector3(0, 1, 0), AZ = new THREE.Vector3(0, 0, 1);
   const bent = [], qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), va = new THREE.Vector3();
   let flex = null, plain = null;                             // plain: the actor's own scale
@@ -823,7 +824,7 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
     if (!flex) return;
     plain ??= chibi.actor.scale.clone();
     const f = flex;
-    ['L', 'R'].forEach((s, k) => { bend('Thigh_' + s, AX, -f.up[k]); bend('Shin_' + s, AX, f.knee[k]); bend('Foot_' + s, AX, f.foot[k]); });
+    ['L', 'R'].forEach((s, k) => { bend('Thigh_' + s, AX, -f.up[k]); bend('Thigh_' + s, AY, f.leg); bend('Shin_' + s, AX, f.knee[k]); bend('Foot_' + s, AX, f.foot[k]); });
     bend('Spine', AX, f.lean * 0.6); bend('Chest', AX, f.lean * 0.4);
     bend('Spine', AZ, f.sway); bend('Neck', AX, f.neck);
     bend('Head', AX, f.nod); bend('Head', AY, f.look);
@@ -1068,11 +1069,85 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
     };
     setMover({ step });
   }
+  // the side of a bed it gets up on: a free one it can walk away from, the nearer to where it climbed on; { k: which, z: along the bed, q: to stand }
+  function sideOf(it, near) {
+    const sx = CATALOG[it.type].size[0]; let best = null, bd = Infinity;
+    for (const k of [-1, 1]) [0.34, 0.46, 0.22].forEach((z, n) => {
+      for (let far = REACH + 0.04; far <= REACH + 0.37; far += 0.04) {
+        const q = local(it, k * (sx / 2 + far), z);
+        if (q.x < BODY || q.x > W - BODY || q.z < BODY || q.z > D - BODY || inside(q)) continue;
+        const d = q.distanceTo(near) + n * 0.15;
+        if (d < bd && wayRound(q, near, null)) { bd = d; best = { k, z, q }; }
+        break;
+      }
+    });
+    return best;
+  }
+  function wakeUp(was, { k: m, z, q }) {                     // m: 1 or -1, the side of the bed
+    const it = was.it, c = CATALOG[it.type], a = chibi.actor, sx = c.size[0], yaw = angle(it) + m * Math.PI / 2, f0 = flex;
+    const top = surfaceAt(it, local(it, 0, 0.1), heightOf(it) + c.at), out = local(it, m, 0).sub(local(it, 0, 0));
+    const q0 = a.quaternion.clone(), sit = new THREE.Quaternion().setFromAxisAngle(AY, yaw), LEAN = Math.PI / 2 - 0.35;
+    const onSide = r => sit.clone().multiply(new THREE.Quaternion().setFromAxisAngle(AZ, -m * r));   // facing out, the head toward the pillow by r
+    // the hips: where they are, on the side nearer the edge, sitting on the edge
+    const H0 = new THREE.Vector3(0, dims.hip, 0).applyQuaternion(q0).add(a.position), H1 = H0.clone().addScaledVector(out, sx / 2 - 0.3), H2 = local(it, m * (sx / 2 - 0.1), z);
+    H1.y = top + 0.17; H2.y = top + dims.thigh * 0.36;
+    const prop = local(it, m * (sx / 2 - 0.15), z - 0.26); prop.y = top + 0.045;   // where the lower hand pushes
+    const tRoll = 0.62, tLegs = 1.02, tRise = 1.36, tSit = 1.92, tHop = 2.2, tLand = 2.5, tEnd = 3.05;
+    const part = (t, from, till) => THREE.MathUtils.clamp((t - from) / (till - from), 0, 1), v = new THREE.Vector3(), H = new THREE.Vector3(), Q = new THREE.Quaternion();
+    const spring = (s, w, damp) => s > 0 ? Math.exp(-damp * s) * Math.sin(w * s) : 0;
+    const start = f0?.hands || [1, -1].map(n => ({ x: n * 0.2, y: 0.3, z: 0.05, w: 0, lay: 0 }));
+    const finish = () => { limp(); a.rotation.set(0, yaw, 0); a.position.set(q.x, 0, q.z); unstick(); kick(); };
+    let heard = false;
+    if (chibi.clips.Lie_Sleep !== chibi.clips.Idle) chibi.play('Idle', 0.4);
+    const step = t => {
+      const f = flex = FLEX();
+      // 1. the eyes open, close once more, and the head turns to the side it will get up on
+      mover.shut = t > 0.26 && t < 0.38;
+      const roll = smooth(part(t, tRoll, tLegs + 0.08)), legs = smooth(part(t, tLegs, tRise)), rise = smooth(part(t, tRise, tSit)), hop = part(t, tHop, tLand);
+      f.look = m * 0.34 * smooth(part(t, 0.3, 0.6)) * (1 - roll) + (f0?.look || 0) * (1 - smooth(part(t, 0, 0.25)));
+      // 2. onto its side with the knees drawn up, 3. the legs out over the edge and down, the body coming up after them
+      Q.slerpQuaternions(q0, onSide(LEAN), roll); if (rise > 0) Q.copy(onSide(LEAN * (1 - rise)));
+      const edge = smooth(part(t, tLegs - 0.06, tRise + 0.04)), y1 = H0.y + (H1.y - H0.y) * roll;   // to the very edge first, so the legs hang free of the mattress
+      H.lerpVectors(H0, H1, roll).lerp(H2, edge); H.y = y1 + (H2.y - y1) * rise;
+      H.y += 0.05 * Math.sin(Math.PI * roll) - 0.02 * spring(t - tSit + 0.06, 14, 7);
+      const down = Math.sin(Math.PI * part(t, tRise - 0.1, tSit)), dangle = 0.16 * spring(t - tSit + 0.1, 11, 4);
+      for (const n of [0, 1]) {
+        f.up[n] = 0.95 * roll + 0.5 * legs; f.knee[n] = 1.15 * roll * (1 - legs) + 0.3 * legs + 1.1 * rise + (n ? -dangle : dangle);
+      }
+      f.leg = m * 0.75 * down;
+      f.sway = -m * 0.16 * Math.sin(Math.PI * rise); f.nod = 0.16 * Math.sin(Math.PI * part(t, tRise + 0.2, tHop));   // the heavy head comes last
+      f.lean = 0.1 * rise;
+      if (t >= tRise && !heard) { heard = true; sfx.play(it.type + '_up', { chan: 'body' }); }
+      // 4. off the edge: the feet reach the floor with the knees bent, then it stands up
+      let left = 1;
+      if (hop > 0) {
+        left = 1 - smooth(hop);
+        for (const n of [0, 1]) { f.up[n] *= left; f.knee[n] *= left; } f.lean *= left; f.nod *= left;
+        const dip = hop < 1 ? smooth((hop - 0.3) / 0.7) : 1 - smooth(part(t, tLand + 0.03, tEnd - 0.12)), low = crouch(f, 0.85 * dip);
+        v.set(q.x, dims.hip - low, q.z); H.lerp(v, smooth(hop)); H.y += 0.045 * Math.sin(Math.PI * hop);
+        f.arm = 0.4 * Math.sin(Math.PI * part(t, tHop, tEnd));
+      }
+      a.quaternion.copy(Q); a.position.copy(H).sub(v.set(0, dims.hip, 0).applyQuaternion(Q));
+      // the hands: off the belly, the lower one pushes it up from the mattress, then both beside it on the edge
+      a.updateMatrixWorld(true);
+      const push = smooth(part(t, tLegs - 0.1, tRise)) * (1 - smooth(part(t, tSit - 0.12, tSit + 0.12))), P = a.worldToLocal(prop.clone()), sat = smooth(part(t, tSit - 0.2, tSit + 0.1));
+      f.hands = [1, -1].map((n, i) => {
+        let h = blend(start[i], { x: n * 0.1, y: 0.4, z: 0.17, w: 1, lay: 0.4 }, roll);
+        h = blend(h, { x: n * 0.2, y: 0.27, z: 0.03, w: 1, lay: 0 }, sat);
+        if (n === m) h = blend(h, { x: P.x, y: P.y, z: P.z, w: 1, lay: 0 }, push);
+        h.w *= left; return h;
+      });
+      if (t >= tEnd) { const next = mover.next; finish(); next?.(); }
+    };
+    setMover({ finish, step });
+  }
   function getUp(now = false) {
     trip = null;                                             // anything else to do also ends a walk over to a piece
     if (!chibi) return;
     if (!rest) { if (now) mover?.finish?.(); else if (mover) mover.next = null; return; }
     const a = chibi.actor, was = rest, sat = was.kind === 'sit', off = was.up, to = was.back; rest = null;
+    const by = was.asleep && !now && !reduce.matches && sideOf(was.it, to);
+    if (by) { wakeUp(was, by); return; }                     // from its sleep, over a side; with both sides taken, the short way below
     if (off) { sfx.play(was.it.type + '_up', { chan: 'body' }); chibi.play('Idle', 0.3); }   // still on its feet: it only stops
     to.x = THREE.MathUtils.clamp(to.x, BODY, W - BODY); to.z = THREE.MathUtils.clamp(to.z, BODY, D - BODY); to.y = 0;
     const p0 = a.position.clone(), q0 = a.quaternion.clone(), q1 = new THREE.Quaternion().setFromAxisAngle(AY, sat || !off ? a.rotation.y : was.yaw), f0 = flex, k0 = pressed ? pressed.o.scale.y / pressed.y : 1;
@@ -1200,8 +1275,8 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
     return null;                                             // a table or a wall there: it is used from the side
   }
   // the way there, round whatever stands in between: the shortest line over the free corners of the furniture
-  // ([]: straight on, also when there is no way at all)
-  function wayRound(p, to) {
+  // ([]: straight on; none: what to answer when there is no way at all)
+  function wayRound(p, to, none = []) {
     const solid = placed.filter(o => CATALOG[o.type].kind !== 'rug' && !hostOf(o)), walls = solid.map(o => boxOf(o, REACH - 0.02));
     const misses = (u, v2, b) => {                           // the straight line misses the box
       let t0 = 0, t1 = 1;
@@ -1220,7 +1295,7 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
     }
     for (;;) {                                               // Dijkstra
       let n = null; for (const q of nodes) if (!q.done && q.d < (n ? n.d : Infinity)) n = q;
-      if (!n) return [];
+      if (!n) return none;
       if (n === nodes[1]) break;
       n.done = true;
       for (const q of nodes) { if (q.done) continue; const d = n.d + Math.hypot(q.x - n.x, q.z - n.z); if (d < q.d && clear(n, q)) { q.d = d; q.from = n; } }
@@ -2316,7 +2391,7 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
     for (const f of [...ticks]) f(dt);
     move(dt);
     if (!walking && chibi) chibi.mixer.timeScale = 1;
-    if (chibi) { unflex(); chibi.mixer.update(dt); reflex(); blink(chibi, dt, !!rest?.asleep); }
+    if (chibi) { unflex(); chibi.mixer.update(dt); reflex(); blink(chibi, dt, !!(rest?.asleep || mover?.shut)); }
     zoomStep(dt);
     draw(dt);
     if ((chibi || tweens.length || ticks.size) && onScreen && !document.hidden && alive) kick(); else last = 0;
