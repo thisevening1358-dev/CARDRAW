@@ -23,7 +23,7 @@
 import * as THREE from 'three';
 import * as sfx from './room-sound.js?v=20261222b';
 import { mistLens } from './room-mist.js?v=20261221d';
-import { applyLook, blink, colourParts, faceOf, facesReady, hairOf } from './chibi-look.js?v=20261222a';
+import { applyLook, blink, colourParts, facesReady, wornOf } from './chibi-look.js?v=20261222b';
 import { FINISH, BASE_FINISH, BASE_TINT, BASE_WOODS, WOODS, PAINT_PRESETS, CARPET_PRESETS, isHex, finishInfo, finishTexture, finishSwatch, finishColor,
   woodTexture, woodSwatch } from './room-finish.js?v=20261221h';
 export { FINISH, BASE_FINISH, BASE_TINT, WOODS, PAINT_PRESETS, CARPET_PRESETS };
@@ -101,7 +101,7 @@ const PROP_GRID = 0.05, FINE = 15;
 const loose = t => ['prop', 'rug'].includes(CATALOG[t]?.kind);   // off the tile grid: 5 cm steps, 15° turns                  // props: a 5 cm grid and 15° turns (Shift+R, Shift+Q)
 const FOV = 26, PEEK_FOV = 46;                      // the room from above, and a placed piece seen from close by at eye level
 const CARD = { w: 0.25, h: 0.35 };               // a card in the room (about 4x real size, so it reads beside the chibi)
-const CHIBI = 'assets/3d/chibi/', CHIBI_V = '?v=20261221b', CHIBI_JS = '?v=20261221b';   // the models; the loader
+const CHIBI = 'assets/3d/chibi/', CHIBI_V = '?v=20261222b', CHIBI_JS = '?v=20261222f';   // the models; the loader
 const TILE = 1.5, WALL_H = 2.2, WALL_T = 0.12, BASE = 0.15;
 // looking down on the room from its open front-right corner, like a miniature on a table
 const VIEW = new THREE.Vector3(1, 0.92, 1).normalize();
@@ -258,7 +258,7 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
   look = null, onDress, dressInset = () => ({ right: 0, bottom: 0, top: 0 }), onExpand, onTurn, onEmote, finish = {} } = {}) {
   const late = ms => new Promise(res => setTimeout(() => res(null), ms));
   const chibiP = Promise.race([
-    import(`./${CHIBI}Chibi.mjs${CHIBI_JS}`).then(m => m.loadChibi(CHIBI, undefined, CHIBI_V, { hair: hairOf(look), face: faceOf(look) }))
+    import(`./${CHIBI}Chibi.mjs${CHIBI_JS}`).then(m => m.loadChibi(CHIBI, undefined, CHIBI_V, wornOf(look)))
       .then(c => facesReady(c).then(() => c)), late(20000),
   ]).catch(err => { console.warn('chibi', err); return null; });
   // no kit (or no kit within 12 s), no room: mount throws and game.html says so (the shops stay reachable)
@@ -1462,8 +1462,15 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
     for (const it of edit.held ? [edit.held, ...(edit.held.riders || [])] : []) left[it.type] -= 1;   // in the hand: not in the bag
     return left;
   };
+  // pieces put down to try, past what is owned: 완료 asks about them (a trial takes the place of an owned one put away)
+  const unbought = () => {
+    const over = {}, out = []; for (const it of placed) over[it.type] = (over[it.type] || 0) + 1;
+    for (const t in over) over[t] -= owned[t] || 0;
+    for (const it of placed.slice().reverse()) if (it.trial && over[it.type] > 0) { over[it.type]--; out.push(it); }
+    return out;
+  };
   const report = () => onEdit?.({ on: edit.on, holding: edit.held?.type || null, fine: edit.held ? loose(edit.held.type) : false,
-    turns: edit.held ? !isWall(edit.held) : false, picked: view?.kind === 'piece' ? { type: view.item.type, on: ridersOf(view.item).length } : null,
+    turns: edit.held ? !isWall(edit.held) : false, picked: view?.kind === 'piece' ? { type: view.item.type, on: ridersOf(view.item).length, unpaid: unbought().includes(view.item) } : null,
     valid: edit.valid, left: ownedLeft() });
   // where the held piece would go for a floor point, and whether it may
   const isWall = it => CATALOG[it.type]?.kind === 'wall';
@@ -1944,6 +1951,12 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
     const rightV = new THREE.Vector3(flat.z, 0, -flat.x);    // the screen's right, seen from the front
     const look = mid.clone().addScaledVector(rightV, -nx * dist * tan * camera.aspect).add(new THREE.Vector3(0, -ny * dist * tan, 0));
     out.pos.copy(look).addScaledVector(flat, dist);
+    if (out.pos.y < 0.3) {                                   // a phone's panel would put the eye under the floor: it stays above, a step
+      const d = dist * 1.15, foot = 1 - (bottom - 0.06 * (bottom - top)) / ch * 2;   // back and looking down, the shoes just over the panel
+      look.addScaledVector(rightV, -nx * (d - dist) * tan * camera.aspect);
+      out.pos.copy(look).addScaledVector(flat, d); out.pos.y = 0.3;
+      look.y = 0.3 - d * Math.tan(Math.atan2(0.3, d) + Math.atan(foot * tan));
+    }
     out.quat.setFromRotationMatrix(new THREE.Matrix4().lookAt(out.pos, look, new THREE.Vector3(0, 1, 0)));
     return true;
   }
@@ -2064,7 +2077,7 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
     reframe() { if (view?.kind === 'dress' && dressPose(camTo)) flyTo(camTo.pos, camTo.quat, 380); },
     setLook(l) { look = l; if (chibi) { applyLook(chibi, l, kick); kick(); } },
     // the wardrobe's other parts, fetched when it opens (a part that fails just keeps its icon)
-    loadParts: keys => chibi ? Promise.allSettled(keys.map(k => chibi.need(k))).then(() => facesReady(chibi, keys)) : Promise.resolve([]),
+    loadParts: keys => chibi ? Promise.allSettled(keys.map(k => chibi.need(k))).then(all => facesReady(chibi, keys).then(() => all)) : Promise.resolve([]),
     // pictures of the chibi's parts for the wardrobe grid: { key: [mesh keys] } -> { key: dataURL }, drawn from the front
     partThumbs(sets, px = 120) { if (!chibi) return {}; colourParts(chibi); return shoot(sets, px); },
     spinBack() { if (chibi) { const a = chibi.actor, r0 = a.rotation.y; let t = facing - r0; t = Math.atan2(Math.sin(t), Math.cos(t)); tween(420, k => { a.rotation.y = r0 + t * k; }); } },
@@ -2148,11 +2161,11 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
     },
     recall() {                                               // 회수: the piece in view, or in the hand, back into the inventory
       const it = view?.kind === 'piece' ? view.item : edit.held; if (!it) return null;
-      const riders = it.riders || ridersOf(it), n = riders.length;
+      const riders = it.riders || ridersOf(it), n = riders.length, unpaid = !!it.trial && ownedLeft()[it.type] < 0;
       if (edit.held) dropGhost();
       else { api.unfocus(); placed = placed.filter(o => o !== it && !riders.includes(o)); paintItems(); }
       report(); kick();
-      return { type: it.type, on: n };
+      return { type: it.type, on: n, unpaid };
     },
     startEdit() {
       getUp(true); endEmote();
@@ -2162,10 +2175,11 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
       report(); kick();
     },
     setOwned(next) { owned = { ...next }; report(); },      // after a purchase in placement mode
-    take(type) {                                             // a piece out of the inventory
-      if (!edit.on || !(ownedLeft()[type] > 0)) return;
+    // a piece out of the inventory; trial: one from the shop, put down first and paid for at 완료
+    take(type, trial = false) {
+      if (!edit.on || !CATALOG[type] || !(trial || ownedLeft()[type] > 0)) return;
       if (edit.held) api.cancelHold();
-      const it = { type, x: zoom.at.x, z: zoom.at.z, ry: 0, rf: 0 };   // the middle of what is on screen
+      const it = { type, x: zoom.at.x, z: zoom.at.z, ry: 0, rf: 0, ...(trial ? { trial } : {}) };   // the middle of what is on screen
       hold(it);
     },
     rotate(dir = 1) {                                        // 1: to the right (clockwise from above), -1: to the left
@@ -2198,7 +2212,8 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
       if (it.from) { placed.push(it.from, ...(it.riders || [])); paintItems(); }
       report(); kick();
     },
-    layout: () => placed.map(({ type, x, z, ry, rf, card }) => ({ type, x: +x.toFixed(3), z: +z.toFixed(3), ry, rf: rf || 0,
+    unbought: () => unbought().map(it => it.type),
+    layout: (paidOnly = false, out = paidOnly ? unbought() : []) => placed.filter(it => !out.includes(it)).map(({ type, x, z, ry, rf, card }) => ({ type, x: +x.toFixed(3), z: +z.toFixed(3), ry, rf: rf || 0,
       ...(type === 'stand_card' && card ? { card } : {}) })),
     endEdit(keep, saved) {                                   // keep: what the server saved; otherwise back to how it was
       if (view?.kind === 'piece') api.unfocus();

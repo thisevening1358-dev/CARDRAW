@@ -24,9 +24,9 @@ export const SLOTS = [
 // together (-), so a face stays even. supabase 017 allows the same range
 export const PLACES = [{ label: '눈', y: 'eyeY', x: 'eyeX' }, { label: '볼터치', y: 'blushY', x: 'blushX' }], PLACE_MAX = 10;
 // what can go in each category: mesh is the chibi part (Chibi.mjs meshes key). none: the category may be left empty.
-// A new part needs its GLB in assets/3d/chibi, a slot in Chibi.mjs (a hair_NN or face_NN needs none), an entry here and the
-// same id in supabase 017 and a new file like 019. A face also needs a line in tools/chibi_faces.py. Only the hair and face worn
-// are loaded with the chibi; the others come when picked, or when the wardrobe opens.
+// A new part needs its GLB in assets/3d/chibi, a slot in Chibi.mjs (a hair_NN, face_NN, top_NN, bottom_NN or shoes_NN needs none), an entry here and the
+// same id in supabase 017 and a new file like 022. A face also needs a line in tools/chibi_faces.py. Only what is worn
+// is loaded with the chibi; the others come when picked, or when the wardrobe opens on their tab.
 export const ITEMS = {
   hair:   { none: true,  list: [
     { id: 'hair_00', name: '앞머리 생머리', mesh: 'hair_00' }, { id: 'hair_01', name: '앞머리 단발', mesh: 'hair_01' },
@@ -38,9 +38,16 @@ export const ITEMS = {
     { id: 'face_00', name: '기본 얼굴', mesh: 'face_00' }, { id: 'face_01', name: '울상 점눈', mesh: 'face_01' },
     { id: 'face_02', name: '도도한 고양이눈', mesh: 'face_02' }, { id: 'face_03', name: '시무룩한 처진눈', mesh: 'face_03' },
     { id: 'face_04', name: '나른한 눈', mesh: 'face_04' }, { id: 'face_05', name: '초롱초롱 별눈', mesh: 'face_05' }] },
-  top:    { none: true,  list: [{ id: 'outfit_00', name: '트레이닝 세트', mesh: 'outfit_00', covers: 'bottom' }] },
-  bottom: { none: false, list: [] },
-  shoes:  { none: true,  list: [{ id: 'shoes_00', name: '기본 신발', mesh: 'shoes_00' }] },
+  top:    { none: true,  list: [
+    { id: 'outfit_00', name: '트레이닝 재킷', mesh: 'outfit_00' }, { id: 'top_01', name: '골지 후드', mesh: 'top_01' },
+    { id: 'top_02', name: '카드로우 후드집업', mesh: 'top_02' }, { id: 'top_03', name: '카고 재킷', mesh: 'top_03' }] },
+  bottom: { none: true,  list: [
+    { id: 'bottom_01', name: '블랙 조거 팬츠', mesh: 'bottom_01' }, { id: 'bottom_02', name: '데님 팬츠', mesh: 'bottom_02' },
+    { id: 'bottom_03', name: '사이드 라인 팬츠', mesh: 'bottom_03' }, { id: 'bottom_04', name: '플리츠 스커트', mesh: 'bottom_04' },
+    { id: 'bottom_05', name: '블랙 쇼츠와 스타킹', mesh: 'bottom_05' }] },
+  shoes:  { none: true,  list: [
+    { id: 'shoes_00', name: '기본 신발', mesh: 'shoes_00' }, { id: 'shoes_01', name: '베이지 스니커즈', mesh: 'shoes_01' },
+    { id: 'shoes_02', name: '블랙 워커', mesh: 'shoes_02' }, { id: 'shoes_03', name: '레그워머 부츠', mesh: 'shoes_03' }] },
   gloves: { none: false, list: [] },
   acc:    { none: true,  list: [{ id: 'prop_heart', name: '하트', mesh: 'prop_heart' }] },
 };
@@ -229,12 +236,17 @@ function setup(c) {
 }
 export const hairOf = raw => itemOf('hair', normalizeLook(raw).hair)?.mesh || null;   // the hair to load with the chibi
 export const faceOf = raw => itemOf('face', normalizeLook(raw).face)?.mesh || 'face_00';
-// onLate: called once a hair or a face that had to be fetched first is on
+const CLOTHES = ['top', 'bottom', 'shoes'];
+const clothesOf = look => Object.fromEntries(CLOTHES.map(s => [s, itemOf(s, look[s])?.mesh || null]));
+export const wornOf = raw => ({ hair: hairOf(raw), face: faceOf(raw), ...clothesOf(normalizeLook(raw)) });   // all that loads with the chibi
+// onLate: called once a part that had to be fetched first is on
 export function applyLook(c, raw, onLate) {
   if (!c?.meshes) return;
   const look = normalizeLook(raw), m = c.meshes, st = setup(c), hair = hairOf(look), face = faceOf(look);
   st.look = look;
-  c.equip({ hair, face, outfit: !!look.top, shoes: !!look.shoes, prop: !!look.acc });
+  const clothes = clothesOf(look);
+  c.equip({ hair, face, ...clothes, prop: !!look.acc });
+  for (const s of CLOTHES) if (clothes[s] && !m[clothes[s]]) c.need(clothes[s]).then(() => { if (st.look[s] === look[s]) applyLook(c, st.look); onLate?.(); }).catch(e => console.warn(s, e));
   if (hair && !m[hair]) c.need(hair).then(() => { if (hairOf(st.look) === hair) applyLook(c, st.look); onLate?.(); }).catch(e => console.warn('hair', e));
   else if (hair) colourHair(c, st, hair, look.hairColor);
   if (!m[face]) c.need(face).then(() => facesReady(c, [face])).then(() => { if (faceOf(st.look) === face) applyLook(c, st.look); onLate?.(); }).catch(e => console.warn('face', e));

@@ -261,6 +261,7 @@
     color: var(--room-ink); background: color-mix(in srgb, var(--room-bg) 60%, transparent); border: 1px solid color-mix(in srgb, var(--room-ink) 18%, transparent); }
   .fin-buy { display: grid; gap: 8px; padding-top: 14px; margin-top: 2px; border-top: 1px solid color-mix(in srgb, var(--room-ink) 10%, transparent); }
   .fin-deal { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .fin-deal b { font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .fin-deal p { margin: 0; color: var(--room-ink); font-size: 13.5px; font-variant-numeric: tabular-nums; }
   .fin-deal .btn { height: 36px; padding: 0 16px; font-size: 13.5px; flex: none; }
   .room.dark .fin-deal .btn-main { background: #e9ecf3; color: #171a21; }
@@ -501,6 +502,34 @@
     .dr-hint { display: none; }
   }
   @media (prefers-reduced-transparency: reduce) { .dress { background: var(--room-bg); backdrop-filter: none; } }
+
+  /* 완료 with things tried on but not bought: what they are, what they cost, and the choice */
+  .unb { width: min(420px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 22px; border-radius: 22px; overflow: auto; margin: auto;
+    background: var(--room-bg); color: var(--room-ink); border: 1px solid color-mix(in srgb, var(--room-ink) 10%, transparent);
+    box-shadow: 0 30px 70px -30px rgb(14 12 24 / .6); }
+  .unb[open] { animation: unb-in .4s var(--spring); }
+  .unb::backdrop { background: rgb(14 12 20 / .38); }
+  @keyframes unb-in { from { opacity: 0; transform: translateY(14px); } }
+  .unb-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .unb h2 { margin: 8px 0 0; font-size: 18px; font-weight: 800; line-height: 1.4; letter-spacing: -.01em; word-break: keep-all; text-wrap: balance; }
+  .unb .unb-ask { margin: 8px 0 0; font-size: 14.5px; line-height: 1.6; color: var(--room-soft); word-break: keep-all; }
+  .unb-ask span { display: inline-block; }
+  .unb ul { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 10px; max-height: min(40dvh, 320px); overflow-y: auto; overscroll-behavior: contain; margin-right: -14px; padding-right: 14px; scrollbar-width: thin; }
+  .unb li { display: flex; align-items: center; gap: 12px; font-size: 14.5px; font-weight: 600; }
+  .unb li i, .unb li img, .unb li .sw { flex: none; width: 44px; height: 44px; border-radius: 10px; background: color-mix(in srgb, var(--room-ink) 7%, transparent) center / cover; }
+  .unb li img { object-fit: contain; }
+  .unb li i { display: grid; place-items: center; font-size: 20px; color: var(--room-soft); }
+  .unb li .sw { background-blend-mode: multiply; }
+  .unb li b, .unb-sum b { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .unb li small { display: block; font-size: 12px; font-weight: 500; color: var(--room-soft); }
+  .unb-sum { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 16px 0 0; padding-top: 14px; border-top: 1px solid color-mix(in srgb, var(--room-ink) 10%, transparent); font-size: 14.5px; font-weight: 600; }
+  .unb-sum small { width: 100%; text-align: right; font-size: 12.5px; font-weight: 500; color: var(--room-soft); font-variant-numeric: tabular-nums; }
+  .unb-sum .short { color: #c0392b; } .room.dark .unb-sum .short { color: #ff9d8f; }
+  .unb-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 18px; }
+  .unb-acts .btn { height: 48px; padding: 0 12px; font-size: 15px; }
+  .unb button:focus-visible { outline: 2px solid var(--room-ink); outline-offset: 2px; }
+  .room.dark .unb .btn-main { background: #e9ecf3; color: #171a21; }
+  .room.dark .unb .btn-line { background: rgb(255 255 255 / .08); border-color: rgb(255 255 255 / .18); color: #e9ecf3; }
 
   /* 카드 고르기: a panel on the right on wide screens, a sheet from the bottom on phones; the stand stays in view */
   .picker { position: absolute; inset: 0; z-index: 8; display: flex; justify-content: flex-end; align-items: stretch;
@@ -934,7 +963,7 @@
             <button class="btn btn-line" id="ed-start" type="button" hidden><i class="ph ph-paint-roller" aria-hidden="true"></i>꾸미기</button>
             <button class="btn btn-main" id="go-shop" type="button"><i class="ph ph-storefront" aria-hidden="true"></i>팩 사러가기</button>
             <button class="btn btn-line" id="ed-cancel" type="button" hidden>취소</button>
-            <button class="btn btn-main" id="ed-done" type="button" hidden><i class="ph ph-check" aria-hidden="true"></i>완료</button>
+            <button class="btn btn-main" id="ed-done" type="button" hidden><i class="ph ph-check" aria-hidden="true"></i>완료<small id="ed-due" hidden></small></button>
           </div>
           <img class="room-freeze" id="room-freeze" alt="" hidden>
           <div class="expand" id="expand" hidden>
@@ -987,6 +1016,19 @@
               <button class="btn btn-main" id="dr-done" type="button"><i class="ph ph-check" aria-hidden="true"></i>완료</button>
             </div>
           </div>
+          <dialog class="unb" id="unb" aria-labelledby="unb-h" aria-describedby="unb-ask">
+            <div class="unb-head">
+              <h2 id="unb-h">구매하지 않은 품목이 포함되어 있습니다.</h2>
+              <button type="button" class="pk-close" id="unb-x" aria-label="닫고 계속 고르기" autofocus><i class="ph ph-x" aria-hidden="true"></i></button>
+            </div>
+            <p class="unb-ask" id="unb-ask">구매하지 않은 품목은 적용되지 않아요. <span>정말 구매하시겠습니까?</span></p>
+            <ul id="unb-list"></ul>
+            <p class="unb-sum" id="unb-sum"></p>
+            <div class="unb-acts">
+              <button class="btn btn-line" id="unb-skip" type="button">구매 없이 완료</button>
+              <button class="btn btn-main" id="unb-buy" type="button"><i class="ph ph-coins" aria-hidden="true"></i>구매하고 완료</button>
+            </div>
+          </dialog>
           <p class="dr-hint" id="dr-hint" hidden><i class="ph ph-arrows-left-right" aria-hidden="true"></i>끌어서 돌려 보기</p>
           <div class="room-top">
             <button class="room-level" id="room-level" type="button" hidden><i class="ph ph-cube-focus" aria-hidden="true"></i>원래 각도로</button>
@@ -1142,7 +1184,7 @@
   const noMotion = matchMedia('(prefers-reduced-motion: reduce)');
   function want3d() { return spot === 'vending' && !noMotion.matches; }
   function load3d() {
-    if (!v3load) v3load = import('./vending3d.js?v=20261222a').then(async m => {
+    if (!v3load) v3load = import('./vending3d.js?v=20261222f').then(async m => {
       if (!m.supported()) return null;
       $('vend-stage').classList.add('loading');
       // the walk up the street plays once a session (stage 2); after that the chibi just waits by the machine
@@ -1540,7 +1582,6 @@
   // with the starting inventory, and placing works but cannot be saved
   let roomData = null, roomSaves = false, R3 = null, editState = { on: false };
   const ICON = { stand_card: 'ph-cards', futon: 'ph-bed', drawer_small: 'ph-archive', partition: 'ph-wall' };
-  let itemBusy = false;                                    // a room-shop purchase on its way
   let THUMB = {};                                          // small pictures of the pieces (room3d.thumbs), icons until they come
   // 가구, 벽지·바닥, 가벽: one panel open at a time
   const showPanel = (id, open) => {
@@ -1573,13 +1614,12 @@
     }
     // what is picked but not owned yet: its price and 사기; a finish with a free colour (컬러 벽지, 컬러 페인트): its colour
     const want = ['wall', 'floor'].map(k => [k, finDraft[k]]).filter(([k, id]) => !finOwned(k, id));
-    const gold = status?.gold ?? 0;
     $('fin-buy').hidden = !want.length;
     $('fin-buy').innerHTML = want.map(([k, id]) => {
-      const f = finOf(k, id), short = gold < f.price;
-      return `<div class="fin-deal"><p><b>${esc(f.name)}</b> ${fmt(f.price)}G${short ? ' · 골드가 모자라요' : ''}</p>` +
-        `<button type="button" class="btn btn-main" data-buy="${k}" ${short || finBusy ? 'disabled' : ''}><i class="ph ph-coins" aria-hidden="true"></i>사기</button></div>`;
-    }).join('') + `<p class="fin-hint">사기 전에는 미리보기만 돼요. 완료하면 사지 않은 건 원래대로 돌아가요.</p>`;
+      const f = finOf(k, id);
+      return `<div class="fin-deal"><p>${esc(f.name)}</p><b>${fmt(f.price)}G</b></div>`;
+    }).join('') + `<p class="fin-hint">지금은 미리보기예요. 완료할 때 한 번에 결제해요.</p>`;
+    paintDue();
     for (const k of ['wall', 'floor']) {                  // one surface at a time, so the room stays in view
       $('fin-row-' + k).hidden = k !== finKind;
       $('fin').querySelector(`[data-seg="${k}"]`).setAttribute('aria-pressed', String(k === finKind));
@@ -1613,7 +1653,7 @@
     $('fin-paint-chips').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.paint === now)));
     $('fin-paint-pick').value = now;
   }
-  $('fin').addEventListener('click', async e => {
+  $('fin').addEventListener('click', e => {
     const seg = e.target.closest('[data-seg]'); if (seg) { finKind = seg.dataset.seg; paintFin(); return; }
     const c = e.target.closest('[data-paint]'); if (c) { setPaint(c.dataset.paint); $('fin-paint-hex').value = c.dataset.paint; return; }
     const wood = e.target.closest('[data-wood]');
@@ -1621,18 +1661,6 @@
       finDraft.woods = { ...finDraft.woods, [finDraft.floor]: wood.dataset.wood };
       room.setFinish('floor', finDraft.floor, finDraft); paintFin();
       $('fin-woods').querySelector(`[data-wood="${wood.dataset.wood}"]`)?.focus({ preventScroll: true });
-      return;
-    }
-    const buy = e.target.closest('[data-buy]');
-    if (buy && !finBusy) {
-      const kind = buy.dataset.buy, id = finDraft[kind], f = finOf(kind, id);
-      finBusy = true; buy.disabled = true;
-      const { data, error } = await lookRpc('game_room_finish_buy', { p_kind: kind, p_id: id, p_price: f.price });
-      finBusy = false;
-      if (error || !data?.room) { toast(error ? errText(error) : '사지 못했어요. 잠시 뒤 다시 시도해 주세요.', true); paintFin(); return; }
-      roomData = { ...roomData, ...data.room }; status = data.status; paintStatus();
-      toast(`${f.name} 구매 완료. 완료를 누르면 방에 저장돼요.`); paintFin();
-      $('fin').querySelector(`[data-id="${id}"]`)?.focus();
       return;
     }
     const b = e.target.closest('button[data-kind]'); if (!b || !room || !finDraft) return;
@@ -1660,10 +1688,11 @@
     $('room').classList.toggle('peeking', !!p); $('piece-view').hidden = !p;
     if (!p || was) return;
     openInv(false); openFin(false); openWal(false);
-    $('pv-name').innerHTML = esc(R3.CATALOG[p.type].name) + (p.on ? `<small>위에 놓은 소품 ${fmt(p.on)}개도 함께 움직여요</small>` : '');
+    $('pv-name').innerHTML = esc(R3.CATALOG[p.type].name) + (p.unpaid ? `<small>아직 사지 않았어요 · ${fmt(R3.ITEM_PRICE[p.type])}G</small>` : '') + (p.on ? `<small>위에 놓은 소품 ${fmt(p.on)}개도 함께 움직여요</small>` : '');
   }
   function recallPiece() {
     const r = room?.recall(); if (!r) return;
+    if (r.unpaid) { toast(`${R3.CATALOG[r.type].name} 치우기 완료. 사지 않은 품목이라 결제는 없어요.${r.on ? ` 위에 있던 소품 ${fmt(r.on)}개도 함께 뺐어요.` : ''}`); return; }
     toast(`${R3.CATALOG[r.type].name} 회수 완료.${r.on ? ` 위에 있던 소품 ${fmt(r.on)}개도 함께` : ''} 인벤토리에 넣었어요.`);
   }
   $('pv-back').addEventListener('click', () => room?.unfocus());
@@ -1679,6 +1708,7 @@
     $('ed-cancel').hidden = !on; $('ed-done').hidden = !on;
     $('ed-done').disabled = !roomSaves;
     $('room-note').textContent = on && !roomSaves ? '지금은 배치를 저장할 수 없어요. 잠시 뒤 다시 들어와 주세요.' : '';
+    paintDue();
     if (!on) { openInv(false); openFin(false); openWal(false); }
     if (!on || !R3) { paintPiece(null); return; }
     $('held').hidden = !st.holding;
@@ -1692,9 +1722,9 @@
       return `<button type="button" data-type="${t}" aria-pressed="${st.holding === t}" ${n ? '' : 'disabled'}>` +
         `${pic(t)}${esc(R3.CATALOG[t].name)}<small>${n}개</small></button>`;
     };
-    const sale = ([t, price]) =>                             // the room shop: one more, for gold
-      `<button type="button" class="inv-buy" data-buy-item="${t}" aria-label="${esc(R3.CATALOG[t].name)} 사기, ${fmt(price)}G" ${itemBusy ? 'disabled' : ''}>` +
-        `<span class="inv-plus">${pic(t)}<i class="ph ph-plus-circle" aria-hidden="true"></i></span>${esc(R3.CATALOG[t].name)}${R3.CATALOG[t].group ? '' : ' 사기'}<small>${fmt(price)}G</small></button>`;
+    const sale = ([t, price]) =>                             // the room shop: one more to put down, paid for at 완료
+      `<button type="button" class="inv-buy" data-buy-item="${t}" aria-label="${esc(R3.CATALOG[t].name)} 놓아보기, ${fmt(price)}G">` +
+        `<span class="inv-plus">${pic(t)}<i class="ph ph-plus-circle" aria-hidden="true"></i></span>${esc(R3.CATALOG[t].name)}<small>${fmt(price)}G</small></button>`;
     // 가벽 tab: what is owned, then the shop
     $('wal').innerHTML = Object.keys(R3.CATALOG).filter(t => isWall(t) && have(t) > 0).map(tile).join('') +
       Object.entries(R3.ITEM_PRICE || {}).filter(([t]) => isWall(t)).map(sale).join('');
@@ -1703,7 +1733,7 @@
     if (!tabs.some(x => x.id === invTab)) invTab = 'own';
     const mine = Object.keys(R3.CATALOG).filter(t => !isWall(t) && have(t) > 0 && (invTab === 'own' || R3.CATALOG[t].group === invTab));
     const forSale = invTab === 'own' ? [] : Object.entries(R3.ITEM_PRICE || {}).filter(([t]) => R3.CATALOG[t].group === invTab);
-    const row = mine.map(tile).join('') + forSale.map(sale).join('') || `<p class="inv-empty">아직 가구가 없어요. 위의 종류를 골라 사 보세요.</p>`;
+    const row = mine.map(tile).join('') + forSale.map(sale).join('') || `<p class="inv-empty">아직 가구가 없어요. 위의 종류를 골라 놓아 보세요.</p>`;
     $('inv').innerHTML = `<div class="inv-tabs" role="tablist" aria-label="가구 종류">${tabs.map(x =>
       `<button type="button" role="tab" data-tab="${x.id}" aria-selected="${x.id === invTab}"><i class="ph ${x.icon}" aria-hidden="true"></i>${esc(x.name)}</button>`).join('')}</div>` +
       `<div class="inv-row" role="tabpanel">${row}</div>`;
@@ -1722,21 +1752,9 @@
     $('inv').querySelector(`button[data-tab="${invTab}"]`)?.focus();
     $('inv').querySelector('.inv-row').scrollLeft = 0;
   }, true);
-  for (const id of ['inv', 'wal']) $(id).addEventListener('click', async e => {
-    const buy = e.target.closest('button[data-buy-item]');
-    if (buy && room && !itemBusy) {
-      const t = buy.dataset.buyItem, price = R3.ITEM_PRICE[t], name = R3.CATALOG[t].name;
-      if ((status?.gold ?? 0) < price) { toast(`골드가 모자라요. ${name}은 ${fmt(price)}G예요.`, true); return; }
-      itemBusy = true; paintEdit(editState);
-      const { data, error } = await lookRpc('game_room_item_buy', { p_type: t, p_price: price });
-      itemBusy = false;
-      if (error || !data?.room) { toast(error ? errText(error) : '사지 못했어요. 잠시 뒤 다시 시도해 주세요.', true); paintEdit(editState); return; }
-      roomData = { ...roomData, owned: data.room.owned }; status = data.status; paintStatus();
-      room.setOwned(data.room.owned);                       // repaints the tray through onEdit
-      toast(`${name} 1개 구매 완료. 눌러서 방에 놓아 보세요.`);
-      $(id).querySelector(`button[data-type="${t}"]`)?.focus();
-      return;
-    }
+  for (const id of ['inv', 'wal']) $(id).addEventListener('click', e => {
+    const sale = e.target.closest('button[data-buy-item]');
+    if (sale && room) { showPanel(id, false); room.take(sale.dataset.buyItem, true); return; }   // put down first; 완료 takes the gold
     const b = e.target.closest('button[data-type]'); if (!b || !room) return;
     showPanel(id, false); room.take(b.dataset.type);              // the tray folds away so the room is clear for placing
   });
@@ -1762,10 +1780,74 @@
     if (R3 && !Object.keys(THUMB).length) R3.thumbs(Object.keys(R3.CATALOG).filter(t => !R3.CATALOG[t].pic)).then(t => { THUMB = t; if (editState.on) paintEdit(editState); }).catch(() => {});
   });
   $('ed-cancel').addEventListener('click', () => { undoFin(); room?.endEdit(false); $('ed-start').focus(); });
+  // 완료 with things not bought (꾸미기: 벽지·바닥, 커마: 옷): 'buy', 'skip' (done without them), or null (back to picking).
+  // items: [{ name, price, pic }]; fee: { label, price }, what 완료 takes either way
+  let unbAnswer = null;
+  function askUnbought(items, fee = null) {
+    const gold = status?.gold ?? 0, sum = items.reduce((n, it) => n + it.price, 0) + (fee?.price || 0), short = sum > gold;
+    $('unb-list').innerHTML = items.map(it => `<li>${it.pic}<span>${esc(it.name)}</span><b>${fmt(it.price)}G</b></li>`).join('') +
+      (fee ? `<li><i class="ph ph-scissors" aria-hidden="true"></i><span>${esc(fee.label)} 변경<small>구매 없이 완료해도 내는 금액이에요</small></span><b>${fmt(fee.price)}G</b></li>` : '');
+    $('unb-sum').innerHTML = `합계<b>${fmt(sum)}G</b><small${short ? ' class="short"' : ''}>${short ? `${fmt(sum - gold)}G 모자라요` : `보유 ${fmt(gold)}G`}</small>`;
+    $('unb-buy').disabled = short;
+    unbAnswer = null; $('unb').showModal();
+    return new Promise(res => $('unb').addEventListener('close', () => res(unbAnswer), { once: true }));
+  }
+  for (const [id, ans] of [['unb-x', null], ['unb-skip', 'skip'], ['unb-buy', 'buy']]) $(id).addEventListener('click', () => { unbAnswer = ans; $('unb').close(); });
+  $('unb').addEventListener('pointerdown', e => {              // the dimmed part around it
+    if (e.target !== $('unb')) return;
+    const r = $('unb').getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) $('unb').close();
+  });
+  $('unb').addEventListener('keydown', e => e.stopPropagation());   // the room's own keys (walking, Esc) stay out of it
+  // 꾸미기: all that is on trial, wall and floor first, then the pieces by kind: [{ kind?, id, n, name, price (for all n), pic }]
+  function roomDue() {
+    if (!R3 || !room || !editState?.on) return [];
+    const fins = finDraft ? ['wall', 'floor'].filter(k => !finOwned(k, finDraft[k])).map(kind => {
+      const id = finDraft[kind], f = finOf(kind, id), url = SWATCH[swKey(f)];
+      return { kind, id, n: 1, name: f.name, price: f.price,
+        pic: `<span class="sw" style="background-color:${f.tint ? finDraft[f.tint] : url ? '#fff' : f.chip};${url ? `background-image:url(${url})` : ''}" aria-hidden="true"></span>` };
+    }) : [];
+    const count = {}; for (const t of room.unbought()) count[t] = (count[t] || 0) + 1;
+    return [...fins, ...Object.entries(count).map(([id, n]) => {
+      const src = THUMB[id] || R3.CATALOG[id].pic;
+      return { id, n, name: R3.CATALOG[id].name + (n > 1 ? ` ${n}개` : ''), price: R3.ITEM_PRICE[id] * n,
+        pic: src ? `<img src="${src}" alt="">` : `<i class="ph ${ICON[id] || 'ph-cube'}" aria-hidden="true"></i>` };
+    })];
+  }
+  function paintDue() {                                      // 완료 carries what it will come to
+    const sum = roomDue().reduce((n, it) => n + it.price, 0);
+    $('ed-due').textContent = sum ? `${fmt(sum)}G` : ''; $('ed-due').hidden = !sum;
+  }
+  async function buyDue(list) {                              // one call each, as the server sells them; true when all were bought
+    let got = 0;
+    for (const it of list) for (let k = 0; k < it.n; k++) {
+      const { data, error } = it.kind ? await lookRpc('game_room_finish_buy', { p_kind: it.kind, p_id: it.id, p_price: it.price })
+        : await lookRpc('game_room_item_buy', { p_type: it.id, p_price: R3.ITEM_PRICE[it.id] });
+      if (error || !data?.room) {
+        toast((error ? errText(error) : '사지 못했어요. 잠시 뒤 다시 시도해 주세요.') + (got ? ` 먼저 산 ${fmt(got)}개는 가지고 있어요.` : ''), true); return false;
+      }
+      got++; roomData = { ...roomData, ...data.room }; status = data.status; paintStatus();
+      if (!it.kind) room.setOwned(data.room.owned);
+    }
+    return true;
+  }
   $('ed-done').addEventListener('click', async () => {
-    if (!room || !roomSaves) return;
-    const b = $('ed-done'); b.disabled = true;
-    const { data, error } = await A.game.rpc('game_room_save', { p_items: room.layout() });
+    if (!room || !roomSaves || finBusy) return;
+    const b = $('ed-done'), due = roomDue();
+    let spent = 0, left = 0;                                 // left: pieces taken away because they were not bought
+    if (due.length) {
+      const ans = await askUnbought(due);
+      if (!ans) return;
+      if (ans === 'buy') {
+        finBusy = true; $('room').inert = true; $('room-note').textContent = '구매하는 중이에요.';
+        const ok = await buyDue(due).catch(() => false);
+        finBusy = false; $('room').inert = false; $('room-note').textContent = '';
+        if (!ok) { paintFin(); paintDue(); b.focus(); return; }   // what was bought is kept; the rest is still on trial
+        spent = due.reduce((n, it) => n + it.price, 0);
+      } else left = room.unbought().length;
+    }
+    b.disabled = true;
+    const { data, error } = await A.game.rpc('game_room_save', { p_items: room.layout(true) });
     if (error || !data) { b.disabled = false; toast(error ? errText(error) : '배치를 저장하지 못했어요.', true); return; }
     roomData = { ...roomData, ...data };                    // the layout save does not send the finish back
     let note = '방 배치를 저장했어요.', dropped = false;
@@ -1782,7 +1864,10 @@
       else { roomData = { ...roomData, ...f.data }; finSaved = { ...finDraft }; note = '방 꾸미기를 저장했어요.'; }
     }
     b.disabled = false;
-    if (dropped && !note.includes('못했')) note += ' 사지 않은 벽지·바닥은 원래대로 돌아갔어요.';
+    if (!note.includes('못했')) {
+      if (spent) note = `${fmt(spent)}G를 내고 방 꾸미기를 저장했어요.`;
+      else if (dropped || left) note += ' 사지 않은 품목은 적용하지 않았어요.';
+    }
     room.endEdit(true, data.items); toast(note, note.includes('못했')); $('ed-start').focus();
   });
   // ---- 방 넓히기 (supabase 014): a tag on each strip of land on offer, a confirm in the card, then the room again
@@ -1967,7 +2052,7 @@
   }
   // ---- 커마: the chibi's look (chibi-look.js; saved and charged by supabase 017, and in this browser for the other 3D scenes)
   let LK = null, lookSaved = null, lookDraft = null, lookTab = 'hair', lookThumbs = {}, lookSaving = false, reshoot = 0, lookOwned = [], lookBusy = false;
-  const lookLoad = import('./chibi-look.js?v=20261222a').then(m => { LK = m; lookOwned = m.STARTERS; lookSaved ??= m.cachedLook(); return m; });
+  const lookLoad = import('./chibi-look.js?v=20261222b').then(m => { LK = m; lookOwned = m.STARTERS; lookSaved ??= m.cachedLook(); return m; });
   // supabase hands back a thenable without .catch: wrapped in a real promise, so a missing function (017 not run yet)
   // or a dropped connection is an ordinary { error } and never stops the showroom
   const lookRpc = (fn, args) => Promise.resolve().then(() => A.game.rpc(fn, args)).catch(e => ({ data: null, error: e }));
@@ -2001,7 +2086,8 @@
   function pushLook() { room?.setLook(lookSaved); v3?.setLook?.(lookSaved); }   // both 3D scenes, whichever are up
   // the free part of the window, for the camera: the panel on the right, or the sheet at the bottom on phones
   function dressInset() {
-    const d = $('dress'), r = d.getBoundingClientRect(), host = $('room').getBoundingClientRect();
+    const d = $('dress'), q = d.getBoundingClientRect(), host = $('room').getBoundingClientRect();
+    const at = new DOMMatrixReadOnly(getComputedStyle(d).transform), r = { width: q.width, top: q.top - at.m42, left: q.left - at.m41 };   // where it will rest: it may still be sliding in
     if (d.hidden || !r.width) return innerWidth <= 760 ? { bottom: Math.min(innerHeight * 0.58, 560), top: 60 } : { right: 424 + 40, top: 60 };
     return r.top > host.top + host.height * 0.3 ? { bottom: host.bottom - r.top, top: 60 } : { right: host.right - r.left + 12, top: 30 };
   }
@@ -2019,12 +2105,20 @@
     $('dr-tabs').innerHTML = LK.SLOTS.map(s => `<button type="button" role="tab" id="drt-${s.id}" data-slot="${s.id}"
       aria-selected="${s.id === lookTab}" tabindex="${s.id === lookTab ? 0 : -1}"><i class="ph ${s.icon}" aria-hidden="true"></i>${s.label}</button>`).join('');
     shootThumbs();
-    room?.loadParts([...LK.ITEMS.hair.list, ...LK.ITEMS.face.list].map(it => it.mesh)).then(() => {   // the hairs and faces not worn
-      if (lookDraft) { shootThumbs('hair'); shootThumbs('face'); showThumbs(); }
-    });
+    fetchTab();
     paintLook(true);
     requestAnimationFrame(() => room?.reframe());           // the panel is in: frame the chibi in what is left
     $('dr-tabs').querySelector('[aria-selected="true"]').focus({ preventScroll: true });
+  }
+  // the parts of the tab on screen that are not worn: fetched when it is first opened, then pictured
+  const tabsIn = new Set();
+  function fetchTab() {
+    const slot = lookTab; if (!room || tabsIn.has(slot) || !LK.ITEMS[slot].list.length) return;
+    tabsIn.add(slot);
+    room.loadParts(LK.ITEMS[slot].list.map(it => it.mesh)).then(all => {
+      if (all?.some?.(r => r.status === 'rejected')) tabsIn.delete(slot);   // tried again the next time it is opened
+      if (lookDraft) { shootThumbs(slot); showThumbs(); }
+    });
   }
   // the item pictures: each part drawn on its own by the room's renderer (colours as they are now)
   function shootThumbs(only) {
@@ -2177,14 +2271,14 @@
   $('dr-body').addEventListener('change', e => { if (e.target.matches('.ck-hex')) paintCp(); });   // a half-typed code snaps back
   $('dr-tabs').addEventListener('click', e => {
     const b = e.target.closest('[data-slot]'); if (!b || b.dataset.slot === lookTab) return;
-    lookTab = b.dataset.slot; paintLook(true); $('dr-body').scrollTop = 0;
+    lookTab = b.dataset.slot; paintLook(true); fetchTab(); $('dr-body').scrollTop = 0;
   });
   $('dr-tabs').addEventListener('keydown', e => {           // arrow keys between the tabs
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
     e.preventDefault(); e.stopPropagation();
     const ids = LK.SLOTS.map(s => s.id), i = ids.indexOf(lookTab);
     lookTab = ids[e.key === 'Home' ? 0 : e.key === 'End' ? ids.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + ids.length) % ids.length];
-    paintLook(true); $('drt-' + lookTab).focus();
+    paintLook(true); fetchTab(); $('drt-' + lookTab).focus();
   });
   $('dr-body').addEventListener('click', e => {
     const s = LK.SLOTS.find(x => x.id === lookTab);
@@ -2212,8 +2306,31 @@
     if (lookDraft) paintLook();
   }
   $('dr-done').addEventListener('click', async () => {
-    if (!lookDraft || lookSaving) return;
-    const left = lookMissing(), saved = lookSaved || LK.DEFAULT_LOOK;
+    if (!lookDraft || lookSaving || lookBusy) return;
+    const saved = lookSaved || LK.DEFAULT_LOOK, want = lookMissing(); let spent = 0;
+    if (want.length) {
+      const due = LK.lookFee(saved, lookDraft);
+      const ans = await askUnbought(want.map(s => {
+        const it = LK.itemOf(s.id, lookDraft[s.id]), src = lookThumbs[it.id];
+        return { name: it.name, price: LK.ITEM_PRICE, pic: src ? `<img src="${src}" alt="">` : `<i class="ph ${s.icon}" aria-hidden="true"></i>` };
+      }), due ? { label: LK.lookChanges(saved, lookDraft).map(s => s.label).join('·'), price: due } : null);
+      if (!ans || !lookDraft) return;
+      if (ans === 'buy') {
+        const picks = want.map(s => [s.id, lookDraft[s.id]]);
+        lookBusy = lookSaving = true; paintLook(); $('dr-cancel').disabled = true;
+        let failed = null;
+        for (const [slot, id] of picks) {
+          const { data, error } = await lookRpc('game_look_buy', { p_slot: slot, p_id: id, p_price: LK.ITEM_PRICE });
+          if (error || !data?.owned) { failed = error ? errText(error) : '사지 못했어요. 잠시 뒤 다시 시도해 주세요.'; break; }
+          lookOwned = data.owned; status = data.status; paintStatus(); spent += LK.ITEM_PRICE;
+        }
+        lookBusy = lookSaving = false; $('dr-cancel').disabled = false;
+        if (lookDraft) paintLook();
+        if (failed) { toast(failed, true); return; }       // the picks stay on; what was bought already is kept
+        if (!lookDraft) return;
+      }
+    }
+    const left = lookMissing();
     for (const s of left) lookDraft[s.id] = saved[s.id];     // tried on but not bought: back to what was worn
     if (left.length) room?.setLook(lookDraft);
     if (!changed()) { room?.unfocus(); if (left.length) toast('사지 않은 아이템은 원래대로 돌렸어요.'); return; }
@@ -2229,7 +2346,7 @@
       return;
     }
     takeLook(data);
-    toast((fee ? `${fmt(fee)}G를 내고 커마를 저장했어요.` : '커마를 저장했어요.') + (left.length ? ' 사지 않은 아이템은 뺐어요.' : ''));
+    toast((fee + spent ? `${fmt(fee + spent)}G를 내고 커마를 저장했어요.` : '커마를 저장했어요.') + (left.length ? ' 사지 않은 아이템은 뺐어요.' : ''));
     pushLook();
     if (lookDraft) room?.unfocus();
     lookSaving = false;
@@ -2250,7 +2367,7 @@
     if (room || roomLoad) return;
     if ($('room-freeze').hidden) $('room-stage').classList.add('loading');   // after 넓히기 the old room's last frame stands in
     loadRoomCards();
-    roomLoad = Promise.all([import('./room3d.js?v=20261222za'), loadRoom(), loadLook().catch(() => null)]).then(async ([m, rd]) => {
+    roomLoad = Promise.all([import('./room3d.js?v=20261222zi'), loadRoom(), loadLook().catch(() => null)]).then(async ([m, rd]) => {
       if (!m.supported()) { no3d(); return; }
       R3 = m;
       const r = await m.mount($('room-stage'), {

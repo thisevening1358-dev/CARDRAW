@@ -5,7 +5,7 @@
 // <button> on top (keyboard and screen readers use those, not the canvas).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { applyLook, blink, cachedLook, faceOf, facesReady, hairOf } from './chibi-look.js?v=20261222a';
+import { applyLook, blink, cachedLook, facesReady, wornOf } from './chibi-look.js?v=20261222b';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const GLB = 'assets/3d/chibi-vending.glb?v=20261220a';
@@ -18,7 +18,7 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 // the walk to the machine (stage 2): the user's chibi (assets/3d/chibi) walks up the user's alley (assets/3d/street_alley.glb,
 // both made with GPT) to the machine. The alley's 'Vending_Spot' empty is where the machine stands (its +Z = the machine's
 // front) and 'Walk_Start' is where the walk begins; the whole alley is moved so Vending_Spot lands on the machine.
-const CHIBI = 'assets/3d/chibi/', CHIBI_V = '?v=20261221b', CHIBI_JS = '?v=20261221b';   // the models; the loader
+const CHIBI = 'assets/3d/chibi/', CHIBI_V = '?v=20261222b', CHIBI_JS = '?v=20261222f';   // the models; the loader
 const STREET = 'assets/3d/street_alley.glb?v=20261220a';
 const WALK = { rate: 2.3, speed: 0.28 * 2.3 };   // Walk_InPlace covers 0.28 m a cycle: speed follows the rate, no foot slide
 const WALK_MAX = 3.4;                            // metres of the walk shown (the alley's start is further than that)
@@ -41,7 +41,7 @@ export async function mount(host, { onSelect, intro = false, look = cachedLook()
   intro = intro && !reduce.matches;
   // the chibi loads beside the machine; if it fails or is slow, the machine just shows as before
   const chibiP = reduce.matches ? Promise.resolve(null) : Promise.race([
-    import(`./${CHIBI}Chibi.mjs${CHIBI_JS}`).then(m => m.loadChibi(CHIBI, undefined, CHIBI_V, { hair: hairOf(look), face: faceOf(look) }))
+    import(`./${CHIBI}Chibi.mjs${CHIBI_JS}`).then(m => m.loadChibi(CHIBI, undefined, CHIBI_V, wornOf(look)))
       .then(c => facesReady(c).then(() => c))
       .then(c => { applyLook(c, look); return c; }),          // dressed as in the showroom's wardrobe (chibi-look.js)
     new Promise(res => setTimeout(() => res(null), 20000)),
