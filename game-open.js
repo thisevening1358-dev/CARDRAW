@@ -13,7 +13,8 @@
      RGB·FUR chrome (god packs too); AR-class cards (AR CHR S K MA CLS) get no warning, only a small glint as they surface
    - after the last card the pile fans out into one row (a swipeable row on phones); a card opens the dex's detail view
    - '모두 보기' skips to the row; a box lays out its packs to open one by one or all at once; 1+1 drops a second pack
-   - sound (synthesised, no files): vinyl tear, card swish, a clear bell rising with the grade; on by default */
+   - sound, on by default: the wrapper, the cards and the bells that rise with the grade, all files in assets/sfx/pack/
+     (owner 2026-12-22) */
 (() => {
   const SOUND_KEY = 'cardraw.game.sound';
   const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -28,59 +29,66 @@
   const tierOf = g => { const r = rank(g); return r === 3 ? 'glint' : r >= 4 ? r - 3 : 0; };   // 'glint' | 1..4 | 0
 
   /* ---------- sound ---------- */
-  let ac = null, noiseBuf = null;
+  let ac = null;
   const soundOn = () => localStorage.getItem(SOUND_KEY) !== 'off';
   function audio() {                     // first made inside a gesture, so autoplay rules allow it
     if (!soundOn()) return null;
     try {
       ac = ac || new (window.AudioContext || window.webkitAudioContext)();
       if (ac.state === 'suspended') ac.resume();
-      if (!noiseBuf) {
-        noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
-        const d = noiseBuf.getChannelData(0);
-        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-      }
       return ac;
     } catch (_) { return null; }
   }
-  function noise(dur, { freq = 2600, q = 0.9, type = 'bandpass', gain = 0.22, attack = 0.004, at = 0 } = {}) {
-    const a = audio(); if (!a) return;
-    const t = a.currentTime + at, src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
-    src.buffer = noiseBuf; src.loop = true;
-    f.type = type; f.frequency.value = freq; f.Q.value = q;
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + attack); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-    src.connect(f).connect(g).connect(a.destination);
-    src.start(t, Math.random() * 0.8); src.stop(t + dur + 0.02);
+  // the recorded ones: fetched at the first press on the page, decoded without needing one
+  const FILES = ['pack_drop', 'pack_tear', 'pack_tear_loop', 'pack_tear_end', 'card_flick1', 'card_flick2', 'card_flick3', 'card_flick4', 'card_spread',
+    'rare_glint', 'rare_white', 'rare_rainbow', 'rare_gold', 'rare_chrome', 'god_pack'];
+  const bufs = {}, jobs = {}, live = new Set();
+  let off = null, cueNow = null, pull = null;
+  const load = name => jobs[name] ||= (async () => {
+    const r = await fetch(`assets/sfx/pack/${name}.mp3?v=20261222c`); if (!r.ok) throw new Error(`${r.status} ${name}`);
+    off ||= new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 48000);
+    const data = await r.arrayBuffer(); bufs[name] = await new Promise((ok, no) => off.decodeAudioData(data, ok, no));
+  })().catch(err => { delete jobs[name]; console.warn('pack sound', err); });
+  const ready = () => { if (soundOn()) FILES.forEach(load); };
+  addEventListener('pointerdown', ready, { once: true, capture: true });
+  function fade(v, len) { if (!v || !live.has(v)) return; live.delete(v); const t = ac.currentTime; v.g.gain.setTargetAtTime(0, t, len / 3); v.s.stop(t + len * 2); }
+  const quiet = (len = 0.3) => { for (const v of [...live]) fade(v, len); };
+  function ring(name, { from = 0, rate = 1 } = {}) {
+    const a = audio(); if (!a) return null;
+    if (!bufs[name]) { const t0 = performance.now(); load(name).then(() => { if (bufs[name] && performance.now() - t0 < 300) ring(name, { from, rate }); }); return null; }
+    const s = a.createBufferSource(), g = a.createGain(), v = { s, g };
+    s.buffer = bufs[name]; s.playbackRate.value = rate; s.connect(g).connect(a.destination);
+    if (from) { g.gain.setValueAtTime(0, a.currentTime); g.gain.linearRampToValueAtTime(1, a.currentTime + 0.03); }
+    s.start(0, from); live.add(v); s.onended = () => live.delete(v);
+    return v;
   }
-  function bell(f0, vol, len, at = 0) {   // three inharmonic partials, like a small bell
-    const a = audio(); if (!a) return;
-    [[1, 1], [2.76, 0.32], [5.4, 0.14]].forEach(([m, v]) => {
-      const t = a.currentTime + at, o = a.createOscillator(), g = a.createGain();
-      o.type = 'sine'; o.frequency.value = f0 * m;
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * v, t + 0.006);
-      g.gain.exponentialRampToValueAtTime(0.0005, t + len);
-      o.connect(g).connect(a.destination); o.start(t); o.stop(t + len + 0.05);
-    });
-  }
+  let flickAt = Math.floor(Math.random() * 4);
   const SFX = {
-    tearGrain: () => noise(0.03 + Math.random() * 0.03, { freq: 2200 + Math.random() * 2600, q: 1.4, gain: 0.1 + Math.random() * 0.12 }),
-    tearRip: () => { for (let i = 0; i < 14; i++) noise(0.05, { freq: 1800 + Math.random() * 3200, q: 1.2, gain: 0.15, at: i * 0.028 }); },
-    swish: () => noise(0.16, { type: 'highpass', freq: 1400, q: 0.5, gain: 0.07, attack: 0.03 }),
-    drop: () => {
-      const a = audio(); if (!a) return;
-      const t = a.currentTime, o = a.createOscillator(), g = a.createGain();
-      o.type = 'sine'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(60, t + 0.18);
-      g.gain.setValueAtTime(0.22, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
-      o.connect(g).connect(a.destination); o.start(t); o.stop(t + 0.25);
-      noise(0.05, { freq: 900, gain: 0.07 });
+    tearRip: () => { SFX.tearStop(); ring('pack_tear', { rate: 0.97 + Math.random() * 0.06 }); },
+    // pulled by hand: one unbroken tear going round, as loud and as high as the hand is fast (speed: pack widths a second),
+    // that dies away by itself when the hand waits
+    tearMove: speed => {
+      const a = audio(); if (!a || !bufs.pack_tear_loop) return;
+      if (!pull || !live.has(pull)) {
+        const s = a.createBufferSource(), g = a.createGain();
+        s.buffer = bufs.pack_tear_loop; s.loop = true; s.loopStart = 0.4; s.loopEnd = 2.4; g.gain.value = 0;   // the file repeats every 2 s
+        s.connect(g).connect(a.destination); s.start(0, 0.4 + Math.random() * 1.9);
+        pull = { s, g }; live.add(pull);
+      }
+      const t = a.currentTime, k = Math.min(1, speed / 2.2), G = pull.g.gain;
+      G.cancelScheduledValues(t); G.setTargetAtTime(0.25 + 0.75 * k, t, 0.012); G.setTargetAtTime(0, t + 0.045, 0.035);
+      pull.s.playbackRate.setTargetAtTime(0.86 + 0.26 * k, t, 0.03);
     },
-    // the warning bell: one note for white, then higher, then a pair, then a rising triad for chrome
-    chime: tier => {
-      const f = [0, 880, 1046.5, 1318.5, 1568][tier] || 880;
-      const notes = tier >= 4 ? [f, f * 1.26, f * 1.5] : tier === 3 ? [f, f * 1.5] : [f];
-      notes.forEach((n, k) => bell(n, 0.1 + tier * 0.02, 1.1 + tier * 0.25, k * 0.11));
-    },
-    glint: () => bell(2093, 0.035, 0.5)
+    tearStop: () => { fade(pull, 0.05); pull = null; },
+    tearEnd: () => { SFX.tearStop(); ring('pack_tear_end'); },
+    flick: () => { flickAt = (flickAt + 1 + Math.floor(Math.random() * 3)) % 4; ring(`card_flick${flickAt + 1}`, { rate: 0.97 + Math.random() * 0.06 }); },   // never the same one twice running
+    spread: () => ring('card_spread'),
+    drop: () => ring('pack_drop'),
+    // what comes next: glass for white, a run of glasses for rainbow, bronze bells for gold, the whole set for chrome.
+    // They ring long, so a new one lets the last one go
+    chime: tier => { fade(cueNow, 0.5); cueNow = ring(['', 'rare_white', 'rare_rainbow', 'rare_gold', 'rare_chrome'][tier] || 'rare_white'); },
+    god: () => ring('god_pack', { from: 0.2 }),              // its burst comes with the flash
+    glint: () => ring('rare_glint')
   };
 
   /* ---------- styles ---------- */
@@ -233,6 +241,8 @@
   /* centred top to bottom too; auto margins keep the top reachable when the cards run past the screen */
   .go-sum { display: flex; flex-direction: column; }
   .go-sum .grid { margin-top: auto; }
+  .go-sum.all .grid { margin-bottom: auto; gap: 34px 14px; padding: 8px 0 28px; }
+  .go-sum.all .grid > * { width: clamp(92px, 9.4vw, 138px); }   /* 25 to 100 cards: smaller, so more of the haul shows at once */
   .go-sum p { margin-bottom: auto; }
   @media (prefers-reduced-motion: reduce) { .go, .go-cue, .go-sheen.run::after, .go-tile { transition: none; } .go-pack.drop { animation: none; } }
   `;
@@ -267,7 +277,7 @@
       snd.setAttribute('aria-label', soundOn() ? '소리 끄기' : '소리 켜기');
     };
     paintSnd();
-    snd.addEventListener('click', () => { try { localStorage.setItem(SOUND_KEY, soundOn() ? 'off' : 'on'); } catch (_) {} paintSnd(); });
+    snd.addEventListener('click', () => { try { localStorage.setItem(SOUND_KEY, soundOn() ? 'off' : 'on'); } catch (_) {} if (soundOn()) ready(); else quiet(0.1); paintSnd(); });
     const onKey = e => {
       if (document.querySelector('.cp:not([hidden])')) return;      // the detail view handles its own keys
       if (e.key === 'Escape') close(); else keyHandler?.(e);
@@ -278,6 +288,7 @@
       if (closed) return; closed = true;
       document.removeEventListener('keydown', onKey);
       el.classList.remove('on');
+      quiet();
       setTimeout(() => { el.remove(); document.documentElement.style.overflow = ''; back?.focus?.({ preventScroll: true }); o.onClose?.(); }, reduce() ? 0 : 300);
     }
     const buttons = list => {   // [[html, 'main' | 'line', fn], ...]
@@ -297,7 +308,7 @@
       return { W: r.width, H: r.height, ph, pw, cw, ch: cw * 88 / 63, phone: r.width < 640 };
     };
     const face = n => { const c = info(n); return c.img ? `<img src="${esc(c.img)}" alt="" draggable="false" decoding="async" onerror="this.remove()"><span class="go-face" style="z-index:-1">${esc(c.name)}</span>` : `<span class="go-face">${esc(c.name)}</span>`; };
-    const entry = n => { const c = info(n); return { name: c.name, game: 'pokemon', set: o.pack.id, code: c.code, image: c.img, setName: o.pack.name, setDate: o.date, gradeLabel: c.grade, rarity: c.grade, src: '카드 수집 게임' }; };
+    const entry = n => { const c = info(n); return { name: c.name, game: 'pokemon', set: c.set || o.pack.id, code: c.code, image: c.img, setName: c.setName || o.pack.name, setDate: c.setDate || o.date, gradeLabel: c.grade, rarity: c.grade, src: '카드 수집 게임' }; };
     const peek = (list, i) => window.CardPeek?.open(list.map(entry), i);
     const tileHTML = (n, i) => {
       const c = info(n), t = tierOf(c.grade);
@@ -330,9 +341,9 @@
           p2.innerHTML = '<span class="go-chip">1+1</span>';
           stage.appendChild(p2);
           if (!reduce()) p2.animate([{ transform: 'translateY(-70vh)' }, { transform: 'translateY(5px)', offset: 0.75 }, { transform: 'none' }], { duration: 640, delay: 700, easing: EASE, fill: 'backwards' });
-          setTimeout(SFX.drop, 700);
+          setTimeout(SFX.drop, reduce() ? 0 : 900);
         }
-        setTimeout(SFX.drop, 80);
+        setTimeout(SFX.drop, reduce() ? 0 : 190);      // as it touches down
         hint('팩 윗부분을 옆으로 밀거나 눌러서 뜯어 주세요');
         const torn = btn.querySelector('.torn'), rest = btn.querySelector('.rest'), leak = btn.querySelector('.go-leak');
         const line = btn.querySelector('.go-line'), nudge = btn.querySelector('.go-nudge');
@@ -356,7 +367,7 @@
             god.hidden = false;
             const fl = document.createElement('div'); fl.className = 'go-flash'; stage.appendChild(fl);
             fl.animate([{ opacity: 0 }, { opacity: .85, offset: .3 }, { opacity: 0 }], { duration: reduce() ? 1 : 1100, easing: 'ease-out', fill: 'forwards' });
-            SFX.chime(4);
+            SFX.god();
           }
           if (!reduce()) {
             torn.animate([{ transform: torn.style.transform, opacity: 1 }, { transform: 'translate(-30px, -140px) rotate(-38deg)', opacity: 0 }], { duration: 520, easing: EASE, fill: 'forwards' });
@@ -373,26 +384,26 @@
           requestAnimationFrame(step);
         };
         // drag along the top; a short press is a tap that tears it by itself
-        let x0 = null, t0 = 0, last = 0;
+        let x0 = null, t0 = 0, last = 0, lastT = 0;
         btn.addEventListener('pointerdown', e => {
           if (done) return;
-          btn.setPointerCapture(e.pointerId); x0 = e.clientX; t0 = performance.now(); last = e.clientX; audio();
+          btn.setPointerCapture(e.pointerId); x0 = e.clientX; t0 = lastT = performance.now(); last = e.clientX; audio();
         });
         btn.addEventListener('pointermove', e => {
           if (x0 === null || done) return;
           const r = btn.getBoundingClientRect();
           const np = Math.max(p, Math.min(1, (e.clientX - x0) / (r.width * 0.85)));
-          if (np > p && Math.abs(e.clientX - last) > 7) { SFX.tearGrain(); last = e.clientX; }
+          if (np > p && e.clientX - last > 2) { const now = performance.now(); SFX.tearMove((e.clientX - last) / r.width / Math.max(8, now - lastT) * 1000); last = e.clientX; lastT = now; }
           p = np; draw();
-          if (p >= 0.97) finish();
+          if (p >= 0.97) { SFX.tearEnd(); finish(); }
         });
         btn.addEventListener('pointerup', e => {
           if (x0 === null || done) return;
           const tap = Math.abs(e.clientX - x0) < 8 && performance.now() - t0 < 400;
           x0 = null;
-          if (tap || p > 0.55) autoTear();          // a tap, or let go past halfway: it finishes the rip
+          if (tap || p > 0.55) autoTear(); else SFX.tearStop();          // a tap, or let go past halfway: it finishes the rip
         });
-        btn.addEventListener('pointercancel', () => { x0 = null; });
+        btn.addEventListener('pointercancel', () => { x0 = null; SFX.tearStop(); });
         btn.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); autoTear(); } });
         btn.addEventListener('click', e => e.preventDefault());
         setTimeout(() => btn.focus({ preventScroll: true }), 50);
@@ -498,7 +509,7 @@
         };
         const next = async () => {
           if (busy || ended) return;
-          busy = true; audio(); SFX.swish();
+          busy = true; SFX.flick();
           cue.classList.remove('on'); stopSparks();
           const flight = fly(cards[at], at);
           at++;
@@ -568,7 +579,7 @@
               b.animate([{ transform: `translate(${F.left - L.left}px, ${F.top - L.top}px) scale(${F.width / L.width})`, transformOrigin: '0 0' },
                 { transform: 'none', transformOrigin: '0 0' }], { duration: 620, delay: i * 36, easing: EASE, fill: 'backwards' });
             });
-            SFX.swish(); setTimeout(SFX.swish, 160);
+            SFX.spread();
           }
           row.addEventListener('click', e => { const b = e.target.closest('.go-tile'); if (b) peek(list, +b.dataset.i); });
           resolve(row);
@@ -695,6 +706,18 @@
       buttons([['남은 팩 모두 열기', 'main', summary]]);
       bxs[pos]?.focus({ preventScroll: true });
     }
+    // the result of several packs at once, whatever sets they are from (o.result, 출석 보너스): every card, best grades first
+    function result() {
+      const all = P.flatMap(pk => pk.cards).sort((a, b) => rank(info(b).grade) - rank(info(a).grade)), gods = P.filter(pk => pk.god).length;
+      sub.textContent = `${P.length}팩 ${all.length}장`;
+      god.hidden = !gods; god.textContent = gods > 1 ? `갓팩 ${gods}` : '갓팩';
+      stage.innerHTML = `<div class="go-sum all"><div class="grid">${all.map(tileHTML).join('').replaceAll('<img ', '<img loading="lazy" ')}</div></div>`;
+      const grid = stage.querySelector('.grid');
+      if (!reduce()) [...grid.children].forEach((b, i) => b.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: Math.min(i, 24) * 26, easing: EASE, fill: 'backwards' }));
+      grid.addEventListener('click', e => { const b = e.target.closest('.go-tile'); if (b) peek(all, +b.dataset.i); });
+      buttons([['확인', 'main', close]]);
+      bottom.querySelector('.go-btn').focus({ preventScroll: true });
+    }
     function summary() {
       keyHandler = null;
       P.forEach((_, i) => { opened[i] = true; });
@@ -713,6 +736,7 @@
     }
 
     (async () => {
+      if (o.result) return void result();
       if (isBox || (o.count || 1) > 1) return void boxView();
       const two = P.length > 1;
       const row = await openPack(0, two && o.bonus);

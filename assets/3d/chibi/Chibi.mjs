@@ -3,37 +3,36 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // Give each actor its own skeleton. Keep one copy of each clip for its mixer.
 // CARDRAW: ver (e.g. '?v=20261220a') is added to every file so a replaced model isn't served from cache.
-// hair: the hair worn first (null: none). Any other hair_NN is fetched by need() when it is wanted.
-export async function loadChibi(folder='./', loader=new GLTFLoader(), ver='', {hair:worn='hair_00'}={}){
+// hair, face: the ones worn first (hair null: none). Any other hair_NN or face_NN is fetched by need() when it is wanted.
+export async function loadChibi(folder='./', loader=new GLTFLoader(), ver='', {hair:worn='hair_00',face:wornFace='face_00'}={}){
  if(!folder.endsWith('/'))folder+='/';
  const load=name=>loader.loadAsync(folder+name+'.glb'+ver);
  const wornP=worn?load(worn).catch(e=>{console.warn('hair',worn,e);return null}):null;
- const [base,library,...parts]=await Promise.all(['Chibi_Base','Chibi_Anims','face_00','outfit_00','shoes_00','prop_heart'].map(load));
+ const faceP=load(wornFace).catch(e=>{if(wornFace==='face_00')throw e;console.warn('face',wornFace,e);return load('face_00')});
+ const [base,library,facePart,...parts]=await Promise.all([load('Chibi_Base'),load('Chibi_Anims'),faceP,...['outfit_00','shoes_00','prop_heart'].map(load)]);
  const actor=base.scene, body=actor.getObjectByName('base_body'), under=actor.getObjectByName('base_under');
  const skeleton=body.skeleton, meshes={base_body:body,base_under:under};
- const slots=['face_00','outfit_00','shoes_00','prop_heart'];
- let initialFace;
+ const slots=['outfit_00','shoes_00','prop_heart'];
  function attach(part,slot){
   if(typeof slot!=='string')slot=undefined;
   const list=[];part.scene.traverse(o=>{if(o.isSkinnedMesh)list.push(o)});
   if(!list.length||(slot&&list.length!==1))throw Error('Expected a skinned part');
   for(const o of list){
    const key=slot||o.name;
-   if(!slots.includes(key)&&!/^hair_\d\d$/.test(key))throw Error('Unknown slot '+key);
+   if(!slots.includes(key)&&!/^(hair|face)_\d\d$/.test(key))throw Error('Unknown slot '+key);
    if(o.skeleton.bones.length!==skeleton.bones.length||o.skeleton.bones.some((b,i)=>b.name!==skeleton.bones[i].name||!o.skeleton.boneInverses[i].equals(skeleton.boneInverses[i])))throw Error('Incompatible skin '+o.name);
    const previous=meshes[key];
    if(previous){o.visible=previous.visible;actor.remove(previous)}
-   if(key==='face_00')initialFace=o.material.map;
    actor.add(o);o.bind(skeleton,o.bindMatrix.clone());o.frustumCulled=false;meshes[key]=o;
   }
  }
- parts.forEach(part=>attach(part));
+ attach(facePart);parts.forEach(part=>attach(part));
  const wornPart=await wornP;if(wornPart)attach(wornPart,worn);
  const wanted=new Map();
  function need(key){
   if(meshes[key])return Promise.resolve(meshes[key]);
   if(!wanted.has(key))wanted.set(key,load(key).then(part=>{
-   attach(part,key);const o=meshes[key];o.visible=false;o.castShadow=meshes.face_00.castShadow;o.receiveShadow=meshes.face_00.receiveShadow;return o;
+   attach(part,key);const o=meshes[key];o.visible=false;const like=key.startsWith('face_')?Object.keys(meshes).find(k=>k.startsWith('face_')&&k!==key):'outfit_00';o.castShadow=meshes[like].castShadow;o.receiveShadow=meshes[like].receiveShadow;return o;
   }).catch(e=>{wanted.delete(key);throw e}));
   return wanted.get(key);
  }
@@ -41,10 +40,11 @@ export async function loadChibi(folder='./', loader=new GLTFLoader(), ver='', {h
  const mixer=new THREE.AnimationMixer(actor);
  const clips=Object.fromEntries(library.animations.map(c=>[c.name,c]));
  const idx=body.geometry.index,geo=body.geometry,cache=new Map();
- function equip({hair=worn,face=true,outfit=true,shoes=true,prop=true}={}){
-  // a hair still on its way: the one worn before stays on until it lands
+ function equip({hair=worn,face=wornFace,outfit=true,shoes=true,prop=true}={}){
+  // a hair or a face still on its way: the one worn before stays on until it lands
   if(!hair||meshes[hair])for(const k in meshes)if(k.startsWith('hair_'))meshes[k].visible=k===hair;
-  meshes.face_00.visible=face;meshes.outfit_00.visible=outfit;meshes.shoes_00.visible=shoes;meshes.prop_heart.visible=prop;
+  if(meshes[face])for(const k in meshes)if(k.startsWith('face_'))meshes[k].visible=k===face;
+  meshes.outfit_00.visible=outfit;meshes.shoes_00.visible=shoes;meshes.prop_heart.visible=prop;
   under.visible=!outfit;
   const mask=Number(outfit)+2*Number(shoes);
   if(!cache.has(mask)){
@@ -60,14 +60,6 @@ export async function loadChibi(folder='./', loader=new GLTFLoader(), ver='', {h
    cache.set(mask,new THREE.Uint16BufferAttribute(visible,1))
   }
   geo.setIndex(cache.get(mask));
- }
-
- async function setFace(url=null){
-  const material=meshes.face_00.material, old=material.map;
-  const tex=url?await new THREE.TextureLoader().loadAsync(url):initialFace;
-  tex.flipY=false;tex.colorSpace=THREE.SRGBColorSpace;tex.needsUpdate=true;
-  material.map=tex;material.needsUpdate=true;
-  if(old&&old!==initialFace&&old!==tex)old.dispose();
  }
  const stride={};
  for(const clip of library.animations){
@@ -90,5 +82,5 @@ export async function loadChibi(folder='./', loader=new GLTFLoader(), ver='', {h
   action=next;return action;
  }
  equip();play('Idle');mixer.update(0);
- return {actor,mixer,skeleton,clips,meshes,equip,attach,need,play,setFace};
+ return {actor,mixer,skeleton,clips,meshes,equip,attach,need,play,file:name=>folder+name+ver};
 }

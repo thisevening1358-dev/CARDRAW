@@ -186,6 +186,15 @@
   .inv button:hover:not(:disabled) { background: color-mix(in srgb, var(--room-ink) 7%, transparent); }
   .inv button[aria-pressed="true"] { border-color: var(--on-line); background: color-mix(in srgb, var(--on-line) 12%, transparent); }
   .inv button:disabled { opacity: .38; cursor: default; }
+  /* 가구 tray: a row of kinds over a row of pieces */
+  #inv:not([hidden]) { display: grid; gap: 6px; overflow: hidden; max-width: min(760px, calc(100vw - 2 * var(--edge))); }
+  .inv-tabs, .inv-row { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .inv-row { gap: 8px; }
+  .inv .inv-tabs button { width: auto; display: inline-flex; align-items: center; gap: 5px; padding: 0 12px; height: 34px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 700; color: var(--room-soft); }
+  .inv .inv-tabs button i { font-size: 16px; }
+  .inv .inv-tabs button[aria-selected="true"] { background: var(--on); color: var(--on-ink); }
+  .inv-empty { margin: 0; padding: 18px 10px; font-size: 13px; color: var(--room-soft); }
   .inv .inv-buy { border: 1px dashed color-mix(in srgb, var(--room-ink) 22%, transparent); }
   .inv-plus { position: relative; display: grid; place-items: center; }
   .inv-plus > i.ph-plus-circle { position: absolute; right: -6px; bottom: -2px; font-size: 18px; color: var(--room-ink);
@@ -448,6 +457,21 @@
     border: 3px solid #fff; box-shadow: 0 0 0 1px rgb(14 12 24 / .28), 0 3px 8px rgb(14 12 24 / .3); }
   .ck-hue::-moz-range-thumb { width: 16px; height: 16px; border-radius: 999px; background: hsl(var(--h, 0) 100% 50%);
     border: 3px solid #fff; box-shadow: 0 0 0 1px rgb(14 12 24 / .28); }
+  /* where the eyes and the blush sit: a plain track with a mark where the part was drawn */
+  .hy { margin: 0; padding: 0; border: 0; min-width: 0; }
+  .hy + .hy { margin-top: 14px; }
+  .hy legend { padding: 0; font-size: 13px; font-weight: 700; }
+  .hy div { display: grid; grid-template-columns: 26px 1fr 52px; align-items: center; gap: 12px; }
+  .hy label, .hy output { font-size: 12.5px; color: var(--room-soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .hy output { text-align: right; }
+  .hy input { width: 100%; min-width: 0; height: 32px; margin: 0; appearance: none; -webkit-appearance: none; cursor: pointer; border-radius: 999px;
+    background: linear-gradient(var(--room-ink), var(--room-ink)) center / 2px 12px no-repeat,
+      linear-gradient(color-mix(in srgb, var(--room-ink) 16%, transparent), color-mix(in srgb, var(--room-ink) 16%, transparent)) center / 100% 6px no-repeat; }
+  .hy input::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 999px; background: var(--on);
+    border: 3px solid #fff; box-shadow: 0 0 0 1px rgb(14 12 24 / .28), 0 3px 8px rgb(14 12 24 / .3); }
+  .hy input::-moz-range-thumb { width: 16px; height: 16px; border-radius: 999px; background: var(--on);
+    border: 3px solid #fff; box-shadow: 0 0 0 1px rgb(14 12 24 / .28); }
+  .hy input:focus-visible { outline: 2px solid var(--room-ink); outline-offset: 1px; }
   .ck-hue:focus-visible { outline: 2px solid var(--room-ink); outline-offset: 3px; }
   .ck-hex { width: 96px; height: 36px; flex: none; padding: 0 10px; border-radius: 10px; font: inherit; font-size: 13.5px; font-weight: 600;
     font-variant-numeric: tabular-nums; letter-spacing: .02em; text-transform: lowercase; color: var(--room-ink); background: transparent;
@@ -529,14 +553,42 @@
     .room.editing .room-bar .btn { height: 44px; padding: 0 18px; font-size: 15px; }
     .held button { padding: 0 12px; }
   }
-  .room-theme { position: absolute; z-index: 7; right: var(--edge); top: 14px; width: 44px; height: 44px; border-radius: 999px; cursor: pointer;
+  /* top right: what is left to spend, then the light/dark switch */
+  .room-top { position: absolute; z-index: 7; right: var(--edge); top: 14px; display: flex; align-items: center; gap: 10px; pointer-events: none; }
+  .room-top > button { pointer-events: auto; }
+  .room-stat { display: flex; align-items: center; height: 44px; padding: 0 18px; border-radius: 999px; white-space: nowrap; font-size: 14px; color: var(--room-ink);
+    border: 1px solid color-mix(in srgb, var(--room-ink) 14%, transparent); background: color-mix(in srgb, var(--room-bg) 78%, transparent); backdrop-filter: blur(10px);
+    transition: background-color .3s var(--ease), color .3s var(--ease), border-color .3s var(--ease); }
+  .room-stat div, .room-stat dt { display: flex; align-items: center; gap: 6px; }
+  .room-stat div + div { margin-left: 14px; padding-left: 14px; border-left: 1px solid color-mix(in srgb, var(--room-ink) 16%, transparent); }
+  .room-stat dt { font-weight: 600; color: var(--room-soft); }
+  .room-stat dt i { font-size: 18px; }
+  .room-stat dd { margin: 0; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .room-stat dd span { font-weight: 700; color: var(--room-soft); }
+  .room-stat .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .room:is(.focused, .peeking) .room-stat { display: none; }
+  @media (max-width: 720px) {   /* the logo needs the left half: icons stand for the words, and the level button drops below */
+    .room-top { gap: 8px; }
+    .room-stat { padding: 0 12px; font-size: 13px; }
+    .room-stat div, .room-stat dt { gap: 4px; }
+    .room-stat div + div { margin-left: 9px; padding-left: 9px; }
+    .room-stat dt i { font-size: 16px; }
+    .room-stat .r-k { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .room-top :is(.room-level, .room-sound) { position: absolute; right: 0; top: 54px; }
+    .room-top .room-level { right: 52px; }
+  }
+  @media (max-width: 520px) { body.in-room .wordmark { margin-top: 6px; } body.in-room .wordmark img { height: 34px; } }   /* room for a seven-figure purse */
+  @media (max-width: 380px) { .room-stat div:first-child dt i { display: none; } }   /* the G already says gold */
+  .room-theme { flex: none; width: 44px; height: 44px; border-radius: 999px; cursor: pointer;
     display: grid; place-items: center; font-size: 20px; color: var(--room-ink);
     border: 1px solid color-mix(in srgb, var(--room-ink) 18%, transparent); background: color-mix(in srgb, var(--room-ink) 6%, transparent); }
   .room-theme:hover { background: color-mix(in srgb, var(--room-ink) 12%, transparent); }
   .room-theme[aria-pressed="true"] { background: var(--on); color: var(--on-ink); border-color: transparent; }
+  .room-sound { background: color-mix(in srgb, var(--room-bg) 78%, transparent); }
+  .room-sound[hidden], .room:is(.focused, .peeking, .dressing, .expanding) .room-sound { display: none; }
   .room-theme:focus-visible, .room-level:focus-visible { outline: 2px solid var(--room-ink); outline-offset: 2px; }
   /* shown only once the view has been turned */
-  .room-level { position: absolute; z-index: 7; right: calc(var(--edge) + 54px); top: 14px; height: 44px; padding: 0 16px 0 13px; border-radius: 999px; cursor: pointer;
+  .room-level { flex: none; white-space: nowrap; height: 44px; padding: 0 16px 0 13px; border-radius: 999px; cursor: pointer;
     display: inline-flex; align-items: center; gap: 7px; font: inherit; font-size: 13.5px; font-weight: 700; color: var(--room-ink);
     border: 1px solid color-mix(in srgb, var(--room-ink) 14%, transparent); background: color-mix(in srgb, var(--room-bg) 78%, transparent); backdrop-filter: blur(10px);
     animation: r-rise .5s var(--spring) backwards; }
@@ -695,6 +747,105 @@
     transition: opacity .3s var(--ease), transform .3s var(--ease); }
   .toast.on { opacity: 1; transform: translate(-50%, 0); }
   .toast.bad { background: var(--danger); }
+
+  /* 출석 체크 (supabase/021): the popup the showroom opens once a day, and the bonus pack rain behind it.
+     z-index 30: over the room and the header, under the pack opening (.go, 35) */
+  .att { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 16px; }
+  .att[hidden] { display: none; }
+  .att-scrim { position: absolute; inset: 0; background: rgb(18 20 24 / .28); opacity: 0; transition: opacity .45s var(--ease); }
+  .att.on .att-scrim { opacity: 1; }
+  .att-pop { position: relative; width: min(440px, 100%); max-height: calc(100dvh - 32px); overflow: hidden auto; outline: none; padding: 28px;
+    display: grid; gap: 22px; background: rgb(248 249 252 / .94); border: 1px solid rgb(255 255 255 / .7);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    box-shadow: 0 28px 64px -24px rgb(14 12 24 / .3);
+    opacity: 0; transform: translateY(28px); transition: opacity .5s var(--ease), transform .5s var(--ease); }
+  .att.on .att-pop { opacity: 1; transform: none; transition-delay: .2s; }
+  .att.leaving .att-pop { opacity: 0; transform: translateY(48px); transition: opacity .32s ease-in, transform .38s cubic-bezier(.5, 0, .75, 0); transition-delay: 0s; }
+  .att-pop[hidden] { display: none; }
+  .att-date { font-size: 12px; font-weight: 600; color: var(--brand); }
+  .att-pop h2 { margin: 6px 0 0; font-size: 24px; font-weight: 700; line-height: 1.3; letter-spacing: -0.01em; }
+  .att-sub { margin: 6px 0 0; font-size: 14px; color: var(--ink-soft); line-height: 1.4; }
+  .att-month { display: grid; gap: 12px; }
+  .att-mhead { display: flex; justify-content: space-between; align-items: center; font-size: 15px; font-weight: 700; }
+  .att-mhead span { font-size: 13px; font-weight: 500; color: var(--ink-soft); }
+  .att-mhead b { color: var(--brand); font-weight: 700; margin-left: 4px; }
+  .att-days { --cell: 48px; display: grid; grid-template-columns: repeat(7, var(--cell)); row-gap: 8px; justify-content: space-between; }
+  .att-day { position: relative; width: var(--cell); height: var(--cell); border-radius: 14px; display: grid; place-items: center;
+    background: rgb(255 255 255 / .72); box-shadow: inset 0 0 0 1px rgb(18 20 24 / .08);
+    font-size: 14px; font-weight: 500; color: var(--ink-soft); font-variant-numeric: tabular-nums;
+    transition: background-color .28s cubic-bezier(.2, .9, .3, 1), box-shadow .28s cubic-bezier(.2, .9, .3, 1); }
+  .att-day i { font-size: 18px; }
+  .att-day.done { background: var(--brand-soft); box-shadow: none; color: var(--brand); }
+  .att-day.bonus:not(.done):not(.block) { box-shadow: inset 0 0 0 2px rgb(76 95 215 / .45); color: var(--brand); }
+  .att-day.block { background: var(--brand); box-shadow: 0 6px 14px -6px rgb(76 95 215 / .45); color: #f6f7ff; }
+  .att-ico { position: absolute; inset: 0; display: grid; place-items: center; }
+  .att-ico.pop { animation: att-pop .6s var(--spring) both; }
+  .att-ico.out { animation: att-out .26s cubic-bezier(.5, 0, .75, 0) both; }
+  .att-pack { width: 13px; height: 17px; border-radius: 2px; background: currentColor; position: relative; }
+  .att-pack::before, .att-pack::after { content: ""; position: absolute; left: 0; right: 0; height: 1px; background: rgb(76 95 215 / .35); }
+  .att-pack::before { top: 2px; } .att-pack::after { bottom: 2px; }
+  .att-day.bonus:not(.block) .att-pack { background: none; box-shadow: inset 0 0 0 1.2px currentColor; }
+  .att-gain { position: absolute; left: 50%; bottom: calc(100% + 2px); z-index: 2; translate: -50% 0; white-space: nowrap; pointer-events: none;
+    padding: 2px 8px; border-radius: 999px; background: #f8f9fc; box-shadow: 0 4px 12px -6px rgb(40 50 140 / .35);
+    font-size: 13px; font-weight: 800; color: var(--brand); letter-spacing: -0.01em; animation: att-gain 1.5s var(--ease) both; }
+  @keyframes att-pop { from { scale: .2; opacity: 0; } 30% { opacity: 1; } to { scale: 1; opacity: 1; } }
+  @keyframes att-out { to { scale: .4; opacity: 0; } }
+  @keyframes att-gain { 0% { opacity: 0; transform: translateY(8px); } 18% { opacity: 1; transform: translateY(-6px); }
+    62% { opacity: 1; transform: translateY(-10px); } 100% { opacity: 0; transform: translateY(-24px); } }
+  @keyframes att-fade { 0%, 100% { opacity: 0; } 15%, 70% { opacity: 1; } }
+  .att-rewards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .att-reward { padding: 10px 12px; border-radius: 14px; display: grid; gap: 2px; font-size: 14px; font-weight: 700; }
+  .att-reward span { font-size: 12px; font-weight: 600; color: var(--ink-soft); display: inline-flex; align-items: center; gap: 4px; }
+  .att-reward.done { background: var(--brand); color: #fff; }
+  .att-reward.done span { color: #fff; }
+  .att-ok { height: 52px; border: 0; border-radius: 999px; background: var(--ink); color: #f6f7ff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+    transition: scale .09s ease-out; }
+  .att-ok:active { scale: .97; }
+  .att-ok:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+  /* the bonus packs: the falling heap and the chrome pack are canvases (bonus-rain.js), the row is real buttons */
+  .att-rain { position: absolute; inset: 0; overflow: hidden; outline: none; }
+  .att-rain[hidden] { display: none; }
+  .att-fall, .att-chrome { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .att-fall { cursor: pointer; touch-action: none; }
+  .att-chrome { pointer-events: none; }
+  .att-grab { position: absolute; left: 50%; bottom: 32px; translate: -50% 0; height: 48px; padding: 0 24px; border: 0; border-radius: 999px;
+    background: var(--ink); color: #f6f7ff; font: inherit; font-size: 15px; font-weight: 700; opacity: 0; pointer-events: none; }
+  .att-grab:focus-visible { opacity: 1; outline: 2px solid var(--brand); outline-offset: 3px; }
+  .att-drop { width: var(--w, 96px); aspect-ratio: 220 / 446; padding: 0; border: 0; cursor: pointer; background: none; -webkit-tap-highlight-color: transparent; }
+  .att-drop i { position: absolute; inset: 0; background: var(--art) center / 100% 100% no-repeat; filter: drop-shadow(0 10px 14px rgb(14 12 24 / .3));
+    transition: translate .35s var(--spring); }
+  .att-drop:focus-visible { outline: 2px solid #f6f7ff; outline-offset: 4px; border-radius: 6px; }
+  .att-drop:active i { translate: 0 -2%; }
+  @media (hover: hover) { .att-drop:hover i { translate: 0 -5%; } }
+  .att-result { height: 32px; margin: -4px -10px -4px 0; padding: 0 14px; border: 0; border-radius: 999px; cursor: pointer; position: relative;
+    background: var(--ink); color: #f6f7ff; font: inherit; font-size: 13px; font-weight: 700; }
+  .att-result::after { content: ""; position: absolute; inset: -8px -6px; }   /* a finger-sized target */
+  .att-result:active { scale: .97; }
+  .att-result:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .att-fan .att-drop { position: absolute; left: 50%; top: 50%; transform: translate(calc(-50% + var(--x, 0px)), calc(-50% + var(--y, 0px))) scale(var(--s, 1));
+    transition: transform .8s var(--spring); }
+  .att-hint { position: absolute; left: 50%; top: max(20px, env(safe-area-inset-top)); translate: -50% 0; z-index: 4; margin: 0;
+    display: inline-flex; align-items: center; gap: 10px; padding: 10px 18px; border-radius: 999px; white-space: nowrap;
+    background: rgb(248 249 252 / .92); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    font-size: 14px; font-weight: 700; box-shadow: 0 10px 30px -14px rgb(14 12 24 / .45); }
+  .att-hint[hidden] { display: none; }
+  .att-hint b { color: var(--brand); font-variant-numeric: tabular-nums; }
+  .att-still { position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 18px; padding: 80px 24px; }
+  .att-still .att-drop { position: relative; }
+  .att-still .att-drop:nth-child(n + 4) { display: none; }
+  @media (max-width: 520px) {
+    .att { padding: 12px; }
+    .att-pop { padding: 20px; gap: 18px; }
+    .att-pop h2 { font-size: 21px; }
+    .att-days { --cell: 40px; row-gap: 6px; }
+    .att-reward { padding: 10px; font-size: 13px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .att-pop, .att-scrim { transition-duration: .01s !important; transform: none !important; }
+    .att-ico.pop, .att-ico.out { animation-duration: .01s; }
+    .att-gain { animation-name: att-fade; }
+    .att-fan .att-drop, .att-drop i { transition: none; }
+  }
 </style>
 </head>
 <body>
@@ -718,7 +869,7 @@
           <div class="wallet">
             <dl>
               <div><dt>골드</dt><dd class="gold" id="gold">0</dd></div>
-              <div><dt>무료 방문</dt><dd id="visits">0<span>/4</span></dd></div>
+              <div><dt>구매 횟수</dt><dd id="visits">0<span>/4</span></dd></div>
               <div><dt>박스</dt><dd id="boxes">0<span>/3</span></dd></div>
             </dl>
             <button class="btn btn-line" id="daily" type="button"><i class="ph ph-calendar-check" aria-hidden="true"></i>출석 골드 <small>+3,000G</small></button>
@@ -736,6 +887,7 @@
                 <button type="button" id="ed-fine-l" aria-label="왼쪽으로 15도 돌리기"><i class="ph ph-arrow-arc-left" aria-hidden="true"></i><kbd aria-label="Shift Q"><i class="ph ph-arrow-fat-up" aria-hidden="true"></i>Q</kbd></button><span aria-hidden="true">살짝</span><button type="button" id="ed-fine" aria-label="오른쪽으로 15도 돌리기"><kbd aria-label="Shift R"><i class="ph ph-arrow-fat-up" aria-hidden="true"></i>R</kbd><i class="ph ph-arrow-arc-right" aria-hidden="true"></i></button>
               </div>
               <div class="held-end">
+              <button type="button" id="ed-drop"><i class="ph ph-arrow-u-up-left" aria-hidden="true"></i>되돌리기</button>
               <button type="button" id="ed-store"><i class="ph ph-tray-arrow-down" aria-hidden="true"></i>회수</button>
               <button type="button" id="ed-put" class="put"><i class="ph ph-check" aria-hidden="true"></i>놓기</button>
               </div>
@@ -836,8 +988,15 @@
             </div>
           </div>
           <p class="dr-hint" id="dr-hint" hidden><i class="ph ph-arrows-left-right" aria-hidden="true"></i>끌어서 돌려 보기</p>
-          <button class="room-level" id="room-level" type="button" hidden><i class="ph ph-cube-focus" aria-hidden="true"></i>원래 각도로</button>
-          <button class="room-theme" id="room-theme" type="button" aria-pressed="false" aria-label="어두운 배경"><i class="ph ph-moon" aria-hidden="true"></i></button>
+          <div class="room-top">
+            <button class="room-level" id="room-level" type="button" hidden><i class="ph ph-cube-focus" aria-hidden="true"></i>원래 각도로</button>
+            <dl class="room-stat">
+              <div><dt><i class="ph ph-coins" aria-hidden="true"></i><span class="sr">골드</span></dt><dd id="r-gold">0G</dd></div>
+              <div><dt><i class="ph ph-package" aria-hidden="true"></i><span class="r-k">구매 횟수</span></dt><dd id="r-visits">0<span>/4</span></dd></div>
+            </dl>
+            <button class="room-theme room-sound" id="room-sound" type="button" hidden></button>
+            <button class="room-theme" id="room-theme" type="button" aria-pressed="false" aria-label="어두운 배경"><i class="ph ph-moon" aria-hidden="true"></i></button>
+          </div>
         </section>
 
         <div class="shops" id="shops" hidden>
@@ -879,6 +1038,24 @@
       </section>
     </main>
   </div>
+  <div class="att" id="att" hidden>
+    <div class="att-scrim" id="att-scrim"></div>
+    <div class="att-rain" id="att-rain" tabindex="-1" hidden></div>
+    <p class="att-hint" id="att-hint" aria-live="polite" hidden></p>
+    <section class="att-pop" id="att-pop" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="att-title">
+      <div>
+        <p class="att-date" id="att-date"></p>
+        <h2 id="att-title"></h2>
+        <p class="att-sub" id="att-sub"></p>
+      </div>
+      <div class="att-month">
+        <div class="att-mhead"><strong id="att-month-name"></strong><span>연속<b id="att-streak"></b></span></div>
+        <div class="att-days" id="att-days"></div>
+      </div>
+      <div class="att-rewards" id="att-rewards"></div>
+      <button class="att-ok" id="att-ok" type="button">확인</button>
+    </section>
+  </div>
   <div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -888,7 +1065,7 @@
 <link rel="stylesheet" href="card-peek.css?v=20261217a">
 <script src="card-fx.js?v=20261227k"></script>
 <script src="card-peek.js?v=20261227l"></script>
-<script src="game-open.js?v=20261220h"></script>
+<script src="game-open.js?v=20261222e"></script>
 <script>
 (() => {
   const A = window.CardrawAuth;
@@ -904,9 +1081,10 @@
   ];
   const ERR = {
     GAME_LOGIN_REQUIRED: '로그인이 풀렸어요. 다시 로그인해 주세요.',
+    GAME_NO_BONUS_PACKS: '받을 보너스 팩이 없어요.',
     GAME_DAILY_TAKEN: '오늘 출석 골드는 이미 받았어요. 내일 자정에 다시 받을 수 있어요.',
     GAME_NOT_ON_SHELF: '지금 진열된 팩이 아니에요. 자정이 지나 진열이 바뀌었을 수 있어요.',
-    GAME_NO_VISITS: '남은 무료 방문이 모자라요. 팩 하나에 방문 1회가 들어요. 박스는 아직 살 수 있어요.',
+    GAME_NO_VISITS: '남은 구매 횟수가 모자라요. 팩 하나에 1회가 들어요. 박스는 아직 살 수 있어요.',
     GAME_BAD_COUNT: '살 수 있는 팩 수를 넘었어요.',
     GAME_NOT_ENOUGH_STOCK: '자판기에 남은 재고보다 많이 살 수 없어요.',
     GAME_NO_BOXES_HERE: '카드 자판기는 낱팩만 팔아요.',
@@ -941,9 +1119,9 @@
   const HIT = new Set(['RR', 'RRR', 'ACE', 'K', 'S', 'AR', 'CHR', 'MA', 'PIKA', 'CLS', 'SR', 'CSR', 'SSR', 'HR', 'SAR', 'UR', 'BWR', 'MUR', 'FUR', 'RGB']);
 
   function paintStatus() {
-    $('gold').textContent = fmt(status.gold) + 'G';
+    $('gold').textContent = $('r-gold').textContent = fmt(status.gold) + 'G';
     // a test account (supabase/009) has no daily limits
-    $('visits').innerHTML = status.tester ? '무제한' : `${status.visitsLeft}<span>/4</span>`;
+    $('visits').innerHTML = $('r-visits').innerHTML = status.tester ? '무제한' : `${status.visitsLeft}<span>/4</span>`;
     $('boxes').innerHTML = status.tester ? '무제한' : `${status.boxesLeft}<span>/3</span>`;
     const d = $('daily'); d.disabled = status.dailyTaken;
     d.innerHTML = status.dailyTaken ? '<i class="ph ph-check" aria-hidden="true"></i>오늘 출석 완료'
@@ -964,7 +1142,7 @@
   const noMotion = matchMedia('(prefers-reduced-motion: reduce)');
   function want3d() { return spot === 'vending' && !noMotion.matches; }
   function load3d() {
-    if (!v3load) v3load = import('./vending3d.js?v=20261221e').then(async m => {
+    if (!v3load) v3load = import('./vending3d.js?v=20261222a').then(async m => {
       if (!m.supported()) return null;
       $('vend-stage').classList.add('loading');
       // the walk up the street plays once a session (stage 2); after that the chibi just waits by the machine
@@ -981,8 +1159,8 @@
     const soldOut = p.stock != null && p.stock <= 0;
     const canPack = (!soldOut || status.tester) && status.visitsLeft > 0 && status.gold >= p.price;
     const [y, m] = p.date.split('-');
-    const why = soldOut && !status.tester ? '자정에 다시 채워져요.' : status.visitsLeft <= 0 ? '오늘 방문 기회를 다 썼어요.'
-      : status.gold < p.price ? '골드가 모자라요.' : '팩마다 1+1이 나오면 한 팩을 더 받아요. 팩 하나에 무료 방문 1회가 들어요.';
+    const why = soldOut && !status.tester ? '자정에 다시 채워져요.' : status.visitsLeft <= 0 ? '오늘 구매 횟수를 다 썼어요.'
+      : status.gold < p.price ? '골드가 모자라요.' : '팩마다 1+1이 나오면 한 팩을 더 받아요. 팩 하나에 구매 횟수 1회가 들어요.';
     $('vend-pick').innerHTML = `<div class="pick-top">
         <div class="pick-art"><img src="assets/sets/pokemon/${esc(p.id)}.png?v=20261210a" alt="" width="220" height="446" decoding="async" onerror="this.remove()"></div>
         <div>
@@ -1320,6 +1498,14 @@
   }
   let darkRoom = false; try { darkRoom = localStorage.getItem('cardraw.roomTheme') === 'dark'; } catch (_) {}
   paintTheme(darkRoom);
+  // the furniture's sounds on or off, kept on this device (room-sound.js); shown once the room is there
+  function paintSound() {
+    const b = $('room-sound'), on = room.sound();
+    b.hidden = false;
+    b.setAttribute('aria-label', on ? '가구 소리 끄기' : '가구 소리 켜기');
+    b.innerHTML = `<i class="ph ${on ? 'ph-speaker-high' : 'ph-speaker-slash'}" aria-hidden="true"></i>`;
+  }
+  $('room-sound').addEventListener('click', () => { if (!room) return; room.setSound(!room.sound()); paintSound(); });
   $('room-level').addEventListener('click', () => room?.level());
   $('room-theme').addEventListener('click', () => {
     darkRoom = !darkRoom; paintTheme(darkRoom);
@@ -1499,7 +1685,7 @@
     $('ed-fine-row').hidden = !st.fine; $('ed-rotate-l').hidden = !st.turns;   // a 가벽 has two ways to stand: one button
     paintPiece(st.picked);
     $('ed-put').disabled = !st.valid;
-    const pic = t => THUMB[t] ? `<img src="${THUMB[t]}" alt="">` : `<i class="ph ${ICON[t] || 'ph-cube'}" aria-hidden="true"></i>`;
+    const pic = t => { const src = THUMB[t] || R3.CATALOG[t].pic; return src ? `<img src="${src}" alt="" loading="lazy">` : `<i class="ph ${ICON[t] || 'ph-cube'}" aria-hidden="true"></i>`; };
     const have = t => roomData?.owned?.[t] ?? R3.START_OWNED[t] ?? 0, isWall = t => R3.CATALOG[t].kind === 'wall';
     const tile = t => {
       const n = Math.max(0, st.left?.[t] ?? 0);
@@ -1508,12 +1694,34 @@
     };
     const sale = ([t, price]) =>                             // the room shop: one more, for gold
       `<button type="button" class="inv-buy" data-buy-item="${t}" aria-label="${esc(R3.CATALOG[t].name)} 사기, ${fmt(price)}G" ${itemBusy ? 'disabled' : ''}>` +
-        `<span class="inv-plus">${pic(t)}<i class="ph ph-plus-circle" aria-hidden="true"></i></span>${esc(R3.CATALOG[t].name)} 사기<small>${fmt(price)}G</small></button>`;
-    for (const [id, want] of [['inv', false], ['wal', true]]) {   // walls have their own tab, everything else is furniture
-      $(id).innerHTML = Object.keys(R3.CATALOG).filter(t => isWall(t) === want && have(t) > 0).map(tile).join('') +
-        Object.entries(R3.ITEM_PRICE || {}).filter(([t]) => isWall(t) === want).map(sale).join('');
-    }
+        `<span class="inv-plus">${pic(t)}<i class="ph ph-plus-circle" aria-hidden="true"></i></span>${esc(R3.CATALOG[t].name)}${R3.CATALOG[t].group ? '' : ' 사기'}<small>${fmt(price)}G</small></button>`;
+    // 가벽 tab: what is owned, then the shop
+    $('wal').innerHTML = Object.keys(R3.CATALOG).filter(t => isWall(t) && have(t) > 0).map(tile).join('') +
+      Object.entries(R3.ITEM_PRICE || {}).filter(([t]) => isWall(t)).map(sale).join('');
+    // 가구: tabs over one row. 보유 holds everything owned; each kind holds its owned pieces, then all eight to buy
+    const shop = R3.SHOP || [], tabs = [{ id: 'own', name: '보유', icon: 'ph-package' }, ...shop];
+    if (!tabs.some(x => x.id === invTab)) invTab = 'own';
+    const mine = Object.keys(R3.CATALOG).filter(t => !isWall(t) && have(t) > 0 && (invTab === 'own' || R3.CATALOG[t].group === invTab));
+    const forSale = invTab === 'own' ? [] : Object.entries(R3.ITEM_PRICE || {}).filter(([t]) => R3.CATALOG[t].group === invTab);
+    const row = mine.map(tile).join('') + forSale.map(sale).join('') || `<p class="inv-empty">아직 가구가 없어요. 위의 종류를 골라 사 보세요.</p>`;
+    $('inv').innerHTML = `<div class="inv-tabs" role="tablist" aria-label="가구 종류">${tabs.map(x =>
+      `<button type="button" role="tab" data-tab="${x.id}" aria-selected="${x.id === invTab}"><i class="ph ${x.icon}" aria-hidden="true"></i>${esc(x.name)}</button>`).join('')}</div>` +
+      `<div class="inv-row" role="tabpanel">${row}</div>`;
   }
+  // the trays scroll sideways: a mouse wheel's up and down moves them along too (a trackpad's own sideways swipe is left alone)
+  document.addEventListener('wheel', e => {
+    const row = e.target.closest?.('.inv-row, .inv-tabs, #wal, .fin-list');
+    if (!row || e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY) || row.scrollWidth <= row.clientWidth + 1) return;
+    e.preventDefault();
+    row.scrollLeft += e.deltaMode === 1 ? e.deltaY * 32 : e.deltaY;
+  }, { passive: false });
+  let invTab = 'own';
+  $('inv').addEventListener('click', e => {                  // a tab: the row below changes, the tray stays open
+    const b = e.target.closest('button[data-tab]'); if (!b) return;
+    e.stopPropagation(); invTab = b.dataset.tab; paintEdit(editState);
+    $('inv').querySelector(`button[data-tab="${invTab}"]`)?.focus();
+    $('inv').querySelector('.inv-row').scrollLeft = 0;
+  }, true);
   for (const id of ['inv', 'wal']) $(id).addEventListener('click', async e => {
     const buy = e.target.closest('button[data-buy-item]');
     if (buy && room && !itemBusy) {
@@ -1545,12 +1753,13 @@
   $('ed-rotate').addEventListener('click', () => room?.rotate());
   $('ed-rotate-l').addEventListener('click', () => room?.rotate(-1));
   $('ed-store').addEventListener('click', recallPiece);
+  $('ed-drop').addEventListener('click', () => room?.cancelHold());   // back where it was (a new piece: back in the bag)
   $('ed-put').addEventListener('click', () => room?.place());
   $('ed-start').addEventListener('click', () => {
     if (!room) return;
     openInv(false); room.startEdit(); $('inv-open').focus();
     finSaved = room.finish(); finDraft = { ...finSaved };
-    if (R3 && !Object.keys(THUMB).length) R3.thumbs(Object.keys(R3.CATALOG)).then(t => { THUMB = t; if (editState.on) paintEdit(editState); }).catch(() => {});
+    if (R3 && !Object.keys(THUMB).length) R3.thumbs(Object.keys(R3.CATALOG).filter(t => !R3.CATALOG[t].pic)).then(t => { THUMB = t; if (editState.on) paintEdit(editState); }).catch(() => {});
   });
   $('ed-cancel').addEventListener('click', () => { undoFin(); room?.endEdit(false); $('ed-start').focus(); });
   $('ed-done').addEventListener('click', async () => {
@@ -1758,7 +1967,7 @@
   }
   // ---- 커마: the chibi's look (chibi-look.js; saved and charged by supabase 017, and in this browser for the other 3D scenes)
   let LK = null, lookSaved = null, lookDraft = null, lookTab = 'hair', lookThumbs = {}, lookSaving = false, reshoot = 0, lookOwned = [], lookBusy = false;
-  const lookLoad = import('./chibi-look.js?v=20261221e').then(m => { LK = m; lookOwned = m.STARTERS; lookSaved ??= m.cachedLook(); return m; });
+  const lookLoad = import('./chibi-look.js?v=20261222a').then(m => { LK = m; lookOwned = m.STARTERS; lookSaved ??= m.cachedLook(); return m; });
   // supabase hands back a thenable without .catch: wrapped in a real promise, so a missing function (017 not run yet)
   // or a dropped connection is an ordinary { error } and never stops the showroom
   const lookRpc = (fn, args) => Promise.resolve().then(() => A.game.rpc(fn, args)).catch(e => ({ data: null, error: e }));
@@ -1810,7 +2019,9 @@
     $('dr-tabs').innerHTML = LK.SLOTS.map(s => `<button type="button" role="tab" id="drt-${s.id}" data-slot="${s.id}"
       aria-selected="${s.id === lookTab}" tabindex="${s.id === lookTab ? 0 : -1}"><i class="ph ${s.icon}" aria-hidden="true"></i>${s.label}</button>`).join('');
     shootThumbs();
-    room?.loadParts(LK.ITEMS.hair.list.map(it => it.mesh)).then(() => { if (lookDraft) { shootThumbs('hair'); showThumbs(); } });   // the hairs not worn
+    room?.loadParts([...LK.ITEMS.hair.list, ...LK.ITEMS.face.list].map(it => it.mesh)).then(() => {   // the hairs and faces not worn
+      if (lookDraft) { shootThumbs('hair'); shootThumbs('face'); showThumbs(); }
+    });
     paintLook(true);
     requestAnimationFrame(() => room?.reframe());           // the panel is in: frame the chibi in what is left
     $('dr-tabs').querySelector('[aria-selected="true"]').focus({ preventScroll: true });
@@ -1821,7 +2032,7 @@
     const sets = {};
     for (const s of LK.SLOTS) {
       if (only && s.id !== only) continue;
-      for (const it of LK.ITEMS[s.id].list) sets[it.id] = s.id === 'skin' ? ['base_body', 'base_under', 'face_00'] : [it.mesh];
+      for (const it of LK.ITEMS[s.id].list) sets[it.id] = s.id === 'skin' ? ['base_body', 'base_under', LK.faceOf(lookDraft)] : [it.mesh];
     }
     Object.assign(lookThumbs, room.partThumbs(sets, 128));
   }
@@ -1849,12 +2060,19 @@
       : '';
     let html = `<div class="dr-head"><h3>${s.label}</h3><span>${esc(curName || '')}</span></div>
       <div class="dr-grid" role="group" aria-label="${s.label} 아이템">${cells.join('')}</div>${note ? `<p class="dr-note">${note}</p>` : ''}`;
-    if (!lookKept(s.id)) html += `<p class="dr-note">바꿀 때마다 ${fmt(LK.CHANGE_PRICE)}G예요. ${s.id === 'hair' ? '모양과 색을 함께 바꿔도 한 번만 내요.' : '완료 전에는 자유롭게 미리 봐요.'}</p>`;
+    if (!lookKept(s.id)) html += `<p class="dr-note">바꿀 때마다 ${fmt(LK.CHANGE_PRICE)}G예요. ${s.id === 'hair' ? '모양과 색을 함께 바꿔도 한 번만 내요.' : s.id === 'face' ? '위치와 색까지 한 번만 내요.' : '완료 전에는 자유롭게 미리 봐요.'}</p>`;
     else if (cur && !lookOwned.includes(cur)) {
       const short = (status?.gold ?? 0) < LK.ITEM_PRICE;
       html += `<div class="fin-deal dr-deal"><p><b>${esc(curName)}</b> ${fmt(LK.ITEM_PRICE)}G${short ? ' · 골드가 모자라요' : ''}</p>` +
         `<button type="button" class="btn btn-main" data-look-buy ${short || lookBusy ? 'disabled' : ''}><i class="ph ph-coins" aria-hidden="true"></i>사기</button></div>` +
         `<p class="dr-note">한 번 사면 계속 가지고 있어요. 사지 않고 완료하면 원래대로 돌아가요.</p>`;
+    }
+    if (s.places) {
+      const row = (label, k, way) => `<div><label for="hy-${k}">${way}</label><input id="hy-${k}" data-place="${k}" type="range"
+          min="${-LK.PLACE_MAX}" max="${LK.PLACE_MAX}" step="1" aria-label="${label} ${way} 위치"><output for="hy-${k}"></output></div>`;
+      html += `<div class="dr-colors"><div class="dr-head"><h3>위치</h3>
+          <button type="button" class="dr-reset" data-places>기본 위치</button></div>
+        ${LK.PLACES.map(p => `<fieldset class="hy"><legend>${p.label}</legend>${row(p.label, p.y, '세로')}${row(p.label, p.x, '가로')}</fieldset>`).join('')}</div>`;
     }
     if (s.color) {
       const c = lookDraft[s.color];
@@ -1872,7 +2090,17 @@
     paintFee();
     $('dr-body').classList.toggle('enter', enter);
     $('dr-body').innerHTML = html;
+    if (s.places) paintPlaces();
     if (s.color) { cpHsv = hexToHsv(lookDraft[s.color] || LK.BASE[s.color]); paintCp(); }
+  }
+  function paintPlaces() {
+    const all = [...$('dr-body').querySelectorAll('[data-place]')]; if (!all.length) return;
+    for (const el of all) {
+      const k = el.dataset.place, v = lookDraft[k] || 0, [more, less] = k.endsWith('X') ? ['넓게', '좁게'] : ['위로', '아래로'];
+      const say = v ? `${v > 0 ? more : less} ${Math.abs(v)}` : '기본';
+      el.value = v; el.setAttribute('aria-valuetext', say); el.nextElementSibling.textContent = say;
+    }
+    $('dr-body').querySelector('[data-places]').setAttribute('aria-pressed', all.every(el => !lookDraft[el.dataset.place]));
   }
   // ---- the free colour picker (hue / saturation / value), live on the chibi
   let cpHsv = { h: 0, s: 0, v: 0 }, cpRaf = 0;
@@ -1899,17 +2127,20 @@
     body.querySelector('.ck-chip').style.setProperty('--c', hex);
     const box = body.querySelector('.ck-hex');
     if (!skipHex) { box.value = isSet ? hex : LK.BASE[key]; box.removeAttribute('aria-invalid'); }
-    body.querySelector('.dr-reset').setAttribute('aria-pressed', !isSet);
+    body.querySelector('.dr-reset[data-color]').setAttribute('aria-pressed', !isSet);
   }
   function setCp(next, skipHex) {                        // a new colour from the field, the strip or the code
     cpHsv = { ...cpHsv, ...next };
     const s = LK.SLOTS.find(x => x.id === lookTab);
     lookDraft[s.color] = hsvToHex(cpHsv);
-    paintCp(skipHex); paintFee();
+    paintCp(skipHex); livePick(s.id);
+  }
+  function livePick(slot) {                             // a drag on the way: the fee, the chibi and the pictures follow
+    paintFee();
     if (!cpRaf) cpRaf = requestAnimationFrame(() => { cpRaf = 0; if (lookDraft) room?.setLook(lookDraft); });   // once a frame
     clearTimeout(reshoot);
     reshoot = setTimeout(() => {                             // the item picture in the new colour, once the hand stops
-      if (!lookDraft) return; shootThumbs(s.id);
+      if (!lookDraft) return; shootThumbs(slot); if (slot === 'face') shootThumbs('skin');
       showThumbs();
     }, 260);
   }
@@ -1934,7 +2165,8 @@
     setCp({ [k[0]]: Math.max(0, Math.min(1, cpHsv[k[0]] + k[1])) });
   });
   $('dr-body').addEventListener('input', e => {
-    if (e.target.matches('.ck-hue')) setCp({ h: +e.target.value });
+    if (e.target.matches('[data-place]')) { lookDraft[e.target.dataset.place] = +e.target.value; paintPlaces(); livePick(lookTab); }
+    else if (e.target.matches('.ck-hue')) setCp({ h: +e.target.value });
     else if (e.target.matches('.ck-hex')) {
       let v = e.target.value.trim().toLowerCase(); if (v && v[0] !== '#') v = '#' + v;
       const ok = /^#[0-9a-f]{6}$/.test(v);
@@ -1957,11 +2189,13 @@
   $('dr-body').addEventListener('click', e => {
     const s = LK.SLOTS.find(x => x.id === lookTab);
     const cell = e.target.closest('.dr-cell[data-item]'), sw = e.target.closest('[data-color]');
+    if (e.target.closest('[data-places]')) { for (const k of s.places) lookDraft[k] = 0; paintPlaces(); livePick(s.id); return; }
     if (e.target.closest('[data-look-buy]')) { buyLook(s.id, lookDraft[s.id]); return; }
     if (cell) lookDraft[s.id] = cell.dataset.item || null;
     else if (sw && s.color) lookDraft[s.color] = sw.dataset.color || null;
     else return;
     room?.setLook(lookDraft);
+    if (cell && s.id === 'face') shootThumbs('skin');        // the skin's picture wears the face
     if (sw) { clearTimeout(reshoot); reshoot = setTimeout(() => { if (!lookDraft) return; shootThumbs(s.id); if (lookTab === s.id) paintLook(); }, 160); }   // 기본 색
     const keep = (cell || sw).dataset;                       // repaint, and keep the keyboard where it was
     paintLook();
@@ -2016,7 +2250,7 @@
     if (room || roomLoad) return;
     if ($('room-freeze').hidden) $('room-stage').classList.add('loading');   // after 넓히기 the old room's last frame stands in
     loadRoomCards();
-    roomLoad = Promise.all([import('./room3d.js?v=20261221zs'), loadRoom(), loadLook().catch(() => null)]).then(async ([m, rd]) => {
+    roomLoad = Promise.all([import('./room3d.js?v=20261222m'), loadRoom(), loadLook().catch(() => null)]).then(async ([m, rd]) => {
       if (!m.supported()) { no3d(); return; }
       R3 = m;
       const r = await m.mount($('room-stage'), {
@@ -2025,13 +2259,258 @@
         ...(rd ? { size: [rd.w, rd.d], items: rd.items, owned: rd.owned, finish: { wall: rd.wall, floor: rd.floor, paint: rd.paint, paper: rd.paper, carpet: rd.carpet, woods: rd.woods } } : {}),
       });
       if (shopOf()) { r.dispose(); return; }                // left for a shop while it loaded
-      room = r; $('emotes').hidden = false;
+      room = r; $('emotes').hidden = false; paintSound();
       r.refreshCards();                                     // the cards may have come in while it loaded
       paintEdit({ on: false });
       afterMount();
     }).catch(err => { console.warn('room 3d', err); exReopen = false; exBusy = false; $('room-freeze').hidden = true; no3d(); })
       .finally(() => { roomLoad = null; $('room-stage').classList.remove('loading'); });
   }
+  // ---------------------------------------------------------------- 출석 체크 (supabase/021)
+  // The first showroom visit of a KST day checks in on the server. The popup rises, today's cell fills with the brand
+  // colour, its check (or on a bonus day first the pack, then the check) pops in, and the day's gold floats up from it.
+  // Bonus packs: 확인 lowers the popup, the dim stays and packs pour down and pile up (bonus-rain.js). A tap catches one as a
+  // chrome pack, its light fades and the pack the server picked shows: one pack opens at once, several are dealt into a row
+  // to open one by one. Packs not caught yet rain again on the next showroom visit.
+  const attEl = $('att');
+  let attDone = false, attBusy = false, packsLeft = 0, rain = null, chrome = null, row = [], haul = [], attRun = 0, catching = false, attBack = null;
+  const rainMod = () => import('./bonus-rain.js?v=20261222a');   // the falling packs and the chrome one, only when there is a bonus
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const ATT_CHECK = '<i class="ph-bold ph-check" aria-hidden="true"></i>', ATT_PACK = '<span class="att-pack" aria-hidden="true"></span>';
+  const attIco = (html, cls = '') => `<span class="att-ico ${cls}">${html}</span>`;
+  const packSrc = id => `assets/sets/pokemon/${encodeURIComponent(id)}.png?v=20261210a`;
+  const packArt = id => `url('${packSrc(id)}')`;
+  // bonus days by streak: 5 gives 1 pack, 15 gives 5, the 30th (or a shorter month's last day) gives 10
+  const attBonus = md => new Map([[5, 1], [15, 5], [Math.min(30, md), 10]]);
+
+  async function maybeAttend() {
+    if (attDone || attBusy || !DATA || !status || shopOf()) return;
+    attBusy = true;
+    let res; try { res = await A.game.rpc('game_attend'); } catch (err) { res = { error: err }; }   // a thenable, not a full Promise
+    attBusy = false; attDone = true;
+    if (res.error) { console.warn('attend', res.error); return; }   // 021 not run yet, or offline: the room goes on without it
+    const d = res.data;
+    status = d.status; paintStatus(); paintShelf();
+    packsLeft = d.packsLeft || 0;
+    if (shopOf()) return;                                            // left for a shop while it checked
+    if (packsLeft > 0 && !noMotion.matches) rainMod().catch(() => {});   // ready by the time 확인 is pressed
+    if (d.fresh) showAttend(d);
+    else if (packsLeft > 0) startRain();
+  }
+
+  function showAttend(d) {
+    const [, m, dd] = d.today.split('-').map(Number), s = d.streak, bd = attBonus(d.monthDays);
+    const next = [...bd.keys()].sort((a, b) => a - b).find(k => k > s);
+    $('att-date').textContent = `${m}월 ${dd}일 출석 완료`;
+    $('att-title').textContent = `${s}일째 출석`;
+    $('att-sub').textContent = d.bonus > 0 ? `보너스 랜덤 팩 ${d.bonus}개` : next ? `${next}일차 보너스까지 ${next - s}일` : '이번 달 보너스를 모두 받았어요';
+    $('att-month-name').textContent = `${m}월 출석`;
+    $('att-streak').textContent = `${s}일`;
+    let h = '';
+    for (let i = 1; i <= d.monthDays; i++) {
+      const b = bd.has(i), inner = i < s ? attIco(ATT_CHECK) : i === s ? '' : b ? attIco(ATT_PACK) : i;
+      h += `<div class="att-day${b ? ' bonus' : ''}${i < s ? ' done' : ''}" data-d="${i}" role="img"
+        aria-label="${i}일차${b ? `, 보너스 랜덤 팩 ${bd.get(i)}개` : ''}${i <= s ? ', 출석' : ''}">${inner}</div>`;
+    }
+    $('att-days').innerHTML = h;
+    $('att-rewards').innerHTML = [...bd].sort((a, b) => a[0] - b[0]).map(([day, n]) =>
+      `<div class="att-reward${s >= day ? ' done' : ''}"><span>${day}일차${s >= day ? ' <i class="ph-bold ph-check" aria-hidden="true"></i>' : ''}</span>랜덤 팩 ${n}개</div>`).join('');
+    attBack = document.activeElement;
+    $('att-pop').hidden = false; $('att-rain').hidden = true; $('att-hint').hidden = true;
+    attEl.hidden = false; attEl.classList.remove('leaving');
+    void attEl.offsetWidth; attEl.classList.add('on');
+    $('att-pop').focus({ preventScroll: true });   // the dialog, not the button: no focus ring flashing on open
+    stamp(d);
+  }
+
+  // today's cell: blank, then the brand block, then the icon (the pack first on a bonus day) with the gold above it
+  async function stamp(d) {
+    const cell = $('att-days').querySelector(`[data-d="${d.streak}"]`); if (!cell) return;
+    const q = noMotion.matches ? 0 : 1;
+    await sleep(950 * q);                                  // the popup rises first
+    cell.classList.add('block');
+    await sleep(420 * q);
+    if (d.bonus > 0) {
+      cell.innerHTML = attIco(ATT_PACK, 'pop');
+      await sleep(900 * q);
+      cell.querySelector('.att-ico')?.classList.replace('pop', 'out');
+      await sleep(200 * q);
+    }
+    cell.innerHTML = attIco(ATT_CHECK, 'pop');
+    if (d.gold) cell.insertAdjacentHTML('beforeend', '<span class="att-gain" aria-hidden="true">+3,000G</span>');
+  }
+
+  // the pill at the top. No way out of the packs on purpose (owner 2026-12-22): there is no pack storage, they are opened now
+  function paintHint(text, n) {
+    const h = $('att-hint'); h.hidden = false;
+    h.innerHTML = text + (n ? `<b>남은 팩 ${n}</b><button class="att-result" type="button">결과 보기</button>` : '');
+  }
+  const layer = cls => { const c = document.createElement('canvas'); c.className = cls; c.setAttribute('aria-hidden', 'true'); return c; };
+  function clearRain() {
+    rain?.stop(); chrome?.dispose(); rain = chrome = null; row = []; catching = false; attRun++;
+    $('att-rain').innerHTML = '';
+  }
+
+  async function startRain() {
+    clearRain();
+    const run = attRun, box = $('att-rain'), pool = DATA.packs.filter(p => p.date <= status.today);
+    if (attEl.hidden) attBack = document.activeElement;
+    $('att-pop').hidden = true; attEl.hidden = false; attEl.classList.remove('leaving');
+    requestAnimationFrame(() => attEl.classList.add('on'));
+    box.className = 'att-rain'; box.hidden = false;
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    const some = pool.slice(0, 12);                        // a dozen different arts is plenty for a heap (and for mobile data)
+    if (!noMotion.matches) try {
+      const m = await rainMod(); if (run !== attRun) return;
+      const c = layer('att-fall'), g = document.createElement('button');
+      g.type = 'button'; g.className = 'att-grab'; g.textContent = '팩 잡기';   // the keyboard's way to catch one
+      box.append(c, g);
+      const r = await m.startRain(c, { arts: some.map(p => packSrc(p.id)), onCatch: at => catchPack(at) });
+      if (run !== attRun) { r.stop(); return; }
+      rain = r;
+      g.addEventListener('click', () => rain?.grab()); box.focus({ preventScroll: true });   // Tab from here reaches 팩 잡기
+      paintHint('팩을 잡아보세요!');
+      return;
+    } catch (err) { console.warn('bonus rain', err); if (run !== attRun) return; box.innerHTML = ''; }
+    // reduced motion, or the physics didn't load: a few packs standing still
+    box.classList.add('att-still');
+    box.innerHTML = some.slice(0, 5).map(p => `<button class="att-drop" type="button" aria-label="보너스 팩 고르기" style="--art:${esc(packArt(p.id))}"><i></i></button>`).join('');
+    box.querySelectorAll('.att-drop').forEach(b => b.addEventListener('click', () => catchPack(null)));
+    paintHint('팩을 잡아보세요!');
+  }
+
+  // every waiting pack is opened on the server now, one call each (it picks them at random); the chrome pack covers the wait.
+  // So the row shows the packs that really came out, and their cards are already the player's whatever happens next.
+  async function takePacks() {
+    const got = [];
+    for (let n = packsLeft; n > 0; n--) {
+      let res; try { res = await A.game.rpc('game_open_bonus'); } catch (err) { res = { error: err }; }
+      if (res.error) {
+        if (/NO_BONUS/.test(res.error.message || '')) packsLeft = 0;
+        if (!got.length) toast(errText(res.error), true); else console.warn('bonus', res.error);
+        break;
+      }
+      const d = res.data, p = DATA.packs.find(x => x.id === d.pack);
+      status = d.status; packsLeft = d.packsLeft;
+      got.push({ id: d.pack, name: d.name || p?.name || '', date: d.date || p?.date, packs: d.packs || [] });
+      if (packsLeft < 1) break;
+    }
+    paintStatus();
+    return got;
+  }
+
+  async function catchPack(at) {
+    if (catching || packsLeft < 1) return;
+    catching = true;
+    const run = attRun, box = $('att-rain');
+    $('att-hint').hidden = true; box.querySelector('.att-grab')?.remove();
+    if (at) try { const c = layer('att-chrome'); box.appendChild(c); chrome = (await rainMod()).chromeCatch(c, at); } catch (err) { console.warn('chrome', err); chrome = null; }
+    const [got] = await Promise.all([takePacks(), chrome?.arrived, sleep(chrome ? 1700 : 0)]);
+    if (run !== attRun) { if (got.length) toast(`보너스 팩 ${got.length}개의 카드를 받았어요.`); return; }   // left for a shop meanwhile
+    if (!got.length) { if (packsLeft > 0) toast('팩을 열지 못했어요. 다음에 쇼룸에 오면 다시 잡을 수 있어요.', true); closeAtt(); return; }
+    got.forEach(p => { new Image().src = packSrc(p.id); });
+    const size = chrome?.size || 0;
+    if (chrome) { try { await chrome.reveal(packSrc(got.at(-1).id)); } catch (err) { console.warn('chrome', err); } if (run !== attRun) return; }
+    row = haul = got; showRow(size);
+    await sleep(chrome ? 160 : 0); if (run !== attRun) return;
+    chrome?.dispose(); chrome = null; box.querySelector('.att-chrome')?.remove(); rain?.stop(); rain = null; box.querySelector('.att-fall')?.remove();
+    if (row.length === 1) { await sleep(noMotion.matches ? 0 : 520); if (run === attRun) openFromRow(0); return; }
+    await sleep(noMotion.matches ? 0 : 380); if (run !== attRun) return;
+    layRow(); catching = false;
+    paintHint('팩을 골라 뜯어 보세요', row.length);
+    box.focus({ preventScroll: true });
+  }
+
+  // the packs that came out, stacked in the middle under the one just revealed; layRow deals them into one centred line
+  function showRow(size) {
+    const box = $('att-rain'), h = size || Math.min(innerHeight * .46, 420);
+    const fan = document.createElement('div'); fan.className = 'att-fan';
+    row.forEach((p, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'att-drop';
+      b.setAttribute('aria-label', `${p.name} 뜯기`); b.innerHTML = '<i></i>';
+      b.style.cssText = `--art:${packArt(p.id)}; --w:${h * 220 / 446}px`;
+      b.addEventListener('click', () => { if (!catching) openFromRow(row.indexOf(p)); });
+      p.el = b; fan.appendChild(b);
+    });
+    box.className = 'att-rain'; box.querySelectorAll('.att-drop').forEach(b => b.remove()); box.appendChild(fan);
+    fan.style.setProperty('--h0', `${h}px`);
+  }
+  // 결과 보기: skip the opening and show every card of this bonus in one grid, the packs already opened by hand too
+  $('att-hint').addEventListener('click', e => {
+    if (!e.target.closest('.att-result') || catching || !window.GameOpen) return;
+    catching = true;
+    const cards = {}, packs = haul.map(p => ({ packs: p.packs, p })).flatMap(({ packs, p }) => packs.map(k => ({ god: k.god, cards: k.cards.map(n => {
+      const key = `${p.id}:${n}`; cards[key] = { code: String(n), name: `${n}번`, grade: '', img: '', ...DATA.cards[p.id]?.[n], set: p.id, setName: p.name, setDate: p.date }; return key;
+    }) })));
+    window.GameOpen.play({ result: true, packs, pack: { id: haul[0].id, name: '보너스 팩 결과' }, cards,
+      onClose: () => { row = []; catching = false; if (packsLeft > 0) startRain(); else closeAtt(); } });
+    underGo(clearStage);
+  });
+  function layRow() {
+    const n = row.length; if (!n) return;
+    const W = innerWidth, H = innerHeight, phone = W < 520, pad = phone ? 14 : 56, gap = phone ? 10 : 18, room = W - pad * 2;
+    // one centred line; on a phone a grid, its last line centred (owner 2026-12-22)
+    const cols = !phone || n < 4 ? n : n === 4 ? 2 : n < 7 || n === 9 ? 3 : 4, lines = Math.ceil(n / cols);
+    const w = Math.min(phone ? 120 : 168, (room - gap * (cols - 1)) / cols, ((H - 170 - gap * (lines - 1)) / lines) * 220 / 446), h = w * 446 / 220;
+    const h0 = parseFloat(row[0].el.parentNode.style.getPropertyValue('--h0'));
+    row.forEach((p, i) => {
+      const line = i / cols | 0, inLine = Math.min(cols, n - line * cols), off = i % cols - (inLine - 1) / 2, y = (line - (lines - 1) / 2) * (h + gap);
+      p.el.style.setProperty('--x', `${off * (w + gap)}px`); p.el.style.setProperty('--y', `${y + (lines > 1 ? 22 : 0)}px`);   // a little lower, clear of the pill
+      p.el.style.setProperty('--s', w / (h0 * 220 / 446));
+      p.el.style.transitionDelay = `${(Math.abs(off) + line) * 28}ms`;
+    });
+  }
+  // the opening covers the screen now: tidy up under it, so nothing left over shows for a moment when it closes
+  const underGo = fn => { const run = attRun; setTimeout(() => { if (run === attRun && document.querySelector('.go.on')) fn(); }, 420); };
+  const clearStage = () => { $('att-hint').hidden = true; $('att-rain').innerHTML = ''; if (packsLeft < 1) attEl.classList.remove('on'); };
+  function openFromRow(i) {
+    const p = row[i]; if (!p) return;
+    catching = true;
+    const drop = () => {
+      if (!row.includes(p)) return;
+      row = row.filter(x => x !== p); p.el.remove();
+      if (row.length) { layRow(); paintHint('팩을 골라 뜯어 보세요', row.length); }
+    };
+    const after = () => {
+      drop(); catching = false;
+      if (row.length) { row[Math.min(i, row.length - 1)].el.focus({ preventScroll: true }); }
+      else if (packsLeft > 0) startRain();                 // some of them hadn't come through
+      else closeAtt();
+    };
+    if (!window.GameOpen) { after(); return; }
+    window.GameOpen.play({ packs: p.packs, pack: { id: p.id, name: p.name }, cards: DATA.cards[p.id] || {}, unit: 'pack', count: 1, bonus: false, date: p.date, onClose: after });
+    underGo(() => { drop(); if (!row.length) clearStage(); });
+  }
+
+  function closeAtt() {
+    if (row.length > 1) toast('남은 팩의 카드도 모두 받았어요.');
+    rain?.stop(); rain = null; catching = false; row = []; const run = ++attRun;
+    attEl.classList.remove('on', 'leaving');
+    setTimeout(() => {
+      if (run !== attRun || attEl.classList.contains('on')) return;
+      clearRain(); attEl.hidden = true; $('att-rain').hidden = true; $('att-hint').hidden = true; $('att-pop').hidden = false;
+    }, 460);
+    attBack?.focus?.({ preventScroll: true }); attBack = null;
+  }
+  addEventListener('resize', () => { if (row.length > 1 && !catching) layRow(); });
+
+  $('att-ok').addEventListener('click', () => {
+    if (packsLeft < 1) { closeAtt(); return; }
+    attEl.classList.add('leaving');                         // the popup goes down, the dim stays, the packs fall
+    setTimeout(startRain, 380);
+  });
+  $('att-scrim').addEventListener('click', () => { if (!$('att-pop').hidden && packsLeft < 1) closeAtt(); });
+  // while it's open the room's keys (walking, the edit keys) stay out of it; the pack opening has its own keys
+  addEventListener('keydown', e => {
+    if (attEl.hidden || document.querySelector('.go')) return;
+    if (e.key === 'Escape') {
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (!$('att-pop').hidden && !attEl.classList.contains('leaving')) $('att-ok').click();
+      return;
+    }
+    if (/^(Key|Arrow|Digit)/.test(e.code)) e.stopImmediatePropagation();
+  }, true);
+
   function route() {
     const s = shopOf();
     $('room').hidden = !!s; $('shops').hidden = !s;
@@ -2039,8 +2518,12 @@
     if (s) {
       closeExpand(true); exReopen = false; exBusy = false; $('ex-close').disabled = false; $('ex-buy').disabled = false; $('room-freeze').hidden = true;
       room?.dispose(); room = null; paintEdit({ on: false }); paintFocus(null); closePicker(true); paintDress(false);   // one live 3D scene at a time (phones); unsaved placing is dropped
+      if (!attEl.hidden && !document.querySelector('.go')) closeAtt();
       if (s !== spot || !$('shelf').innerHTML) pick(s);
-    } else mountRoom();
+    } else {
+      mountRoom(); maybeAttend();
+      if (attDone && packsLeft > 0 && attEl.hidden) startRain();   // packs not caught yet rain again on the way back
+    }
   }
   $('go-shop').addEventListener('click', () => {
     history.pushState(null, '', '#shop=' + spot); route();
@@ -2071,6 +2554,7 @@
       return;
     }
     DATA = data; status = st.data; paintStatus(); loadShelf();
+    maybeAttend();
     room?.refreshCards();                                   // stand cards need the card list for their pictures
     if (spot === 'cardraw') loadOwned();
   })();

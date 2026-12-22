@@ -3,24 +3,30 @@
 // models in assets/3d/chibi (Chibi.mjs attaches them); this file only switches them on and off and recolours them:
 //   hair:  the strand texture is near-black, so it is rebuilt on a canvas: its light and dark kept, the hue swapped
 //   skin:  base_body is one flat colour, so the map gives way to the chosen colour
-//   eyes:  the irises are found once in the face texture (a fill from inside each eye) and only those pixels are tinted
+//   eyes:  each face has a picture that marks its irises, and only those pixels are tinted; the eyes (open, half shut,
+//          shut) and the blush are layers of their own, so it blinks and each moves on its own (tools/chibi_faces.py draws them)
 // game_look_save (supabase 017) checks a saved look against the same ids; colours may be any #rrggbb.
 import * as THREE from 'three';
 
-// the 8 wardrobe categories, in the order of the tabs. color: the look key the colour picker sets for that category
+// the 8 wardrobe categories, in the order of the tabs. color: the look key the colour picker sets for that category;
+// places: the look keys of its position sliders (PLACES)
 export const SLOTS = [
   { id: 'hair',   label: '헤어',     icon: 'ph-scissors',       color: 'hairColor', colorLabel: '머리 색' },
   { id: 'skin',   label: '피부',     icon: 'ph-hand',           color: 'skinColor', colorLabel: '피부 색' },
-  { id: 'face',   label: '얼굴',     icon: 'ph-smiley',         color: 'eyeColor',  colorLabel: '눈동자 색' },
+  { id: 'face',   label: '얼굴',     icon: 'ph-smiley',         color: 'eyeColor',  colorLabel: '눈동자 색', places: ['eyeY', 'eyeX', 'blushY', 'blushX'] },
   { id: 'top',    label: '상의',     icon: 'ph-t-shirt' },
   { id: 'bottom', label: '하의',     icon: 'ph-pants' },
   { id: 'shoes',  label: '신발',     icon: 'ph-sneaker' },
   { id: 'gloves', label: '장갑',     icon: 'ph-hand-grabbing' },
   { id: 'acc',    label: '악세사리', icon: 'ph-sparkle' },
 ];
+// where a part of the face sits, in whole steps from where it was drawn: Y up (+) or down (-), X the two sides apart (+) or
+// together (-), so a face stays even. supabase 017 allows the same range
+export const PLACES = [{ label: '눈', y: 'eyeY', x: 'eyeX' }, { label: '볼터치', y: 'blushY', x: 'blushX' }], PLACE_MAX = 10;
 // what can go in each category: mesh is the chibi part (Chibi.mjs meshes key). none: the category may be left empty.
-// A new part needs its GLB in assets/3d/chibi, a slot in Chibi.mjs (a hair_NN needs none), an entry here and the same id in
-// supabase 017 (a hair also in 018). Only the hair worn is loaded with the chibi; the others come when picked, or when the wardrobe opens.
+// A new part needs its GLB in assets/3d/chibi, a slot in Chibi.mjs (a hair_NN or face_NN needs none), an entry here and the
+// same id in supabase 017 and a new file like 019. A face also needs a line in tools/chibi_faces.py. Only the hair and face worn
+// are loaded with the chibi; the others come when picked, or when the wardrobe opens.
 export const ITEMS = {
   hair:   { none: true,  list: [
     { id: 'hair_00', name: '앞머리 생머리', mesh: 'hair_00' }, { id: 'hair_01', name: '앞머리 단발', mesh: 'hair_01' },
@@ -28,14 +34,17 @@ export const ITEMS = {
     { id: 'hair_04', name: '댄디컷', mesh: 'hair_04' }, { id: 'hair_05', name: '웨이브 울프컷', mesh: 'hair_05' },
     { id: 'hair_06', name: '가르마컷', mesh: 'hair_06' }, { id: 'hair_07', name: '반삭', mesh: 'hair_07' }] },
   skin:   { none: false, list: [{ id: 'base', name: '기본 피부', mesh: 'base_body' }] },
-  face:   { none: false, list: [{ id: 'face_00', name: '기본 얼굴', mesh: 'face_00' }] },
+  face:   { none: false, list: [
+    { id: 'face_00', name: '기본 얼굴', mesh: 'face_00' }, { id: 'face_01', name: '울상 점눈', mesh: 'face_01' },
+    { id: 'face_02', name: '도도한 고양이눈', mesh: 'face_02' }, { id: 'face_03', name: '시무룩한 처진눈', mesh: 'face_03' },
+    { id: 'face_04', name: '나른한 눈', mesh: 'face_04' }, { id: 'face_05', name: '초롱초롱 별눈', mesh: 'face_05' }] },
   top:    { none: true,  list: [{ id: 'outfit_00', name: '트레이닝 세트', mesh: 'outfit_00', covers: 'bottom' }] },
   bottom: { none: false, list: [] },
   shoes:  { none: true,  list: [{ id: 'shoes_00', name: '기본 신발', mesh: 'shoes_00' }] },
   gloves: { none: false, list: [] },
   acc:    { none: true,  list: [{ id: 'prop_heart', name: '하트', mesh: 'prop_heart' }] },
 };
-export const DEFAULT_LOOK = { hair: 'hair_00', hairColor: null, skin: 'base', skinColor: null, face: 'face_00', eyeColor: null,
+export const DEFAULT_LOOK = { hair: 'hair_00', hairColor: null, skin: 'base', skinColor: null, face: 'face_00', eyeColor: null, eyeY: 0, eyeX: 0, blushY: 0, blushX: 0,
   top: 'outfit_00', bottom: null, shoes: 'shoes_00', gloves: null, acc: 'prop_heart' };
 
 // colours are free (any #rrggbb, picked on the page); BASE is what the model shows before one is picked,
@@ -52,14 +61,15 @@ export function normalizeLook(raw) {
       if (v === null ? spec.none || !spec.list.length : spec.list.some(it => it.id === v)) out[s.id] = v;
     }
     if (s.color && s.color in src) out[s.color] = isHex(src[s.color]) ? src[s.color].toLowerCase() : null;
+    for (const k of s.places || []) if (Number.isInteger(src[k])) out[k] = Math.max(-PLACE_MAX, Math.min(PLACE_MAX, src[k]));
   }
   return out;
 }
 // what a change costs (G); supabase 017 works the same sums out itself and refuses any other price.
-// hair, skin, face: paid at every change, the part and its colour together; nothing is kept. The rest: bought once and kept.
+// hair, skin, face: paid at every change, the part, its colour and its place together; nothing is kept. The rest: bought once and kept.
 export const CHANGE_PRICE = 10000, ITEM_PRICE = 8000, PAY_EACH = ['hair', 'skin', 'face'];
 export const STARTERS = ['outfit_00', 'shoes_00', 'prop_heart'];   // everyone's from the start
-export const lookChanges = (from, to) => SLOTS.filter(s => PAY_EACH.includes(s.id) && (from[s.id] !== to[s.id] || from[s.color] !== to[s.color]));
+export const lookChanges = (from, to) => SLOTS.filter(s => PAY_EACH.includes(s.id) && [s.id, s.color, ...(s.places || [])].some(k => from[k] !== to[k]));
 export const lookFee = (from, to) => lookChanges(from, to).length * CHANGE_PRICE;
 export const itemOf = (slot, id) => ITEMS[slot]?.list.find(it => it.id === id) || null;
 
@@ -77,31 +87,6 @@ function madeTexture(src, canvas) {
   t.flipY = src.flipY; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = src.wrapS; t.wrapT = src.wrapT;
   t.magFilter = src.magFilter; t.minFilter = src.minFilter; t.anisotropy = src.anisotropy; t.channel = src.channel;
   return t;
-}
-// the irises of the face texture: from a point inside each eye, every dark pixel joined to it, kept within the eye's width
-// and below the upper lash line (so the outline and lashes never take the colour)
-function irisMask(px) {
-  const { width: W, height: H, data: d } = px.data, mask = new Uint8Array(W * H), top = Math.round(H * 0.355);
-  const dark = i => d[i * 4 + 3] > 200 && lum(d, i * 4) < 0.5;
-  for (const sx of [0.273, 0.723]) {
-    const y0 = Math.round(H * 0.51), x0 = Math.round(W * sx);
-    if (!dark(y0 * W + x0)) continue;
-    let xl = x0, xr = x0;
-    for (let y = top + 4; y <= y0; y += 4) {                 // the widest the iris gets between the lid and the middle
-      let a = x0, b = x0;
-      while (a > 0 && dark(y * W + a - 1)) a--;
-      while (b < W - 1 && dark(y * W + b + 1)) b++;
-      if (b - a < W * 0.3) { xl = Math.min(xl, a); xr = Math.max(xr, b); }
-    }
-    const st = [y0 * W + x0];
-    while (st.length) {
-      const i = st.pop(), x = i % W, y = (i / W) | 0;
-      if (mask[i] || x < xl - 2 || x > xr + 2 || y < top || !dark(i)) continue;
-      mask[i] = 1;
-      if (x > 0) st.push(i - 1); if (x < W - 1) st.push(i + 1); if (y < H - 1) st.push(i + W); st.push(i - W);
-    }
-  }
-  return mask;
 }
 function tint(hex) { const c = new THREE.Color(hex); c.convertLinearToSRGB(); return [c.r * 255, c.g * 255, c.b * 255]; }
 // how dark and how light a hair's own strands run (its 5th and 97th percent): each model's texture has its own range
@@ -134,44 +119,130 @@ function colourHair(c, st, key, hex) {
   const t = hex ? paintHair(h, hex) : h.orig;
   if (mat.map !== t) { mat.map = t; mat.needsUpdate = true; }
 }
-// every loaded hair in the look's colour, for the wardrobe's pictures (applyLook only paints the one worn)
-export function colourHairs(c) {
-  const st = state.get(c); if (!st) return;
-  for (const k of Object.keys(c.meshes)) if (k.startsWith('hair_')) colourHair(c, st, k, st.look?.hairColor);
+// a face's own pictures beside its GLB, made by tools/chibi_faces.py: _open, _half and _shut are its brows and eyes alone,
+// _blush the blush alone, _iris marks the eye colour's place (red: eyes open, green: half shut)
+const picture = url => new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(Error('no ' + url)); i.src = url; });
+const STEP = 0.0038, APART = 0.0022, CLOSER = 0.003;          // metres on the face for one step up or down, apart (little room beside the eyes), together
+function faceState(c, st, key) {
+  let f = st.faces[key]; if (f) return f;
+  const mesh = c.meshes[key], src = mesh.material.map, pos = mesh.geometry.attributes.position, uv = mesh.geometry.attributes.uv;
+  const span = (a, get) => { let lo = Infinity, hi = -Infinity; for (let i = 0; i < a.count; i++) { const v = a[get](i); lo = Math.min(lo, v); hi = Math.max(hi, v); } return hi - lo; };
+  const perY = span(uv, 'getY') * src.image.height / span(pos, 'getY'), perX = span(uv, 'getX') * src.image.width / span(pos, 'getX');   // pixels a metre
+  // whole: the picture in the GLB, eyes and blush together, for a face left as it was made
+  f = st.faces[key] = { src, perX, perY, layers: { whole: { img: src.image } }, blush: null, iris: null, made: {}, done: false, ready: null };
+  const get = n => picture(c.file(`${key}_${n}`));
+  // the colour needs only _iris, moving and blinking need the layers: either may fail without the other
+  f.ready = Promise.allSettled([
+    get('iris.png').then(img => {
+      const d = pixels({ image: img }).data.data, open = [], half = [];
+      for (let p = 0; p < d.length / 4; p++) { if (d[p * 4] > 127) open.push(p); if (d[p * 4 + 1] > 127) half.push(p); }
+      f.iris = { open: Uint32Array.from(open), half: Uint32Array.from(half) };
+    }),
+    Promise.all(['open', 'half', 'shut', 'blush'].map(n => get(n + '.webp'))).then(([open, half, shut, blush]) => {
+      Object.assign(f.layers, { open: { img: open }, half: { img: half }, shut: { img: shut } }); f.blush = blush;
+    }),
+  ]).then(all => { f.done = true; all.forEach(r => r.reason && console.warn('face', key, r.reason)); });
+  return f;
 }
-function paintEyes(st, hex) {
-  const { src, base, mask } = st.eyes, out = new ImageData(new Uint8ClampedArray(base.data), base.width, base.height), o = out.data;
-  const [r, g, b] = tint(hex);
-  for (let p = 0; p < mask.length; p++) {
-    if (!mask[p]) continue;
-    const i = p * 4, n = Math.max(0, Math.min(1, (lum(base.data, i) - 0.07) / 0.25)), k = 0.3 + 0.95 * n;
-    o[i] = Math.min(255, r * k); o[i + 1] = Math.min(255, g * k); o[i + 2] = Math.min(255, b * k);
+// one layer in the eye colour, as something to draw
+function eyeLayer(f, name, hex) {
+  const v = f.layers[name], at = f.iris?.[name === 'whole' ? 'open' : name]; if (!hex || !at) return v.img;
+  if (v.hex === hex) return v.c;
+  if (!v.base) { const p = pixels({ image: v.img }); v.c = p.c; v.g = p.g; v.base = p.data; v.out = new ImageData(new Uint8ClampedArray(p.data.data), p.data.width, p.data.height); }
+  const d = v.base.data, o = v.out.data, [r, g, b] = tint(hex);
+  for (const p of at) {
+    const i = p * 4, l = lum(d, i), n = Math.max(0, Math.min(1, (l - 0.07) / 0.25)), k = 0.3 + 0.95 * n;
+    const w = Math.max(0, Math.min(1, (l - 0.42) / 0.4));    // the light caught in the eye stays white
+    o[i] = r * k * (1 - w) + d[i] * w; o[i + 1] = g * k * (1 - w) + d[i + 1] * w; o[i + 2] = b * k * (1 - w) + d[i + 2] * w;
   }
-  st.eyes.g.putImageData(out, 0, 0);
-  if (!st.eyes.tex) st.eyes.tex = madeTexture(src, st.eyes.c); else st.eyes.tex.needsUpdate = true;
-  return st.eyes.tex;
+  v.g.putImageData(v.out, 0, 0); v.hex = hex;
+  return v.c;
+}
+// the face as it is worn: the blush, then the eyes over it, each in its own place, in the eye colour
+function faceMap(f, which, look) {
+  const hex = look?.eyeColor || null, [ey, ex, by, bx] = ['eyeY', 'eyeX', 'blushY', 'blushX'].map(k => look?.[k] || 0), asMade = which === 'open' && !ey && !ex && !by && !bx;
+  if (!f.blush && which !== 'open') return f.src;
+  const whole = asMade || !f.blush;
+  if (whole && (!hex || !f.iris)) return f.src;
+  const id = [whole ? 'whole' : '', hex, ey, ex, by, bx].join();
+  const m = f.made[which] ??= {}; if (m.id === id) return m.tex;
+  if (!m.g) { const c = document.createElement('canvas'); c.width = f.src.image.width; c.height = f.src.image.height; m.g = c.getContext('2d'); }
+  const { width: W, height: H } = m.g.canvas;
+  m.g.clearRect(0, 0, W, H);
+  // each half of the picture goes its own way, so the two sides stay a mirror of each other
+  const put = (img, up, wide) => {
+    const y = Math.round(-up * STEP * f.perY), x = Math.round(wide * (wide > 0 ? APART : CLOSER) * f.perX), h = W / 2;
+    if (!x) { m.g.drawImage(img, 0, y); return; }
+    m.g.drawImage(img, 0, 0, h, H, -x, y, h, H); m.g.drawImage(img, h, 0, h, H, h + x, y, h, H);
+  };
+  if (!whole) put(f.blush, by, bx);
+  put(eyeLayer(f, whole ? 'whole' : which, hex), whole ? 0 : ey, whole ? 0 : ex);
+  m.id = id;
+  if (!m.tex) m.tex = madeTexture(f.src, m.g.canvas); else m.tex.needsUpdate = true;
+  return m.tex;
+}
+function showFace(c, st, key, which = 'open') {
+  const mat = c.meshes[key]?.material; if (!mat?.map) return;
+  const t = faceMap(faceState(c, st, key), which, st.look);
+  if (mat.map !== t) mat.map = t;
+}
+// every loaded face and hair in the look's colours, eyes open, for the wardrobe's pictures (applyLook only paints what is worn)
+export function colourParts(c) {
+  const st = state.get(c); if (!st) return;
+  for (const k of Object.keys(c.meshes)) {
+    if (k.startsWith('hair_')) colourHair(c, st, k, st.look?.hairColor);
+    if (k.startsWith('face_')) showFace(c, st, k);
+  }
+}
+// the pictures of these faces, or of the one worn: resolves once they are in, or after 5 s (never fails; a face without them just does not blink)
+export function facesReady(c, keys) {
+  const st = setup(c);
+  const all = (keys || Object.keys(c.meshes)).filter(k => k.startsWith('face_') && c.meshes[k]).map(k => faceState(c, st, k).ready);
+  return Promise.race([Promise.all(all), new Promise(ok => setTimeout(ok, 5000))]);
+}
+
+// ---------------------------------------------------------------- blinking
+// call once a frame. Half, shut, half again in about a sixth of a second, every 3 to 6 seconds, now and then twice.
+// shut: the eyes stay closed (asleep in the showroom's beds).
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const LIDS = [['half', 0.035], ['shut', 0.115], ['half', 0.165]];
+export function blink(c, dt, shut = false) {
+  const st = state.get(c), key = st?.look && faceOf(st.look); if (!key || !c.meshes[key]) return;
+  const b = st.blink; b.t += dt;
+  let which = 'open';
+  if (shut && st.faces[key]?.blush) which = 'shut';
+  else if (b.t >= 0 && !calm.matches) {
+    const f = st.faces[key];
+    const step = f?.blush && LIDS.find(l => b.t < l[1]);
+    if (step) which = step[0];
+    else { b.t = b.twice || Math.random() > 0.18 ? -(3 + Math.random() * 3) : -0.12; b.twice = b.t === -0.12; }
+  }
+  if (which !== b.which || b.key !== key) { b.which = which; b.key = key; showFace(c, st, key, which); }
 }
 function setup(c) {
   if (state.has(c)) return state.get(c);
-  const m = c.meshes, st = { hairs: {}, look: null, eyes: null, skin: null };
-  const fm = m.face_00?.material, fp = pixels(fm?.map);
-  if (fp) st.eyes = { src: fm.map, orig: fm.map, c: fp.c, g: fp.g, base: fp.data, mask: irisMask(fp), tex: null };
-  const bm = m.base_body?.material;
+  const st = { hairs: {}, faces: {}, look: null, skin: null, blink: { t: -2, which: 'open', key: null, twice: false } };
+  const bm = c.meshes.base_body?.material;
   if (bm) st.skin = { map: bm.map, color: bm.color.clone() };
   state.set(c, st);
   return st;
 }
 export const hairOf = raw => itemOf('hair', normalizeLook(raw).hair)?.mesh || null;   // the hair to load with the chibi
-// onLate: called once a hair that had to be fetched first is on
+export const faceOf = raw => itemOf('face', normalizeLook(raw).face)?.mesh || 'face_00';
+// onLate: called once a hair or a face that had to be fetched first is on
 export function applyLook(c, raw, onLate) {
   if (!c?.meshes) return;
-  const look = normalizeLook(raw), m = c.meshes, st = setup(c), hair = hairOf(look);
+  const look = normalizeLook(raw), m = c.meshes, st = setup(c), hair = hairOf(look), face = faceOf(look);
   st.look = look;
-  c.equip({ hair, face: true, outfit: !!look.top, shoes: !!look.shoes, prop: !!look.acc });
+  c.equip({ hair, face, outfit: !!look.top, shoes: !!look.shoes, prop: !!look.acc });
   if (hair && !m[hair]) c.need(hair).then(() => { if (hairOf(st.look) === hair) applyLook(c, st.look); onLate?.(); }).catch(e => console.warn('hair', e));
   else if (hair) colourHair(c, st, hair, look.hairColor);
-  const fm = m.face_00?.material;
-  if (fm && st.eyes) { const t = look.eyeColor ? paintEyes(st, look.eyeColor) : st.eyes.orig; if (fm.map !== t) { fm.map = t; fm.needsUpdate = true; } }
+  if (!m[face]) c.need(face).then(() => facesReady(c, [face])).then(() => { if (faceOf(st.look) === face) applyLook(c, st.look); onLate?.(); }).catch(e => console.warn('face', e));
+  else {
+    const f = faceState(c, st, face);
+    showFace(c, st, face, st.blink.key === face ? st.blink.which : 'open');
+    if (!f.done) f.ready.then(() => { if (faceOf(st.look) === face) { showFace(c, st, face); onLate?.(); } });
+  }
   const bm = m.base_body?.material;
   if (bm && st.skin) {
     const map = look.skinColor ? null : st.skin.map;

@@ -8,10 +8,10 @@
 // Materials M_Wallpaper / M_Floor / M_Edge / M_Baseboard keep their names so wallpaper and floors can be swapped later.
 //
 // Placement mode (배치모드): what the account owns (supabase/012_game_room.sql) minus what is placed is the inventory.
-// A placed item is { type, x, z, ry, rf } (ry = quarter turns; rf = a finer turn in degrees, 0-75 in 15s, small props only). Furniture takes one whole tile and stands with its back to
-// the tile's back edge; small props snap to a 5 cm grid anywhere they touch nothing, on the floor or on a piece with a
+// A placed item is { type, x, z, ry, rf } (ry = quarter turns; rf = a finer turn in degrees, 0-75 in 15s, small props only). Furniture moves on a 5 cm grid too, anywhere it touches no
+// other piece, flush against a wall it comes near; small props snap to a 5 cm grid anywhere they touch nothing, on the floor or on a piece with a
 // `top` (the drawer chest). Nothing extra is saved for that: a prop whose spot is inside such a piece stands on it (hostOf),
-// and goes along when the piece is moved. A click on a placed piece brings the camera down to it (peek). Models (made
+// and goes along when the piece is moved. A click on a placed piece picks it straight up (취소 puts it back). Models (made
 // with GPT), each with its front toward +Z and its origin at the middle of its foot:
 //   stand_card    acrylic card stand; 'Card_Mount' is where a card's bottom edge sits (+Y up the leaning card, +Z face)
 //   futon         floor bedding: Mattress, Duvet, Pillow_L/R; 'Sleep_Spot', 'Use_Spot'
@@ -21,8 +21,9 @@
 // A click on a wardrobe piece (CATALOG use: 'wardrobe', the drawer chest for now) opens 커마: the chibi turns to the
 // camera, the camera comes round to its front, and the page dresses it (chibi-look.js). Drag sideways to turn it.
 import * as THREE from 'three';
+import * as sfx from './room-sound.js?v=20261222b';
 import { mistLens } from './room-mist.js?v=20261221d';
-import { applyLook, colourHairs, hairOf } from './chibi-look.js?v=20261221e';
+import { applyLook, blink, colourParts, faceOf, facesReady, hairOf } from './chibi-look.js?v=20261222a';
 import { FINISH, BASE_FINISH, BASE_TINT, BASE_WOODS, WOODS, PAINT_PRESETS, CARPET_PRESETS, isHex, finishInfo, finishTexture, finishSwatch, finishColor,
   woodTexture, woodSwatch } from './room-finish.js?v=20261221h';
 export { FINISH, BASE_FINISH, BASE_TINT, WOODS, PAINT_PRESETS, CARPET_PRESETS };
@@ -33,21 +34,74 @@ const KIT = 'assets/3d/room_kit.glb?v=20261220a';
 const PART_T = 0.08, PART_H = 2.2;                   // 가벽: 8 cm thick, as tall as the room's own walls (owner's call)
 export const CATALOG = {
   stand_card:   { glb: 'assets/3d/stand_card.glb?v=20261220a',   name: '카드 거치대', kind: 'prop',      size: [0.24, 0.2] },
-  futon:        { glb: 'assets/3d/futon.glb?v=20261220a',        name: '이불',        kind: 'furniture', size: [1.1, 1.45] },
+  futon:        { glb: 'assets/3d/futon.glb?v=20261220a',        name: '이불',        kind: 'furniture', size: [1.1, 1.45], use: 'bed', at: 0.12 },
   drawer_small: { glb: 'assets/3d/drawer_small.glb?v=20261220a', name: '작은 서랍장', kind: 'furniture', size: [0.6, 0.36], use: 'wardrobe', top: 0.72 },
   // 가벽: built here from the kit's own materials (no model file), so 벽지 and paint go onto it too. It stands on a line
   // between two tiles (never on the room's own walls or its open edges), ry 0 along x, 1 along z. Bought with gold
   // (supabase 016, the same price there).
   partition:    { build: 'partition', name: '가벽', kind: 'wall', size: [1.5, PART_T], price: 40000 },
 };
+// 가구 64종 (assets/3d/furniture, made with GPT): eight kinds in eight styles, '<kind>_<style>.glb', each with its front
+// toward +Z and its origin at the middle of its foot; its picture for the tray is thumbs/<id>.webp beside it. Sizes are
+// the set's own inventory.csv: width, depth, height, and the seat / mattress / top height (at). How each kind is used:
+//   bed      furniture, a click lies the chibi down on it          seat   a click sits it down (sofas are furniture,
+//   table    furniture with a top for props                                 chairs and cushions stand like props)
+//   storage  furniture with a top, a click opens 커마 (wardrobe)    shelf  furniture with a top
+//   light    a prop, a click turns it on and off (floor lamps stay on the floor)
+//   textile  rugs lie under anything, the chibi walks over them; cushions are seats on the floor
+//   prop     small things, on the floor or on a top
+// Prices per kind (G), the same as supabase/020_game_room_furniture.sql's game_room_item_price.
+export const STYLES = { medieval: '중세', gothic: '고딕', rococo: '로코코', modern: '모던', nordic: '북유럽', midcentury: '미드센추리', industrial: '인더스트리얼', korean: '자개' };
+export const SHOP = [                                // the tray's tabs, in this order
+  { id: 'bed', name: '침대', icon: 'ph-bed', price: 60000 }, { id: 'seat', name: '의자', icon: 'ph-armchair', price: 40000 },
+  { id: 'table', name: '테이블', icon: 'ph-desk', price: 35000 }, { id: 'storage', name: '수납장', icon: 'ph-lockers', price: 45000 },
+  { id: 'shelf', name: '책장', icon: 'ph-books', price: 45000 }, { id: 'light', name: '조명', icon: 'ph-lamp', price: 25000 },
+  { id: 'textile', name: '러그', icon: 'ph-rectangle', price: 20000 }, { id: 'prop', name: '소품', icon: 'ph-plant', price: 12000 },
+];
+{
+  // [name, width, depth, height, at] in the order of STYLES
+  const T = {
+    bed: [['중세 원목 침대', 1.1, 1.45, 0.98, 0.3], ['고딕 벨벳 침대', 1.1, 1.45, 1.3, 0.3], ['로코코 침대', 1.1, 1.45, 1.04, 0.3], ['모던 침대', 1.1, 1.45, 0.85, 0.3],
+      ['북유럽 침대', 1.1, 1.45, 0.87, 0.3], ['미드센추리 침대', 1.1, 1.45, 0.78, 0.3], ['인더스트리얼 침대', 1.1, 1.45, 0.89, 0.3], ['자개 침대', 1.1, 1.45, 0.83, 0.3]],
+    seat: [['중세 원목 의자', 0.45, 0.45, 0.81, 0.28], ['고딕 벨벳 소파', 1.3, 0.65, 1.17, 0.28], ['로코코 의자', 0.45, 0.45, 0.78, 0.28], ['모던 소파', 1.3, 0.65, 0.62, 0.28],
+      ['북유럽 안락의자', 0.45, 0.45, 0.66, 0.28], ['미드센추리 소파', 1.3, 0.65, 0.65, 0.28], ['인더스트리얼 가죽 의자', 0.45, 0.45, 0.62, 0.28], ['자개 평상 소파', 1.3, 0.65, 0.63, 0.28]],
+    table: [['중세 원목 테이블', 1, 0.6, 0.5, 0.5], ['고딕 책상', 1, 0.6, 0.5, 0.4043], ['로코코 티테이블', 1, 0.6, 0.5, 0.5], ['모던 책상', 1, 0.6, 0.5, 0.5],
+      ['북유럽 타원 테이블', 1, 0.6, 0.5, 0.5], ['미드센추리 책상', 1, 0.6, 0.5, 0.5], ['인더스트리얼 책상', 1, 0.6, 0.5, 0.5], ['자개 소반 테이블', 1, 0.6, 0.5, 0.5]],
+    storage: [['중세 수납장', 0.77, 0.36, 0.88], ['고딕 옷장', 0.9, 0.45, 1.5], ['로코코 서랍장', 0.6, 0.36, 0.72], ['모던 옷장', 0.9, 0.45, 1.5],
+      ['북유럽 서랍장', 0.6, 0.36, 0.72], ['미드센추리 수납장', 0.96, 0.36, 0.7], ['인더스트리얼 서랍장', 0.6, 0.36, 0.72], ['자개 이층장', 0.75, 0.36, 0.93]],
+    shelf: [['중세 책장', 0.9, 0.35, 1.5], ['고딕 책장', 0.9, 0.35, 1.5], ['로코코 진열장', 0.9, 0.35, 1.5], ['모던 유리 진열장', 0.9, 0.35, 1.5],
+      ['북유럽 책장', 0.9, 0.35, 1.5], ['미드센추리 진열장', 0.9, 0.35, 1.5], ['인더스트리얼 책장', 0.9, 0.35, 1.5], ['자개 진열장', 0.9, 0.35, 1.5]],
+    light: [['중세 랜턴', 0.22, 0.22, 0.39], ['고딕 촛대', 0.37, 0.24, 0.69], ['로코코 촛대', 0.16, 0.16, 0.35], ['모던 플로어 스탠드', 0.53, 0.33, 1.3],
+      ['북유럽 플로어 스탠드', 0.52, 0.52, 1.3], ['미드센추리 버섯 램프', 0.27, 0.27, 0.35], ['인더스트리얼 데스크 램프', 0.24, 0.11, 0.35], ['한지 등', 0.23, 0.23, 0.43]],
+    textile: [['중세 러그', 1.4, 1.4, 0.015], ['고딕 방석', 0.35, 0.35, 0.118, 0.118], ['로코코 러그', 1.4, 1.4, 0.015], ['모던 방석', 0.35, 0.35, 0.118, 0.118],
+      ['북유럽 원형 러그', 1.4, 1.4, 0.015], ['미드센추리 호박 방석', 0.35, 0.35, 0.118, 0.118], ['인더스트리얼 가죽 러그', 1.4, 1.4, 0.015], ['학 자수 방석', 0.35, 0.35, 0.118, 0.118]],
+    prop: [['중세 화분', 0.27, 0.27, 0.28], ['고딕 탁상시계', 0.2, 0.09, 0.3], ['로코코 꽃병', 0.23, 0.17, 0.3], ['탁상 액자', 0.19, 0.11, 0.25],
+      ['곰 인형', 0.18, 0.16, 0.27], ['미드센추리 탁상시계', 0.19, 0.08, 0.16], ['인더스트리얼 다육 화분', 0.19, 0.19, 0.22], ['학 무늬 화병', 0.18, 0.18, 0.26]],
+  };
+  const price = Object.fromEntries(SHOP.map(s => [s.id, s.price]));
+  for (const [group, rows] of Object.entries(T)) Object.keys(STYLES).forEach((style, k) => {
+    const [name, sx, sz, h, at] = rows[k], id = `${group}_${style}`, f = 'assets/3d/furniture/';
+    const c = { glb: `${f}${id}.glb?v=20261222a`, pic: `${f}thumbs/${id}.webp?v=20261222a`, name, group, style, size: [sx, sz], h, price: price[group] };
+    if (group === 'bed') Object.assign(c, { kind: 'furniture', use: 'bed', at });
+    else if (group === 'seat') Object.assign(c, sx > 1 ? { kind: 'furniture' } : { kind: 'prop', floor: true }, { use: 'seat', at });
+    else if (group === 'table') Object.assign(c, { kind: 'furniture', top: at });
+    else if (group === 'storage') Object.assign(c, { kind: 'furniture', top: h, use: 'wardrobe' });
+    else if (group === 'shelf') Object.assign(c, { kind: 'furniture', top: h });
+    else if (group === 'light') Object.assign(c, { kind: 'prop', use: 'light' }, h > 1 ? { floor: true } : {});
+    else if (group === 'textile') Object.assign(c, at ? { kind: 'prop', floor: true, use: 'seat', at } : { kind: 'rug' });
+    else Object.assign(c, { kind: 'prop' });
+    CATALOG[id] = c;
+  });
+}
 // what the shop sells for the room, by type (016's game_room_item_price)
 export const ITEM_PRICE = Object.fromEntries(Object.entries(CATALOG).filter(([, c]) => c.price).map(([t, c]) => [t, c.price]));
 // what a new account owns (the same list as game_rooms.owned's default in 012), all of it in the inventory
 export const START_OWNED = { stand_card: 4, futon: 1, drawer_small: 1 };
-const PROP_GRID = 0.05, FINE = 15;                  // props: a 5 cm grid and 15° turns (Shift+R, Shift+Q)
+const PROP_GRID = 0.05, FINE = 15;
+const loose = t => ['prop', 'rug'].includes(CATALOG[t]?.kind);   // off the tile grid: 5 cm steps, 15° turns                  // props: a 5 cm grid and 15° turns (Shift+R, Shift+Q)
 const FOV = 26, PEEK_FOV = 46;                      // the room from above, and a placed piece seen from close by at eye level
 const CARD = { w: 0.25, h: 0.35 };               // a card in the room (about 4x real size, so it reads beside the chibi)
-const CHIBI = 'assets/3d/chibi/', CHIBI_V = '?v=20261221a';
+const CHIBI = 'assets/3d/chibi/', CHIBI_V = '?v=20261221b', CHIBI_JS = '?v=20261221b';   // the models; the loader
 const TILE = 1.5, WALL_H = 2.2, WALL_T = 0.12, BASE = 0.15;
 // looking down on the room from its open front-right corner, like a miniature on a table
 const VIEW = new THREE.Vector3(1, 0.92, 1).normalize();
@@ -115,27 +169,32 @@ export async function thumbs(types, px = 144) {
 
 // a 가벽 from the kit's materials: a wood core with wallpaper on both faces and a post at each end
 // (posts of two walls meeting at a grid point fall on the same spot, so an L or a T joint closes cleanly)
-function partitionModel(kit, wallMat) {
+function partitionModel(kit, wallMat, edgeMat) {
   const mat = n => { let m = null; kit.traverse(o => { if (!m && o.isMesh && o.material.name === n) m = o.material; }); return m; };
-  const edge = mat('M_Edge') || new THREE.MeshStandardMaterial({ color: 0xc9a173, roughness: 0.6 });
+  let edge = mat('M_Edge') || new THREE.MeshStandardMaterial({ color: 0xc9a173, roughness: 0.6 });
   const paper = wallMat || mat('M_Wallpaper') || edge;
+  if (edgeMat) edge = edgeMat;
   // the kit's meshes carry vertex colours (COLOR_0) and its materials read them: give ours the kit's own average tint
   const tint = new Map();
   kit.traverse(o => {
     if (!o.isMesh || tint.has(o.material) || !o.geometry.attributes.color) return;
     const c = o.geometry.attributes.color, sum = [0, 0, 0];
     for (let k = 0; k < c.count; k++) { sum[0] += c.getX(k); sum[1] += c.getY(k); sum[2] += c.getZ(k); }
-    tint.set(o.material, sum.map(v => v / c.count));
+    tint.set(o.material, sum.map(v => v / c.count)); tint.set(o.material.name, tint.get(o.material));
   });
   const g = new THREE.Group(), L = TILE - PART_T, add = (geo, m, x, y, z) => {
     if (m.vertexColors) {
-      const [r, gg, b] = tint.get(m) || [1, 1, 1], n = geo.attributes.position.count, arr = new Float32Array(n * 3);
+      const [r, gg, b] = tint.get(m) || tint.get(m.name) || [1, 1, 1], n = geo.attributes.position.count, arr = new Float32Array(n * 3);
       for (let k = 0; k < n; k++) arr.set([r, gg, b], k * 3);
       geo.setAttribute('color', new THREE.BufferAttribute(arr, 3));
     }
     const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); g.add(o); return o;
   };
-  add(new THREE.BoxGeometry(L, PART_H, PART_T), edge, 0, PART_H / 2, 0);
+  // the wood core: only its top and ends show (the paper covers its two faces), so those two are not drawn: a fading
+  // 가벽 then shows the room through its rim, not the wood behind the paper. BoxGeometry groups: px nx py ny pz nz
+  const core = new THREE.BoxGeometry(L, PART_H, PART_T);
+  const pz = core.groups[4]; core.setDrawRange(0, pz.start);
+  add(core, edge, 0, PART_H / 2, 0);
   for (const x of [-TILE / 2, TILE / 2]) add(new THREE.BoxGeometry(PART_T + 0.004, PART_H + 0.004, PART_T + 0.004), edge, x, (PART_H + 0.004) / 2, 0);
   // the faces take the wall's own texture just as the room's walls do (v 0 at the top, 2.19 m; 1 at the floor)
   const face = side => {
@@ -199,7 +258,8 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
   look = null, onDress, dressInset = () => ({ right: 0, bottom: 0, top: 0 }), onExpand, onTurn, onEmote, finish = {} } = {}) {
   const late = ms => new Promise(res => setTimeout(() => res(null), ms));
   const chibiP = Promise.race([
-    import(`./${CHIBI}Chibi.mjs${CHIBI_V}`).then(m => m.loadChibi(CHIBI, undefined, CHIBI_V, { hair: hairOf(look) })), late(20000),
+    import(`./${CHIBI}Chibi.mjs${CHIBI_JS}`).then(m => m.loadChibi(CHIBI, undefined, CHIBI_V, { hair: hairOf(look), face: faceOf(look) }))
+      .then(c => facesReady(c).then(() => c)), late(20000),
   ]).catch(err => { console.warn('chibi', err); return null; });
   // no kit (or no kit within 12 s), no room: mount throws and game.html says so (the shops stay reachable)
   const kit = (await Promise.race([new GLTFLoader().loadAsync(KIT),
@@ -239,7 +299,7 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
     mist += ((view ? 0.3 : 1) - mist) * ease;
     edgeBlur += ((view || edit.on || grow.on ? 0 : 1 / Math.max(1, zoom.nowK) ** 2) - edgeBlur) * ease;
     if (chibi) { chibi.actor.getWorldPosition(eyeV); eyeV.y += 0.5; eyeV.project(camera); eye.set(eyeV.x / 2 + 0.5, eyeV.y / 2 + 0.5); }
-    renderer.render(scene, camera); lens.apply(mist, edgeBlur, eye);
+    placeCut(dt); renderer.render(scene, camera); lens.apply(mist, edgeBlur, eye);
   }
 
   // ---------------------------------------------------------------- the room
@@ -278,6 +338,94 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
     const t = src.clone(); t.image = c; t.source = new THREE.Source(c); t.needsUpdate = true;
     return paper = { tex: t, lift: 1 / new THREE.Color(`rgb(${MID},${MID},${MID})`).r };
   }
+  // ---------------------------------------------------------------- seeing the chibi through a 가벽
+  // A 가벽 standing between the camera and the chibi drops its fragments inside a circle round the chibi: clear in the
+  // middle, then a grain dissolve that thins out towards the rim, so the hole has a soft edge and no outline. Only the
+  // walls that really hide it open (a ray test each frame, below), and only above the floor.
+  // The rim fades by alpha (the 가벽 alone are drawn see-through), with a faint grain through it; fragments only drop
+  // inside the box of a hiding 가벽 (uOcc) and off the room's walls (x, z > 0).
+  const OCC = 4;                                              // at most this many 가벽 open at once
+  const cutU = { uCut: { value: new THREE.Vector3() }, uGrain: { value: 1 }, uOcc: { value: Array.from({ length: OCC }, () => new THREE.Vector4()) } };
+  // the 가벽 get their own copies of the kit's wallpaper and edge, drawn see-through, so only they fade (the room's walls
+  // stay plain opaque); syncPaper keeps the copy on the chosen 벽지·페인트
+  let kitEdge = null; kit.traverse(o => { if (!kitEdge && o.isMesh && o.material.name === 'M_Edge') kitEdge = o.material; });
+  const partMats = { paper: mats.wall?.clone(), edge: kitEdge?.clone() };
+  const hookCut = m => {
+    m.transparent = true;                                     // alpha is 1 everywhere but the rim, so nothing else changes
+    m.customProgramCacheKey = () => 'wall-cut';
+    m.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, cutU);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCutW;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvCutW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+uniform vec3 uCut; uniform float uGrain; uniform vec4 uOcc[${OCC}]; varying vec3 vCutW;`)
+        .replace('void main() {', 'void main() {\n  float cutKeep = 1.0;')
+        .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   // never the room's own walls (inner faces at x 0 / z 0)
+  float front = 0.0;                                                     // this bit of wall is one of the 가벽 standing between camera and chibi
+  for (int i = 0; i < ${OCC}; i++) {
+    vec4 o = uOcc[i]; vec2 d = vCutW.xz - o.xy;
+    vec2 la = o.z > 0.5 ? d.yx : d;                                       // (along, across) the wall
+    if (o.w > 0.0 && abs(la.x) < 0.8 && abs(la.y) < 0.07) front = max(front, o.w);
+  }
+  if (front > 0.0) {
+    vec2 q = gl_FragCoord.xy - uCut.xy; if (q.y > 0.0) q.y /= 1.3;          // a little taller above the middle
+    float r = length(q) / uCut.z;
+    float e = smoothstep(0.34, 1.0, r);
+    cutKeep = mix(1.0, e * e * (3.0 - 2.0 * e), front);                  // 0: gone, 1: solid; a long, feathered rim
+    float band = cutKeep * (1.0 - cutKeep) * 4.0;                          // 1 halfway through the rim, 0 at both ends
+    vec2 cell = floor(gl_FragCoord.xy / uGrain);
+    float n = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+    cutKeep = clamp(cutKeep + (n - 0.5) * 0.22 * band, 0.0, 1.0);         // a faint grain through the fade
+    if (cutKeep < 0.004) discard;                                          // no depth left behind where it is gone
+  }
+}`).replace('#include <opaque_fragment>', 'diffuseColor.a *= cutKeep;\n#include <opaque_fragment>');
+    };
+    m.needsUpdate = true;
+  };
+  Object.values(partMats).forEach(m => m && hookCut(m));
+  function syncPaper() {                                      // after a 벽지 change: the 가벽's copy follows, keeping its fade
+    const p = partMats.paper; if (!p || !mats.wall) return;
+    const ob = p.onBeforeCompile, key = p.customProgramCacheKey;
+    p.copy(mats.wall); p.onBeforeCompile = ob; p.customProgramCacheKey = key; p.transparent = true; p.needsUpdate = true;
+  }
+  const cutC = new THREE.Vector3(), cutQ = new THREE.Vector3(), cutUp = new THREE.Vector3(), cutBuf = new THREE.Vector2();
+  const occAmt = new Map(), occRay = new THREE.Ray(), occBox = new THREE.Box3(), occP = new THREE.Vector3(), occHit = new THREE.Vector3();
+  function placeCut(dt) {                                     // the circle on screen, in drawing-buffer pixels, round the chibi's middle
+    try { cutAt(dt); } catch { cutU.uCut.value.z = 0; }      // a frame drawn before the chibi's state exists: no cut
+  }
+  // which 가벽 hide the chibi: a ray from the camera to its head, chest or feet that meets the wall before reaching it.
+  // Each wall's opening eases in and out (about 0.2 s), at once with reduced motion
+  function occluding(a, it) {
+    const along = Math.abs(Math.sin(angle(it))) > 0.5, h = TILE / 2, t = PART_T / 2 + 0.01;
+    occBox.min.set(it.x - (along ? t : h), 0, it.z - (along ? h : t)); occBox.max.set(it.x + (along ? t : h), PART_H, it.z + (along ? h : t));
+    for (const y of [0.15, 0.55, 0.95]) {
+      a.getWorldPosition(occP); occP.y += y;
+      occRay.origin.copy(camera.position); occRay.direction.copy(occP).sub(camera.position);
+      const far = occRay.direction.length(); occRay.direction.divideScalar(far);
+      if (occRay.intersectBox(occBox, occHit) && occHit.distanceTo(camera.position) < far - 0.05) return true;
+    }
+    return false;
+  }
+  function cutAt(dt = 0) {
+    const a = chibi?.actor, on = a && a.visible && view?.kind !== 'dress';
+    const walls = placed.filter(isWall), k = reduce.matches || !dt ? 1 : Math.min(1, dt * 9);
+    for (const it of [...occAmt.keys()]) if (!walls.includes(it)) occAmt.delete(it);
+    for (const it of walls) { const v = occAmt.get(it) || 0, to = on && occluding(a, it) ? 1 : 0; occAmt.set(it, v + (to - v) * k < 0.01 && to === 0 ? 0 : v + (to - v) * k); }
+    const list = walls.filter(it => occAmt.get(it) > 0).sort((p, q) => occAmt.get(q) - occAmt.get(p)).slice(0, OCC);
+    cutU.uOcc.value.forEach((o, i) => { const it = list[i]; if (it) o.set(it.x, it.z, Math.abs(Math.sin(angle(it))) > 0.5 ? 1 : 0, occAmt.get(it)); else o.set(0, 0, 0, 0); });
+    if (!on || !list.length) { cutU.uCut.value.z = 0; return; }
+    renderer.getDrawingBufferSize(cutBuf);
+    a.getWorldPosition(cutC); cutC.y += (rest?.kind === 'lie' ? 0.3 : 0.55);
+    cutUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
+    cutQ.copy(cutC).addScaledVector(cutUp, 0.95).project(camera);
+    const c = cutC.clone().project(camera);
+    const px = v => [(v.x + 1) / 2 * cutBuf.x, (v.y + 1) / 2 * cutBuf.y];
+    const [cx, cy] = px(c), [qx, qy] = px(cutQ);
+    cutU.uCut.value.set(cx, cy, Math.hypot(qx - cx, qy - cy));
+    cutU.uGrain.value = Math.max(1, renderer.getPixelRatio());
+  }
+
   function setFinish(kind, id, tints) {                       // tints { paint, paper, carpet, woods }: the free choices, each kept on its own
     const m = mats[kind], f = finishInfo(kind, id); if (!m || !f) return;
     fin[kind] = id;
@@ -292,6 +440,7 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
       m.roughness = own || f.base ? orig[kind].roughness : f.rough ?? 0.8; m.bumpMap = f.bump || own ? tex : null; m.bumpScale = 1.2;
     }
     m.needsUpdate = true;
+    if (kind === 'wall') syncPaper();
     if (kind === 'wall') corner.forEach((c, i) => {
       if (tex) { c.map = null; c.color.set(finishColor(kind, id, fin)); } else { c.map = cornerOrig[i].map; c.color.copy(cornerOrig[i].color); }
       c.needsUpdate = true;
@@ -324,7 +473,7 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
   // ---------------------------------------------------------------- placed things
   const models = new Map();                                  // type -> Promise<scene>, loaded once, cloned per piece
   function modelOf(type) {
-    if (CATALOG[type].build === 'partition') { if (!models.has(type)) models.set(type, Promise.resolve(partitionModel(kit, mats.wall))); return models.get(type); }
+    if (CATALOG[type].build === 'partition') { if (!models.has(type)) models.set(type, Promise.resolve(partitionModel(kit, partMats.paper, partMats.edge))); return models.get(type); }
     if (!models.has(type)) models.set(type, new GLTFLoader().loadAsync(CATALOG[type].glb).then(g => {
       g.scene.traverse(o => {
         if (!o.isMesh) return;
@@ -342,16 +491,16 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
   };
   const boxOf = (it, pad = 0) => { const [hx, hz] = half(it); return { x0: it.x - hx - pad, x1: it.x + hx + pad, z0: it.z - hz - pad, z1: it.z + hz + pad }; };
   const hit = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.z0 < b.z1 && b.z0 < a.z1;
-  const tileOf = it => [Math.floor(it.x / TILE), Math.floor(it.z / TILE)];
-  const sameTile = (a, b) => { const [i, j] = tileOf(a), [k, l] = tileOf(b); return i === k && j === l; };
 
   // the piece a prop stands on: one with a flat top whose box holds the spot (null: the floor)
   const hostAt = (x, z) => placed.find(o => {
     if (!CATALOG[o.type].top) return false;
     const b = boxOf(o, 0.001); return x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1;
   }) || null;
-  const hostOf = it => CATALOG[it.type].kind === 'prop' ? hostAt(it.x, it.z) : null;
-  const heightOf = it => { const h = hostOf(it); return h ? CATALOG[h.type].top : 0; };
+  const hostOf = it => CATALOG[it.type].kind === 'prop' && !CATALOG[it.type].floor ? hostAt(it.x, it.z) : null;   // chairs, floor lamps: never up on a top
+  const heightOf = it => {
+    const h = hostOf(it); return h ? CATALOG[h.type].top : 0;
+  };
   const ridersOf = o => CATALOG[o.type].top ? placed.filter(p => p !== o && hostOf(p) === o) : [];
   // where a prop on top goes when its piece has moved or turned: the same spot on the top
   function carry(r, from, to) {
@@ -361,7 +510,7 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
   }
 
   let placed = items.filter(it => CATALOG[it.type]).map(it => ({ type: it.type, x: +it.x, z: +it.z, ry: (it.ry | 0) & 3,
-    rf: CATALOG[it.type].kind === 'prop' ? Math.round(((+it.rf || 0) % 90) / FINE) * FINE % 90 : 0,
+    rf: loose(it.type) ? Math.round(((+it.rf || 0) % 90) / FINE) * FINE % 90 : 0,
     card: it.type === 'stand_card' && typeof it.card === 'string' ? it.card : null }));
   const objs = new Map();                                    // placed item -> its object in the scene
   const tex = new THREE.TextureLoader(); tex.setCrossOrigin('anonymous');
@@ -374,7 +523,9 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
     return g.translate(0, 0, 0.003);
   })();
   let version = 0;
+  const readySounds = () => sfx.preload(placed.map(it => [it.type, it.type === 'stand_card' ? 'stand' : CATALOG[it.type].use]));
   async function paintItems() {
+    readySounds();
     const v = ++version;
     const list = placed.slice();
     await Promise.all([...new Set(list.map(it => it.type))].map(modelOf));
@@ -386,10 +537,14 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
         const m = await modelOf(it.type);
         if (!m || !alive || v !== version) continue;
         o = m.clone(); o.userData.item = it; group.add(o); objs.set(it, o);
+        if (CATALOG[it.type].use === 'light') o.traverse(q => {   // its own bulb, so each lamp turns on alone
+          if (q.isMesh && /Glow/.test(q.material.name)) { q.material = q.material.clone(); q.userData.glow = q.material.emissiveIntensity ?? 1; }
+        });
       }
       o.position.set(it.x, heightOf(it), it.z); o.rotation.y = angle(it);
     }
     paintCards();
+    paintLights();
     unstick();
   }
   // each stand's own card (item.card); a card that just went in slides down into the groove
@@ -466,6 +621,7 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
       if (d > 0.05) RUN.speed = d / rf.duration * RUN.rate;
     }
     c.actor.position.copy(centre);
+    preparePoses(c);
     unstick();
     c.actor.rotation.y = Math.atan2(VIEW.x, VIEW.z);         // facing the camera
     group.add(c.actor);
@@ -511,6 +667,7 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
   let emoting = null;                                        // { name, prop: was the heart out before }
   function emote(name) {                                     // the one that is playing, asked again, stops if it is a dance
     if (!chibi || view || edit.on || grow.on || walking || !chibi.clips[name]) return;
+    getUp(true);
     if (emoting?.name === name && name.startsWith('Dance_')) { endEmote(); return; }
     clearTimeout(waveT);
     const heart = chibi.meshes.prop_heart, prop = emoting ? emoting.prop : heart?.visible;
@@ -525,6 +682,174 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
     emoting = null; if (rest) chibi.play('Idle', 0.35);
     onEmote?.(null); kick();
   }
+  // ---------------------------------------------------------------- lamps: a click turns one on, another click off
+  // Warm, soft and bright enough to light the room round it. A few point lights made once and handed to the lamps that are
+  // on (a new light would recompile every material); more lamps than that just glow. Not saved: the room opens with them off.
+  // A gentle falloff (decay 1.4) and a dimmer bulb and halo keep the spot right by the lamp from burning out.
+  const LAMP = { color: 0xffc58a, power: 5, reach: 3.6, decay: 1.4, halo: 0.45, core: 0.7 }, lit = new Map();   // key -> brightness 0..1 now
+  const lampKey = it => `${it.type}@${it.x.toFixed(2)},${it.z.toFixed(2)}`;
+  const pool = Array.from({ length: 4 }, () => { const l = new THREE.PointLight(LAMP.color, 0, LAMP.reach, LAMP.decay); scene.add(l); return l; });
+  const haloTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    r.addColorStop(0, 'rgba(255,226,180,.75)'); r.addColorStop(0.35, 'rgba(255,200,140,.35)'); r.addColorStop(1, 'rgba(255,190,120,0)');
+    g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
+  const lampOn = new Set();                                  // keys switched on
+  const lampAt = new Map();                                  // key -> when it may start to glow: a match is struck first, a chain pulled
+  const STRIKE = { light_gothic: 170, light_rococo: 160, light_medieval: 200, light_korean: 180, light_nordic: 140, light_midcentury: 70 };
+  function paintLights() {
+    let k = 0;
+    for (const it of placed) {
+      const o = objs.get(it); if (!o || CATALOG[it.type].use !== 'light') continue;
+      const key = lampKey(it), lv = lit.get(key) || 0, at = o.getObjectByName('Light_Point');
+      o.traverse(m => { if (m.isMesh && m.userData.glow !== undefined) m.material.emissiveIntensity = m.userData.glow * LAMP.core * lv; });
+      let halo = o.userData.halo;
+      if (!halo && at) { halo = o.userData.halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); halo.scale.setScalar(0.5); at.add(halo); }
+      if (halo) { halo.visible = lv > 0.01; halo.material.opacity = LAMP.halo * lv; }
+      if (lv > 0.01 && at && k < pool.length) { o.updateMatrixWorld(true); at.getWorldPosition(pool[k].position); pool[k].intensity = LAMP.power * lv; k++; }
+    }
+    for (; k < pool.length; k++) pool[k].intensity = 0;
+    kick();
+  }
+  function fadeLamps(dt) {                                   // each lamp eases to on or off in about a quarter of a second
+    let moving = false;
+    for (const key of new Set([...lit.keys(), ...lampOn])) {
+      if (lampAt.get(key) > performance.now()) { moving = true; continue; }
+      const to = lampOn.has(key) ? 1 : 0, now = lit.get(key) || 0, next = reduce.matches ? to : now + Math.sign(to - now) * Math.min(Math.abs(to - now), dt * 4);
+      if (next <= 0) lit.delete(key); else lit.set(key, next);
+      if (next !== to) moving = true;
+    }
+    paintLights();
+    if (!moving) ticks.delete(fadeLamps);
+  }
+  function toggleLamp(it) {
+    const key = lampKey(it);
+    if (lampOn.has(key)) lampOn.delete(key); else lampOn.add(key);
+    lampAt.delete(key);
+    if (sfx.play(it.type + (lampOn.has(key) ? '_on' : '_off'), { chan: key }) && lampOn.has(key)) lampAt.set(key, performance.now() + (STRIKE[it.type] || 0));
+    ticks.add(fadeLamps); kick();
+  }
+
+  // ---------------------------------------------------------------- sitting and lying down
+  // A click on a seat sits the chibi on it, facing the way the seat does (a sofa: the end nearer to it); a click on a bed
+  // lays it on its back, head on the pillows, eyes shut. Another click anywhere else, a move, or any other thing to do
+  // gets it up in front. No motion files for these yet: the poses are the Idle clip with the legs bent here (a clip
+  // named Sit_Chair, Sit_Floor or Lie_Sleep in Chibi_Anims.glb is used instead once there is one).
+  let rest = null, dims = null;                              // rest: { it, kind: 'sit' | 'lie', back: where it gets up to }
+  function preparePoses(c) {
+    const a = c.actor, ry = a.rotation.y;
+    a.rotation.order = 'YXZ'; a.rotation.y = 0; a.updateMatrixWorld(true);
+    const bone = n => c.skeleton.getBoneByName(n), at = n => bone(n)?.getWorldPosition(new THREE.Vector3());
+    const box = new THREE.Box3().setFromObject(a), p = a.position;
+    if (bone('Hips') && bone('Shin_L') && bone('Foot_L')) dims = {
+      hip: at('Hips').y - p.y, thigh: at('Shin_L').distanceTo(at('Thigh_L')), shin: at('Foot_L').distanceTo(at('Shin_L')),
+      back: p.z - box.min.z, tall: box.max.y - p.y,
+    };
+    a.rotation.y = ry;
+    const X = new THREE.Vector3(1, 0, 0), turn = r => new THREE.Quaternion().setFromAxisAngle(X, r), idle = c.clips.Idle;
+    const first = (n, prop) => { const t = idle?.tracks.find(t => t.name === `${n}.${prop}`); return t ? Array.from(t.values.slice(0, prop === 'quaternion' ? 4 : 3)) : null; };
+    const from = n => { const v = first(n, 'quaternion'); return v ? new THREE.Quaternion().fromArray(v) : bone(n)?.quaternion.clone(); };
+    // thighs swung forward by `up`, shins bent back down by `knee` (both about the hips' own x)
+    const pose = (name, up, knee) => {
+      if (c.clips[name] || !idle || !dims) return;
+      const clip = idle.clone(); clip.name = name;
+      const put = (n, prop, v) => {
+        clip.tracks = clip.tracks.filter(t => t.name !== `${n}.${prop}`);
+        clip.tracks.push(new (prop === 'quaternion' ? THREE.QuaternionKeyframeTrack : THREE.VectorKeyframeTrack)(`${n}.${prop}`, [0], v));
+      };
+      for (const s of ['L', 'R']) {
+        const t0 = from('Thigh_' + s), s0 = from('Shin_' + s); if (!t0 || !s0) return;
+        const t1 = turn(-up).multiply(t0), s1 = t1.clone().invert().multiply(turn(knee)).multiply(t1).multiply(s0);
+        put('Thigh_' + s, 'quaternion', t1.toArray()); put('Shin_' + s, 'quaternion', s1.toArray());
+      }
+      const hp = first('Hips', 'position'); if (hp) put('Hips', 'position', hp);   // no bobbing through the seat
+      c.clips[name] = clip;
+    };
+    pose('Sit_Chair', Math.PI / 2, Math.PI / 2 * 0.92);
+    pose('Sit_Floor', Math.PI / 2 * 0.94, 0.25);
+    if (idle && !c.clips.Lie_Sleep) c.clips.Lie_Sleep = idle;
+  }
+  const local = (it, lx, lz) => { const a = angle(it), c = Math.cos(a), s = Math.sin(a); return new THREE.Vector3(it.x + lx * c + lz * s, 0, it.z - lx * s + lz * c); };
+  function surfaceAt(it, p, fallback) {                      // the height of the piece's top at a spot (its cushion, its duvet)
+    const o = objs.get(it); if (!o) return fallback;
+    o.updateMatrixWorld(true);
+    const h = new THREE.Raycaster(new THREE.Vector3(p.x, 3, p.z), new THREE.Vector3(0, -1, 0)).intersectObject(o, true)[0];
+    return h && h.point.y < fallback + 0.25 ? h.point.y : fallback;
+  }
+  function restOn(it) {
+    if (!chibi || !dims || view || edit.on || grow.on || rest?.it === it) return;
+    if (rest) getUp(true);
+    const c = CATALOG[it.type], a = chibi.actor, [sx, sz] = c.size, base = heightOf(it), bed = c.use === 'bed';
+    endEmote(false); clearTimeout(waveT); walking = running = false;
+    let to, rx = 0, clip;
+    if (bed) {                                               // on its back, the top of the head just short of the headboard
+      const feet = -sz / 2 + 0.14 + dims.tall;
+      to = local(it, 0, feet);
+      // the back on the duvet (the big head's hair goes into the pillow), the head end raised a little as on a pillow
+      to.y = surfaceAt(it, local(it, 0, 0.1), base + c.at) + dims.hip * 0.42;
+      rx = -Math.PI / 2 + 0.16; clip = 'Lie_Sleep';
+    } else {
+      const floor = c.at < 0.2, ends = sx > 1 ? [-0.3, 0.3] : [0];
+      const lx = ends.sort((u, v2) => local(it, u, 0).distanceToSquared(a.position) - local(it, v2, 0).distanceToSquared(a.position))[0];
+      const lz = floor ? -0.04 : -sz * 0.14;
+      to = local(it, lx, lz);
+      to.y = surfaceAt(it, to, base + c.at) - dims.hip + dims.thigh * (floor ? 0.3 : 0.36);
+      clip = floor ? 'Sit_Floor' : 'Sit_Chair';
+    }
+    rest = { it, kind: bed ? 'lie' : 'sit', back: local(it, 0, sz / 2 + 0.3) };
+    const p0 = a.position.clone(), r0 = a.rotation.y, x0 = a.rotation.x;
+    let turn = angle(it) - r0; turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+    if (chibi.clips[clip]) chibi.play(clip, 0.35, true);
+    sfx.play(it.type + (bed ? '_lie' : '_sit'), { chan: 'body', after: reduce.matches ? 0 : bed ? 0.1 : 0.29 });   // the weight arrives as the hop lands
+    tween(reduce.matches ? 0 : 480, k => {
+      a.position.lerpVectors(p0, to, k); a.position.y = p0.y + (to.y - p0.y) * k + Math.sin(k * Math.PI) * 0.12;   // a little hop up
+      a.rotation.y = r0 + turn * k; a.rotation.x = x0 + (rx - x0) * k;
+    });
+    if (bed) ticks.add(dream);
+    kick();
+  }
+  function getUp(now = false) {
+    trip = null;                                             // anything else to do also ends a walk over to a piece
+    if (!rest || !chibi) return;
+    const a = chibi.actor, to = rest.back; sfx.play(rest.it.type + '_up', { chan: 'body' }); rest = null;
+    to.x = THREE.MathUtils.clamp(to.x, BODY, W - BODY); to.z = THREE.MathUtils.clamp(to.z, BODY, D - BODY); to.y = 0;
+    chibi.play('Idle', 0.3);
+    const p0 = a.position.clone(), x0 = a.rotation.x;
+    const done = () => { a.rotation.x = 0; a.position.copy(to); unstick(); kick(); };
+    if (now) done();
+    else tween(reduce.matches ? 0 : 380, k => { a.position.lerpVectors(p0, to, k); a.rotation.x = x0 * (1 - k); }, done);
+  }
+  // asleep: a soft z now and then from beside the head (none with less motion)
+  const zTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d'); g.font = '700 46px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineWidth = 7; g.strokeStyle = 'rgba(70,80,120,.55)'; g.strokeText('z', 32, 34); g.fillStyle = '#fff'; g.fillText('z', 32, 34);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
+  const zs = [];
+  let zWait = 0.6;
+  function dream(dt) {
+    const asleep = rest?.kind === 'lie' && !reduce.matches;
+    if (asleep && (zWait -= dt) <= 0 && zs.length < 3) {
+      zWait = 1.15;
+      const head = chibi.skeleton.getBoneByName('Head'), p = head ? head.getWorldPosition(new THREE.Vector3()) : chibi.actor.position.clone();
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: zTex, transparent: true, depthWrite: false, opacity: 0 }));
+      s.position.copy(p).add(new THREE.Vector3(0, 0.3, 0)); s.userData = { t: 0, x: p.x, z: p.z, y: p.y + 0.3, k: Math.random() < 0.5 ? -1 : 1 };
+      group.add(s); zs.push(s);
+    }
+    for (let k = zs.length - 1; k >= 0; k--) {
+      const s = zs[k], u = s.userData; u.t += dt;
+      const q = u.t / 2.2;
+      s.position.set(u.x + Math.sin(q * 5) * 0.03 * u.k, u.y + q * 0.32, u.z); s.scale.setScalar(0.05 + q * 0.07);
+      s.material.opacity = Math.min(1, q * 5) * Math.min(1, (1 - q) * 3) * 0.9;
+      if (q >= 1 || !asleep && s.material.opacity <= 0.02) { s.removeFromParent(); s.material.dispose(); zs.splice(k, 1); }
+      else if (!asleep) s.material.opacity *= 0.85;
+    }
+    if (!asleep && !zs.length) { ticks.delete(dream); zWait = 0.6; }
+  }
+
   const step = new THREE.Vector3();
   function move(dt) {
     if (!chibi || view) return;
@@ -532,6 +857,9 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
     if (keys.has('u')) y += 1; if (keys.has('d')) y -= 1;
     if (keys.has('r')) x += 1; if (keys.has('l')) x -= 1;
     const amount = Math.min(1, Math.hypot(x, y));
+    if (amount >= 0.15) trip = null;                         // the keys or the stick take over from a walk to a piece
+    else if (trip) { travel(dt); return; }
+    if (rest) { if (amount < 0.15) return; getUp(true); }     // a move gets it up first
     if (amount < 0.15) {
       if (walking) { walking = false; running = false; chibi.play('Idle', 0.2); }
       return;
@@ -555,9 +883,70 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
     chibi.mixer.timeScale = run ? 1 : 0.4 + 0.6 * amount;   // a light push on the stick is a slow walk
   }
 
+  // a click on a piece out of reach: the chibi walks over first (runs if it is a tile or more away), then uses it
+  let trip = null;                                           // { it, act, to, run, best, stuck }
+  function goTo(it, act) {
+    if (!chibi) return;
+    if (rest) { if (rest.it === it) return; getUp(true); }
+    const p = chibi.actor.position, b = boxOf(hostOf(it) || it, REACH + 0.06), cl = THREE.MathUtils.clamp;
+    if (p.x >= b.x0 - 0.12 && p.x <= b.x1 + 0.12 && p.z >= b.z0 - 0.12 && p.z <= b.z1 + 0.12) { trip = null; face(it); act(); return; }
+    // where to stand: the nearest free spot round the piece's edge (not inside a table that stands beside it)
+    let to = null, bd = Infinity;
+    const room = q => ({ x: cl(q.x, BODY, W - BODY), z: cl(q.z, BODY, D - BODY) });
+    for (let k = 0; k <= 40; k++) {
+      const u = k / 40;
+      for (const q of [{ x: b.x0 + (b.x1 - b.x0) * u, z: b.z0 - 0.04 }, { x: b.x0 + (b.x1 - b.x0) * u, z: b.z1 + 0.04 },
+        { x: b.x0 - 0.04, z: b.z0 + (b.z1 - b.z0) * u }, { x: b.x1 + 0.04, z: b.z0 + (b.z1 - b.z0) * u }].map(room)) {
+        const dd = (q.x - p.x) ** 2 + (q.z - p.z) ** 2;
+        if (dd < bd && !inside(q)) { bd = dd; to = q; }
+      }
+    }
+    if (!to) { trip = null; face(it); act(); return; }        // boxed in on every side: use it from here
+    to = new THREE.Vector3(to.x, 0, to.z);
+    const far = Math.hypot(to.x - p.x, to.z - p.z);
+    endEmote(false); clearTimeout(waveT);
+    trip = { it, act, to, run: far >= TILE && !!chibi.clips.Run_InPlace, best: far, stuck: 0, side: null, aside: 0, tries: 0 };
+    kick();
+  }
+  function face(it) { const a = chibi.actor; a.rotation.y = Math.atan2(it.x - a.position.x, it.z - a.position.z); }
+  function travel(dt) {
+    const a = chibi.actor, t = trip, dx = t.to.x - a.position.x, dz = t.to.z - a.position.z, far = Math.hypot(dx, dz);
+    const stop = use => {                                    // there (it uses the piece), or no way round (it just stops)
+      trip = null; walking = running = false; chibi.play('Idle', 0.2); chibi.mixer.timeScale = 1;
+      if (use && placed.includes(t.it)) { face(t.it); t.act(); }
+      kick();
+    };
+    if (far < 0.05) return stop(true);
+    if (t.aside > 0) t.aside -= dt;                          // stepping round something in the way
+    else if (far < t.best - 0.005) { t.best = far; t.stuck = 0; } else t.stuck += dt;
+    if (t.stuck > 0.4) {
+      if (far < 0.45) return stop(true);                     // close enough to reach it
+      if (t.tries >= 4) return stop(false);                  // walled in: never used from across the room
+      // a side step, square to the way it wants to go: the side with room, the other side the next time
+      const sx = -dz / far, sz = dx / far, sign = t.tries % 2 ? -1 : 1, p = a.position;
+      const free = k => { const q = { x: p.x + sx * k * 0.35, z: p.z + sz * k * 0.35 }; return q.x > BODY && q.x < W - BODY && q.z > BODY && q.z < D - BODY && !inside(q); };
+      const k = free(sign) ? sign : free(-sign) ? -sign : sign;
+      t.side = [sx * k, sz * k]; t.aside = 0.45; t.tries++; t.stuck = 0; t.best = Infinity;
+    }
+    if (t.aside > 0) step.set(t.side[0] * 0.85 + dx / far * 0.15, 0, t.side[1] * 0.85 + dz / far * 0.15).normalize();
+    else step.set(dx / far, 0, dz / far);
+    a.position.addScaledVector(step, Math.min(far, (t.run ? RUN.speed : WALK.speed) * dt));
+    a.position.x = THREE.MathUtils.clamp(a.position.x, BODY, W - BODY);
+    a.position.z = THREE.MathUtils.clamp(a.position.z, BODY, D - BODY);
+    pushOut(a.position);
+    let turn = Math.atan2(step.x, step.z) - a.rotation.y; turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+    a.rotation.y += turn * Math.min(1, dt * 12);
+    if (!walking || t.run !== running) {
+      walking = true; running = t.run;
+      chibi.play(t.run ? 'Run_InPlace' : 'Walk_InPlace', 0.18).setEffectiveTimeScale(t.run ? RUN.rate : WALK.rate);
+    }
+    chibi.mixer.timeScale = 1;
+  }
+
   // the chibi never stands inside a piece: pushed out the short way, and after a layout change moved to a free spot
   function pushOut(p) {
     for (const it of placed) {
+      if (CATALOG[it.type].kind === 'rug') continue;         // walked over
       const b = boxOf(it, REACH);
       if (p.x <= b.x0 || p.x >= b.x1 || p.z <= b.z0 || p.z >= b.z1) continue;
       const m = [[p.x - b.x0, 'x', b.x0], [b.x1 - p.x, 'x', b.x1], [p.z - b.z0, 'z', b.z0], [b.z1 - p.z, 'z', b.z1]]
@@ -566,9 +955,9 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
       if (m) p[m[1]] = m[2];
     }
   }
-  const inside = p => placed.some(it => { const b = boxOf(it, REACH); return p.x > b.x0 && p.x < b.x1 && p.z > b.z0 && p.z < b.z1; });
+  const inside = p => placed.some(it => { if (CATALOG[it.type].kind === 'rug') return false; const b = boxOf(it, REACH); return p.x > b.x0 && p.x < b.x1 && p.z > b.z0 && p.z < b.z1; });
   function unstick() {
-    if (!chibi) return;
+    if (!chibi || rest) return;
     const p = chibi.actor.position;
     if (!inside(p)) return;
     let best = null, bd = Infinity;
@@ -626,7 +1015,7 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
         const at = (u, v) => [x + u * c + v * s, y + 0.002, z - u * s + v * c], hx = sx / 2, hz = sz / 2;
         const p = [at(-hx, -hz), at(hx, -hz), at(hx, hz), at(-hx, hz)];
         put(shape, [...p.map((q, k) => [...q, ...p[(k + 1) % 4]]), [...at(0, hz), ...at(0, hz + 0.16)]]);
-        mesh.visible = CATALOG[it.type].kind === 'prop';
+        mesh.visible = !isWall(it);
         // on the floor a patch round the prop, kept inside the room; on a piece, its whole top
         const b = host ? boxOf(host) : { x0: Math.max(0, x - 0.8), x1: Math.min(W, x + 0.8), z0: Math.max(0, z - 0.8), z1: Math.min(D, z + 0.8) };
         mesh.scale.set(b.x1 - b.x0, 1, b.z1 - b.z0); mesh.position.set((b.x0 + b.x1) / 2, h + 0.005, (b.z0 + b.z1) / 2);
@@ -642,15 +1031,32 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
     for (const it of edit.held ? [edit.held, ...(edit.held.riders || [])] : []) left[it.type] -= 1;   // in the hand: not in the bag
     return left;
   };
-  const report = () => onEdit?.({ on: edit.on, holding: edit.held?.type || null, fine: edit.held ? CATALOG[edit.held.type].kind === 'prop' : false,
+  const report = () => onEdit?.({ on: edit.on, holding: edit.held?.type || null, fine: edit.held ? loose(edit.held.type) : false,
     turns: edit.held ? !isWall(edit.held) : false, picked: view?.kind === 'piece' ? { type: view.item.type, on: ridersOf(view.item).length } : null,
     valid: edit.valid, left: ownedLeft() });
   // where the held piece would go for a floor point, and whether it may
   const isWall = it => CATALOG[it.type]?.kind === 'wall';
-  // the 가벽 (if any) on the edge a piece of furniture backs onto: ry 0 backs onto -z, 1 onto -x, 2 onto +z, 3 onto +x
-  function backWall(i, j, ry) {
-    const [x, z, r] = [[(i + 0.5) * TILE, j * TILE, 0], [i * TILE, (j + 0.5) * TILE, 1], [(i + 0.5) * TILE, (j + 1) * TILE, 0], [(i + 1) * TILE, (j + 0.5) * TILE, 1]][ry];
-    return placed.find(o => isWall(o) && (o.ry & 1) === r && Math.abs(o.x - x) < 0.01 && Math.abs(o.z - z) < 0.01) || null;
+  const isRug = it => CATALOG[it.type]?.kind === 'rug';
+  // furniture near a wall (the room's or a 가벽) goes flush against it; one a little way into a 가벽 is pushed out the side
+  // its middle is on
+  const NEAR = 0.15, GAP = 0.02;
+  function flush(it) {
+    const [hx, hz] = half(it), cl = THREE.MathUtils.clamp;
+    it.x = cl(it.x, hx + GAP, W - hx - GAP); it.z = cl(it.z, hz + GAP, D - hz - GAP);
+    if (it.x - hx < NEAR) it.x = hx + GAP;
+    if (it.z - hz < NEAR) it.z = hz + GAP;
+    for (const o of placed) {
+      if (!isWall(o) || o === it) continue;
+      const wb = boxOf(o), alongZ = o.ry & 1;                // alongZ: the wall runs along z, its faces look along x
+      const [c, h, lo, hi, s0, s1, sh] = alongZ ? [it.x, hx, wb.x0, wb.x1, wb.z0, wb.z1, hz] : [it.z, hz, wb.z0, wb.z1, wb.x0, wb.x1, hx];
+      const side = alongZ ? it.z : it.x;
+      if (side + sh <= s0 || side - sh >= s1) continue;      // not alongside this wall
+      let to = null;
+      if (c >= (lo + hi) / 2) { const gap = c - h - hi; if (gap > -h && gap < NEAR) to = hi + GAP + h; }
+      else { const gap = lo - (c + h); if (gap > -h && gap < NEAR) to = lo - GAP - h; }
+      if (to !== null) { if (alongZ) it.x = to; else it.z = to; }
+    }
+    it.x = cl(it.x, hx + GAP, W - hx - GAP); it.z = cl(it.z, hz + GAP, D - hz - GAP);
   }
   function snap(it, px, pz) {
     const [hx, hz] = half(it);
@@ -668,14 +1074,10 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
       }
       return allowed(it);
     }
-    if (CATALOG[it.type].kind === 'furniture') {
-      const i = THREE.MathUtils.clamp(Math.floor(px / TILE), 0, w - 1), j = THREE.MathUtils.clamp(Math.floor(pz / TILE), 0, d - 1);
-      const cx = (i + 0.5) * TILE, cz = (j + 0.5) * TILE;
-      // backed onto a 가벽: off its face, as far as the tile allows a deep piece (the futon) to stay inside
-      const deep = 2 * (it.ry & 1 ? hx : hz), gap = backWall(i, j, it.ry) ? Math.max(0.02, Math.min(PART_T / 2 + 0.02, TILE - deep - 0.004)) : 0.02;
-      // its back to the tile's back edge: ry 0 backs onto -z, 1 onto -x, 2 onto +z, 3 onto +x
-      it.x = cx + [0, -(TILE / 2 - hx - gap), 0, TILE / 2 - hx - gap][it.ry];
-      it.z = cz + [-(TILE / 2 - hz - gap), 0, TILE / 2 - hz - gap, 0][it.ry];
+    if (CATALOG[it.type].kind === 'furniture') {           // the 5 cm grid like everything else, flush to a wall when near one
+      it.gx = THREE.MathUtils.clamp(Math.round(px / PROP_GRID) * PROP_GRID, 0, W);
+      it.gz = THREE.MathUtils.clamp(Math.round(pz / PROP_GRID) * PROP_GRID, 0, D);
+      it.x = it.gx; it.z = it.gz; flush(it);
     } else {
       // on the grid, inside the room or, over a piece with a flat top, inside that top
       const clamp = THREE.MathUtils.clamp, inner = (v, lo, hi, h) => hi - lo > h * 2 ? clamp(v, lo + h, hi - h) : (lo + hi) / 2;
@@ -685,30 +1087,31 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
         it.gz = clamp(Math.round(pz / PROP_GRID) * PROP_GRID, b.z0, b.z1);
         it.x = inner(it.gx, b.x0, b.x1, hx); it.z = inner(it.gz, b.z0, b.z1, hz);
       };
-      const host = hostAt(px, pz); set(host);
+      const host = CATALOG[it.type].floor || isRug(it) ? null : hostAt(px, pz); set(host);   // a rug: on the floor, on the 5 cm grid
       if (!host && hostOf(it)) set(hostOf(it));              // rounded over the edge of a chest: then it is on it
     }
     return allowed(it);
   }
-  // furniture backed onto the edge a new 가벽 takes: it steps forward off the wall once the wall is down
+  // furniture a new 가벽 would cut only a little into (its back by the line): it steps off the wall's face once the wall is down
   const backedOn = (fu, wl) => {
     if (CATALOG[fu.type].kind !== 'furniture') return false;
-    const [i, j] = tileOf(fu), r = fu.ry;
-    const [x, z, a] = [[(i + 0.5) * TILE, j * TILE, 0], [i * TILE, (j + 0.5) * TILE, 1], [(i + 0.5) * TILE, (j + 1) * TILE, 0], [(i + 1) * TILE, (j + 0.5) * TILE, 1]][r];
-    return (wl.ry & 1) === a && Math.abs(wl.x - x) < 0.01 && Math.abs(wl.z - z) < 0.01;
+    const fb = boxOf(fu), wb = boxOf(wl); if (!hit(boxOf(fu, GAP + 0.005), wb)) return false;
+    const pen = wl.ry & 1 ? Math.min(fb.x1 - wb.x0, wb.x1 - fb.x0) : Math.min(fb.z1 - wb.z0, wb.z1 - fb.z0);
+    return pen < 0.35;
   };
   function allowed(it) {
-    const furn = CATALOG[it.type].kind === 'furniture', wall = isWall(it), b = boxOf(it, -0.005), host = hostOf(it);
+    const wall = isWall(it), b = boxOf(it, -0.005), host = hostOf(it), rug = isRug(it);
     for (const o of placed) {
       if (o === it || o === host) continue;
+      if (rug) { if ((isWall(o) || isRug(o)) && hit(b, boxOf(o, -0.005))) return false; continue; }   // a rug goes under any piece; not over another rug, not through a 가벽
+      if (isRug(o)) continue;                                // and anything stands on it
       if (host && hostOf(o) !== host) continue;              // up on a piece only its neighbours up there are in the way
-      const oFurn = CATALOG[o.type].kind === 'furniture', oWall = isWall(o);
+      const oWall = isWall(o);
       if (wall && oWall) {                                    // walls meet at their ends; only the same edge twice is refused
         if ((o.ry & 1) === (it.ry & 1) && Math.abs(o.x - it.x) < 0.01 && Math.abs(o.z - it.z) < 0.01) return false;
         continue;
       }
       if (wall && backedOn(o, it)) continue;
-      if (furn && oFurn && sameTile(o, it)) return false;   // one piece of furniture to a tile; props may stand beside it
       if (hit(b, boxOf(o, -0.005))) return false;
     }
     return true;
@@ -751,7 +1154,7 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
   }
   function aimAt(e) {                                        // where the held piece should go: a prop over a chest means its top
     const p = floorAt(e);
-    if (CATALOG[edit.held.type].kind !== 'prop') return p;
+    if (CATALOG[edit.held.type].kind !== 'prop' || CATALOG[edit.held.type].floor) return p;
     const hosts = placed.filter(o => CATALOG[o.type].top && objs.get(o)), h = ray.intersectObjects(hosts.map(o => objs.get(o)), true)[0];
     if (!h) return p;
     const o = hosts.find(q => { let n = h.object; while (n && n !== objs.get(q)) n = n.parent; return !!n; }), b = boxOf(o);
@@ -771,17 +1174,24 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
     edit.valid = snap(edit.held, p.x, p.z); paintGhost();
   });
   canvas.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; });
+  canvas.addEventListener('pointerup', sfx.wake);            // before the click is acted on, below
   // outside placement mode: a stand under the pointer shows it can be opened; a click on it brings the camera close
-  const usable = e => { const it = pieceAt(e); return it && (it.type === 'stand_card' || CATALOG[it.type].use === 'wardrobe') ? it : null; };
+  const usable = e => { const it = pieceAt(e); return it && (it.type === 'stand_card' || CATALOG[it.type].use) ? it : null; };
   canvas.addEventListener('pointermove', e => {
     if (edit.on || view || grow.on || e.pointerType !== 'mouse') return;
     canvas.style.cursor = usable(e) ? 'pointer' : '';
   });
   canvas.addEventListener('pointerup', e => {
     if (edit.on || view || grow.on || !downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 8) return;
-    const it = usable(e); if (!it) return;
+    const it = usable(e);
+    if (!it) { trip = null; getUp(); return; }               // a click anywhere else gets the chibi up (or stops its walk)
+    const use = CATALOG[it.type].use;
     canvas.style.cursor = '';
-    if (it.type === 'stand_card') api.focus(it); else api.dress();
+    goTo(it, () => {
+      if (use === 'light') toggleLamp(it);
+      else if (use === 'seat' || use === 'bed') restOn(it);
+      else if (it.type === 'stand_card') api.focus(it); else api.dress(it);
+    });
   });
   // in 커마, a sideways drag turns the chibi round (it springs back to face the camera when the wardrobe closes)
   let spin = null;
@@ -806,8 +1216,8 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
       if (e.pointerType !== 'touch') api.place();            // touch: the tap moves it, 놓기 puts it down
       return;
     }
-    const it = pieceAt(e);                                   // a placed piece: up close, with 옮기기 and 회수
-    if (it) api.peek(it);
+    const it = pieceAt(e);                                   // a placed piece: straight into the hand (취소 puts it back, 회수 bags it)
+    if (it) api.grab(it);
   });
   // ---------------------------------------------------------------- 방 넓히기
   // the land each purchase adds lies flat beside the open edge: tiles in the brand colour with a dashed outline, fuller under the pointer
@@ -1021,7 +1431,7 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
     }
     else if (edit.held && e.key.startsWith('Arrow') && !typing(e)) {   // keys move the held piece too
       e.preventDefault();
-      const it = edit.held, st = CATALOG[it.type].kind === 'prop' ? PROP_GRID : TILE;
+      const it = edit.held, st = isWall(it) ? TILE : PROP_GRID;
       // the view looks along the floor diagonal, so each arrow takes one floor axis: up/down along z, left/right along x
       // turned well round to the right, the axes on the screen have changed places
       const r = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0, d1 = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
@@ -1152,9 +1562,10 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
       }
       if (box.isEmpty()) continue;
       const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
-      const r = Math.max(s.y, s.x, s.z) * 0.62;
+      const front = list.length === 1 && list[0].startsWith('face_');   // a face: straight on and close, the eyes fill the picture
+      const r = front ? Math.max(s.x, s.y) * 0.5 : Math.max(s.y, s.x, s.z) * 0.62;
       const dist = r / Math.tan(THREE.MathUtils.degToRad(12));
-      cam.position.copy(c).addScaledVector(fwdA, dist * 0.94).addScaledVector(sideA, dist * 0.34).add(new THREE.Vector3(0, dist * 0.12, 0));
+      cam.position.copy(c).addScaledVector(fwdA, dist * 0.94).addScaledVector(sideA, front ? 0 : dist * 0.34).add(new THREE.Vector3(0, front ? 0 : dist * 0.12, 0));
       cam.lookAt(c);
       renderer.setViewport(0, 0, n, n); renderer.setScissor(0, 0, n, n);
       renderer.setClearColor(0x000000, 0); renderer.clear();
@@ -1175,30 +1586,34 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
 
   const api = {
     refreshCards: () => paintCards(),
+    sound: () => sfx.on(),                                   // the furniture's sounds
+    setSound(v) { sfx.set(v); readySounds(); },
     level() { drag = false; turnTo(YAW0, TILT0); },          // back to the angle the room opens with
     setFinish,                                               // (kind 'wall' | 'floor', id from FINISH, { paint, paper, carpet, woods })
     finish: () => ({ ...fin }),
     finishSwatch: swatchOf,
     focus(it) {
       if (edit.on || view || !objs.get(it)) return;
+      getUp(true);
       keys.clear(); stick.x = stick.y = 0;
       endEmote();
       if (walking && chibi) { walking = false; chibi.play('Idle', 0.2); }
       if (!focusPose(it, camTo)) return;
-      view = { kind: 'stand', item: it };
+      view = { kind: 'stand', item: it }; sfx.play('stand_card', { after: 0.12 });
       host.classList.add('focused');
       if (chibi) chibi.actor.visible = false;               // nothing between the eye and the stand
       flyTo(camTo.pos, camTo.quat, 820);
       onFocus?.({ card: it.card });
     },
     emote,
-    dress() {                                                // 커마: up to the chibi's front
+    dress(it) {                                              // 커마: up to the chibi's front
       if (edit.on || view || !chibi) return;
-      endEmote();
+      getUp(true); endEmote();
       keys.clear(); stick.x = stick.y = 0;
       if (walking) { walking = false; chibi.play('Idle', 0.2); }
       clearTimeout(waveT);
-      view = { kind: 'dress' };
+      view = { kind: 'dress', from: it?.type };               // the wardrobe that was opened
+      if (it) sfx.play(it.type + '_open', { chan: 'closet' });
       host.classList.add('dressing');
       const a = chibi.actor, r0 = a.rotation.y;
       let turn = facing - r0; turn = Math.atan2(Math.sin(turn), Math.cos(turn));
@@ -1218,13 +1633,14 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
     reframe() { if (view?.kind === 'dress' && dressPose(camTo)) flyTo(camTo.pos, camTo.quat, 380); },
     setLook(l) { look = l; if (chibi) { applyLook(chibi, l, kick); kick(); } },
     // the wardrobe's other parts, fetched when it opens (a part that fails just keeps its icon)
-    loadParts: keys => chibi ? Promise.allSettled(keys.map(k => chibi.need(k))) : Promise.resolve([]),
+    loadParts: keys => chibi ? Promise.allSettled(keys.map(k => chibi.need(k))).then(() => facesReady(chibi, keys)) : Promise.resolve([]),
     // pictures of the chibi's parts for the wardrobe grid: { key: [mesh keys] } -> { key: dataURL }, drawn from the front
-    partThumbs(sets, px = 120) { if (!chibi) return {}; colourHairs(chibi); return shoot(sets, px); },
+    partThumbs(sets, px = 120) { if (!chibi) return {}; colourParts(chibi); return shoot(sets, px); },
     spinBack() { if (chibi) { const a = chibi.actor, r0 = a.rotation.y; let t = facing - r0; t = Math.atan2(Math.sin(t), Math.cos(t)); tween(420, k => { a.rotation.y = r0 + t * k; }); } },
     unfocus() {
       if (!view) return;
       const was = view.kind;
+      if (was === 'dress' && view.from) sfx.play(view.from + '_close', { chan: 'closet' });
       view = null; spin = null; canvas.style.cursor = '';
       host.classList.remove('focused', 'dressing');
       while (hidden.length) hidden.pop().visible = true;
@@ -1252,7 +1668,7 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
     startExpand(dirs = ['x', 'z'], instant = false) {
       if (edit.on || view || grow.on) return false;
       keys.clear(); stick.x = stick.y = 0;
-      endEmote();
+      getUp(true); endEmote();
       if (walking && chibi) { walking = false; running = false; chibi.play('Idle', 0.2); }
       grow.on = true; grow.hover = null;
       for (const dir of dirs) { const g = makeStrip(dir); grow.strips[dir] = g; group.add(g); }
@@ -1286,11 +1702,18 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
     pickUp() {                                               // the piece in view into the hand, and the camera back over the room
       if (view?.kind !== 'piece') return;
       const it = view.item, riders = ridersOf(it);
-      if (CATALOG[it.type].kind === 'prop') { zoom.k = Math.max(zoom.k, 2.4); zoom.at.set(it.x, aim.y, it.z); }   // near enough for 5 cm steps
+      if (loose(it.type)) { zoom.k = Math.max(zoom.k, 2.4); zoom.at.set(it.x, aim.y, it.z); }   // near enough for 5 cm steps
       api.unfocus();
       placed = placed.filter(o => o !== it && !riders.includes(o));
       hold({ ...it, from: it, riders });
       paintItems();
+    },
+    grab(it) {                                               // a placed piece into the hand where it stands, the camera kept as it is
+      if (!edit.on || edit.held || view || !placed.includes(it)) return;
+      const riders = ridersOf(it);
+      placed = placed.filter(o => o !== it && !riders.includes(o));
+      hold({ ...it, from: it, riders });
+      paintItems(); canvas.style.cursor = '';
     },
     recall() {                                               // 회수: the piece in view, or in the hand, back into the inventory
       const it = view?.kind === 'piece' ? view.item : edit.held; if (!it) return null;
@@ -1301,7 +1724,7 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
       return { type: it.type, on: n };
     },
     startEdit() {
-      endEmote();
+      getUp(true); endEmote();
       if (grow.on) return;
       edit.on = true; edit.snapshot = placed.map(it => ({ ...it }));
       keys.clear(); stick.x = stick.y = 0; host.classList.add('editing'); grid.visible = true;
@@ -1320,7 +1743,7 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
       edit.valid = snap(it, it.gx ?? it.x, it.gz ?? it.z); paintGhost();
     },
     turnFine(dir = 1) {                                             // small props only: 15° at a time
-      const it = edit.held; if (!it || CATALOG[it.type].kind !== 'prop') return;
+      const it = edit.held; if (!it || !loose(it.type)) return;
       it.rf = (it.rf || 0) - dir * FINE;
       if (it.rf >= 90) { it.rf -= 90; it.ry = (it.ry + 1) & 3; }
       if (it.rf < 0) { it.rf += 90; it.ry = (it.ry + 3) & 3; }
@@ -1537,7 +1960,7 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
     for (const f of [...ticks]) f(dt);
     move(dt);
     if (!walking && chibi) chibi.mixer.timeScale = 1;
-    chibi?.mixer.update(dt);
+    if (chibi) { chibi.mixer.update(dt); blink(chibi, dt, rest?.kind === 'lie'); }
     zoomStep(dt);
     draw(dt);
     if ((chibi || tweens.length || ticks.size) && onScreen && !document.hidden && alive) kick(); else last = 0;
@@ -1556,7 +1979,7 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
     removeEventListener('keydown', onKey); removeEventListener('keyup', onKey); removeEventListener('blur', clearKeys);
     removeEventListener('keydown', onEditKey);
     clearTimeout(waveT);
-    cardGeo.dispose(); guide.dispose(); grid.geometry.dispose(); grid.material.dispose();
+    cardGeo.dispose(); guide.dispose(); haloTex.dispose(); zTex.dispose(); grid.geometry.dispose(); grid.material.dispose();
     const seen = new Set();
     scene.traverse(o => {
       if (!o.isMesh) return;
