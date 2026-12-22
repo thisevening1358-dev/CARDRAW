@@ -2369,7 +2369,7 @@
     if (room || roomLoad) return;
     if ($('room-freeze').hidden) $('room-stage').classList.add('loading');   // after 넓히기 the old room's last frame stands in
     loadRoomCards();
-    roomLoad = Promise.all([import('./room3d.js?v=20261223m'), loadRoom(), loadLook().catch(() => null)]).then(async ([m, rd]) => {
+    roomLoad = Promise.all([import('./room3d.js?v=20261224k'), loadRoom(), loadLook().catch(() => null)]).then(async ([m, rd]) => {
       if (!m.supported()) { no3d(); return; }
       R3 = m;
       const r = await m.mount($('room-stage'), {

@@ -28,7 +28,7 @@ import { FINISH, BASE_FINISH, BASE_TINT, BASE_WOODS, WOODS, PAINT_PRESETS, CARPE
   woodTexture, woodSwatch } from './room-finish.js?v=20261221h';
 export { FINISH, BASE_FINISH, BASE_TINT, WOODS, PAINT_PRESETS, CARPET_PRESETS };
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { windowSun } from './room-sun.js?v=20261223k';
+import { windowSun } from './room-sun.js?v=20261224k';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const KIT = 'assets/3d/room_kit.glb?v=20261220a';
@@ -618,7 +618,7 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
     rim.renderOrder = -4; o.add(rim);
   }
   // ---- the sun through them (room-sun.js): shafts, light on the floor and the furniture, motes of dust
-  const sunny = windowSun(renderer, scene, { W, D });
+  const sunny = windowSun(renderer, scene, { W, D, home: VIEW, wake: () => kick() });
   const sunBody = [new THREE.Vector4(), new THREE.Vector4()], sunV = new THREE.Vector3();
   // night: the sky and the light through the windows (room-sun.js), and the room itself turned down and cooler, so the moonlight
   // shows. Where colours have to be true (커마, 꾸미기, a card up close) the room comes back up; without a window it stays as it is
@@ -652,7 +652,7 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
       b.getWorldPosition(sunV); sunBody[i].set(sunV.x, sunV.y + (i ? 0.02 : 0.14), sunV.z, i ? 0.13 : 0.23);
     });
     sunny.frame(dt, { wins, things, lit, floor: mats.floor, actor: chibi?.actor, body: who ? sunBody : null, k: dress ? 0 : view?.kind === 'piece' || !view ? 1 : 0.35,
-      still: reduce.matches, height: renderer.domElement.height, camera, dark: smooth(sky.at) });
+      still: reduce.matches, height: renderer.domElement.height, camera, dark: smooth(sky.at), held: !!edit.held && isWin(edit.held) });
   }
   const SWING = 1.05;                                        // seconds; the window sounds are made to it
   const winAt = new Map();                                   // key -> { t: 0 shut .. 1 open, to }
