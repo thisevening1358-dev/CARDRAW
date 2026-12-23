@@ -21,7 +21,7 @@
 // A click on a wardrobe piece (CATALOG use: 'wardrobe', the drawer chest for now) opens 커마: the chibi turns to the
 // camera, the camera comes round to its front, and the page dresses it (chibi-look.js). Drag sideways to turn it.
 import * as THREE from 'three';
-import * as sfx from './room-sound.js?v=20261223c';
+import * as sfx from './room-sound.js?v=20261223d';
 import { mistLens } from './room-mist.js?v=20261221d';
 import { applyLook, blink, colourParts, facesReady, wornOf } from './chibi-look.js?v=20261222b';
 import { FINISH, BASE_FINISH, BASE_TINT, BASE_WOODS, WOODS, PAINT_PRESETS, CARPET_PRESETS, isHex, finishInfo, finishTexture, finishSwatch, finishColor,
