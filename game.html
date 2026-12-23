@@ -673,13 +673,13 @@
   .street .room-bar .btn-line { background: rgb(255 255 255 / .86); }
   .street .room-bar .btn-line:hover:not(:disabled) { background: #fff; }
   /* the machine's button hangs over the machine: street3d.js moves it by translate, its foot on the spot */
-  .street .st-near { position: absolute; left: 0; top: 0; z-index: 2; height: 44px; margin: -52px 0 0; padding: 0 18px; font-size: 15px; white-space: nowrap; transform: translateX(-50%); box-shadow: 0 12px 26px -12px rgb(14 12 24 / .55); }
+  .street .st-near { position: absolute; left: 0; top: 0; z-index: 2; height: 44px; margin: -52px 0 0; padding: 0 18px; font-size: 15px; white-space: nowrap; background: var(--brand); color: #f6f7ff; box-shadow: 0 12px 26px -12px rgb(14 12 24 / .55);
+    opacity: 0; transform: translateX(-50%) translateY(8px) scale(.94); transition: opacity .2s ease-out, transform .26s cubic-bezier(.4, 0, .7, .4), background .2s; }      /* .on: it springs up; without it, it sinks and fades */
   .street .st-near[hidden] { display: none; }
-  .street .st-near:not([hidden]) { background: var(--brand); color: #f6f7ff; animation: st-pop .45s var(--spring) backwards; }
+  .street .st-near.on { opacity: 1; transform: translateX(-50%); transition: opacity .25s var(--ease), transform .45s var(--spring), background .2s; }
   .street .st-near::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 12px; height: 12px; margin-left: -6px; border-radius: 0 0 3px 0; background: inherit; transform: rotate(45deg); }
-  .street .st-near:active:not(:disabled) { transform: translateX(-50%) scale(.97); }
-  @keyframes st-pop { from { opacity: 0; transform: translateX(-50%) translateY(10px) scale(.92); } }
-  @media (prefers-reduced-motion: reduce) { .street .st-near:not([hidden]) { animation: none; } }
+  .street .st-near.on:active:not(:disabled) { transform: translateX(-50%) scale(.97); }
+  @media (prefers-reduced-motion: reduce) { .street .st-near, .street .st-near.on { transition: none; } }
   .street .st-near:hover:not(:disabled) { background: #3f51c6; }
   /* buying at the machine where it stands: the panel beside it, the walking controls away */
   .street .v3-slots { opacity: 0; visibility: hidden; transition: opacity .3s var(--ease), visibility 0s .3s; }
@@ -703,6 +703,23 @@
   .st-buy .in-ask { margin-top: 20px; font-size: 14.5px; font-weight: 700; line-height: 1.5; word-break: keep-all; }
   .st-buy .in-yn { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
   .st-buy .in-yn .btn { margin: 0; }
+  .ori-find { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; margin-top: 14px; }
+  .ori-find input { min-width: 0; height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: rgb(255 255 255 / .7); color: var(--ink); font: inherit; font-size: 16px; font-weight: 600; }
+  .ori-find input::placeholder { color: var(--ink-soft); font-weight: 500; }
+  .ori-find input:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+  .st-buy .ori-find .btn { width: auto; height: 44px; min-height: 0; margin: 0; padding: 0 16px; }
+  .st-buy .in-yn + .price { margin-top: 14px; }
+  .ori-stack { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; height: 44px; margin-top: 10px; }
+  .ori-stack p, .ori-got p { grid-column: 1 / -1; margin: 0; align-self: center; font-size: 13px; line-height: 1.45; color: var(--ink-soft); word-break: keep-all; }
+  .ori-stack button, .ori-got button { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 4px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
+  .ori-stack button:hover, .ori-got button:hover { background: rgb(18 20 24 / .06); }
+  .ori-stack button[aria-pressed=true] { border-color: var(--ink); background: var(--ink); color: #fff; }
+  .ori-stack button:focus-visible, .ori-got button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+  .ori-n { display: flex; justify-content: space-between; align-items: baseline; margin: 14px 0 0; font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+  .ori-n b { font-size: 16px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; } .ori-n small { font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+  .ori-got { display: grid; grid-template-columns: repeat(5, 1fr); grid-auto-rows: 36px; gap: 6px; height: 78px; margin-top: 8px; }
+  .ori-got button { border-radius: 10px; font-size: 13px; } .ori-got button i { font-size: 10px; color: var(--ink-soft); }
+  .st-buy .ori-pay { margin-top: 12px; } .ori-pay i { display: none; font-style: normal; }
   .st-buy.selling { display: flex; flex-direction: column; width: min(520px, 46vw); height: min(720px, 100% - 150px); }
   .st-buy.selling[hidden], .in-sell[hidden] { display: none; }
   .in-sell { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 24px 16px; }
@@ -724,10 +741,21 @@
     .st-buy .vend-pick .buy { margin-top: 12px; }
     .st-buy .vend-pick .hint { margin-top: 8px; }
     .st-buy .in-ask { margin-top: 12px; }
+    .st-buy .in-yn { margin-top: 4px; } .st-buy .in-yn .btn { min-height: 44px; height: 44px; } .st-buy .in-yn + .price { margin-top: 10px; }
+    .ori-find, .ori-stack { margin-top: 8px; } .ori-n { margin-top: 8px; }
+    .ori-got { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 62px; grid-auto-rows: 40px; height: 40px; margin: 4px -18px 0; padding: 0 18px; overflow-x: auto; scrollbar-width: none; }
+    .ori-got:has(p) { grid-auto-columns: 1fr; } .st-buy .ori-pay { margin-top: 8px; height: 44px; min-height: 0; }
     .st-buy.selling { width: auto; height: 64%; }
     .in-sell { padding: 0 18px 12px; }
     .in-sell .sell-grades { margin-inline: -18px; padding: 2px 18px; }
     @media (prefers-reduced-motion: no-preference) { @keyframes st-in { from { opacity: 0; transform: translateY(24px); } } }
+  }
+  @media (max-width: 720px) and (max-height: 780px) {        /* a phone with its browser bars: the panel leaves the whole case in sight */
+    .st-buy.ori .st-head { position: absolute; top: 2px; right: 0; padding: 6px 8px; } .st-buy.ori .st-head h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .st-buy.ori .vend-pick { padding: 10px 14px 12px; } .st-buy.ori .in-yn { margin: 0 40px 0 0; }
+    .st-buy.ori .in-yn .btn, .st-buy.ori .ori-find .btn, .st-buy.ori .ori-pay { height: 40px; min-height: 40px; } .ori-find input, .ori-stack { height: 40px; }
+    .st-buy.ori .in-yn + .price { margin-top: 6px; } .ori-find, .ori-stack { margin-top: 6px; }
+    .ori-n, .ori-stack:has(p), .st-buy.ori .hint:not(.say) { display: none; } .ori-got { grid-auto-rows: 36px; height: 36px; margin: 6px -14px 0; padding: 0 14px; } .st-buy.ori .ori-pay { margin-top: 6px; } .ori-pay i { display: inline; }
   }
 
   /* the way out: the showroom's own studio, a chrome gauge that fills with what has loaded, and over it a small deck of plain brand
@@ -2846,12 +2874,20 @@
   function hideWay() { const w = $('way'); if (w.hidden) return; w.classList.add('off'); clearTimeout(wayT); wayT = setTimeout(() => { w.hidden = true; }, 420); }
   // inside a shop ('#inside=<id>', shop3d.js). The shops in ROOMS have a room; the others' doors still lead to the list ('#shop=<id>'),
   // which is also where one lands when the room can't be drawn
-  const ROOMS = new Set(['cardraw']), insideOf = () => { const m = location.hash.match(/^#inside=([a-z]+)(?:-buy|-sell)?$/); return m && ROOMS.has(m[1]) ? m[1] : null; };
+  // the button over what one has walked up to: at says for what, label what it reads. It fades out before it goes, or before it comes up elsewhere
+  function nearTag(b, at, label) {
+    const same = (p, q) => p?.kind === q?.kind && p?.id === q?.id; clearTimeout(b.wait);
+    const show = () => { b.at = at; if (label) b.innerHTML = label; b.hidden = false; b.inert = false; b.offsetWidth; b.classList.add('on'); };
+    if (at && (b.hidden || same(b.at, at))) return show();
+    if (b.hidden) return; b.classList.remove('on'); b.inert = true;
+    b.wait = setTimeout(() => { b.hidden = true; if (at) show(); }, noMotion.matches ? 0 : at ? 170 : 270);
+  }
+  const ROOMS = new Set(['cardraw']), insideOf = () => { const m = location.hash.match(/^#inside=([a-z]+)(?:-buy|-sell|-oripa)?$/); return m && ROOMS.has(m[1]) ? m[1] : null; };
   let inside = null, insideId = null, insideRun = 0;
-  function closeInside() { if (!insideId) return; insideRun++; paintInside(null); inside?.dispose(); inside = null; insideId = null; $('in-tag').hidden = true; $('inside').hidden = true; }
+  function closeInside() { if (!insideId) return; insideRun++; paintInside(null); inside?.dispose(); inside = null; insideId = null; clearTimeout($('in-tag').wait); $('in-tag').hidden = true; $('in-tag').classList.remove('on'); $('inside').hidden = true; }
   // at a pack ('#inside=<id>-buy') or at the counter ('-sell'): the panel beside it. The phone's back button closes it, like the machine's
-  const inMode = () => (/^#inside=[a-z]+-(buy|sell)$/.exec(location.hash) || [])[1] || null;
-  let inPack = null, inNear = null, inPushed = false, inBox = false, inOpen = null, inFit = '';   // inBox: the box was pressed and the panel asks once more; inOpen: what the panel shows
+  const inMode = () => (/^#inside=[a-z]+-(buy|sell|oripa)$/.exec(location.hash) || [])[1] || null;
+  let inOri = 'blue', inPack = null, inNear = null, inPushed = false, inBox = false, inOpen = null, inFit = '';   // inBox: the box was pressed and the panel asks once more; inOpen: what the panel shows
   function paintIn() {
     const p = shelf.find(x => x.id === inPack), el = $('in-pick'); if (inMode() !== 'buy' || !status || !p) return;
     const cost = p.price * p.box, canPack = status.visitsLeft > 0 && status.gold >= p.price, canBox = status.boxesLeft > 0 && status.gold >= cost, [y, m] = p.date.split('-');
@@ -2867,23 +2903,56 @@
       ${p.boxes ? `<button class="btn btn-line in-box" type="button" data-box ${canBox ? '' : 'disabled'}>박스 <small>${p.box}팩 ${fmt(cost)}G</small></button>` : ''}
       <p class="hint">${why}${boxWhy}</p>`);
   }
+  // the two oripas: one takes numbered packs out of the case, ten at most. Nothing can be paid for yet: the button stays shut, and no number is sent anywhere
+  const ORI_MAX = 10; let oriPicks = [], oriSeat = -1, oriSay = '';
+  const oripaNow = () => { const list = inside?.oripas || []; return list.find(x => x.id === inOri) || list[0]; };
+  function paintOripa() {
+    const o = oripaNow(); if (inMode() !== 'oripa' || !o) return; inOri = o.id; const n = oriPicks.length, stack = o.layers > 1 && oriSeat >= 0 ? Array.from({ length: o.layers }, (_, k) => k * o.seats + oriSeat + 1) : [];
+    const was = document.activeElement?.closest?.('#in-pick') ? document.activeElement.dataset.key : null;
+    $('in-pick').innerHTML = `<div class="in-yn" role="group" aria-label="오리파 고르기">${inside.oripas.map(x => `<button class="btn ${x === o ? 'btn-main' : 'btn-line'}" type="button" data-key="o-${esc(x.id)}" data-oripa="${esc(x.id)}" aria-pressed="${x === o}">${esc(x.title)}</button>`).join('')}</div>
+      <p class="price">1회 ${fmt(o.price)}G <small>총 ${fmt(o.count)}구 · 하루 최대 ${ORI_MAX}회</small></p>
+      <form class="ori-find" data-find><input data-key="find" type="text" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="번호 입력, 1부터 ${o.count}까지" placeholder="번호 1~${o.count}"><button class="btn btn-line" type="submit">담기</button><button class="btn btn-line" type="button" data-key="any" data-any>랜덤</button></form>
+      ${o.layers > 1 ? `<div class="ori-stack" role="group" aria-label="한 자리에 겹친 번호">${stack.length ? stack.map(k => `<button type="button" data-key="n-${k}" data-no="${k}" aria-pressed="${oriPicks.includes(k)}">${k}</button>`).join('') : `<p>봉투를 누르면 그 자리에 겹친 ${o.layers}개 번호가 나와요.</p>`}</div>` : ''}
+      <p class="ori-n"><span>고른 번호</span><b>${n}<small>/${ORI_MAX}</small></b></p>
+      <div class="ori-got">${n ? oriPicks.map(k => `<button type="button" data-drop="${k}" aria-label="${k}번 빼기">${k}<i class="ph ph-x" aria-hidden="true"></i></button>`).join('') : '<p>진열장에서 봉투를 눌러 골라 보세요.</p>'}</div>
+      <button class="btn btn-main ori-pay" type="button" disabled>결제 준비 중${n ? ` <small>${n}<i>/${ORI_MAX}</i>회 ${fmt(o.price * n)}G</small>` : ''}</button>
+      <p class="hint${oriSay ? ' say' : ''}" role="status">${oriSay || '지금은 고르기만 할 수 있고 골드는 쓰이지 않아요.'}</p>`;
+    const got = $('in-pick').querySelector('.ori-got'); got.scrollLeft = got.scrollWidth;      // on a phone they stand in one row: the last one shows
+    if (was) $('in-pick').querySelector(`[data-key="${was}"]`)?.focus({ preventScroll: true });
+  }
+  function pickOripa(k, on = !oriPicks.includes(k)) {
+    const o = oripaNow(); if (!o) return; oriSay = '';
+    if (!on) oriPicks = oriPicks.filter(x => x !== k);
+    else if (!Number.isInteger(k) || k < 1 || k > o.count) oriSay = `1부터 ${o.count}까지 번호를 넣어 주세요.`;
+    else if (oriPicks.includes(k)) oriSay = `${k}번은 이미 골랐어요.`;
+    else if (oriPicks.length >= ORI_MAX) oriSay = `하루에 ${ORI_MAX}회까지만 고를 수 있어요.`;
+    else oriPicks = [...oriPicks, k];
+    if (k >= 1 && k <= o.count) oriSeat = (k - 1) % o.seats;
+    inside.chooseOripa(o.id, oriPicks); paintOripa();
+  }
+  function clearOripa() { if (oriPicks.length) for (const x of inside?.oripas || []) inside.chooseOripa(x.id, []); oriPicks = []; oriSeat = -1; oriSay = ''; }
+  function pressSeat(id, seat) {                             // a press on a place takes its front pack out; once more puts back what was taken there
+    const o = oripaNow(); if (busy || inMode() !== 'oripa' || !o || o.id !== id) return; oriSeat = seat; const here = oriPicks.filter(k => (k - 1) % o.seats === seat);
+    if (!here.length) return pickOripa(seat + 1, true);
+    oriPicks = oriPicks.filter(k => !here.includes(k)); oriSay = ''; inside.chooseOripa(o.id, oriPicks); paintOripa();
+  }
   function paintInside(mode) {                               // the panel itself; the selling section is the shop page's own, moved in and back
-    const b = $('in-buy'); inOpen = mode; b.hidden = !mode; b.classList.toggle('selling', mode === 'sell'); $('inside').classList.toggle('buying', !!mode);
+    const b = $('in-buy'); inOpen = mode; b.hidden = !mode; b.classList.toggle('selling', mode === 'sell'); b.classList.toggle('ori', mode === 'oripa'); $('inside').classList.toggle('buying', !!mode);
     $('in-pick').hidden = mode === 'sell'; $('in-sell').hidden = mode !== 'sell';
     if (mode === 'sell') { $('in-sell').append($('sell')); $('sell').hidden = false; } else if ($('sell').parentNode === $('in-sell')) { $('shops').append($('sell')); if (DATA) paintSellBar(); }
-    if (mode) $('in-buy-t').textContent = mode === 'sell' ? '카드 매입' : SPOTS.find(x => x.id === insideId).name;
+    if (mode) $('in-buy-t').textContent = mode === 'sell' ? '카드 매입' : mode === 'oripa' ? '오리파' : SPOTS.find(x => x.id === insideId).name;
   }
   function syncInside(now) {                                 // the hash says where one stands; back and forward go through here too
     if (!inside) return; const mode = inMode();
-    if (mode === inOpen) return;
+    if (mode === inOpen) return; clearOripa();
     if (mode === 'buy' && !shelf.some(p => p.id === inPack)) inPack = shelf[0]?.id || null;
-    inBox = false; paintInside(mode); if (mode === 'buy') paintIn();
-    if (!inside.view(mode && { kind: mode === 'sell' ? 'sell' : 'pack', id: inPack }, now) && mode) { history.replaceState(null, '', '#inside=' + insideId); inPushed = false; paintInside(null); return; }   // nothing stands there today
-    if (mode) { $('in-tag').hidden = true; if ($('way').hidden) $('in-close').focus({ preventScroll: true }); } 
+    inBox = false; paintInside(mode); if (mode === 'buy') paintIn(); if (mode === 'oripa') paintOripa();
+    if (!inside.view(mode && { kind: mode === 'buy' ? 'pack' : mode, id: mode === 'buy' ? inPack : mode === 'oripa' ? inOri : null }, now) && mode) { history.replaceState(null, '', '#inside=' + insideId); inPushed = false; paintInside(null); return; }   // nothing stands there today
+    if (mode) { nearTag($('in-tag'), null); if ($('way').hidden) $('in-close').focus({ preventScroll: true }); } 
   }
   function toPlace(mode, id) {
-    if (busy || !inside || leaving) return; if (id) { inPack = id; inBox = false; }
-    if (inMode() === mode) { if (mode === 'buy') { paintIn(); inside.view({ kind: 'pack', id: inPack }); } return; }
+    if (busy || !inside || leaving) return; if (id && mode === 'oripa') { if (inOri !== id) clearOripa(); inOri = id; } else if (id) { inPack = id; inBox = false; }
+    if (inMode() === mode) { if (mode === 'buy') { paintIn(); inside.view({ kind: 'pack', id: inPack }); } if (mode === 'oripa') { paintOripa(); inside.view({ kind: 'oripa', id: inOri }); $('in-pick').querySelector('[aria-pressed=true]')?.focus({ preventScroll: true }); } return; }
     inPushed = true; history.pushState(null, '', `#inside=${insideId}-${mode}`); syncInside();
   }
   function leavePlace() {
@@ -2894,25 +2963,30 @@
   function inInset() { const b = $('in-buy'), H = $('inside'), side = b.offsetWidth < H.clientWidth * 0.6; inFit = b.offsetWidth + 'x' + b.offsetHeight; return { right: side ? H.clientWidth - b.offsetLeft : 0, bottom: side ? 0 : H.clientHeight - b.offsetTop, top: side ? 0 : 66 }; }
   new ResizeObserver(() => { const b = $('in-buy'); if (inside && inOpen && b.offsetHeight && inFit !== b.offsetWidth + 'x' + b.offsetHeight) inside.refit(); }).observe($('in-buy'));
   $('in-close').addEventListener('click', leavePlace);
-  $('in-tag').addEventListener('click', () => { if (inNear) toPlace(inNear.kind === 'sell' ? 'sell' : 'buy', inNear.id); });
+  $('in-tag').addEventListener('click', () => { if (inNear) toPlace(inNear.kind === 'pack' ? 'buy' : inNear.kind, inNear.id); });
   $('in-pick').addEventListener('click', e => {
+    const o = e.target.closest('[data-oripa]'); if (o) { toPlace('oripa', o.dataset.oripa); return; }
+    const no = e.target.closest('[data-no]'); if (no) { pickOripa(+no.dataset.no); return; }
+    const drop = e.target.closest('[data-drop]'); if (drop) { pickOripa(+drop.dataset.drop, false); ($('in-pick').querySelector('[data-drop]') || $('in-pick').querySelector('[data-any]'))?.focus({ preventScroll: true }); return; }
+    if (e.target.closest('[data-any]')) { const x = oripaNow(), left = Array.from({ length: x.count }, (_, k) => k + 1).filter(k => !oriPicks.includes(k)); pickOripa(left[Math.floor(Math.random() * left.length)], true); return; }
     if (step(e, paintIn, shelf, $('in-pick'))) return;
     if (e.target.closest('[data-box]')) { inBox = true; paintIn(); $('in-pick').querySelector('[data-open]')?.focus(); return; }
     if (e.target.closest('[data-nobox]')) { inBox = false; paintIn(); $('in-pick').querySelector('[data-box]')?.focus(); return; }
     const b = e.target.closest('[data-open]'); if (b && !b.disabled) { inBox = false; open(b.dataset.open, b.dataset.pack, 'room'); }
   });
+  $('in-pick').addEventListener('submit', e => { if (!e.target.matches('[data-find]')) return; e.preventDefault(); const v = e.target.querySelector('input').value.trim(); pickOripa(/^\d+$/.test(v) ? +v : NaN, true); $('in-pick').querySelector('[data-find] input')?.focus({ preventScroll: true }); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented && inMode() && !document.querySelector('.go')) { e.preventDefault(); leavePlace(); } });
   async function openInside(id) {
     if (insideId === id) return; closeInside(); insideId = id;
     const run = insideRun, mine = () => run === insideRun, name = SPOTS.find(x => x.id === id).name;
     $('inside').hidden = false; $('inside').setAttribute('aria-label', name + ' 안'); showWay(name + '에 들어가는 중'); const t0 = performance.now();
     try {
-      const [m] = await Promise.all([import('./shop3d.js?v=20261225e'), Promise.race([loadLook().catch(() => null), sleep(4000)])]);
+      const [m] = await Promise.all([import('./shop3d.js?v=20261226h'), Promise.race([loadLook().catch(() => null), sleep(4000)])]);
       if (!mine()) return;
       if (!m.supported()) throw new Error('no webgl');
       const s = await m.mount($('inside-stage'), id, { look: lookSaved || undefined, stale: () => !mine(), progress: p => { if (mine()) wayFill(Math.max(0.06, p * 0.9)); }, onLeave: () => { if (mine()) leaveInside(); }, tag: $('in-tag'), inset: inInset,
-        onPack: pid => { if (mine()) toPlace('buy', pid); }, onSell: () => { if (mine()) toPlace('sell'); },
-        onNear: n => { inNear = n; const b = $('in-tag'); b.hidden = !n || !!inMode(); if (n) b.innerHTML = n.kind === 'sell' ? '<i class="ph ph-coins" aria-hidden="true"></i>카드 팔기' : '<i class="ph ph-package" aria-hidden="true"></i>팩 보기'; } });
+        onPack: pid => { if (mine()) toPlace('buy', pid); }, onSell: () => { if (mine()) toPlace('sell'); }, onOripa: oid => { if (mine()) toPlace('oripa', oid); }, onSeat: (oid, seat) => { if (mine()) pressSeat(oid, seat); },
+        onNear: n => { inNear = n; nearTag($('in-tag'), inMode() ? null : n, n && (n.kind === 'sell' ? '<i class="ph ph-coins" aria-hidden="true"></i>카드 팔기' : n.kind === 'oripa' ? '<i class="ph ph-ticket" aria-hidden="true"></i>오리파 보기' : '<i class="ph ph-package" aria-hidden="true"></i>팩 보기')); } });
       if (!mine()) { s?.dispose(); return; }
       inside = s; dressShop(() => inside);
       const goods = (async () => { for (let i = 0; i < 80 && !shelfLoad; i++) await sleep(100); await shelfLoad; if (mine()) await s.setPacks(shelf.map(p => ({ id: p.id, img: `assets/sets/pokemon/${p.id}.png?v=20261210a` }))); })().catch(err => console.warn('packs', err));
@@ -2935,7 +3009,7 @@
   }
   $('in-out').addEventListener('click', leaveInside);
   $('in-list').addEventListener('click', () => { const id = insideOf(); if (id && !leaving) toShop(id); });
-  function closeStreet() { streetRun++; street?.dispose(); street = null; streetOn = false; $('street').hidden = true; $('st-vend').hidden = true; paintMachine(false); }
+  function closeStreet() { streetRun++; street?.dispose(); street = null; streetOn = false; $('street').hidden = true; clearTimeout($('st-vend').wait); $('st-vend').hidden = true; $('st-vend').classList.remove('on'); paintMachine(false); }
   // the machine on the street: its shelf of the day, the pack chosen, and the panel beside it
   let stId = null, stPushed = false;
   // the way in and out of a shop. fromStreet: the shop page's button leads back out; doorIn: the shop it went into, outside which it comes out
@@ -2973,6 +3047,10 @@
     while (got.length < n + 12 && games.some(g => g.length)) for (const g of games) if (g.length) got.push(g.pop());
     return [...Array.from({ length: 48 }, (_, k) => got[k % n]), ...got.slice(n, n + 12)];      // a phone fetches half and shows them twice; the last ones stand in for a missing picture
   }
+  function shelfSingles(shelves, per, pokemon) {             // a shop whose shelves keep to one game each: so many cards for every shelf and three to stand in for missing ones
+    const n = matchMedia('(pointer: coarse)').matches ? per / 2 : per;
+    return shelves.map(g => { const c = shuffled([...(g === 'pokemon' ? pokemon : shopCards?.[g] || [])]); return [...Array.from({ length: per }, (_, k) => c[k % Math.min(n, c.length || 1)]), ...c.slice(n, n + 3)]; });
+  }
   async function dressShop(at = () => street) {              // the street's fronts, or the shop one stands in: both keep the same places
     const here = at(); if (!here || !DATA) return;
     shopCards ||= await fetch(SHOP_CARDS).then(r => r.ok ? r.json() : null).catch(() => null);
@@ -2981,19 +3059,25 @@
     const front = all.slice(0, 36), best = [...front].sort((a, b) => worth(b) - worth(a)).slice(0, 3), rest = front.filter(c => !best.includes(c));
     const kinds = matchMedia('(pointer: coarse)').matches ? 7 : 11;                             // a phone fetches fewer pictures: the sides of a table repeat its front
     const cards = [0, 1, 2].flatMap(t => [best[t], ...Array.from({ length: 11 }, (_, k) => rest[t * 11 + k % kinds])]);   // the rarest three stand on top of the three round tables
-    here.setGoods({ cards: [...cards, ...all.slice(36, 48)].map(c => c.img), singles: pickSingles(all.slice(48).map(c => c.img)), packs: shuffled(DATA.packs.map(p => ({ id: p.id, img: `assets/sets/pokemon/${p.id}.png?v=20261210a` }))) }).catch(err => console.warn('goods', err));
+    // the oripas' posters (owner's choice): the Eevee family's SARs of the Terastal festival, and the three Mews in red, green and blue
+    if (here.setOripa) {
+      const eevees = ['블래키', '님피아', '에브이', '리피아', '글레이시아', '샤미드', '쥬피썬더', '부스터', '이브이'], from = (set, ok) => Object.values(DATA.cards[set] || {}).filter(c => c.img && ok(c)), nth = c => eevees.findIndex(n => c.name.startsWith(n));
+      here.setOripa('blue', { hits: from('708', c => c.grade === 'SAR' && nth(c) >= 0).sort((a, b) => nth(a) - nth(b)).map(c => c.img) })?.catch(err => console.warn('oripa', err));
+      here.setOripa('silver', { hits: from('960', c => c.grade === 'RGB').map(c => c.img) })?.catch(err => console.warn('oripa', err));
+    }
+    here.setGoods({ cards: [...cards, ...all.slice(36, 48)].map(c => c.img), singles: here.shelves?.length ? shelfSingles(here.shelves, here.perShelf, all.slice(48).map(c => c.img)) : pickSingles(all.slice(48).map(c => c.img)), packs: shuffled(DATA.packs.map(p => ({ id: p.id, img: `assets/sets/pokemon/${p.id}.png?v=20261210a` }))) }).catch(err => console.warn('goods', err));
   }
   async function openStreet() {
     if (street || streetOn) return; streetOn = true;
     const run = ++streetRun, mine = () => run === streetRun;
     $('street').hidden = false; showWay();
     try {
-      const [m] = await Promise.all([import('./street3d.js?v=20261227h'), Promise.race([loadLook().catch(() => null), sleep(4000)])]);
+      const [m] = await Promise.all([import('./street3d.js?v=20261227i'), Promise.race([loadLook().catch(() => null), sleep(4000)])]);
       if (!mine()) return;
       if (!m.supported()) throw new Error('no webgl');
       const s = await m.mount($('street-stage'), {
         look: lookSaved || undefined, stale: () => !mine(), progress: p => { if (mine()) wayFill(Math.max(0.06, p * 0.96)); },
-        at: doorIn, tag: $('st-vend'), onNear: on => { $('st-vend').hidden = !on; }, onMachine: () => { if (mine()) toMachine(); }, onDoor: id => { if (mine()) enterShop(id); }, onSelect: id => { stId = id; paintStreetPick(); },
+        at: doorIn, tag: $('st-vend'), onNear: on => { nearTag($('st-vend'), on ? { kind: 'vend' } : null); }, onMachine: () => { if (mine()) toMachine(); }, onDoor: id => { if (mine()) enterShop(id); }, onSelect: id => { stId = id; paintStreetPick(); },
         inset: stInset,
       });
       if (!mine()) { s?.dispose(); return; }

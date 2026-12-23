@@ -449,7 +449,7 @@ export async function mount(host, { look = cachedLook(), progress = () => {}, st
     if (!reduce.matches) { time.value += dt; spins.forEach((o, i) => o.rotateZ(-dt * (1.5 + i * 0.35 + 1.2 * Math.sin(time.value * 0.45 + i * 1.3)))); }   // the wind comes and goes
     const drift = follow(dt), busy = lanes?.step(now);
     renderer.render(scene, camera);
-    if (near) pin();
+    if (near || (tag && !tag.hidden)) pin();      // while the button fades out it keeps to its place
     if (buying) lanes.place();
     if ((chibi || drift || busy) && onScreen && !document.hidden) kick(); else last = 0;
   }
