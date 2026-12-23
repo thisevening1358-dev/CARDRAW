@@ -674,6 +674,36 @@
   .street .room-bar .btn-line:hover:not(:disabled) { background: #fff; }
   .street .st-near:not([hidden]) { background: var(--brand); color: #f6f7ff; animation: r-rise .5s var(--spring) backwards; }
   .street .st-near:hover:not(:disabled) { background: #3f51c6; }
+  /* buying at the machine where it stands: the panel beside it, the walking controls away */
+  .street .v3-slots { opacity: 0; visibility: hidden; transition: opacity .3s var(--ease), visibility 0s .3s; }
+  .street .v3-slots.on { opacity: 1; visibility: visible; transition: opacity .4s var(--ease) .75s; }
+  .street.buying .room-bar, .street.buying .r3-stick { display: none; }
+  .st-buy { position: absolute; right: var(--edge); top: 50%; translate: 0 -50%; z-index: 3; width: 340px; border-radius: 14px; background: #fff;
+    box-shadow: 0 24px 60px -28px rgb(26 30 60 / .55); }
+  .st-buy[hidden] { display: none; }
+  .st-buy .st-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 12px 0 24px; }
+  .st-buy h2 { font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
+  .st-buy .st-head button { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: var(--ink-soft); font-size: 18px; cursor: pointer; }
+  .st-buy .st-head button:hover { background: #eef0f5; color: var(--ink); }
+  .st-buy .st-head button:active { scale: .94; }
+  .st-buy .st-head button:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+  .st-buy .vend-pick { padding: 10px 24px 24px; border: 0; box-shadow: none; background: none; }
+  .st-buy .skel { height: 180px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .st-buy { animation: st-in .55s var(--ease) .35s backwards; }
+    @keyframes st-in { from { opacity: 0; transform: translateX(24px); } }
+  }
+  @media (max-width: 720px) {
+    .st-buy { left: 12px; right: 12px; top: auto; bottom: max(12px, env(safe-area-inset-bottom)); translate: none; width: auto; }
+    .st-buy .st-head { padding: 8px 8px 0 18px; }
+    .st-buy .vend-pick { padding: 4px 18px 18px; }
+    .st-buy .vend-pick .pick-top { grid-template-columns: 56px 1fr; gap: 14px; }
+    .st-buy .vend-pick .pick-art { width: 56px; }
+    .st-buy .vend-pick .price { margin-top: 6px; }
+    .st-buy .vend-pick .buy { margin-top: 12px; }
+    .st-buy .vend-pick .hint { margin-top: 8px; }
+    @media (prefers-reduced-motion: no-preference) { @keyframes st-in { from { opacity: 0; transform: translateY(24px); } } }
+  }
 
   /* the way out: the showroom's own studio, a chrome gauge that fills with what has loaded, and over it a small deck of plain brand
      cards shuffling. Everything moves by transform alone, so it keeps going while the page is busy building the street */
@@ -728,6 +758,7 @@
   .v3-slots { position: absolute; inset: 0; pointer-events: none; }
   .v3-slot { position: absolute; left: 0; top: 0; pointer-events: auto; border: 0; padding: 0; background: none; cursor: pointer;
     border-radius: 6px; -webkit-tap-highlight-color: transparent; }
+  .v3-slots .v3-slot { transition: none; }   /* placed over its lane by script: it must be there at once, not slide there (.room animates every button) */
   .v3-slot:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
   .v3-slot[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--brand); }
   .v3-tag { position: absolute; left: 50%; bottom: -10px; transform: translateX(-50%); padding: 2px 7px; border-radius: 999px;
@@ -1106,6 +1137,10 @@
             <button class="btn btn-line" id="st-room" type="button"><i class="ph ph-arrow-left" aria-hidden="true"></i>쇼룸으로</button>
             <button class="btn btn-main" id="st-shop" type="button"><i class="ph ph-storefront" aria-hidden="true"></i>상점 보기</button>
           </div>
+          <aside class="st-buy" id="st-buy" aria-labelledby="st-buy-t" hidden>
+            <div class="st-head"><h2 id="st-buy-t">카드 자판기</h2><button id="st-close" type="button" aria-label="자판기에서 나가기"><i class="ph ph-x" aria-hidden="true"></i></button></div>
+            <div class="vend-pick" id="st-pick" aria-live="polite"></div>
+          </aside>
           <div class="room-top">
             <dl class="room-stat">
               <div><dt><i class="ph ph-coins" aria-hidden="true"></i><span class="sr">골드</span></dt><dd id="s-gold">0G</dd></div>
@@ -1257,11 +1292,11 @@
   }
 
   // 카드 자판기 in 3D: lazy-loaded the first time the tab opens. The plain list stays for no WebGL and reduced motion.
-  let v3 = null, v3load = null, v3pick = null;
+  let v3 = null, v3load = null, v3pick = null, stShelf = [];
   const noMotion = matchMedia('(prefers-reduced-motion: reduce)');
   function want3d() { return spot === 'vending' && !noMotion.matches; }
   function load3d() {
-    if (!v3load) v3load = import('./vending3d.js?v=20261222f').then(async m => {
+    if (!v3load) v3load = import('./vending3d.js?v=20261223b').then(async m => {
       if (!m.supported()) return null;
       $('vend-stage').classList.add('loading');
       // the walk up the street plays once a session (stage 2); after that the chibi just waits by the machine
@@ -1272,15 +1307,17 @@
     }).catch(err => { console.warn('vending 3d', err); $('vend-stage').classList.remove('loading'); return null; });
     return v3load;
   }
-  function paintPick() {
-    const p = shelf.find(x => x.id === v3pick);
-    if (!p) { $('vend-pick').innerHTML = '<p class="hint">자판기에서 팩을 눌러 골라 주세요.</p>'; return; }
+  // the panel beside a machine: the shop page's own, or (street) the one on the street with its own shelf
+  const pageAt = () => ({ el: $('vend-pick'), list: shelf, id: v3pick, v: v3 });
+  function paintPick(at = pageAt()) {
+    const p = at.list.find(x => x.id === at.id);
+    if (!p) { at.el.innerHTML = '<p class="hint">자판기에서 팩을 눌러 골라 주세요.</p>'; return; }
     const soldOut = p.stock != null && p.stock <= 0;
     const canPack = (!soldOut || status.tester) && status.visitsLeft > 0 && status.gold >= p.price;
     const [y, m] = p.date.split('-');
     const why = soldOut && !status.tester ? '자정에 다시 채워져요.' : status.visitsLeft <= 0 ? '오늘 구매 횟수를 다 썼어요.'
       : status.gold < p.price ? '골드가 모자라요.' : '팩마다 1+1이 나오면 한 팩을 더 받아요. 팩 하나에 구매 횟수 1회가 들어요.';
-    $('vend-pick').innerHTML = `<div class="pick-top">
+    at.el.innerHTML = `<div class="pick-top">
         <div class="pick-art"><img src="assets/sets/pokemon/${esc(p.id)}.png?v=20261210a" alt="" width="220" height="446" decoding="async" onerror="this.remove()"></div>
         <div>
           <h3>${esc(p.name)}</h3>
@@ -1291,7 +1328,7 @@
       </div>
       <div class="buy">${canPack ? qtyHTML(p) : ''}<button class="btn btn-main" type="button" data-open="pack" data-pack="${esc(p.id)}" ${canPack ? '' : 'disabled'}${canPack ? '' : ' style="grid-column: 1 / -1"'}>${packLabel(p, canPack ? qtyOf(p) : 1, soldOut).replace('열기', '사기')}</button></div>
       <p class="hint">${why}</p>`;
-    v3?.select(p.id);
+    at.v?.select(p.id);
   }
   async function paint3d() {
     if (!want3d()) { $('vend').hidden = true; $('shelf').hidden = false; return false; }
@@ -1305,7 +1342,7 @@
     return true;
   }
   $('vend-pick').addEventListener('click', e => {
-    if (step(e, paintPick)) return;
+    if (step(e, () => paintPick())) return;
     const b = e.target.closest('[data-open]'); if (b && !b.disabled) open(b.dataset.open, b.dataset.pack);
   });
   noMotion.addEventListener?.('change', () => paintShelf());
@@ -1328,13 +1365,13 @@
     </div>`;
   };
   const packLabel = (p, n, soldOut) => soldOut && !status.tester ? '품절' : n > 1 ? `${n}팩 열기 <small>${fmt(p.price * n)}G</small>` : '1팩 열기';
-  function step(e, repaint) {
+  function step(e, repaint, list = shelf, root = $('shops')) {
     const b = e.target.closest('[data-step]'); if (!b) return false;
-    const p = shelf.find(x => x.id === b.dataset.pack); if (!p) return true;
+    const p = list.find(x => x.id === b.dataset.pack); if (!p) return true;
     qty.set(p.id, Math.max(1, Math.min(maxQty(p), qtyOf(p) + +b.dataset.step)));
     repaint();
-    document.querySelector(`[data-step="${b.dataset.step}"][data-pack="${CSS.escape(p.id)}"]:not(:disabled)`)?.focus()
-      || document.querySelector(`[data-step][data-pack="${CSS.escape(p.id)}"]:not(:disabled)`)?.focus();
+    root.querySelector(`[data-step="${b.dataset.step}"][data-pack="${CSS.escape(p.id)}"]:not(:disabled)`)?.focus()
+      || root.querySelector(`[data-step][data-pack="${CSS.escape(p.id)}"]:not(:disabled)`)?.focus();
     return true;
   }
 
@@ -1407,28 +1444,33 @@
     $('result').hidden = false;
   }
 
-  async function open(unit, pack) {
+  // out: bought at the machine on the street, which has its own shelf, panel and 3D machine
+  async function open(unit, pack, out = false) {
     if (busy) return;
-    const p = shelf.find(x => x.id === pack);
+    const at = out ? 'vending' : spot, p = (out ? stShelf : shelf).find(x => x.id === pack); if (!p) return;
+    const reload = () => out ? loadStreetShelf() : spot === 'vending' ? loadShelf() : paintShelf();
     if (unit === 'box' && !confirm(`${p.name} 박스(${p.box}팩)를 ${fmt(p.price * p.box)}G에 살까요?`)) return;
     busy = true;
     document.querySelectorAll('[data-open]').forEach(b => b.disabled = true);
     const count = unit === 'pack' ? qtyOf(p) : 1;
     // p_count only when it's more than one, so one pack still works before supabase/010 is run
-    const { data, error } = await A.game.rpc('game_open', { p_spot: spot, p_pack: pack, p_unit: unit, ...(count > 1 ? { p_count: count } : {}) });
-    if (error) { busy = false; toast(errText(error), true); if (spot === 'vending') loadShelf(); else paintShelf(); return; }
+    const { data, error } = await A.game.rpc('game_open', { p_spot: at, p_pack: pack, p_unit: unit, ...(count > 1 ? { p_count: count } : {}) });
+    if (error) { busy = false; toast(errText(error), true); reload(); return; }
     status = data.status; paintStatus();
-    if (spot === 'vending') loadShelf(); else paintShelf();
-    if (spot === 'cardraw') loadOwned();
+    reload();
+    if (at === 'cardraw') loadOwned();
     // the opening itself (game-open.js); what came out stays below the shelf afterwards
     // the pack drops first; busy stays on until then so a second tap can't buy again mid-drop
-    if (spot === 'vending' && v3 && !$('vend').hidden) await v3.vend(pack, (data.packs || []).length || 1).catch(() => {});
+    if (out) { if (street) await Promise.race([street.vend(pack, (data.packs || []).length || 1).catch(() => {}), sleep(12000)]); }   // a paid pack opens whatever happens to the scene
+    else if (spot === 'vending' && v3 && !$('vend').hidden) await v3.vend(pack, (data.packs || []).length || 1).catch(() => {});
     qty.delete(pack);
     busy = false;
+    if (out) paintStreetPick();
+    const after = () => { if (!out) paintResult(data, unit); else if (atMachine()) $('st-pick').querySelector('[data-open]:not(:disabled)')?.focus(); };
     if (window.GameOpen) {
       window.GameOpen.play({ packs: data.packs || [], pack: { id: data.pack, name: p.name }, cards: DATA.cards[data.pack] || {},
-        unit, count: data.count || 1, bonus: !!data.bonus, date: p.date, onClose: () => paintResult(data, unit) });
-    } else paintResult(data, unit);
+        unit, count: data.count || 1, bonus: !!data.bonus, date: p.date, onClose: after });
+    } else after();
   }
 
   // 카드로우샵 매입: owned copies grouped by card, priciest first
@@ -2734,10 +2776,11 @@
   // ---------------------------------------------------------------- 거리 (street3d.js, '#street'): between the showroom and the shops
   // The door sounds in the press itself, the gauge covers the showroom, then the street loads under it. No street (no WebGL, a failed
   // or endless load): straight on to the shops. streetRun marks the latest way out, so one that was left meanwhile drops itself.
-  const onStreet = () => location.hash === '#street';
+  // '#street-vending' is the same street, standing at its machine
+  const onStreet = () => /^#street(-vending)?$/.test(location.hash), atMachine = () => location.hash === '#street-vending';
   const away = () => onStreet() || !!shopOf();               // anywhere but the showroom
   const sfxMod = () => import('./room-sound.js?v=20261223d');   // the very module room3d.js plays through
-  let street = null, streetRun = 0, wayAt = 0, wayT = 0, doorSfx = null, leaving = false;
+  let street = null, streetOn = false, streetRun = 0, wayAt = 0, wayT = 0, doorSfx = null, leaving = false;
   const wayFill = p => { const v = Math.round(p * 100); $('way').setAttribute('aria-valuenow', v); $('way-fill').style.transform = `translateX(${v - 100}%)`; };
   function showWay() {
     clearTimeout(wayT); const w = $('way'); w.classList.toggle('dark', darkRoom);
@@ -2745,22 +2788,47 @@
     w.classList.remove('off'); wayFill(0.06);
   }
   function hideWay() { const w = $('way'); if (w.hidden) return; w.classList.add('off'); clearTimeout(wayT); wayT = setTimeout(() => { w.hidden = true; }, 420); }
-  function closeStreet() { streetRun++; street?.dispose(); street = null; $('street').hidden = true; $('st-vend').hidden = true; }
+  function closeStreet() { streetRun++; street?.dispose(); street = null; streetOn = false; $('street').hidden = true; $('st-vend').hidden = true; paintMachine(false); }
+  // the machine on the street: its shelf of the day, the pack chosen, and the panel beside it
+  let stId = null, stPushed = false;
+  const streetAt = () => ({ el: $('st-pick'), list: stShelf, id: stId, v: street });
+  function paintStreetPick() { if (status && stShelf.length) paintPick(streetAt()); }
+  async function loadStreetShelf() {
+    const { data, error } = await A.game.rpc('game_shop', { p_spot: 'vending' });
+    if (error) { if (!stShelf.length) $('st-pick').innerHTML = `<p class="hint">${esc(errText(error))}</p>`; return; }
+    stShelf = data || [];
+    if (!stShelf.some(x => x.id === stId)) stId = (stShelf.find(x => x.stock == null || x.stock > 0) || stShelf[0])?.id || null;
+    if (!stShelf.length) $('st-pick').innerHTML = '<p class="hint">오늘은 자판기에 진열된 팩이 없어요.</p>';
+    await street?.setPacks(stShelf); paintStreetPick();
+  }
+  let stFit = '';                                            // the panel's size the camera was last set for; measured without its entrance motion
+  function stInset() { const b = $('st-buy'), H = $('street'), side = b.offsetWidth < H.clientWidth * 0.6; stFit = b.offsetWidth + 'x' + b.offsetHeight; return { right: side ? H.clientWidth - b.offsetLeft : 0, bottom: side ? 0 : H.clientHeight - b.offsetTop, top: side ? 0 : 66 }; }
+  new ResizeObserver(() => { const b = $('st-buy'); if (street && atMachine() && b.offsetHeight && stFit !== b.offsetWidth + 'x' + b.offsetHeight) street.refit(); }).observe($('st-buy'));
+  function paintMachine(on) { $('street').classList.toggle('buying', on); $('st-buy').hidden = !on; }
+  function syncMachine(now) {                                // the hash says where one stands; back and forward go through here too
+    const on = atMachine(); if (!street) return;
+    if (on && !street.ready) { history.replaceState(null, '', '#shop=vending'); route(); return; }   // no machine model: the shop page sells the same packs
+    if (on === !$('st-buy').hidden) return;
+    if (on && !stShelf.length) $('st-pick').innerHTML = '<div class="skel"></div>';
+    paintMachine(on); street.view(on, now); if (on && $('way').hidden) $('st-close').focus({ preventScroll: true });
+  }
+  function toMachine() { if (atMachine()) return; stPushed = true; history.pushState(null, '', '#street-vending'); syncMachine(); }
+  function leaveMachine() { if (busy || !atMachine()) return; if (stPushed) { stPushed = false; history.back(); } else { history.replaceState(null, '', '#street'); syncMachine(); } $('street').focus({ preventScroll: true }); }
   async function openStreet() {
-    if (street) return;
+    if (street || streetOn) return; streetOn = true;
     const run = ++streetRun, mine = () => run === streetRun;
     $('street').hidden = false; showWay();
     try {
-      const [m] = await Promise.all([import('./street3d.js?v=20261223c'), Promise.race([loadLook().catch(() => null), sleep(4000)])]);
+      const [m] = await Promise.all([import('./street3d.js?v=20261223f'), Promise.race([loadLook().catch(() => null), sleep(4000)])]);
       if (!mine()) return;
       if (!m.supported()) throw new Error('no webgl');
       const s = await m.mount($('street-stage'), {
         look: lookSaved || undefined, stale: () => !mine(), progress: p => { if (mine()) wayFill(Math.max(0.06, p * 0.96)); },
-        packs: async () => (await A.game.rpc('game_shop', { p_spot: 'vending' })).data?.map(x => x.id),
-        onNear: on => { $('st-vend').hidden = !on; }, onMachine: () => { if (mine()) toShop('vending'); },
+        onNear: on => { $('st-vend').hidden = !on; }, onMachine: () => { if (mine()) toMachine(); }, onSelect: id => { stId = id; paintStreetPick(); },
+        inset: stInset,
       });
       if (!mine()) { s?.dispose(); return; }
-      street = s;
+      street = s; loadStreetShelf().catch(() => {}); syncMachine(true);
       await sleep(Math.max(0, 1500 - (performance.now() - wayAt)));   // a street already in the cache still gets one look at the cards
       if (!mine()) return;
       wayFill(1); await sleep(noMotion.matches ? 60 : 620);
@@ -2787,7 +2855,7 @@
       closeExpand(true); exReopen = false; exBusy = false; $('ex-close').disabled = false; $('ex-buy').disabled = false; $('room-freeze').hidden = true;
       room?.dispose(); room = null; paintEdit({ on: false }); paintFocus(null); closePicker(true); paintDress(false);   // one live 3D scene at a time (phones); unsaved placing is dropped
       if (!attEl.hidden && !document.querySelector('.go')) closeAtt();
-      if (st) openStreet(); else if (s !== spot || !$('shelf').innerHTML) pick(s);
+      if (st) { openStreet(); syncMachine(); } else if (s !== spot || !$('shelf').innerHTML) pick(s);
     } else {
       mountRoom(); maybeAttend();
       if (attDone && packsLeft > 0 && attEl.hidden) startRain();   // packs not caught yet rain again on the way back
@@ -2804,7 +2872,13 @@
   $('go-room').addEventListener('click', toRoom);
   $('st-room').addEventListener('click', toRoom);
   $('st-shop').addEventListener('click', () => toShop(spot));
-  $('st-vend').addEventListener('click', () => street?.toMachine());
+  $('st-vend').addEventListener('click', toMachine);
+  $('st-close').addEventListener('click', leaveMachine);
+  $('st-pick').addEventListener('click', e => {
+    if (step(e, paintStreetPick, stShelf, $('st-pick'))) return;
+    const b = e.target.closest('[data-open]'); if (b && !b.disabled) open(b.dataset.open, b.dataset.pack, true);
+  });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented && atMachine() && !document.querySelector('.go')) { e.preventDefault(); leaveMachine(); } });
   addEventListener('popstate', route);
 
   (async () => {
@@ -2825,7 +2899,7 @@
       $('shelf').innerHTML = `<p class="empty">${esc(st.error ? errText(st.error) : '팩 정보를 불러오지 못했어요. 새로고침해 주세요.')}</p>`;
       return;
     }
-    DATA = data; status = st.data; paintStatus(); loadShelf();
+    DATA = data; status = st.data; paintStatus(); loadShelf(); paintStreetPick();
     maybeAttend();
     room?.refreshCards();                                   // stand cards need the card list for their pictures
     if (spot === 'cardraw') loadOwned();
