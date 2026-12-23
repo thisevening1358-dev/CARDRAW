@@ -102,7 +102,7 @@ export const SHOP = [                                // the tray's tabs, in this
   // [name, width, depth, height, places, price, more]
   const STANDS = {
     acrylic3: ['3구 아크릴 거치대', 0.95, 0.3, 0.5, 3, 15000], case9: ['9칸 거치대', 0.9, 0.25, 1.3, 9, 35000],
-    tall: ['세로형 대형 거치대', 0.9, 0.45, 1.8, 12, 45000, { kind: 'furniture' }], step6: ['계단식 대형 거치대', 1.15, 1.2, 1.5, 24, 60000, { kind: 'furniture', eye: 0.82 }],
+    step6: ['계단식 대형 거치대', 1.15, 1.2, 1.5, 24, 45000, { kind: 'furniture', eye: 0.82 }], tall: ['세로형 대형 거치대', 0.9, 0.45, 1.8, 12, 60000, { kind: 'furniture' }],
     double: ['2단 대형 거치대', 1.4, 0.77, 2, 25, 80000, { kind: 'furniture' }],
   };
   for (const [k, [name, sx, sz, h, slots, cost, more]] of Object.entries(STANDS)) {
@@ -1935,6 +1935,7 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
   function allowed(it) {
     const up = hostOf(it);
     if (up && reaches(it) && pokes(it, up, CATALOG[up.type].top)) return false;
+    if (up && CATALOG[up.type].top + (CATALOG[it.type].h || 0) > WALL_H) return false;   // it would stick out over the walls: the 9칸 on a bookcase or a wardrobe
     if (it.riders?.some(r => reaches(r) && pokes(carry(r, it.from, it), it, CATALOG[it.type].top))) return false;
     const wall = isWall(it), win = isWin(it), b = boxOf(it, -0.005), host = hostOf(it), rug = isRug(it);
     for (const o of placed) {
