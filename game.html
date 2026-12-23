@@ -2819,7 +2819,7 @@
     const run = ++streetRun, mine = () => run === streetRun;
     $('street').hidden = false; showWay();
     try {
-      const [m] = await Promise.all([import('./street3d.js?v=20261223f'), Promise.race([loadLook().catch(() => null), sleep(4000)])]);
+      const [m] = await Promise.all([import('./street3d.js?v=20261224k'), Promise.race([loadLook().catch(() => null), sleep(4000)])]);
       if (!mine()) return;
       if (!m.supported()) throw new Error('no webgl');
       const s = await m.mount($('street-stage'), {

@@ -11,9 +11,11 @@ import { makeLanes } from './vending-lanes.js?v=20261223b';
 import { applyLook, blink, cachedLook, facesReady, wornOf } from './chibi-look.js?v=20261222b';
 
 // the same addresses as vending3d.js and room3d.js, so nothing is fetched twice
-const TOWN = 'assets/3d/town.glb?v=20261223b', PLAN = 'assets/3d/town.json?v=20261223b', MACHINE = 'assets/3d/chibi-vending.glb?v=20261220a';
+const TOWN = 'assets/3d/town.glb?v=20261224j', PLAN = 'assets/3d/town.json?v=20261224j', MACHINE = 'assets/3d/chibi-vending.glb?v=20261220a';
+const SHEETS = ['wood', 'plaster', 'print'].map(n => `assets/3d/town-${n}.webp?v=20261224j`);     // the stationer's surfaces, and everything printed in it
 const CHIBI = 'assets/3d/chibi/', CHIBI_V = '?v=20261222b', CHIBI_JS = '?v=20261222f';
 const WALK = { rate: 2.99, speed: 0.28 * 2.99 }, RUN = { rate: 1.82, speed: 0.28 * 2.99 * 2.5 };   // as in the showroom
+const LOGO = 'assets/logo-cardraw.png?v=20261205';
 const PARK = [0.98, 0.98], NEAR = 1.25, MOVE = 1.15;            // beside the machine, in its own metres (its right, out of its front); how close counts as at it; the camera's way there, seconds
 const reduce = matchMedia('(prefers-reduced-motion: reduce)'), TOUCH = matchMedia('(pointer: coarse)').matches;
 
@@ -27,12 +29,13 @@ export async function mount(host, { look = cachedLook(), progress = () => {}, st
   const tell = (k, v) => { part[k] = Math.max(part[k], Math.min(1, v)); progress(Object.keys(part).reduce((s, n) => s + part[n] * WEIGHT[n], 0)); };
   const late = ms => new Promise(res => setTimeout(() => res(null), ms));
   const glb = (url, k, size) => new GLTFLoader().loadAsync(url, e => tell(k, e.loaded / (e.lengthComputable ? e.total : size) * 0.9)).then(g => { tell(k, 1); return g; });
-  const [town, plan, machine, chibi] = await Promise.all([
-    Promise.race([glb(TOWN, 'street', 4.9e6), late(30000).then(() => { throw new Error('street: timed out'); })]),
+  const [town, plan, machine, chibi, ...sheets] = await Promise.all([
+    Promise.race([glb(TOWN, 'street', 8.1e6), late(30000).then(() => { throw new Error('street: timed out'); })]),
     fetch(PLAN).then(r => { if (!r.ok) throw new Error('street plan ' + r.status); return r.json(); }),
     Promise.race([glb(MACHINE, 'machine', 1.65e6), late(20000)]).catch(err => { console.warn('machine', err); return null; }),
     Promise.race([import(`./${CHIBI}Chibi.mjs${CHIBI_JS}`).then(m => { tell('chibi', 0.3); return m.loadChibi(CHIBI, undefined, CHIBI_V, wornOf(look)); })
       .then(c => { tell('chibi', 0.8); return facesReady(c).then(() => c); }), late(20000)]).catch(err => { console.warn('chibi', err); return null; }),
+    ...SHEETS.map(u => Promise.race([new THREE.TextureLoader().loadAsync(u), late(20000)]).catch(err => { console.warn('sheet', err); return null; })),
   ]);
   if (stale()) return null;                                  // left meanwhile: the stage may already belong to the next way out
   tell('machine', 1); tell('chibi', 1);
@@ -67,6 +70,15 @@ export async function mount(host, { look = cachedLook(), progress = () => {}, st
           transformed += vec3(sin(uT * 1.1 + ph + position.y * 2.), sin(uT * 1.7 + ph + position.x * 5.) * .5, cos(uT * .9 + ph + position.x * 2.)) * .022;
         #endif` : ''));
   }; m.customProgramCacheKey = () => leaf ? 'town-leaf' : 'town'; return m; };
+  const [woodTex, plasterTex, printTex] = sheets, fine = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const tile = (t, u, v) => { if (!t) return; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.001 / u, 0.001 / v); t.anisotropy = fine; };   // the model gives millimetres
+  tile(woodTex, 0.9, 0.34); tile(plasterTex, 1.5, 1.5);
+  if (printTex) { printTex.flipY = false; printTex.colorSpace = THREE.SRGBColorSpace; printTex.anisotropy = fine; }
+  const LOOK = {                                             // what the matte 'Solid' cannot be: glossy, glazed, wooden, plastered, printed
+    Solid: { envMapIntensity: 0.38 }, Gloss: { roughness: 0.3, envMapIntensity: 0.62 }, Glaze: { roughness: 0.46, envMapIntensity: 0.5 },
+    Wood: { roughness: 0.68, envMapIntensity: 0.42, map: woodTex, bumpMap: woodTex, bumpScale: 0.6 }, Plaster: { roughness: 0.96, envMapIntensity: 0.62, map: plasterTex, bumpMap: plasterTex, bumpScale: 0.8 },
+    Print: { roughness: 0.62, envMapIntensity: 0.6, map: printTex }, Chrome: { envMapIntensity: 1.25 },
+  };
   const street = town.scene, made = new Map(), leaves = new Map(); scene.add(street); street.updateMatrixWorld(true);
   street.traverse(o => {
     if (!o.isMesh) return;
@@ -76,10 +88,13 @@ export async function mount(host, { look = cachedLook(), progress = () => {}, st
       if (n === 'Glow') m = new THREE.MeshBasicMaterial({ vertexColors: true, name: n });
       if (n === 'Glass') Object.assign(m, { transparent: true, opacity: 0.26, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.6 });
       if (n === 'Leaf') { m.side = THREE.DoubleSide; m.envMapIntensity = 0.4; }
-      if (n === 'Solid') m.envMapIntensity = 0.38;
+      if (n === 'Lit') m = new THREE.MeshBasicMaterial({ vertexColors: true, name: n, map: printTex });
+      if (LOOK[n]) Object.assign(m, LOOK[n]);
+      if (n === 'Wood' && woodTex) m.color.setScalar(1.19);
+      if (n === 'Plaster' && plasterTex) m.color.setScalar(1.13);
       made.set(n, tinted(m, n === 'Leaf'));
     }
-    o.material = made.get(n); o.receiveShadow = n !== 'Glow'; o.castShadow = n === 'Solid';
+    o.material = made.get(n); o.receiveShadow = n !== 'Glow' && n !== 'Lit'; o.castShadow = ['Solid', 'Gloss', 'Glaze', 'Wood', 'Plaster'].includes(n);
     if (n === 'Leaf') { const k = o.geometry.uuid; if (!leaves.has(k)) leaves.set(k, []); leaves.get(k).push(o); }
   });
   for (const list of leaves.values()) {                      // one draw per kind of plant
@@ -87,6 +102,10 @@ export async function mount(host, { look = cachedLook(), progress = () => {}, st
     list.forEach((o, i) => { im.setMatrixAt(i, o.matrixWorld); o.removeFromParent(); });
     im.castShadow = im.receiveShadow = true; im.frustumCulled = false; scene.add(im);
   }
+  // the words on the signs: the card shop's is the site's logo file (it will change one day: swap the file and its version here); the stationer's is painted on its board in the model
+  const lay = (name, tall, t, wide) => { const at = street.getObjectByName(name); if (!alive || !at) { t.dispose(); return; } t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; at.add(new THREE.Mesh(new THREE.PlaneGeometry(tall * wide, tall), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }))); kick(); };
+  new THREE.TextureLoader().load(LOGO, t => lay('Sign_Logo', 0.43, t, t.image.width / t.image.height));
+  const spins = []; street.traverse(o => { if (/^Spin_/.test(o.name)) spins.push(o); });   // paper pinwheels
   let alive = true, raf = 0, last = 0, onScreen = true;
   // ---------------------------------------------------------------- the machine
   const V = plan.vend, box = machine?.scene, out = new THREE.Vector3(V.nx, 0, V.nz), side = new THREE.Vector3(V.nz, 0, -V.nx);   // out of its front; to its right
@@ -108,7 +127,7 @@ export async function mount(host, { look = cachedLook(), progress = () => {}, st
     let b = 0, m = Infinity; line.forEach((p, i) => { const d = (p[0] - x) ** 2 + (p[1] - z) ** 2; if (d < m) { m = d; b = i; } });
     const p = line[Math.min(line.length - 1, b + 5)]; return { yaw: Math.atan2(p[2], -p[3]), off: (x - line[b][0]) * -line[b][3] + (z - line[b][1]) * line[b][2] };
   }
-  const clear = (ax, az, bx, bz) => { const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.05); for (let i = 1; i <= n; i++) if (!free(ax + (bx - ax) * i / n, az + (bz - az) * i / n)) return false; return true; };
+  const clear = (ax, az, bx, bz) => { const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.02); for (let i = 1; i <= n; i++) if (!free(ax + (bx - ax) * i / n, az + (bz - az) * i / n)) return false; return true; };
   function wayTo(ax, az, bx, bz) {                           // round whatever stands between: the flood from the goal, then its corners only
     if (clear(ax, az, bx, bz)) return [[bx, bz]];
     const { nx, nz, cell } = plan, far = new Int32Array(nx * nz).fill(-1), [gi, gj] = cellOf(bx, bz), [si, sj] = cellOf(ax, az), q = [gj * nx + gi]; far[q[0]] = 0;
@@ -268,7 +287,7 @@ export async function mount(host, { look = cachedLook(), progress = () => {}, st
       chibi.mixer.update(dt); blink(chibi, dt);
       const is = !!lanes && !buying && Math.hypot(park.x - a.position.x, park.z - a.position.z) < NEAR; if (is !== near) { near = is; onNear?.(near); }
     }
-    if (!reduce.matches) time.value += dt;
+    if (!reduce.matches) { time.value += dt; spins.forEach((o, i) => o.rotateZ(-dt * (1.5 + i * 0.35 + 1.2 * Math.sin(time.value * 0.45 + i * 1.3)))); }   // the wind comes and goes
     const drift = follow(dt), busy = lanes?.step(now);
     renderer.render(scene, camera);
     if (buying) lanes.place();
