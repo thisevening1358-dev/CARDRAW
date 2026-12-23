@@ -672,7 +672,14 @@
   .street::after { content: ""; position: absolute; inset: 0 0 auto; height: 150px; pointer-events: none; background: linear-gradient(180deg, rgb(244 246 251 / .72), rgb(244 246 251 / .3) 50%, transparent); }   /* the logo's ground */
   .street .room-bar .btn-line { background: rgb(255 255 255 / .86); }
   .street .room-bar .btn-line:hover:not(:disabled) { background: #fff; }
-  .street .st-near:not([hidden]) { background: var(--brand); color: #f6f7ff; animation: r-rise .5s var(--spring) backwards; }
+  /* the machine's button hangs over the machine: street3d.js moves it by translate, its foot on the spot */
+  .street .st-near { position: absolute; left: 0; top: 0; z-index: 2; height: 44px; margin: -52px 0 0; padding: 0 18px; font-size: 15px; white-space: nowrap; transform: translateX(-50%); box-shadow: 0 12px 26px -12px rgb(14 12 24 / .55); }
+  .street .st-near[hidden] { display: none; }
+  .street .st-near:not([hidden]) { background: var(--brand); color: #f6f7ff; animation: st-pop .45s var(--spring) backwards; }
+  .street .st-near::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 12px; height: 12px; margin-left: -6px; border-radius: 0 0 3px 0; background: inherit; transform: rotate(45deg); }
+  .street .st-near:active:not(:disabled) { transform: translateX(-50%) scale(.97); }
+  @keyframes st-pop { from { opacity: 0; transform: translateX(-50%) translateY(10px) scale(.92); } }
+  @media (prefers-reduced-motion: reduce) { .street .st-near:not([hidden]) { animation: none; } }
   .street .st-near:hover:not(:disabled) { background: #3f51c6; }
   /* buying at the machine where it stands: the panel beside it, the walking controls away */
   .street .v3-slots { opacity: 0; visibility: hidden; transition: opacity .3s var(--ease), visibility 0s .3s; }
@@ -1132,8 +1139,8 @@
 
         <section class="room street" id="street" tabindex="-1" aria-label="거리" hidden>
           <div class="room-stage" id="street-stage"></div>
+          <button class="btn st-near" id="st-vend" type="button" hidden><i class="ph ph-vault" aria-hidden="true"></i>자판기 이용하기</button>
           <div class="room-bar">
-            <button class="btn st-near" id="st-vend" type="button" hidden><i class="ph ph-vault" aria-hidden="true"></i>자판기 이용하기</button>
             <button class="btn btn-line" id="st-room" type="button"><i class="ph ph-arrow-left" aria-hidden="true"></i>쇼룸으로</button>
             <button class="btn btn-main" id="st-shop" type="button"><i class="ph ph-storefront" aria-hidden="true"></i>상점 보기</button>
           </div>
@@ -1150,7 +1157,7 @@
         </section>
 
         <div class="shops" id="shops" hidden>
-        <button class="to-room" id="go-room" type="button"><i class="ph ph-arrow-left" aria-hidden="true"></i>쇼룸으로</button>
+        <button class="to-room" id="go-room" type="button"><i class="ph ph-arrow-left" aria-hidden="true"></i><span>쇼룸으로</span></button>
         <div class="spots" role="tablist" aria-label="상점" id="spots"></div>
         <div class="vend" id="vend" hidden>
           <div class="vend-stage" id="vend-stage"></div>
@@ -1405,7 +1412,9 @@
     }).join('');
   }
 
-  async function loadShelf() {
+  let shelfLoad = null;                                      // the shelf on its way: the loading at a shop's door waits for it
+  const loadShelf = () => shelfLoad = readShelf();
+  async function readShelf() {
     $('shelf').innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
     const { data, error } = await A.game.rpc('game_shop', { p_spot: spot });
     if (error) { $('shelf').innerHTML = `<p class="empty">${esc(errText(error))}</p>`; return; }
@@ -2782,7 +2791,9 @@
   const sfxMod = () => import('./room-sound.js?v=20261223d');   // the very module room3d.js plays through
   let street = null, streetOn = false, streetRun = 0, wayAt = 0, wayT = 0, doorSfx = null, leaving = false;
   const wayFill = p => { const v = Math.round(p * 100); $('way').setAttribute('aria-valuenow', v); $('way-fill').style.transform = `translateX(${v - 100}%)`; };
-  function showWay() {
+  let wayRun = 0;                                            // whose loading it is: an older one must not close a newer one's
+  function showWay(label = '거리로 나가는 중') {
+    wayRun++; $('way').setAttribute('aria-label', label);
     clearTimeout(wayT); const w = $('way'); w.classList.toggle('dark', darkRoom);
     if (w.hidden) { w.classList.add('off'); w.hidden = false; $('way-fill').style.transition = 'none'; wayFill(0); w.offsetWidth; $('way-fill').style.transition = ''; w.classList.remove('off'); wayAt = performance.now(); }
     w.classList.remove('off'); wayFill(0.06);
@@ -2791,6 +2802,8 @@
   function closeStreet() { streetRun++; street?.dispose(); street = null; streetOn = false; $('street').hidden = true; $('st-vend').hidden = true; paintMachine(false); }
   // the machine on the street: its shelf of the day, the pack chosen, and the panel beside it
   let stId = null, stPushed = false;
+  // the way in and out of a shop. fromStreet: the shop page's button leads back out; doorIn: the shop it went into, outside which it comes out
+  let fromStreet = false, doorIn = null, passing = -1;   // passing: the loading (wayRun) of the shop being entered
   const streetAt = () => ({ el: $('st-pick'), list: stShelf, id: stId, v: street });
   function paintStreetPick() { if (status && stShelf.length) paintPick(streetAt()); }
   async function loadStreetShelf() {
@@ -2839,12 +2852,12 @@
     const run = ++streetRun, mine = () => run === streetRun;
     $('street').hidden = false; showWay();
     try {
-      const [m] = await Promise.all([import('./street3d.js?v=20261226f'), Promise.race([loadLook().catch(() => null), sleep(4000)])]);
+      const [m] = await Promise.all([import('./street3d.js?v=20261227h'), Promise.race([loadLook().catch(() => null), sleep(4000)])]);
       if (!mine()) return;
       if (!m.supported()) throw new Error('no webgl');
       const s = await m.mount($('street-stage'), {
         look: lookSaved || undefined, stale: () => !mine(), progress: p => { if (mine()) wayFill(Math.max(0.06, p * 0.96)); },
-        onNear: on => { $('st-vend').hidden = !on; }, onMachine: () => { if (mine()) toMachine(); }, onSelect: id => { stId = id; paintStreetPick(); },
+        at: doorIn, tag: $('st-vend'), onNear: on => { $('st-vend').hidden = !on; }, onMachine: () => { if (mine()) toMachine(); }, onDoor: id => { if (mine()) enterShop(id); }, onSelect: id => { stId = id; paintStreetPick(); },
         inset: stInset,
       });
       if (!mine()) { s?.dispose(); return; }
@@ -2856,21 +2869,41 @@
       hideWay(); $('street').focus({ preventScroll: true });
     } catch (err) {
       if (!mine()) return;
-      console.warn('street 3d', err); closeStreet(); history.replaceState(null, '', '#shop=' + spot); route();
+      console.warn('street 3d', err); closeStreet(); fromStreet = false; paintBack(); history.replaceState(null, '', '#shop=' + spot); route();
     }
+  }
+  function paintBack() { $('go-room').querySelector('span').textContent = fromStreet ? '거리로' : '쇼룸으로'; }
+  // into a shop by its door: pressed from anywhere or walked into; the chibi goes in, then the loading covers the street until the shop's shelf is in
+  async function enterShop(id) {
+    if (!street || passing === wayRun || atMachine()) return;
+    const here = street, there = await here.enter(id).catch(() => false);   // another shop pressed on the way: this one hears false
+    if (!there || street !== here || !onStreet() || atMachine()) return;
+    showWay(`${SPOTS.find(x => x.id === id).name}에 들어가는 중`); const run = passing = wayRun, mine = () => run === wayRun && shopOf() === id;
+    try {
+      await sleep(noMotion.matches ? 0 : 420);               // fully over the street before it is taken down
+      if (street !== here || run !== wayRun) return;
+      doorIn = id; toShop(id); wayFill(0.55);
+      await Promise.all([Promise.race([shelfLoad, sleep(8000)]), sleep(noMotion.matches ? 0 : 900)]).catch(() => {});
+      if (!mine()) return;
+      wayFill(1); await sleep(noMotion.matches ? 60 : 620);
+    } finally { if (passing === run) passing = -1; if (run === wayRun) hideWay(); }
   }
   function toShop(s) {
     if (s === 'vending') try { sessionStorage.setItem('cardraw.vendWalk', '1'); } catch (_) {}   // it has just walked there
     history.pushState(null, '', '#shop=' + s); route();
-    $('spots').querySelector('[aria-selected="true"]')?.focus({ preventScroll: true }); scrollTo(0, 0);
+    const tab = $('spots').querySelector('[aria-selected="true"]');
+    if (tab) { $('spots').scrollLeft += tab.getBoundingClientRect().left - $('spots').getBoundingClientRect().left; tab.focus({ preventScroll: true }); }   // on a phone the tabs are a row that slides
+    scrollTo(0, 0);
   }
   const toRoom = () => { history.pushState(null, '', location.pathname + location.search); route(); $('go-shop').focus(); };
 
   function route() {
     const s = shopOf(), st = onStreet();
+    if (s && streetOn) fromStreet = true; else if (!s && !st) { fromStreet = false; doorIn = null; }
+    paintBack();
     $('room').hidden = !!s || st; $('shops').hidden = !s;
     document.body.classList.toggle('in-room', !s);
-    if (!st) { closeStreet(); hideWay(); }
+    if (!st) { closeStreet(); if (!(s && passing === wayRun)) hideWay(); }   // on the way into a shop the loading stays until its shelf is in
     if (s || st) {
       closeExpand(true); exReopen = false; exBusy = false; $('ex-close').disabled = false; $('ex-buy').disabled = false; $('room-freeze').hidden = true;
       room?.dispose(); room = null; paintEdit({ on: false }); paintFocus(null); closePicker(true); paintDress(false);   // one live 3D scene at a time (phones); unsaved placing is dropped
@@ -2889,9 +2922,9 @@
     if (away()) return;
     history.pushState(null, '', '#street'); route();
   });
-  $('go-room').addEventListener('click', toRoom);
+  $('go-room').addEventListener('click', () => { if (!fromStreet) { toRoom(); return; } history.pushState(null, '', '#street'); route(); });
   $('st-room').addEventListener('click', toRoom);
-  $('st-shop').addEventListener('click', () => toShop(spot));
+  $('st-shop').addEventListener('click', () => { doorIn = null; toShop(spot); });
   $('st-vend').addEventListener('click', toMachine);
   $('st-close').addEventListener('click', leaveMachine);
   $('st-pick').addEventListener('click', e => {

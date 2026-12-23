@@ -3,7 +3,8 @@
 // says where one can walk, how the street bends and where the machine and the shop doors are. The camera follows from behind and turns
 // with the street, never with the chibi: there is nothing built behind the start.
 // The machine is used where it stands: view(true) brings the camera to its front and wakes the lanes (vending-lanes.js); game.html
-// shows the buying panel beside it. The shops themselves stay in game.html (#shop=...).
+// shows the buying panel beside it. The shops themselves stay in game.html (#shop=...): enter(id) walks the chibi to that shop's door
+// and says whether it got there; `at` starts it outside a door it has just come out of.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -17,7 +18,15 @@ const THUMBS = 'assets/3d/pack-thumbs', THUMBS_V = '?v=20261224a';   // tools/pa
 const CHIBI = 'assets/3d/chibi/', CHIBI_V = '?v=20261222b', CHIBI_JS = '?v=20261222f';
 const WALK = { rate: 2.99, speed: 0.28 * 2.99 }, RUN = { rate: 1.82, speed: 0.28 * 2.99 * 2.5 };   // as in the showroom
 const LOGO = 'assets/logo-cardraw.png?v=20261205';
-const PARK = [0.98, 0.98], NEAR = 1.25, MOVE = 1.15;            // beside the machine, in its own metres (its right, out of its front); how close counts as at it; the camera's way there, seconds
+const PARK = [0.98, 0.98], NEAR = 3.2, MOVE = 1.15;            // beside the machine, in its own metres (its right, out of its front); how close counts as at it; the camera's way there, seconds
+// the shops: where the door is along the front (x) and how far out of it the door's mat is, as in town.py's door(); the front's width, height and
+// depth, to press on. Then, in metres inwards from the mat: from where (at) and how far beside the middle (half) a step in counts as entering, how
+// far in it walks (to), and the height of the ground on the way (rise: from there on, so high)
+const FRONT = {
+  stationery: { x: -0.85, out: 1, w: 4.7, h: 3, d: 1, at: -0.38, half: 0.8, to: 1.9, rise: [[0.7, 0.07]] },
+  cardraw: { x: 1.2, out: 0.95, w: 4.7, h: 3.2, d: 1, at: 0.1, half: 0.8, to: 1.6, rise: [[0.5, 0.07], [0.72, 0.1]] },
+  official: { x: 0, out: 1.7, w: 7.6, h: 5.4, d: 2, at: 0.3, half: 1.1, to: 2.6, rise: [[0.65, 0.1], [1.05, 0.2], [1.3, 0.3]] },
+};
 const reduce = matchMedia('(prefers-reduced-motion: reduce)'), TOUCH = matchMedia('(pointer: coarse)').matches;
 
 export function supported() {
@@ -25,7 +34,7 @@ export function supported() {
 }
 
 // progress(0..1) never goes back; the promise settles once the first picture is on the screen
-export async function mount(host, { look = cachedLook(), progress = () => {}, stale = () => false, onNear, onMachine, onSelect, inset = () => ({}) } = {}) {
+export async function mount(host, { look = cachedLook(), progress = () => {}, stale = () => false, at: from0 = null, tag = null, onNear, onMachine, onDoor, onSelect, inset = () => ({}) } = {}) {
   const part = { street: 0, machine: 0, chibi: 0, draw: 0 }, WEIGHT = { street: 0.4, machine: 0.2, chibi: 0.25, draw: 0.15 };
   const tell = (k, v) => { part[k] = Math.max(part[k], Math.min(1, v)); progress(Object.keys(part).reduce((s, n) => s + part[n] * WEIGHT[n], 0)); };
   const late = ms => new Promise(res => setTimeout(() => res(null), ms));
@@ -232,12 +241,23 @@ export async function mount(host, { look = cachedLook(), progress = () => {}, st
   }
   let park = by(...PARK); for (let r = 0; r < 1 && !free(park.x, park.z); r += 0.05) park = by(PARK[0], PARK[1] + r);
 
+  // ---------------------------------------------------------------- the shop doors
+  const doors = Object.entries(plan.doors).filter(([id]) => FRONT[id]).map(([id, d]) => {
+    const f = FRONT[id], m = new THREE.Matrix4().makeRotationY(Math.atan2(d.nx, d.nz));
+    m.setPosition(d.x - d.nx * f.out - d.nz * f.x, 0, d.z - d.nz * f.out + d.nx * f.x);
+    return { id, ...d, f, m, back: m.clone().invert(), box: new THREE.Box3(new THREE.Vector3(-f.w / 2, 0, -f.d), new THREE.Vector3(f.w / 2, f.h, 0.5)) };
+  });
+  const inTo = (d, x, z) => [(d.x - x) * d.nx + (d.z - z) * d.nz, Math.abs((x - d.x) * d.nz - (z - d.z) * d.nx)];   // how far in from the mat, how far beside the door's middle
+  const atMouth = (d, x, z) => { const [s, l] = inTo(d, x, z); return s > d.f.at && l < d.f.half; };
+  const begin = doors.find(d => d.id === from0);
+
   // ---------------------------------------------------------------- the chibi
   const a = chibi?.actor, away = Math.PI;                    // away: facing down the alley, its back to the camera
   if (chibi) {
     a.traverse(o => { if (o.isMesh) o.castShadow = true; });
     applyLook(chibi, look, () => kick());
     a.position.set(plan.start[0], 0, plan.start[1]); a.rotation.y = away; scene.add(a);
+    if (begin) { a.position.set(begin.x, 0, begin.z); a.rotation.y = Math.atan2(begin.nx, begin.nz); }
     const rf = chibi.clips.Run_Forward, tr = rf?.tracks.find(t => t.name === 'Root.position');
     if (tr && rf.duration > 0) { const v = tr.values, d = Math.abs(v[v.length - 1] - v[2]) * a.scale.z; if (d > 0.05) RUN.speed = d / rf.duration * RUN.rate; }
     chibi.play('Idle', 0);
@@ -246,12 +266,13 @@ export async function mount(host, { look = cachedLook(), progress = () => {}, st
   // ---------------------------------------------------------------- walking
   const KEY = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' };
   const keys = new Set(), stick = { x: 0, y: 0 };
-  let shift = false, gait = '', trip = null, near = false, buying = false, heading = 0;   // heading: the way the camera looks, 0 = -z, right is +
+  let shift = false, gait = '', trip = null, near = false, buying = false, inside = null, glance = 0, wasRun = false, heading = 0;   // heading: the way the camera looks, 0 = -z, right is +
+  const endTrip = ok => { const t = trip || inside; trip = inside = null; t?.done?.(ok); };   // done: whoever sent it to a door hears whether it got there
   const typing = e => e.target.closest?.('input, textarea, select, [contenteditable="true"]');
   function onKey(e) {
     if (e.key === 'Shift') { shift = e.type === 'keydown'; kick(); }
-    const k = KEY[e.code]; if (!k || buying || typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.type === 'keydown') keys.add(k); else keys.delete(k);
+    const k = KEY[e.code]; if (!k || buying || inside || typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.type === 'keyup') keys.delete(k); else if (!e.repeat) keys.add(k);   // a key held on while a door is pressed must not take the walk back
     if (e.code.startsWith('Arrow')) e.preventDefault();
     kick();
   }
@@ -281,12 +302,25 @@ export async function mount(host, { look = cachedLook(), progress = () => {}, st
     if (keys.has('u')) y += 1; if (keys.has('d')) y -= 1; if (keys.has('r')) x += 1; if (keys.has('l')) x -= 1;
     amount = Math.min(1, Math.hypot(x, y));
     let run = shift && !!chibi.clips.Run_InPlace, most = Infinity, sx, sz;
+    if (inside) {                                            // over the threshold: no way back, and off the map of the street
+      const q = inside, p = a.position; let l = 0, dx, dz;
+      while (q.way.length) { [dx, dz] = [q.way[0][0] - p.x, q.way[0][1] - p.z]; l = Math.hypot(dx, dz); if (l > 0.05) break; q.way.shift(); }
+      const [s] = inTo(q.door, p.x, p.z), y = q.door.f.rise.reduce((h, [from, to]) => s >= from ? to : h, 0); p.y += (y - p.y) * Math.min(1, dt * 14);
+      if (q.done && s >= q.door.f.out) { q.done(true); q.done = null; }   // in the doorway: the loading may come, it walks on beneath it
+      if (!q.way.length) { pace(''); return; }
+      const d = Math.min(l, (q.run ? RUN.speed : WALK.speed) * dt); p.x += dx / l * d; p.z += dz / l * d;
+      turnTo(Math.atan2(dx, dz), Math.min(1, dt * 12)); pace(q.run ? 'run' : 'walk'); chibi.mixer.timeScale = 1; return;
+    }
     if (amount >= 0.15 && !buying) {                         // as the camera sees it: up is down the street
-      trip = null; const l = Math.hypot(x, y), c = Math.cos(heading), n = Math.sin(heading); x /= l; y /= l; sx = x * c + y * n; sz = x * n - y * c;
-    } else if (trip) {                                       // on its way to the machine
+      endTrip(false); const l = Math.hypot(x, y), c = Math.cos(heading), n = Math.sin(heading); x /= l; y /= l; sx = x * c + y * n; sz = x * n - y * c;
+    } else if (trip) {                                       // on its way to the machine or a door
       let dx, dz; trip.t += dt;
       while (trip.way.length) { [dx, dz] = [trip.way[0][0] - a.position.x, trip.way[0][1] - a.position.z]; most = Math.hypot(dx, dz); if (most > 0.05) break; trip.way.shift(); }
-      if (!trip.way.length || trip.t > 14) { pace(''); if (turnTo(faceIt, Math.min(1, dt * 9)) < 0.03) trip = null; return; }
+      if (trip.way.length && trip.t > trip.most) { pace(''); endTrip(false); return; }
+      if (!trip.way.length) {
+        if (trip.door) { const t = trip; trip = null; goIn(t.door, t.run, t.done); return; }   // straight on, in
+        pace(''); if (turnTo(trip.yaw, Math.min(1, dt * 9)) < 0.03) trip = null; return;
+      }
       amount = 1; run = trip.run && !!chibi.clips.Run_InPlace; sx = dx / most; sz = dz / most;
     } else { pace(''); return; }
     const d = Math.min(most, (run ? RUN.speed : WALK.speed * amount) * dt), p = a.position;
@@ -295,6 +329,7 @@ export async function mount(host, { look = cachedLook(), progress = () => {}, st
       const c = Math.cos(t), n = Math.sin(t), ux = sx * c - sz * n, uz = sx * n + sz * c, e = d * Math.max(0.25, c);
       if (free(p.x + ux * e, p.z + uz * e)) { p.x += ux * e; p.z += uz * e; break; }
     }
+    if (!trip) for (const q of doors) if (-(sx * q.nx + sz * q.nz) > 0.5 && atMouth(q, p.x, p.z)) { wasRun = run; onDoor?.(q.id); if (inside) return; }   // walked into a doorway
     turnTo(Math.atan2(sx, sz), Math.min(1, dt * 12));
     pace(run ? 'run' : 'walk'); chibi.mixer.timeScale = run ? 1 : 0.4 + 0.6 * amount;
   }
@@ -321,8 +356,20 @@ export async function mount(host, { look = cachedLook(), progress = () => {}, st
   function follow(dt) {
     const x = a ? a.position.x : plan.start[0], z = a ? a.position.z : plan.start[1], n = Math.min(1, Math.max(0, 1 / camera.aspect - 1)), s = alongAt(x, z);   // n: a narrow screen stands farther back
     const now = dt < 0 || reduce.matches; heading += (s.yaw - heading) * (now ? 1 : 1 - Math.exp(-dt * 2.2));
-    const tx = Math.sin(heading), tz = -Math.cos(heading), back = 4.8 + 0.5 * n, lean = THREE.MathUtils.clamp(s.off * 0.42, -1.3, 1.3);
+    let turn = 0;                                            // a narrow screen turns a little towards a shop beside it, which would be out of the picture; the walking keeps to the street
+    if (n > 0 && !buying) for (const d of lanes ? [...doors, V] : doors) {
+      const r = Math.hypot(d.x - x, d.z - z), t = Math.atan2(d.x - x, -(d.z - z)) - heading, off = Math.atan2(Math.sin(t), Math.cos(t));
+      if (Math.abs(off) < 2.1) turn += THREE.MathUtils.clamp(off, -0.5, 0.5) * n * (1 - (d === V ? THREE.MathUtils.smoothstep(r, 3, 4.6) : THREE.MathUtils.smoothstep(r, 3.5, 6.5))) * (1 - (d === V ? THREE.MathUtils.smoothstep(Math.abs(off), 1.15, 1.6) : THREE.MathUtils.smoothstep(Math.abs(off), 1.5, 2.1))) * THREE.MathUtils.smoothstep(r, 0.3, 1.2);
+    }
+    turn *= THREE.MathUtils.smoothstep(plan.start[1] - z, 0, 1.6);   // the first look is down the whole street
+    glance += (turn - glance) * (now ? 1 : 1 - Math.exp(-dt * 1.8));
+    const tx = Math.sin(heading + glance), tz = -Math.cos(heading + glance), back = 4.8 + 0.5 * n, lean = THREE.MathUtils.clamp(s.off * 0.42, -1.3, 1.3);
+    const door = inside?.door || (trip?.door && Math.hypot(trip.door.x - x, trip.door.z - z) < 2.6 ? trip.door : null);
     if (buying) { eyeTo.copy(stand.eye); aimTo.copy(stand.aim); }
+    else if (door) {                                         // straight at the open door, closer once it stands there
+      const b = inside ? 2.4 : 3.7;
+      eyeTo.set(door.x + door.nx * b, 1.95, door.z + door.nz * b); aimTo.set(door.x - door.nx * 1.2, 1.0, door.z - door.nz * 1.2);
+    }
     else {
       eyeTo.set(x - tx * back + tz * lean, 2.3 + 0.25 * n, z - tz * back - tx * lean);
       aimTo.set(x + tx * 1.6 + tz * lean * 0.5, 0.98, z + tz * 1.6 - tx * lean * 0.5);
@@ -332,38 +379,59 @@ export async function mount(host, { look = cachedLook(), progress = () => {}, st
       eye.lerpVectors(from.eye, eyeTo, k); aim.lerpVectors(from.aim, aimTo, k);
       shiftBy.x = from.x + ((buying ? stand.x : 0) - from.x) * k; shiftBy.y = from.y + ((buying ? stand.y : 0) - from.y) * k;
     } else {
-      const k = now || buying ? 1 : 1 - Math.exp(-dt * 6);
+      const k = now || buying ? 1 : 1 - Math.exp(-dt * (door ? 3.2 : 6));
       eye.lerp(eyeTo, k); aim.lerp(aimTo, k); shiftBy.x = buying ? stand.x : 0; shiftBy.y = buying ? stand.y : 0;
     }
     if (shiftBy.x || shiftBy.y) camera.setViewOffset(W, H, shiftBy.x, shiftBy.y, W, H); else if (camera.view?.enabled) camera.clearViewOffset();
     camera.position.copy(eye); camera.lookAt(aim);
     // the sun's shadows go along, in whole steps of the shadow picture so their edges stay still
     const cx = x + tx * 4.5, cz = z + tz * 4.5, g = 1.0; sun.target.position.set(Math.round(cx / g) * g, 0, Math.round(cz / g) * g); sun.position.copy(sun.target.position).addScaledVector(SUN, 1.6);
-    return moved < 1 || eye.distanceToSquared(eyeTo) > 1e-6;
+    return moved < 1 || Math.abs(turn - glance) > 1e-3 || eye.distanceToSquared(eyeTo) > 1e-6;
   }
   const ray = new THREE.Raycaster(), at = new THREE.Vector2(), solid = box && new THREE.Box3().setFromObject(box).expandByScalar(0.22);   // a little more than the machine: easy to hit with a thumb
-  function onIt(e) {
-    if (!solid) return false;
+  const hitAt = new THREE.Vector3(), here = new THREE.Ray();
+  function pressed(e) {                                      // what is under the pointer, the nearest of it: 'vending', a shop's id or null
     const r = canvas.getBoundingClientRect(); at.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2);
-    ray.setFromCamera(at, camera); return ray.ray.intersectsBox(solid);
+    ray.setFromCamera(at, camera); let id = null, far = Infinity;
+    if (solid && ray.ray.intersectBox(solid, hitAt)) { id = 'vending'; far = hitAt.distanceTo(camera.position); }
+    for (const d of doors) if (here.copy(ray.ray).applyMatrix4(d.back).intersectBox(d.box, hitAt)) { const l = hitAt.applyMatrix4(d.m).distanceTo(camera.position); if (l < far) { id = d.id; far = l; } }
+    return id;
   }
-  canvas.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') canvas.style.cursor = !buying && onIt(e) ? 'pointer' : ''; });
-  canvas.addEventListener('click', e => { if (!buying && onIt(e)) onMachine?.(); });
+  canvas.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') canvas.style.cursor = !buying && !inside && pressed(e) ? 'pointer' : ''; });
+  canvas.addEventListener('click', e => { const id = !buying && !inside && pressed(e); if (id === 'vending') onMachine?.(); else if (id) onDoor?.(id); });
+  const still = () => { keys.clear(); shift = false; padId = null; stick.x = stick.y = 0; knob.style.transform = ''; canvas.style.cursor = ''; };
+  // to a shop's door and in: true when it stands there, false when something else was wanted on the way
+  function enter(id) {
+    const d = doors.find(q => q.id === id); if (!d || buying || inside) return Promise.resolve(false);
+    endTrip(false); still();
+    if (a && !reduce.matches && atMouth(d, a.position.x, a.position.z)) return new Promise(done => { goIn(d, wasRun, done); kick(); });
+    const way = a && !reduce.matches && wayTo(a.position.x, a.position.z, d.x, d.z); if (!way) return Promise.resolve(true);
+    return new Promise(done => { trip = { t: 0, most: 22, way, run: Math.hypot(d.x - a.position.x, d.z - a.position.z) > 1.8, door: d, done }; kick(); });
+  }
+  function goIn(d, run, done) { const deep = k => [d.x - d.nx * k, d.z - d.nz * k]; const [s, l] = inTo(d, a.position.x, a.position.z); inside = { door: d, run, done, way: [...(l > 0.15 ? [deep(s + 0.15)] : []), deep(d.f.out * 0.7), deep(d.f.to)] }; }   // first to the middle of the door: goods stand on either side
   // to the machine (true) or back to the street (false); at once when the page opens there or motion is reduced
   function view(on, now = false) {
-    if (on === buying || !lanes) return; buying = on; now = now || reduce.matches;
-    keys.clear(); shift = false; padId = null; stick.x = stick.y = 0; knob.style.transform = ''; canvas.style.cursor = '';
+    if (on === buying || !lanes) return; endTrip(false); if (a) a.position.y = 0; buying = on; now = now || reduce.matches;
+    still();
     layer.inert = !on; layer.classList.toggle('on', on);
     if (on) {
       fitMachine();
       if (a) {
         const way = wayTo(a.position.x, a.position.z, park.x, park.z);
         if (now || !way) { a.position.set(park.x, 0, park.z); a.rotation.y = faceIt; trip = null; }
-        else trip = { t: 0, way, run: Math.hypot(park.x - a.position.x, park.z - a.position.z) > 1.8 };
+        else trip = { t: 0, most: 14, yaw: faceIt, way, run: Math.hypot(park.x - a.position.x, park.z - a.position.z) > 1.8 };
       }
-    } else trip = null;
+    }
     from.eye.copy(eye); from.aim.copy(aim); from.x = shiftBy.x; from.y = shiftBy.y; moved = now ? 1 : 0;
     if (now) follow(-1); kick();
+  }
+
+  // the machine's button hangs over it: tag is game.html's own button, kept within the picture
+  const over = box ? new THREE.Vector3(V.x, V.y + 1.44, V.z) : null;
+  function pin() {
+    if (!tag || !over) return; pv.copy(over).project(camera);
+    const w = tag.offsetWidth / 2 + 12, x = (pv.x + 1) / 2 * W, y = (1 - pv.y) / 2 * H, seen = pv.z < 1 && x > -w && x < W + w;
+    tag.style.visibility = seen ? '' : 'hidden'; if (seen) tag.style.translate = `${Math.round(Math.min(W - w, Math.max(w, x)))}px ${Math.round(Math.min(H * 0.6, Math.max(136, y)))}px`;
   }
 
   function fit() {
@@ -376,11 +444,12 @@ export async function mount(host, { look = cachedLook(), progress = () => {}, st
     if (chibi) {
       move(dt); if (!alive) return;
       chibi.mixer.update(dt); blink(chibi, dt);
-      const is = !!lanes && !buying && Math.hypot(park.x - a.position.x, park.z - a.position.z) < NEAR; if (is !== near) { near = is; onNear?.(near); }
+      const is = !!lanes && !buying && !inside && !trip?.door && Math.hypot(park.x - a.position.x, park.z - a.position.z) < NEAR; if (is !== near) { near = is; onNear?.(near); if (near) pin(); }
     }
     if (!reduce.matches) { time.value += dt; spins.forEach((o, i) => o.rotateZ(-dt * (1.5 + i * 0.35 + 1.2 * Math.sin(time.value * 0.45 + i * 1.3)))); }   // the wind comes and goes
     const drift = follow(dt), busy = lanes?.step(now);
     renderer.render(scene, camera);
+    if (near) pin();
     if (buying) lanes.place();
     if ((chibi || drift || busy) && onScreen && !document.hidden) kick(); else last = 0;
   }
@@ -390,7 +459,7 @@ export async function mount(host, { look = cachedLook(), progress = () => {}, st
   document.addEventListener('visibilitychange', kick);
 
   function dispose() {
-    if (!alive) return; alive = false; lanes?.settle(); cancelAnimationFrame(raf); ro.disconnect(); io.disconnect();
+    if (!alive) return; alive = false; endTrip(false); lanes?.settle(); cancelAnimationFrame(raf); ro.disconnect(); io.disconnect();
     document.removeEventListener('visibilitychange', kick);
     removeEventListener('keydown', onKey); removeEventListener('keyup', onKey); removeEventListener('blur', clearKeys);
     const seen = new Set();
@@ -402,6 +471,6 @@ export async function mount(host, { look = cachedLook(), progress = () => {}, st
   await renderer.compileAsync(scene, camera).catch(() => {});   // shaders ready off to the side where the browser can
   if (alive) { follow(-1); renderer.render(scene, camera); kick(); }
   tell('draw', 1);
-  return { dispose, view, refit: () => { if (buying) { from.eye.copy(eye); from.aim.copy(aim); from.x = shiftBy.x; from.y = shiftBy.y; fitMachine(); moved = 0; kick(); } },
+  return { dispose, view, enter, refit: () => { if (buying) { from.eye.copy(eye); from.aim.copy(aim); from.x = shiftBy.x; from.y = shiftBy.y; fitMachine(); moved = 0; kick(); } },
     ready: !!lanes, setGoods, setPacks: list => lanes?.setPacks(list), select: id => lanes?.select(id), vend: (id, n) => lanes ? lanes.vend(id, n) : Promise.resolve() };
 }
