@@ -2817,20 +2817,29 @@
   // the official shop's goods seen through its glass: other packs and cards at every visit. Cards are the grades above SR only
   const TOP = new Set(['CSR', 'SSR', 'HR', 'SAR', 'UR', 'BWR', 'MUR', 'FUR', 'RGB']);
   const shuffled = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  function dressShop() {
+  // the card shop's: every game in turn, only its best prints (tools/shop_cards.py says which; Pokemon's are the ones above SR the official shop left over)
+  const SHOP_CARDS = 'data/shop-cards.json?v=20261225a'; let shopCards = null;
+  function pickSingles(pokemon) {
+    const n = matchMedia('(pointer: coarse)').matches ? 24 : 48, games = shuffled([pokemon, ...Object.values(shopCards || {})].filter(g => g.length).map(g => shuffled([...g]))), got = [];
+    while (got.length < n + 12 && games.some(g => g.length)) for (const g of games) if (g.length) got.push(g.pop());
+    return [...Array.from({ length: 48 }, (_, k) => got[k % n]), ...got.slice(n, n + 12)];      // a phone fetches half and shows them twice; the last ones stand in for a missing picture
+  }
+  async function dressShop() {
     if (!street || !DATA) return;
+    const here = street; shopCards ||= await fetch(SHOP_CARDS).then(r => r.ok ? r.json() : null).catch(() => null);
+    if (street !== here) return;
     const worth = c => DATA.buyback[c.grade] || 0, all = shuffled(Object.values(DATA.cards).flatMap(s => Object.values(s)).filter(c => TOP.has(c.grade) && c.img));
     const front = all.slice(0, 36), best = [...front].sort((a, b) => worth(b) - worth(a)).slice(0, 3), rest = front.filter(c => !best.includes(c));
     const kinds = matchMedia('(pointer: coarse)').matches ? 7 : 11;                             // a phone fetches fewer pictures: the sides of a table repeat its front
     const cards = [0, 1, 2].flatMap(t => [best[t], ...Array.from({ length: 11 }, (_, k) => rest[t * 11 + k % kinds])]);   // the rarest three stand on top of the three round tables
-    street.setGoods({ cards: [...cards, ...all.slice(36, 48)].map(c => c.img), packs: shuffled(DATA.packs.map(p => ({ id: p.id, img: `assets/sets/pokemon/${p.id}.png?v=20261210a` }))) }).catch(err => console.warn('goods', err));
+    street.setGoods({ cards: [...cards, ...all.slice(36, 48)].map(c => c.img), singles: pickSingles(all.slice(48).map(c => c.img)), packs: shuffled(DATA.packs.map(p => ({ id: p.id, img: `assets/sets/pokemon/${p.id}.png?v=20261210a` }))) }).catch(err => console.warn('goods', err));
   }
   async function openStreet() {
     if (street || streetOn) return; streetOn = true;
     const run = ++streetRun, mine = () => run === streetRun;
     $('street').hidden = false; showWay();
     try {
-      const [m] = await Promise.all([import('./street3d.js?v=20261224v'), Promise.race([loadLook().catch(() => null), sleep(4000)])]);
+      const [m] = await Promise.all([import('./street3d.js?v=20261226f'), Promise.race([loadLook().catch(() => null), sleep(4000)])]);
       if (!mine()) return;
       if (!m.supported()) throw new Error('no webgl');
       const s = await m.mount($('street-stage'), {
