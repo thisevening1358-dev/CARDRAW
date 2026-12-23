@@ -696,6 +696,20 @@
   .st-buy .st-head button:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
   .st-buy .vend-pick { padding: 10px 24px 24px; border: 0; box-shadow: none; background: none; }
   .st-buy .skel { height: 180px; }
+  /* inside a shop (shop3d.js): the pack before which one stands, by the piece or by the box, and the counter that buys cards */
+  .st-buy .price s { margin-left: 6px; font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+  .st-buy .in-box { margin-top: 8px !important; }
+  .st-buy .in-box small { margin-left: 4px; font-size: 13px; font-weight: 600; opacity: .75; }
+  .st-buy .in-ask { margin-top: 20px; font-size: 14.5px; font-weight: 700; line-height: 1.5; word-break: keep-all; }
+  .st-buy .in-yn { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .st-buy .in-yn .btn { margin: 0; }
+  .st-buy.selling { display: flex; flex-direction: column; width: min(520px, 46vw); height: min(720px, 100% - 150px); }
+  .st-buy.selling[hidden], .in-sell[hidden] { display: none; }
+  .in-sell { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 24px 16px; }
+  .in-sell .sell { margin-top: 0; min-height: 100%; display: flex; flex-direction: column; }
+  .in-sell .sell[hidden], .in-sell .sell h2 { display: none; }
+  .in-sell .sell .cards { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); align-content: start; flex: 1; }
+  .in-sell .sellbar { bottom: 0; }
   @media (prefers-reduced-motion: no-preference) {
     .st-buy { animation: st-in .55s var(--ease) .35s backwards; }
     @keyframes st-in { from { opacity: 0; transform: translateX(24px); } }
@@ -709,6 +723,10 @@
     .st-buy .vend-pick .price { margin-top: 6px; }
     .st-buy .vend-pick .buy { margin-top: 12px; }
     .st-buy .vend-pick .hint { margin-top: 8px; }
+    .st-buy .in-ask { margin-top: 12px; }
+    .st-buy.selling { width: auto; height: 64%; }
+    .in-sell { padding: 0 18px 12px; }
+    .in-sell .sell-grades { margin-inline: -18px; padding: 2px 18px; }
     @media (prefers-reduced-motion: no-preference) { @keyframes st-in { from { opacity: 0; transform: translateY(24px); } } }
   }
 
@@ -861,6 +879,8 @@
     box-shadow: 0 16px 40px -18px rgb(14 12 24 / .6); font-variant-numeric: tabular-nums; }
   .sellbar span { font-size: 14px; font-weight: 600; }
   .sellbar b { font-size: 16px; }
+  .sellbar small { display: block; font-size: 12.5px; font-weight: 600; opacity: .8; }
+  .sellbar small[hidden] { display: none; }
   .sellbar .btn { height: 40px; background: #f6f7f9; color: var(--ink); }
 
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 12px); opacity: 0; pointer-events: none;
@@ -1156,6 +1176,27 @@
           </div>
         </section>
 
+        <!-- inside a shop (shop3d.js, '#inside=<id>') -->
+        <section class="room street" id="inside" tabindex="-1" aria-label="상점 안" hidden>
+          <div class="room-stage" id="inside-stage"></div>
+          <button class="btn st-near" id="in-tag" type="button" hidden></button>
+          <aside class="st-buy" id="in-buy" aria-labelledby="in-buy-t" hidden>
+            <div class="st-head"><h2 id="in-buy-t"></h2><button id="in-close" type="button" aria-label="닫기"><i class="ph ph-x" aria-hidden="true"></i></button></div>
+            <div class="vend-pick" id="in-pick" aria-live="polite"></div>
+            <div class="in-sell" id="in-sell" hidden></div>
+          </aside>
+          <div class="room-bar">
+            <button class="btn btn-line" id="in-out" type="button"><i class="ph ph-arrow-left" aria-hidden="true"></i>거리로</button>
+            <button class="btn btn-main" id="in-list" type="button"><i class="ph ph-storefront" aria-hidden="true"></i>상점 보기</button>
+          </div>
+          <div class="room-top">
+            <dl class="room-stat">
+              <div><dt><i class="ph ph-coins" aria-hidden="true"></i><span class="sr">골드</span></dt><dd id="i-gold">0G</dd></div>
+              <div><dt><i class="ph ph-package" aria-hidden="true"></i><span class="r-k">구매 횟수</span></dt><dd id="i-visits">0<span>/4</span></dd></div>
+            </dl>
+          </div>
+        </section>
+
         <div class="shops" id="shops" hidden>
         <button class="to-room" id="go-room" type="button"><i class="ph ph-arrow-left" aria-hidden="true"></i><span>쇼룸으로</span></button>
         <div class="spots" role="tablist" aria-label="상점" id="spots"></div>
@@ -1187,7 +1228,7 @@
           </div>
           <div class="cards" id="sell-cards"></div>
           <div class="sellbar" id="sellbar" hidden>
-            <span><b id="sell-n">0</b>장 · <b id="sell-g">0</b>G</span>
+            <span><b id="sell-n">0</b>장 · <b id="sell-g">0</b>G<small id="sell-warn" hidden>판 카드는 되돌릴 수 없어요.</small></span>
             <button class="btn" id="sell-go" type="button">매입하기</button>
           </div>
         </section>
@@ -1280,9 +1321,9 @@
   const HIT = new Set(['RR', 'RRR', 'ACE', 'K', 'S', 'AR', 'CHR', 'MA', 'PIKA', 'CLS', 'SR', 'CSR', 'SSR', 'HR', 'SAR', 'UR', 'BWR', 'MUR', 'FUR', 'RGB']);
 
   function paintStatus() {
-    $('gold').textContent = $('r-gold').textContent = $('s-gold').textContent = fmt(status.gold) + 'G';
+    $('gold').textContent = $('r-gold').textContent = $('s-gold').textContent = $('i-gold').textContent = fmt(status.gold) + 'G';
     // a test account (supabase/009) has no daily limits
-    $('visits').innerHTML = $('r-visits').innerHTML = $('s-visits').innerHTML = status.tester ? '무제한' : `${status.visitsLeft}<span>/4</span>`;
+    $('visits').innerHTML = $('r-visits').innerHTML = $('s-visits').innerHTML = $('i-visits').innerHTML = status.tester ? '무제한' : `${status.visitsLeft}<span>/4</span>`;
     $('boxes').innerHTML = status.tester ? '무제한' : `${status.boxesLeft}<span>/3</span>`;
     const d = $('daily'); d.disabled = status.dailyTaken;
     d.innerHTML = status.dailyTaken ? '<i class="ph ph-check" aria-hidden="true"></i>오늘 출석 완료'
@@ -1456,9 +1497,10 @@
   // out: bought at the machine on the street, which has its own shelf, panel and 3D machine
   async function open(unit, pack, out = false) {
     if (busy) return;
+    const here = out === 'room'; if (here) out = false;     // 'room': inside the shop, whose panel has asked already
     const at = out ? 'vending' : spot, p = (out ? stShelf : shelf).find(x => x.id === pack); if (!p) return;
-    const reload = () => out ? loadStreetShelf() : spot === 'vending' ? loadShelf() : paintShelf();
-    if (unit === 'box' && !confirm(`${p.name} 박스(${p.box}팩)를 ${fmt(p.price * p.box)}G에 살까요?`)) return;
+    const reload = () => here ? (paintShelf(), paintIn()) : out ? loadStreetShelf() : spot === 'vending' ? loadShelf() : paintShelf();
+    if (unit === 'box' && !here && !confirm(`${p.name} 박스(${p.box}팩)를 ${fmt(p.price * p.box)}G에 살까요?`)) return;
     busy = true;
     document.querySelectorAll('[data-open]').forEach(b => b.disabled = true);
     const count = unit === 'pack' ? qtyOf(p) : 1;
@@ -1474,8 +1516,8 @@
     else if (spot === 'vending' && v3 && !$('vend').hidden) await v3.vend(pack, (data.packs || []).length || 1).catch(() => {});
     qty.delete(pack);
     busy = false;
-    if (out) paintStreetPick();
-    const after = () => { if (!out) paintResult(data, unit); else if (atMachine()) $('st-pick').querySelector('[data-open]:not(:disabled)')?.focus(); };
+    if (out) paintStreetPick(); if (here) paintIn();
+    const after = () => { if (here) { if (inMode() === 'buy') ($('in-pick').querySelector('[data-open]:not(:disabled)') || $('in-close')).focus(); } else if (!out) paintResult(data, unit); else if (atMachine()) $('st-pick').querySelector('[data-open]:not(:disabled)')?.focus(); };
     if (window.GameOpen) {
       window.GameOpen.play({ packs: data.packs || [], pack: { id: data.pack, name: p.name }, cards: DATA.cards[data.pack] || {},
         unit, count: data.count || 1, bonus: !!data.bonus, date: p.date, onClose: after });
@@ -1516,7 +1558,9 @@
     el.querySelector('.count').textContent = `${on ? `${on}/` : ''}${g.ids.length}`;
     el.querySelector('.pick').setAttribute('aria-label', `${c?.name || ''} ${fmt(priceOf(g))}G, ${g.ids.length}장 중 ${on}장 담음`);
   }
+  let sellAsk = false;                                       // inside the shop the bar itself asks once more, not the browser
   function paintSellBar() {
+    if (sellAsk) { sellAsk = false; $('sell-go').textContent = '매입하기'; $('sell-warn').hidden = true; }
     let n = 0, g = 0;
     for (const grp of groups()) { const on = picked.get(key(grp.set, grp.n)) || 0; n += on; g += on * priceOf(grp); }
     $('sell-n').textContent = fmt(n); $('sell-g').textContent = fmt(g);
@@ -1550,7 +1594,8 @@
     const ids = [];
     for (const g of groups()) ids.push(...g.ids.slice(0, picked.get(key(g.set, g.n)) || 0));
     if (!ids.length) return;
-    if (!confirm(`카드 ${ids.length}장을 ${$('sell-g').textContent}G에 팔까요? 판 카드는 되돌릴 수 없어요.`)) return;
+    if (inMode() === 'sell') { if (!sellAsk) { sellAsk = true; $('sell-go').textContent = '정말 팔기'; $('sell-warn').hidden = false; return; } }
+    else if (!confirm(`카드 ${ids.length}장을 ${$('sell-g').textContent}G에 팔까요? 판 카드는 되돌릴 수 없어요.`)) return;
     busy = true; $('sell-go').disabled = true;
     const { data, error } = await A.game.rpc('game_sell', { p_ids: ids });
     busy = false; $('sell-go').disabled = false;
@@ -2787,7 +2832,7 @@
   // or endless load): straight on to the shops. streetRun marks the latest way out, so one that was left meanwhile drops itself.
   // '#street-vending' is the same street, standing at its machine
   const onStreet = () => /^#street(-vending)?$/.test(location.hash), atMachine = () => location.hash === '#street-vending';
-  const away = () => onStreet() || !!shopOf();               // anywhere but the showroom
+  const away = () => onStreet() || !!insideOf() || !!shopOf();               // anywhere but the showroom
   const sfxMod = () => import('./room-sound.js?v=20261223d');   // the very module room3d.js plays through
   let street = null, streetOn = false, streetRun = 0, wayAt = 0, wayT = 0, doorSfx = null, leaving = false;
   const wayFill = p => { const v = Math.round(p * 100); $('way').setAttribute('aria-valuenow', v); $('way-fill').style.transform = `translateX(${v - 100}%)`; };
@@ -2799,6 +2844,97 @@
     w.classList.remove('off'); wayFill(0.06);
   }
   function hideWay() { const w = $('way'); if (w.hidden) return; w.classList.add('off'); clearTimeout(wayT); wayT = setTimeout(() => { w.hidden = true; }, 420); }
+  // inside a shop ('#inside=<id>', shop3d.js). The shops in ROOMS have a room; the others' doors still lead to the list ('#shop=<id>'),
+  // which is also where one lands when the room can't be drawn
+  const ROOMS = new Set(['cardraw']), insideOf = () => { const m = location.hash.match(/^#inside=([a-z]+)(?:-buy|-sell)?$/); return m && ROOMS.has(m[1]) ? m[1] : null; };
+  let inside = null, insideId = null, insideRun = 0;
+  function closeInside() { if (!insideId) return; insideRun++; paintInside(null); inside?.dispose(); inside = null; insideId = null; $('in-tag').hidden = true; $('inside').hidden = true; }
+  // at a pack ('#inside=<id>-buy') or at the counter ('-sell'): the panel beside it. The phone's back button closes it, like the machine's
+  const inMode = () => (/^#inside=[a-z]+-(buy|sell)$/.exec(location.hash) || [])[1] || null;
+  let inPack = null, inNear = null, inPushed = false, inBox = false, inOpen = null, inFit = '';   // inBox: the box was pressed and the panel asks once more; inOpen: what the panel shows
+  function paintIn() {
+    const p = shelf.find(x => x.id === inPack), el = $('in-pick'); if (inMode() !== 'buy' || !status || !p) return;
+    const cost = p.price * p.box, canPack = status.visitsLeft > 0 && status.gold >= p.price, canBox = status.boxesLeft > 0 && status.gold >= cost, [y, m] = p.date.split('-');
+    const why = status.gold < p.price ? '골드가 모자라요.' : status.visitsLeft <= 0 ? '오늘 낱팩 구매 횟수를 다 썼어요.' : '낱팩은 하나에 구매 횟수 1회가 들어요.';
+    const boxWhy = !p.boxes ? '' : status.tester ? '' : status.boxesLeft <= 0 ? ' 오늘 살 수 있는 박스를 다 샀어요.' : ` 박스는 오늘 ${status.boxesLeft}번 더 살 수 있어요.`;
+    el.innerHTML = `<div class="pick-top">
+        <div class="pick-art"><img src="assets/sets/pokemon/${esc(p.id)}.png?v=20261210a" alt="" width="220" height="446" decoding="async" onerror="this.remove()"></div>
+        <div><h3>${esc(p.name)}</h3><p class="sub">${esc(p.kind)} · ${p.cards}장 · ${+y}년 ${+m}월</p>
+          <p class="price">1팩 ${fmt(p.price)}G${p.price !== p.list ? `<s>정가 ${fmt(p.list)}G</s>` : ''}</p></div>
+      </div>` + (inBox && canBox ? `<p class="in-ask">박스(${p.box}팩)를 ${fmt(cost)}G에 살까요?</p>
+      <div class="in-yn"><button class="btn btn-line" type="button" data-nobox>취소</button><button class="btn btn-main" type="button" data-open="box" data-pack="${esc(p.id)}">박스 사기</button></div>`
+      : `<div class="buy">${canPack ? qtyHTML(p) : ''}<button class="btn btn-main" type="button" data-open="pack" data-pack="${esc(p.id)}" ${canPack ? '' : 'disabled style="grid-column: 1 / -1"'}>${packLabel(p, canPack ? qtyOf(p) : 1, false)}</button></div>
+      ${p.boxes ? `<button class="btn btn-line in-box" type="button" data-box ${canBox ? '' : 'disabled'}>박스 <small>${p.box}팩 ${fmt(cost)}G</small></button>` : ''}
+      <p class="hint">${why}${boxWhy}</p>`);
+  }
+  function paintInside(mode) {                               // the panel itself; the selling section is the shop page's own, moved in and back
+    const b = $('in-buy'); inOpen = mode; b.hidden = !mode; b.classList.toggle('selling', mode === 'sell'); $('inside').classList.toggle('buying', !!mode);
+    $('in-pick').hidden = mode === 'sell'; $('in-sell').hidden = mode !== 'sell';
+    if (mode === 'sell') { $('in-sell').append($('sell')); $('sell').hidden = false; } else if ($('sell').parentNode === $('in-sell')) { $('shops').append($('sell')); if (DATA) paintSellBar(); }
+    if (mode) $('in-buy-t').textContent = mode === 'sell' ? '카드 매입' : SPOTS.find(x => x.id === insideId).name;
+  }
+  function syncInside(now) {                                 // the hash says where one stands; back and forward go through here too
+    if (!inside) return; const mode = inMode();
+    if (mode === inOpen) return;
+    if (mode === 'buy' && !shelf.some(p => p.id === inPack)) inPack = shelf[0]?.id || null;
+    inBox = false; paintInside(mode); if (mode === 'buy') paintIn();
+    if (!inside.view(mode && { kind: mode === 'sell' ? 'sell' : 'pack', id: inPack }, now) && mode) { history.replaceState(null, '', '#inside=' + insideId); inPushed = false; paintInside(null); return; }   // nothing stands there today
+    if (mode) { $('in-tag').hidden = true; if ($('way').hidden) $('in-close').focus({ preventScroll: true }); } 
+  }
+  function toPlace(mode, id) {
+    if (busy || !inside || leaving) return; if (id) { inPack = id; inBox = false; }
+    if (inMode() === mode) { if (mode === 'buy') { paintIn(); inside.view({ kind: 'pack', id: inPack }); } return; }
+    inPushed = true; history.pushState(null, '', `#inside=${insideId}-${mode}`); syncInside();
+  }
+  function leavePlace() {
+    if (busy || !inMode()) return;
+    if (inPushed) { inPushed = false; history.back(); } else { history.replaceState(null, '', '#inside=' + insideId); syncInside(); }
+    $('inside').focus({ preventScroll: true });
+  }
+  function inInset() { const b = $('in-buy'), H = $('inside'), side = b.offsetWidth < H.clientWidth * 0.6; inFit = b.offsetWidth + 'x' + b.offsetHeight; return { right: side ? H.clientWidth - b.offsetLeft : 0, bottom: side ? 0 : H.clientHeight - b.offsetTop, top: side ? 0 : 66 }; }
+  new ResizeObserver(() => { const b = $('in-buy'); if (inside && inOpen && b.offsetHeight && inFit !== b.offsetWidth + 'x' + b.offsetHeight) inside.refit(); }).observe($('in-buy'));
+  $('in-close').addEventListener('click', leavePlace);
+  $('in-tag').addEventListener('click', () => { if (inNear) toPlace(inNear.kind === 'sell' ? 'sell' : 'buy', inNear.id); });
+  $('in-pick').addEventListener('click', e => {
+    if (step(e, paintIn, shelf, $('in-pick'))) return;
+    if (e.target.closest('[data-box]')) { inBox = true; paintIn(); $('in-pick').querySelector('[data-open]')?.focus(); return; }
+    if (e.target.closest('[data-nobox]')) { inBox = false; paintIn(); $('in-pick').querySelector('[data-box]')?.focus(); return; }
+    const b = e.target.closest('[data-open]'); if (b && !b.disabled) { inBox = false; open(b.dataset.open, b.dataset.pack, 'room'); }
+  });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented && inMode() && !document.querySelector('.go')) { e.preventDefault(); leavePlace(); } });
+  async function openInside(id) {
+    if (insideId === id) return; closeInside(); insideId = id;
+    const run = insideRun, mine = () => run === insideRun, name = SPOTS.find(x => x.id === id).name;
+    $('inside').hidden = false; $('inside').setAttribute('aria-label', name + ' 안'); showWay(name + '에 들어가는 중'); const t0 = performance.now();
+    try {
+      const [m] = await Promise.all([import('./shop3d.js?v=20261225e'), Promise.race([loadLook().catch(() => null), sleep(4000)])]);
+      if (!mine()) return;
+      if (!m.supported()) throw new Error('no webgl');
+      const s = await m.mount($('inside-stage'), id, { look: lookSaved || undefined, stale: () => !mine(), progress: p => { if (mine()) wayFill(Math.max(0.06, p * 0.9)); }, onLeave: () => { if (mine()) leaveInside(); }, tag: $('in-tag'), inset: inInset,
+        onPack: pid => { if (mine()) toPlace('buy', pid); }, onSell: () => { if (mine()) toPlace('sell'); },
+        onNear: n => { inNear = n; const b = $('in-tag'); b.hidden = !n || !!inMode(); if (n) b.innerHTML = n.kind === 'sell' ? '<i class="ph ph-coins" aria-hidden="true"></i>카드 팔기' : '<i class="ph ph-package" aria-hidden="true"></i>팩 보기'; } });
+      if (!mine()) { s?.dispose(); return; }
+      inside = s; dressShop(() => inside);
+      const goods = (async () => { for (let i = 0; i < 80 && !shelfLoad; i++) await sleep(100); await shelfLoad; if (mine()) await s.setPacks(shelf.map(p => ({ id: p.id, img: `assets/sets/pokemon/${p.id}.png?v=20261210a` }))); })().catch(err => console.warn('packs', err));
+      await Promise.all([Promise.race([goods, sleep(8000)]), sleep(noMotion.matches ? 0 : 900 - (performance.now() - t0))]);
+      if (!mine()) return;
+      wayFill(1); await sleep(noMotion.matches ? 60 : 520);
+      if (!mine()) return;
+      if (inMode()) syncInside(true); else s.arrive();
+      hideWay(); $('inside').focus({ preventScroll: true });
+    } catch (err) {
+      if (!mine()) return;
+      console.warn('shop 3d', err); fromStreet = true; closeInside(); history.replaceState(null, '', '#shop=' + id); route();
+    }
+  }
+  async function leaveInside() {                             // out by the door: the street begins outside it
+    const id = insideOf(); if (!id || leaving) return; leaving = true;
+    showWay(); await sleep(noMotion.matches ? 0 : 400); leaving = false;
+    if (insideOf() !== id) return;
+    doorIn = id; history.pushState(null, '', '#street'); route();
+  }
+  $('in-out').addEventListener('click', leaveInside);
+  $('in-list').addEventListener('click', () => { const id = insideOf(); if (id && !leaving) toShop(id); });
   function closeStreet() { streetRun++; street?.dispose(); street = null; streetOn = false; $('street').hidden = true; $('st-vend').hidden = true; paintMachine(false); }
   // the machine on the street: its shelf of the day, the pack chosen, and the panel beside it
   let stId = null, stPushed = false;
@@ -2837,15 +2973,15 @@
     while (got.length < n + 12 && games.some(g => g.length)) for (const g of games) if (g.length) got.push(g.pop());
     return [...Array.from({ length: 48 }, (_, k) => got[k % n]), ...got.slice(n, n + 12)];      // a phone fetches half and shows them twice; the last ones stand in for a missing picture
   }
-  async function dressShop() {
-    if (!street || !DATA) return;
-    const here = street; shopCards ||= await fetch(SHOP_CARDS).then(r => r.ok ? r.json() : null).catch(() => null);
-    if (street !== here) return;
+  async function dressShop(at = () => street) {              // the street's fronts, or the shop one stands in: both keep the same places
+    const here = at(); if (!here || !DATA) return;
+    shopCards ||= await fetch(SHOP_CARDS).then(r => r.ok ? r.json() : null).catch(() => null);
+    if (at() !== here) return;
     const worth = c => DATA.buyback[c.grade] || 0, all = shuffled(Object.values(DATA.cards).flatMap(s => Object.values(s)).filter(c => TOP.has(c.grade) && c.img));
     const front = all.slice(0, 36), best = [...front].sort((a, b) => worth(b) - worth(a)).slice(0, 3), rest = front.filter(c => !best.includes(c));
     const kinds = matchMedia('(pointer: coarse)').matches ? 7 : 11;                             // a phone fetches fewer pictures: the sides of a table repeat its front
     const cards = [0, 1, 2].flatMap(t => [best[t], ...Array.from({ length: 11 }, (_, k) => rest[t * 11 + k % kinds])]);   // the rarest three stand on top of the three round tables
-    street.setGoods({ cards: [...cards, ...all.slice(36, 48)].map(c => c.img), singles: pickSingles(all.slice(48).map(c => c.img)), packs: shuffled(DATA.packs.map(p => ({ id: p.id, img: `assets/sets/pokemon/${p.id}.png?v=20261210a` }))) }).catch(err => console.warn('goods', err));
+    here.setGoods({ cards: [...cards, ...all.slice(36, 48)].map(c => c.img), singles: pickSingles(all.slice(48).map(c => c.img)), packs: shuffled(DATA.packs.map(p => ({ id: p.id, img: `assets/sets/pokemon/${p.id}.png?v=20261210a` }))) }).catch(err => console.warn('goods', err));
   }
   async function openStreet() {
     if (street || streetOn) return; streetOn = true;
@@ -2882,6 +3018,7 @@
     try {
       await sleep(noMotion.matches ? 0 : 420);               // fully over the street before it is taken down
       if (street !== here || run !== wayRun) return;
+      if (ROOMS.has(id)) { doorIn = id; history.pushState(null, '', '#inside=' + id); route(); return; }   // the room keeps the loading up until it is drawn
       doorIn = id; toShop(id); wayFill(0.55);
       await Promise.all([Promise.race([shelfLoad, sleep(8000)]), sleep(noMotion.matches ? 0 : 900)]).catch(() => {});
       if (!mine()) return;
@@ -2898,17 +3035,18 @@
   const toRoom = () => { history.pushState(null, '', location.pathname + location.search); route(); $('go-shop').focus(); };
 
   function route() {
-    const s = shopOf(), st = onStreet();
-    if (s && streetOn) fromStreet = true; else if (!s && !st) { fromStreet = false; doorIn = null; }
+    const s = shopOf(), st = onStreet(), ins = insideOf();
+    if (s && (streetOn || insideId)) fromStreet = true; else if (!s && !st && !ins) { fromStreet = false; doorIn = null; }
     paintBack();
-    $('room').hidden = !!s || st; $('shops').hidden = !s;
+    $('room').hidden = !!s || st || !!ins; $('shops').hidden = !s;
     document.body.classList.toggle('in-room', !s);
+    if (!ins) closeInside();
     if (!st) { closeStreet(); if (!(s && passing === wayRun)) hideWay(); }   // on the way into a shop the loading stays until its shelf is in
-    if (s || st) {
+    if (s || st || ins) {
       closeExpand(true); exReopen = false; exBusy = false; $('ex-close').disabled = false; $('ex-buy').disabled = false; $('room-freeze').hidden = true;
       room?.dispose(); room = null; paintEdit({ on: false }); paintFocus(null); closePicker(true); paintDress(false);   // one live 3D scene at a time (phones); unsaved placing is dropped
       if (!attEl.hidden && !document.querySelector('.go')) closeAtt();
-      if (st) { openStreet(); syncMachine(); } else if (s !== spot || !$('shelf').innerHTML) pick(s);
+      if (st) { openStreet(); syncMachine(); } else if (ins) { doorIn = ins; if (ins !== spot || !shelfLoad) pick(ins); openInside(ins); syncInside(); } else if (s !== spot || !$('shelf').innerHTML) pick(s);
     } else {
       mountRoom(); maybeAttend();
       if (attDone && packsLeft > 0 && attEl.hidden) startRain();   // packs not caught yet rain again on the way back
@@ -2940,7 +3078,7 @@
     if (!s) { $('gate').hidden = false; return; }
     $('play').hidden = false;
     loadLook();                                             // the chibi's look, for whichever 3D scene opens first
-    spot = shopOf() || spot;
+    spot = shopOf() || insideOf() || spot;
     route();
     paintSpots();
     $('shelf').innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
@@ -2952,7 +3090,7 @@
       $('shelf').innerHTML = `<p class="empty">${esc(st.error ? errText(st.error) : '팩 정보를 불러오지 못했어요. 새로고침해 주세요.')}</p>`;
       return;
     }
-    DATA = data; status = st.data; paintStatus(); loadShelf(); paintStreetPick(); dressShop();
+    DATA = data; status = st.data; paintStatus(); loadShelf(); paintStreetPick(); dressShop(); dressShop(() => inside);
     maybeAttend();
     room?.refreshCards();                                   // stand cards need the card list for their pictures
     if (spot === 'cardraw') loadOwned();
