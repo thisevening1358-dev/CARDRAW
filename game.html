@@ -178,7 +178,7 @@
     background: color-mix(in srgb, var(--room-bg, #fff) 72%, transparent); backdrop-filter: blur(10px);
     border: 1px solid color-mix(in srgb, var(--room-ink) 12%, transparent); box-shadow: 0 14px 30px -18px rgb(14 12 24 / .45); }
   .room { --room-bg: #f8f9fc; } .room.dark { --room-bg: #282d37; }
-  .inv button { flex: none; width: 88px; display: grid; justify-items: center; gap: 2px; padding: 8px 6px 8px; border-radius: 12px; cursor: pointer;
+  .inv button { flex: none; word-break: keep-all; width: 88px; display: grid; justify-items: center; gap: 2px; padding: 8px 6px 8px; border-radius: 12px; cursor: pointer;
     border: 1px solid transparent; background: none; color: var(--room-ink); font: inherit; font-size: 12.5px; font-weight: 600;
     transition: background .2s, border-color .2s, transform .15s; }
   .inv button i { font-size: 24px; }
@@ -387,6 +387,15 @@
   .sv-name { margin: 0; padding: 8px 16px; border-radius: 14px; text-align: right; color: var(--room-ink); font-size: 15px; font-weight: 700; line-height: 1.35;
     background: color-mix(in srgb, var(--room-bg) 84%, transparent); backdrop-filter: blur(10px); }
   .sv-name small { display: block; font-size: 12.5px; font-weight: 500; color: var(--room-soft); }
+  .sv-title { display: flex; align-items: center; gap: 8px; }
+  .sv-led { flex: none; width: 48px; height: 48px; padding: 0; border-radius: 999px; display: grid; place-items: center; cursor: pointer; font-size: 20px; color: var(--room-ink);
+    border: 1px solid color-mix(in srgb, var(--room-ink) 16%, transparent); background: color-mix(in srgb, var(--room-bg) 84%, transparent); backdrop-filter: blur(10px);
+    transition: background .25s, color .25s, border-color .25s, transform .15s; animation: r-rise .55s var(--spring) .4s backwards; }
+  .sv-led[hidden] { display: none; }
+  .sv-led:hover { background: var(--room-bg); }
+  .sv-led:active { transform: scale(.94); }
+  .sv-led[aria-pressed="true"] { background: var(--on); color: var(--on-ink); border-color: transparent; }
+  .sv-led:focus-visible { outline: 2px solid var(--room-ink); outline-offset: 2px; }
   .sv-acts { display: flex; gap: 8px; }
   .sv-acts .btn { height: 48px; padding: 0 22px; box-shadow: 0 14px 30px -14px rgb(14 12 24 / .5); }
   .sv-acts .btn[hidden] { display: none; }
@@ -395,7 +404,9 @@
   @media (max-width: 640px) {   /* the card's name on its own row, back and the card buttons under it */
     .stand-view { display: grid; grid-template-columns: auto 1fr; grid-template-areas: "name name" "back acts"; gap: 12px; }
     .sv-info { display: contents; }
-    .sv-name { grid-area: name; justify-self: center; text-align: center; }
+    .sv-title { grid-area: name; justify-self: center; }
+    .stand-view .sv-info > .sv-name { grid-area: name; justify-self: center; }
+    .sv-name { text-align: center; }
     .sv-back { grid-area: back; }
     .sv-acts { grid-area: acts; justify-content: flex-end; }
     .sv-acts .btn { padding: 0 18px; }
@@ -992,7 +1003,10 @@
           <div class="stand-view" id="stand-view" hidden>
             <button type="button" class="sv-back" id="sv-back"><i class="ph ph-arrow-left" aria-hidden="true"></i>뒤로</button>
             <div class="sv-info">
-              <p class="sv-name" id="sv-name" aria-live="polite"></p>
+              <div class="sv-title">
+                <button type="button" class="sv-led" id="sv-led" aria-label="거치대 조명" title="거치대 조명" aria-pressed="false" hidden><i class="ph ph-lightbulb" aria-hidden="true"></i></button>
+                <p class="sv-name" id="sv-name" aria-live="polite"></p>
+              </div>
               <div class="sv-acts">
                 <button class="btn btn-line" id="sv-out" type="button" hidden>빼기</button>
                 <button class="btn btn-main" id="sv-pick" type="button"><i class="ph ph-cards" aria-hidden="true"></i><span>카드 고르기</span></button>
@@ -1429,6 +1443,10 @@
     busy = false; $('sell-go').disabled = false;
     if (error) { toast(errText(error), true); return; }
     status = data.status; paintStatus(); paintShelf();
+    if (roomData?.items) {                                   // a card sold off a stand leaves it (the server's list drops it too)
+      const gone = new Set(ids);
+      roomData.items = roomData.items.map(({ card, cards, ...it }) => ({ ...it, ...(card && !gone.has(card) ? { card } : {}), ...(cards ? { cards: cards.map(c => gone.has(c) ? null : c) } : {}) }));
+    }
     toast(`${fmt(data.sold)}장을 팔아 ${fmt(data.gold)}G를 받았어요.`);
     loadOwned();
   }
@@ -1972,19 +1990,33 @@
     $('room').classList.toggle('focused', on);
     $('stand-view').hidden = !on;
     if (!on) return;
+    const led = $('sv-led'), lit = !!st.led;                 // only the two big cases have a light
+    led.hidden = st.led == null; led.setAttribute('aria-pressed', String(lit)); led.firstElementChild.className = `${lit ? 'ph-fill' : 'ph'} ph-lightbulb`;
+    const whole = st.slots && st.slot == null;               // a stand with several places, all of it in view
+    if (whole) {
+      $('sv-name').innerHTML = `${esc(R3.CATALOG[st.type].name)}<small>${fmt(st.slots)}칸 중 ${fmt(st.filled)}칸에 카드가 있어요</small>`;
+      $('sv-pick').querySelector('span').textContent = '빈칸에 꽂기';
+      $('sv-pick').hidden = st.filled >= st.slots; $('sv-out').hidden = true;
+      return;
+    }
+    $('sv-pick').hidden = false;
     const c = st.card ? cardInfo(st.card) : null;
     $('sv-name').innerHTML = st.card
       ? `${esc(c?.name || '카드')}<small>${esc(c?.grade ? `${GRADE_LABEL[c.grade] || c.grade} 등급` : '거치된 카드')}</small>`
-      : `빈 거치대<small>모은 카드 하나를 꽂아 둘 수 있어요</small>`;
+      : st.slots ? `${fmt(st.slot + 1)}번째 칸<small>비어 있어요</small>` : `빈 거치대<small>모은 카드 하나를 꽂아 둘 수 있어요</small>`;
     $('sv-pick').querySelector('span').textContent = st.card ? '카드 변경' : '카드 고르기';
     $('sv-out').hidden = !st.card;
   }
-  $('sv-back').addEventListener('click', () => { closePicker(true); room?.unfocus(); $('go-shop').focus(); });
-  $('sv-pick').addEventListener('click', openPicker);
+  $('sv-back').addEventListener('click', () => { closePicker(true); room?.unfocus(); if (!room?.focused()) $('go-shop').focus(); });
+  $('sv-led').addEventListener('click', () => room?.toggleLed());
+  $('sv-pick').addEventListener('click', () => {
+    if (room && !room.focusedSlot()) room.slot(room.emptySlot());   // the whole stand in view: up to its first empty place
+    openPicker();
+  });
   $('sv-out').addEventListener('click', () => putCard(null));
   // the cards that may go in this stand: owned copies not already in another stand, grouped by card, priciest first
   function pickable() {
-    const used = new Set((room?.layout() || []).map(i => i.card).filter(Boolean));
+    const used = new Set((room?.layout() || []).flatMap(i => [i.card, ...(i.cards || [])]).filter(Boolean));
     const mine = room?.focusedCard();
     const m = new Map();
     for (const r of roomCards || []) {
@@ -2028,13 +2060,14 @@
   $('pk-close').addEventListener('click', () => closePicker());
   $('picker').addEventListener('click', e => {
     if (e.target === $('picker')) return closePicker();
-    if (e.target.closest('#pk-shop')) { closePicker(true); room?.unfocus(); $('go-shop').click(); return; }
+    if (e.target.closest('#pk-shop')) { closePicker(true); room?.unfocus(true); $('go-shop').click(); return; }
     const b = e.target.closest('.pk-card'); if (!b) return;
     closePicker();
     if (b.dataset.id) putCard(b.dataset.id);                 // the card already here: nothing to change
   });
   $('picker').addEventListener('keydown', e => {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closePicker(); }
+    if (e.key.startsWith('Arrow')) e.stopPropagation();      // they scroll the sheet, not the places of the stand behind it
     if (e.key === 'Tab') {                                   // keep the keyboard inside the sheet
       const f = [...$('picker').querySelectorAll('button:not(:disabled)')];
       if (!f.length) return;
@@ -2043,12 +2076,17 @@
     }
   });
   // put a card in (or take it out of) the focused stand and save the room; on a refusal it goes back
-  async function putCard(id) {
+  let cardSave = Promise.resolve();                          // one save at a time: each sends the whole layout
+  function putCard(id) {
     if (!room) return;
     if (!roomSaves) { toast('지금은 거치대를 저장할 수 없어요. 잠시 뒤 다시 시도해 주세요.', true); return; }
-    const before = room.setCard(id);
-    const { data, error } = await A.game.rpc('game_room_save', { p_items: room.layout() });
-    if (error || !data) { room.setCard(before); toast(error ? errText(error) : '거치대를 저장하지 못했어요.', true); return; }
+    const was = room, at = was.focusedSlot(); if (!at) return;
+    const before = was.setCard(id, at);
+    cardSave = cardSave.then(() => saveCard(was, at, id, before)).catch(() => {});
+  }
+  async function saveCard(was, at, id, before) {
+    const { data, error } = await lookRpc('game_room_save', { p_items: was.layout() });
+    if (error || !data) { was.setCard(before, at); toast(error ? errText(error) : '거치대를 저장하지 못했어요.', true); return; }
     roomData = { ...roomData, ...data };
     toast(id ? '카드를 거치대에 꽂았어요.' : '거치대에서 카드를 뺐어요.');
   }
@@ -2369,7 +2407,7 @@
     if (room || roomLoad) return;
     if ($('room-freeze').hidden) $('room-stage').classList.add('loading');   // after 넓히기 the old room's last frame stands in
     loadRoomCards();
-    roomLoad = Promise.all([import('./room3d.js?v=20261224k'), loadRoom(), loadLook().catch(() => null)]).then(async ([m, rd]) => {
+    roomLoad = Promise.all([import('./room3d.js?v=20261224u'), loadRoom(), loadLook().catch(() => null)]).then(async ([m, rd]) => {
       if (!m.supported()) { no3d(); return; }
       R3 = m;
       const r = await m.mount($('room-stage'), {

@@ -34,7 +34,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 const KIT = 'assets/3d/room_kit.glb?v=20261220a';
 const PART_T = 0.08, PART_H = 2.2;                   // 가벽: 8 cm thick, as tall as the room's own walls (owner's call)
 export const CATALOG = {
-  stand_card:   { glb: 'assets/3d/stand_card.glb?v=20261220a',   name: '카드 거치대', kind: 'prop',      size: [0.24, 0.2] },
+  stand_card:   { glb: 'assets/3d/stand_card.glb?v=20261220a',   name: '카드 거치대', kind: 'prop',      size: [0.24, 0.2], group: 'stand', price: 5000, slots: 1 },
   futon:        { glb: 'assets/3d/futon.glb?v=20261220a',        name: '이불',        kind: 'furniture', size: [1.1, 1.45], use: 'bed', at: 0.12, h: 0.25 },
   drawer_small: { glb: 'assets/3d/drawer_small.glb?v=20261220a', name: '작은 서랍장', kind: 'furniture', size: [0.6, 0.36], use: 'wardrobe', top: 0.72 },
   // 가벽: built here from the kit's own materials (no model file), so 벽지 and paint go onto it too. It stands on a line
@@ -53,7 +53,8 @@ export const CATALOG = {
 //   prop     small things, on the floor or on a top
 // Prices per kind (G), the same as supabase/020_game_room_furniture.sql's game_room_item_price.
 export const STYLES = { medieval: '중세', gothic: '고딕', rococo: '로코코', modern: '모던', nordic: '북유럽', midcentury: '미드센추리', industrial: '인더스트리얼', korean: '자개' };
-export const SHOP = [                                // the tray's tabs, in this order
+export const SHOP = [                                // the tray's tabs, in this order (거치대: a price of its own per piece)
+  { id: 'stand', name: '거치대', icon: 'ph-cards' },
   { id: 'bed', name: '침대', icon: 'ph-bed', price: 60000 }, { id: 'seat', name: '의자', icon: 'ph-armchair', price: 40000 },
   { id: 'table', name: '테이블', icon: 'ph-desk', price: 35000 }, { id: 'storage', name: '수납장', icon: 'ph-lockers', price: 45000 },
   { id: 'shelf', name: '책장', icon: 'ph-books', price: 45000 }, { id: 'light', name: '조명', icon: 'ph-lamp', price: 25000 },
@@ -94,6 +95,20 @@ export const SHOP = [                                // the tray's tabs, in this
     else Object.assign(c, { kind: 'prop' });
     CATALOG[id] = c;
   });
+  // 거치대 (2026-12-23): card stands with several places, Card_Mount_01.. in the model from the top left. Each place holds one
+  // game card (item.cards, by place). The small ones stand on the floor or on a top like the one-card stand; the 대형 ones are
+  // furniture: on the floor only, nothing on them. eye: how steeply one looks down on it (its rows hide each other).
+  // Prices (G) are the same as in supabase/024_game_room_stands.sql.
+  // [name, width, depth, height, places, price, more]
+  const STANDS = {
+    acrylic3: ['3구 아크릴 거치대', 0.95, 0.3, 0.5, 3, 15000], case9: ['9칸 거치대', 0.9, 0.25, 1.3, 9, 35000],
+    tall: ['세로형 대형 거치대', 0.9, 0.45, 1.8, 12, 45000, { kind: 'furniture' }], step6: ['계단식 대형 거치대', 1.15, 1.2, 1.5, 24, 60000, { kind: 'furniture', eye: 0.82 }],
+    double: ['2단 대형 거치대', 1.4, 0.77, 2, 25, 80000, { kind: 'furniture' }],
+  };
+  for (const [k, [name, sx, sz, h, slots, cost, more]] of Object.entries(STANDS)) {
+    const id = `stand_${k}`, f = 'assets/3d/furniture/';
+    CATALOG[id] = { glb: `${f}${id}.glb?v=20261223b`, pic: `${f}thumbs/${id}.webp?v=20261223b`, name, group: 'stand', size: [sx, sz], h, slots, price: cost, kind: 'prop', ...more };
+  }
   // 창문 11종 (made in Blender, 2026-12-23): they hang on the room's own two walls (never on a 가벽), each at its own
   // height (sill). Origin: the middle of the foot, on the wall; front +Z. A click opens and shuts them: Door_L and Door_R
   // swing on their hinges, Slide slides, Pivot turns on its middle (its back half goes through the wall). The box one is fixed.
@@ -274,6 +289,8 @@ function buildRoom(kit, w, d) {
 // day and night (owner 2026-12-23): every time the chibi falls asleep the one turns into the other. Kept here, not in the room, so it
 // lasts when the room is built again (넓히기, back from a shop); a reload starts with day
 const sky = { to: 0, at: 0 };
+// the LED lines in the big cases, measured off the models: one rectangle a panel, [centre y, z, half width, half height, leaning back]
+const LED = { stand_tall: [[0.979, 0.066, 0.4025, 0.7815, 0]], stand_double: [[1.41, -0.25, 0.665, 0.563, 0], [0.4413, 0.1435, 0.665, 0.371, Math.PI / 6]] };
 export async function mount(host, { size = [2, 2], items = [], owned = START_OWNED, cardImage = () => null, onEdit, onFocus,
   look = null, onDress, dressInset = () => ({ right: 0, bottom: 0, top: 0 }), onExpand, onTurn, onEmote, finish = {} } = {}) {
   const late = ms => new Promise(res => setTimeout(() => res(null), ms));
@@ -544,9 +561,16 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
 
   // a window saved anywhere but on the room's two walls stays in the bag
   const onWall = it => Math.abs((it.ry & 1) ? +it.x : +it.z) < 0.01;
+  // the cards in a stand: item.card in the one-card stand, item.cards (one entry a place, null: empty) in the others.
+  // The list is never changed in place: copies of an item (the edit snapshot, a held piece) share it
+  const slotsOf = it => CATALOG[it.type].slots || 0;
+  const cardsIn = it => { const n = slotsOf(it), ok = c => typeof c === 'string' && c ? c : null;
+    return n > 1 ? { cards: Array.from({ length: n }, (_, k) => ok(it.cards?.[k])) } : { card: n ? ok(it.card) : null }; };
+  const cardAt = (it, k) => slotsOf(it) > 1 ? it.cards?.[k] : it.card;
+  const mountsOf = o => o.userData.mounts ??= (() => { const l = []; o.traverse(q => { if (/^Card_Mount/.test(q.name)) l.push(q); }); return l.sort((a, b) => a.name < b.name ? -1 : 1); })();
   let placed = items.filter(it => CATALOG[it.type] && (!isWin(it) || onWall(it))).map(it => ({ type: it.type, x: +it.x, z: +it.z, ry: (it.ry | 0) & 3,
     rf: loose(it.type) ? Math.round(((+it.rf || 0) % 90) / FINE) * FINE % 90 : 0,
-    card: it.type === 'stand_card' && typeof it.card === 'string' ? it.card : null }));
+    ...cardsIn(it) }));
   const objs = new Map();                                    // placed item -> its object in the scene
   const tex = new THREE.TextureLoader(); tex.setCrossOrigin('anonymous');
   const cardGeo = (() => {                                   // a card face with the dex's own rounded corners (4.6% of its width)
@@ -558,14 +582,14 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
     return g.translate(0, 0, 0.003);
   })();
   let version = 0;
-  const readySounds = () => sfx.preload(placed.map(it => [it.type, it.type === 'stand_card' ? 'stand' : CATALOG[it.type].use]));
+  const readySounds = () => sfx.preload(placed.flatMap(it => [slotsOf(it) ? ['stand_card', 'stand'] : [it.type, CATALOG[it.type].use], ...(LED[it.type] ? [['light_modern', 'light']] : [])]));
   async function paintItems() {
     readySounds();
     const v = ++version;
     const list = placed.slice();
     await Promise.all([...new Set(list.map(it => it.type))].map(modelOf));
     if (!alive || v !== version) return;
-    for (const [it, o] of objs) if (!list.includes(it)) { o.removeFromParent(); objs.delete(it); }
+    for (const [it, o] of objs) if (!list.includes(it)) { clearFaces(o); o.removeFromParent(); objs.delete(it); }
     for (const it of list) {
       let o = objs.get(it);
       if (!o) {
@@ -573,6 +597,7 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
         if (!m || !alive || v !== version) continue;
         o = m.clone(); o.userData.item = it; group.add(o); objs.set(it, o);
         if (isWin(it)) dressWindow(o);
+        if (LED[it.type]) dressLed(it, o);
         if (CATALOG[it.type].use === 'light') o.traverse(q => {   // its own bulb, so each lamp turns on alone
           if (q.isMesh && /Glow/.test(q.material.name)) { q.material = q.material.clone(); q.userData.glow = q.material.emissiveIntensity ?? 1; }
         });
@@ -686,33 +711,55 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
     sfx.play(it.type + (now.to ? '_open' : '_close'), { chan: key, skip: done * SWING });
   }
 
-  // each stand's own card (item.card); a card that just went in slides down into the groove
+  // a card's picture for a place in a big stand: drawn small (there are up to 25 in one), the full one only up close
+  const smallCard = url => new THREE.ImageLoader().setCrossOrigin('anonymous').loadAsync(url).then(img => {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 358;
+    const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height);
+    return new THREE.CanvasTexture(c);
+  });
+  const clearFaces = o => { o.userData.led?.forEach(m => m.dispose()); for (const m of mountsOf(o)) for (const f of m.children.filter(x => x.userData.card)) { f.material.map?.dispose(); f.material.dispose(); f.removeFromParent(); } };   // its pictures go with it
+  const faceAt = (it, k) => { const o = objs.get(it); return o && mountsOf(o)[k]?.children.find(x => x.userData.card); };
+  const wear = (m, t) => {
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    m.map?.dispose(); m.map = t; m.color.set(0xf2f0ec); m.needsUpdate = true; kick();
+  };
+  // the place looked at up close wears the full picture until the eye moves on
+  let sharp = null;
+  function sharpen(it = null, k = 0) {
+    const face = it && slotsOf(it) > 1 ? faceAt(it, k) : null, was = sharp;
+    if (was && was === face) return;
+    sharp = face || null;
+    if (was?.parent) smallCard(was.userData.card).then(t => { if (alive && was.parent && was !== sharp) wear(was.material, t); else t.dispose(); }).catch(() => {});
+    if (face) tex.loadAsync(face.userData.card).then(t => { if (alive && face.parent && sharp === face) wear(face.material, t); else t.dispose(); }).catch(() => {});
+  }
+  // each stand's cards; one that just went in (arrive: { it, k }) slides down into the groove
   function paintCards(arrive = null) {
     for (const it of placed) {
-      const o = objs.get(it); if (!o || it.type !== 'stand_card') continue;
-      const mount = o.getObjectByName('Card_Mount'), url = it.card ? cardImage(it.card) : null;
-      const old = mount?.children.find(x => x.userData.card);
-      if (old && old.userData.card === url) continue;
+     const o = objs.get(it), many = slotsOf(it) > 1; if (!o || !slotsOf(it)) continue;
+     mountsOf(o).forEach((mount, k) => {
+      const id = cardAt(it, k), url = id ? cardImage(id) : null;
+      const old = mount.children.find(x => x.userData.card);
+      if (old && old.userData.card === url) return;
       if (old) { old.material.map?.dispose(); old.material.dispose(); old.removeFromParent(); }
-      if (!url || !mount) continue;
+      if (!url) return;
       // the printed card keeps its own colours: unlit and outside the tone mapping, a shade under white so it sits in the room
       const m = new THREE.MeshBasicMaterial({ color: 0xd8d4cc, side: THREE.DoubleSide, toneMapped: false });
       const face = new THREE.Mesh(cardGeo, m);
       face.castShadow = true; face.userData.card = url;
       mount.add(face);
-      if (arrive === it && !reduce.matches) {
-        m.transparent = true; m.opacity = 0; face.position.y = CARD.h * 0.7;
+      if (arrive?.it === it && arrive.k === k && !reduce.matches) {
+        const drop = CARD.h * (many ? 0.09 : 0.7);           // in a case there is a shelf right above
+        m.transparent = true; m.opacity = 0; face.position.y = drop;
         tween(720, k => {                                    // down into the groove, then a small give as it lands
           const q = Math.max(0, (k - 0.86) / 0.14), s = Math.sin(q * Math.PI * 3) * (1 - q) * 0.07;
-          face.position.y = CARD.h * 0.7 * (1 - k); face.scale.set(1 + s * 0.6, 1 - s, 1); m.opacity = Math.min(1, k * 2.2); },
+          face.position.y = drop * (1 - k); face.scale.set(1 + s * 0.6, 1 - s, 1); m.opacity = Math.min(1, k * 2.2); },
           () => { face.scale.set(1, 1, 1); m.transparent = false; m.opacity = 1; m.needsUpdate = true; });   // opaque again, so the acrylic sorts behind it
       }
-      tex.loadAsync(url).then(t => {
-        if (!alive || !face.parent) return t.dispose();
-        t.colorSpace = THREE.SRGBColorSpace;
-        t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-        m.map = t; m.color.set(0xf2f0ec); m.needsUpdate = true; kick();
+      (many ? smallCard(url) : tex.loadAsync(url)).then(t => {
+        if (!alive || !face.parent || sharp === face) return t.dispose();
+        wear(m, t);
       }).catch(() => {});                                     // a host without CORS: a plain card stays in the stand
+     });
     }
     kick();
   }
@@ -835,6 +882,40 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
     g.fillStyle = r; g.fillRect(0, 0, 64, 64);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   })();
+  // ---- the LED line inside the frame of the two big cases: a switch in the stand's own view (api.toggleLed). The line itself
+  // shines, a soft falloff lies on the case on both sides of it (one sheet at the line, a fainter one before the door's frame),
+  // and a little light reaches the floor in front, from the lamps' pool. The sheets are drawn, not lit: the cards are unlit too
+  const LED_COLOR = new THREE.Color(0xffe6c2), LED_POWER = 2.4, LED_EDGE = 0.045;
+  const ledGeo = {};
+  function dressLed(it, o) {
+    const mats = o.userData.led = [];
+    o.traverse(q => { if (q.isMesh && q.material.name === 'M_Glow') { q.material = q.material.clone(); q.userData.led = q.material.color.clone(); } });
+    LED[it.type].forEach(([y, z, hw, hh, tilt], n) => {
+      const geo = ledGeo[it.type + n] ??= new THREE.PlaneGeometry((hw + LED_EDGE) * 2, (hh + LED_EDGE) * 2);
+      for (const [out, k, soft] of [[0.005, 0.62, 0.085], [0.036, 0.5, 0.024]]) {
+        const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false,
+          blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcColorFactor,   // screen: it lightens, never burns a card out
+          blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,   // past the walls the canvas is see-through and stays so (it went black there)
+          uniforms: { half2: { value: new THREE.Vector2(hw, hh) }, color: { value: LED_COLOR }, k: { value: 0 }, soft: { value: soft } },
+          vertexShader: 'varying vec2 p; void main() { p = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+          fragmentShader: `varying vec2 p; uniform vec2 half2; uniform vec3 color; uniform float k, soft;
+            void main() {
+              vec2 q = abs(p) - half2; float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.);   // to the line: outside +, inside -
+              float a = exp(-abs(d) / soft) * (1. - smoothstep(0., ${LED_EDGE.toFixed(3)}, d));
+              gl_FragColor = vec4(color * a * k, 1.);         // as seen on the screen: no colour conversion
+            }` });
+        m.userData.k = k; mats.push(m);
+        const g = new THREE.Mesh(geo, m); g.rotation.x = -tilt; g.position.set(0, y + Math.sin(tilt) * out, z + Math.cos(tilt) * out);
+        g.renderOrder = 4; g.visible = false; g.raycast = () => {}; g.userData.sheet = true; o.add(g);
+      }
+    });
+  }
+  function toggleLed(it) {
+    const key = lampKey(it), on = !lampOn.has(key);
+    if (on) lampOn.add(key); else lampOn.delete(key);
+    sfx.play('light_modern' + (on ? '_on' : '_off'), { chan: key });
+    ticks.add(fadeLamps); kick();
+  }
   const lampOn = new Set();                                  // keys switched on
   const lampAt = new Map();                                  // key -> when it may start to glow: a match is struck first, a chain pulled
   const STRIKE = { light_gothic: 170, light_rococo: 160, light_medieval: 200, light_korean: 180, light_nordic: 140, light_midcentury: 70 };
@@ -847,7 +928,17 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
       let halo = o.userData.halo;
       if (!halo && at) { halo = o.userData.halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); halo.scale.setScalar(0.5); at.add(halo); }
       if (halo) { halo.visible = lv > 0.01; halo.material.opacity = LAMP.halo * lv; }
-      if (lv > 0.01 && at && k < pool.length) { o.updateMatrixWorld(true); at.getWorldPosition(pool[k].position); pool[k].intensity = LAMP.power * lv * (1 + (up - 1) * 0.6); k++; }
+      if (lv > 0.01 && at && k < pool.length) { o.updateMatrixWorld(true); at.getWorldPosition(pool[k].position); pool[k].color.set(LAMP.color); pool[k].intensity = LAMP.power * lv * (1 + (up - 1) * 0.6); k++; }
+    }
+    for (const it of placed) {                               // the LED lines: what the lamps leave of the pool
+      const o = LED[it.type] && objs.get(it); if (!o?.userData.led) continue;
+      const lv = lit.get(lampKey(it)) || 0;
+      o.traverse(m => {
+        if (m.userData.sheet) m.visible = lv > 0.01;
+        else if (m.isMesh && m.userData.led) { m.material.color.copy(m.userData.led).multiplyScalar(0.4 + 0.6 * lv); m.material.emissiveIntensity = lv * up; }
+      });
+      for (const m of o.userData.led) m.uniforms.k.value = m.userData.k * lv;
+      if (lv > 0.01 && k < pool.length) { o.updateMatrixWorld(true); pool[k].color.copy(LED_COLOR); o.localToWorld(pool[k].position.set(0, 0.75, 0.75)); pool[k].intensity = LED_POWER * lv * (1 + (up - 1) * 0.6); k++; }
     }
     for (; k < pool.length; k++) pool[k].intensity = 0;
     kick();
@@ -1075,20 +1166,26 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
   // both sides are taken; { q: to stand, x, z: the edge, out: which way
   // it faces }, in the bed's own space. The nearest free one, or (at) the one the chibi is at, whatever stands there
   function edgeOf(it, at = false) {
-    const [sx, sz] = CATALOG[it.type].size, p = chibi.actor.position, off = REACH + 0.04, all = [];
+    const p = chibi.actor.position; let best = null, bd = Infinity;
+    for (const e of edgesOf(it, at)) {
+      const d = (e.q.x - p.x) ** 2 + (e.q.z - p.z) ** 2 + (e.high && !at ? 1e6 : 0);
+      if (d < bd) { bd = d; best = e; }
+    }
+    return best;
+  }
+  function edgesOf(it, at = false) {
+    const [sx, sz] = CATALOG[it.type].size, off = REACH + 0.04, all = [], got = [];
     const flat = surfaceAt(it, local(it, 0, 0.1), 0.5), foot = Math.max(...[0.72, 0.68, 0.64].map(z => surfaceAt(it, local(it, 0.15, z), 0.9)));
     const high = foot < flat + 0.06 ? 0 : foot - flat;
     for (const x of [-0.16, 0.16]) all.push({ x, z: sz / 2, out: [0, 1], high });
     for (const k of [-1, 1]) all.push({ x: k * sx / 2, z: 0.4, out: [k, 0], high: 0 });
-    let best = null, bd = Infinity;
     for (const e of all) for (let far = off; far <= off + 0.33; far += 0.04) {
       const q = local(it, e.x + e.out[0] * far, e.z + e.out[1] * far);
       if (!at && (q.x < BODY || q.x > W - BODY || q.z < BODY || q.z > D - BODY || inside(q))) continue;
-      const d = (q.x - p.x) ** 2 + (q.z - p.z) ** 2 + (e.high && !at ? 1e6 : 0);
-      if (d < bd) { bd = d; best = { ...e, q }; }
+      got.push({ ...e, q });
       break;
     }
-    return best;
+    return got;
   }
   const blend = (a, b, k) => typeof a === 'number' ? a + (b - a) * k : Array.isArray(a) ? a.map((v, n) => blend(v, b[n], k)) : Object.fromEntries(Object.keys(a).map(n => [n, blend(a[n], b[n], k)]));
   // the shapes it goes through on the bed. h: the hips over the mattress, pitch: forward from upright (a quarter turn is flat
@@ -1499,46 +1596,65 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
   }
 
   // a click on a piece out of reach: the chibi walks over first (runs if it is a tile or more away), then uses it
-  let trip = null;                                           // { it, act, to, via, run, best, stuck, front }
-  // a seat is used from its front: the free spot nearest to it there, at the end of a sofa nearer to the chibi
-  function frontOf(it) {
-    if (CATALOG[it.type].use === 'bed') return edgeOf(it)?.q || null;
-    if (isWin(it)) { const way = wayWith(it, opens(it)); return way ? local(it, ...way.pos(winT(it))) : null; }
-    const near = CATALOG[it.type].size[1] / 2 + REACH + 0.04;
+  let trip = null;                                           // { it, act, to, via, run, best, stuck, front, use: false when it only gets near }
+  // a seat is used from its front, a bed from an edge, a window from where its sash is held: the free spots there, [{ q, more }]
+  // (more: how much farther it may walk before it takes that one)
+  function frontsOf(it) {
+    if (CATALOG[it.type].use === 'bed') return edgesOf(it).map(e => ({ q: e.q, more: e.high ? 1e3 : 0 }));
+    if (isWin(it)) { const way = wayWith(it, opens(it)); return way ? [{ q: local(it, ...way.pos(winT(it))), more: 0 }] : []; }
+    const near = CATALOG[it.type].size[1] / 2 + REACH + 0.04, got = [];
     for (const lx of nearEnd(it)) for (let out = 0; out <= 0.36; out += 0.04) {
       const q = local(it, lx, near + out);
-      if (q.x >= BODY && q.x <= W - BODY && q.z >= BODY && q.z <= D - BODY && !inside(q)) return q;
+      if (q.x >= BODY && q.x <= W - BODY && q.z >= BODY && q.z <= D - BODY && !inside(q)) got.push({ q, more: out });
     }
-    return null;                                             // a table or a wall there: it is used from the side
+    return got;                                              // none: a table or a wall there, it is used from the side
   }
-  // the way there, round whatever stands in between: the shortest line over the free corners of the furniture
-  // ([]: straight on; none: what to answer when there is no way at all)
-  function wayRound(p, to, none = []) {
-    const solid = placed.filter(o => CATALOG[o.type].kind !== 'rug' && !hostOf(o)), walls = solid.map(o => boxOf(o, REACH - 0.02));
-    const misses = (u, v2, b) => {                           // the straight line misses the box
-      let t0 = 0, t1 = 1;
-      for (const [from, d, lo, hi] of [[u.x, v2.x - u.x, b.x0, b.x1], [u.z, v2.z - u.z, b.z0, b.z1]]) {
-        if (Math.abs(d) < 1e-9) { if (from <= lo || from >= hi) return true; continue; }
-        const m = (lo - from) / d, n = (hi - from) / d; t0 = Math.max(t0, Math.min(m, n)); t1 = Math.min(t1, Math.max(m, n));
-      }
-      return t0 >= t1;
-    };
-    const clear = (u, v2) => walls.every(b => misses(u, v2, b));
-    if (clear(p, to)) return [];
-    const nodes = [{ x: p.x, z: p.z, d: 0 }, { x: to.x, z: to.z, d: Infinity }];
-    for (const o of solid) {
-      const b = boxOf(o, REACH + 0.02);
-      for (const x of [b.x0, b.x1]) for (const z of [b.z0, b.z1]) if (x >= BODY && x <= W - BODY && z >= BODY && z <= D - BODY && !inside({ x, z })) nodes.push({ x, z, d: Infinity });
+  // the straight line from u to v2 misses the box
+  function misses(u, v2, b) {
+    let t0 = 0, t1 = 1;
+    for (const [from, d, lo, hi] of [[u.x, v2.x - u.x, b.x0, b.x1], [u.z, v2.z - u.z, b.z0, b.z1]]) {
+      if (Math.abs(d) < 1e-9) { if (from <= lo || from >= hi) return true; continue; }
+      const m = (lo - from) / d, n = (hi - from) / d; t0 = Math.max(t0, Math.min(m, n)); t1 = Math.min(t1, Math.max(m, n));
     }
-    for (;;) {                                               // Dijkstra
+    return t0 >= t1;
+  }
+  // every way from p, round the furniture: shortest lines over its free corners (Dijkstra, once for all the places asked for).
+  // to(q): { d: how far to walk, line: the corners on the way }, or null: no way
+  function waysFrom(p) {
+    const within = (q, b) => q.x > b.x0 && q.x < b.x1 && q.z > b.z0 && q.z < b.z1;
+    const solid = placed.filter(o => CATALOG[o.type].kind !== 'rug' && !hostOf(o)), walls = solid.map(o => boxOf(o, REACH - 0.02));
+    const start = { x: p.x, z: p.z, d: 0, in: walls.filter(b => within(p, b)) }, nodes = [start], known = [];   // in: standing in a piece, it may walk out of it
+    const clear = (u, v2) => walls.every(b => misses(u, v2, b) || (u.in && u.in.includes(b)));
+    for (const o of solid) {
+      const b = boxOf(o), can = q => q.x >= BODY && q.x <= W - BODY && q.z >= BODY && q.z <= D - BODY && !inside(q);
+      for (const [x, sx] of [[b.x0, -1], [b.x1, 1]]) for (const [z, sz] of [[b.z0, -1], [b.z1, 1]]) {   // a little off the corner, or right on it where it is that tight
+        const q = [0.02, 0.0005].flatMap(m => [0.02, 0.0005].map(n => ({ x: x + sx * (REACH + m), z: z + sz * (REACH + n), d: Infinity }))).find(can); if (q) nodes.push(q);
+      }
+    }
+    for (;;) {
       let n = null; for (const q of nodes) if (!q.done && q.d < (n ? n.d : Infinity)) n = q;
-      if (!n) return none;
-      if (n === nodes[1]) break;
-      n.done = true;
+      if (!n) break;
+      n.done = true; known.push(n);
       for (const q of nodes) { if (q.done) continue; const d = n.d + Math.hypot(q.x - n.x, q.z - n.z); if (d < q.d && clear(n, q)) { q.d = d; q.from = n; } }
     }
-    const line = []; for (let n = nodes[1].from; n !== nodes[0]; n = n.from) line.unshift(new THREE.Vector3(n.x, 0, n.z));
-    return line;
+    return {
+      to(q, under = Infinity) {                              // under: only a way shorter than this is of use
+        let last = null, bd = under;
+        for (const n of known) {                             // the nearest first
+          if (n.d >= bd) break;
+          const d = n.d + Math.hypot(q.x - n.x, q.z - n.z); if (d < bd && clear(n, q)) { bd = d; last = n; }
+        }
+        if (!last) return null;
+        const line = []; for (let n = last; n !== start; n = n.from) line.unshift(new THREE.Vector3(n.x, 0, n.z));
+        return { d: bd, line };
+      },
+    };
+  }
+  const wayRound = (p, to, none = []) => waysFrom(p).to(to)?.line || none;   // [] : straight on; none: what to answer when there is no way at all
+  // nothing of a partition wall between p and the piece: it is never used through one
+  function openTo(p, it) {
+    const b = boxOf(hostOf(it) || it), q = { x: THREE.MathUtils.clamp(p.x, b.x0, b.x1), z: THREE.MathUtils.clamp(p.z, b.z0, b.z1) };
+    return placed.every(o => !isWall(o) || o === it || misses(p, q, boxOf(o, -0.005)));
   }
   function goTo(it, act, side = false) {
     if (!chibi) return;
@@ -1546,38 +1662,49 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
     if (rest) getUp();                                       // off this one first, then over to the other
     if (mover) { mover.next = () => goTo(it, act, side); return; }
     const p = chibi.actor.position, b = boxOf(hostOf(it) || it, REACH + 0.06), cl = THREE.MathUtils.clamp, seat = /^(seat|bed|window)$/.test(CATALOG[it.type].use);
-    const front = seat && !side ? frontOf(it) : null;
-    if (front) {
-      const via = wayRound(p, front), far = Math.hypot(front.x - p.x, front.z - p.z);
-      if (far < 0.08) { trip = null; act(); return; }
+    const ways = waysFrom(p);
+    const set = (q, way, more) => {
       endEmote(false); clearTimeout(waveT);
-      const line = [...via, front];
-      trip = { it, act, to: line.shift(), via: line, front: true, run: far >= TILE && !!chibi.clips.Run_InPlace, best: Infinity, stuck: 0, side: null, aside: 0, tries: 0 };
-      kick(); return;
+      const line = [...way.line, new THREE.Vector3(q.x, 0, q.z)];
+      trip = { it, act, to: line.shift(), via: line, run: way.d >= TILE && !!chibi.clips.Run_InPlace, best: Infinity, stuck: 0, side: null, aside: 0, tries: 0, ...more };
+      kick();
+    };
+    // of these spots, the one with the shortest walk
+    const pick = spots => {
+      let got = null, bd = Infinity;
+      for (const { q, more } of spots) {
+        if (Math.hypot(q.x - p.x, q.z - p.z) + more >= bd || !openTo(q, it)) continue;
+        const way = ways.to(q, bd - more); if (way) { bd = way.d + more; got = { q, way }; }
+      }
+      return got;
+    };
+    const front = seat && !side ? pick(frontsOf(it)) : null;
+    if (front) {
+      if (front.way.d < 0.08) { trip = null; act(); return; }
+      set(front.q, front.way, { front: true }); return;
     }
-    if (p.x >= b.x0 - 0.12 && p.x <= b.x1 + 0.12 && p.z >= b.z0 - 0.12 && p.z <= b.z1 + 0.12) { trip = null; if (!seat) face(it); act(); return; }
-    // where to stand: the nearest free spot round the piece's edge (not inside a table that stands beside it)
-    let to = null, bd = Infinity;
+    if (p.x >= b.x0 - 0.12 && p.x <= b.x1 + 0.12 && p.z >= b.z0 - 0.12 && p.z <= b.z1 + 0.12 && openTo(p, it)) { trip = null; if (!seat) face(it); act(); return; }
+    // where to stand: a free spot round the piece's edge (not inside a table that stands beside it)
+    const spots = [];
     const room = q => ({ x: cl(q.x, BODY, W - BODY), z: cl(q.z, BODY, D - BODY) });
     for (let k = 0; k <= 40; k++) {
       const u = k / 40;
       for (const q of [{ x: b.x0 + (b.x1 - b.x0) * u, z: b.z0 - 0.04 }, { x: b.x0 + (b.x1 - b.x0) * u, z: b.z1 + 0.04 },
-        { x: b.x0 - 0.04, z: b.z0 + (b.z1 - b.z0) * u }, { x: b.x1 + 0.04, z: b.z0 + (b.z1 - b.z0) * u }].map(room)) {
-        const dd = (q.x - p.x) ** 2 + (q.z - p.z) ** 2;
-        if (dd < bd && !inside(q)) { bd = dd; to = q; }
-      }
+        { x: b.x0 - 0.04, z: b.z0 + (b.z1 - b.z0) * u }, { x: b.x1 + 0.04, z: b.z0 + (b.z1 - b.z0) * u }].map(room)) if (!inside(q)) spots.push({ q, more: 0 });
     }
-    if (!to) { trip = null; if (!seat) face(it); act(); return; }        // boxed in on every side: use it from here
-    to = new THREE.Vector3(to.x, 0, to.z);
-    const far = Math.hypot(to.x - p.x, to.z - p.z);
-    endEmote(false); clearTimeout(waveT);
-    trip = { it, act, to, via: [], run: far >= TILE && !!chibi.clips.Run_InPlace, best: far, stuck: 0, side: null, aside: 0, tries: 0 };
-    kick();
+    const spot = pick(spots);
+    if (spot) { set(spot.q, spot.way); return; }
+    // walled in: as near as it gets. A stand can be looked at from there, and a piece with others against every side is used from there; anything else only when it is all but in reach
+    const box = boxOf(hostOf(it) || it), gap = q => Math.hypot(q.x - cl(q.x, box.x0, box.x1), q.z - cl(q.z, box.z0, box.z1)), all = [{ q: { x: p.x, z: p.z }, g: gap(p) }];
+    for (let x = BODY; x <= W - BODY + 1e-6; x += 0.2) for (let z = BODY; z <= D - BODY + 1e-6; z += 0.2) { const q = { x, z }, g = gap(q); if (g < all[0].g && !inside(q)) all.push({ q, g }); }
+    all.sort((m, n) => m.g - n.g);
+    for (const { q, g } of all) { const way = ways.to(q); if (way) { set(q, way, { use: !!slotsOf(it) || !spots.length || (g < 0.6 && openTo(q, it)) }); return; } }
   }
   function face(it) { const a = chibi.actor; a.rotation.y = Math.atan2(it.x - a.position.x, it.z - a.position.z); }
   function travel(dt) {
     const a = chibi.actor, t = trip, dx = t.to.x - a.position.x, dz = t.to.z - a.position.z, far = Math.hypot(dx, dz);
-    const stop = use => {                                    // there (it uses the piece), or no way round (it just stops)
+    const stop = there => {                                  // there (it uses the piece), or no way round (it just stops, looking at it)
+      const use = there && t.use !== false; if (there && !use) face(t.it);
       trip = null; walking = running = false; chibi.play('Idle', 0.2); chibi.mixer.timeScale = 1;
       if (use && placed.includes(t.it)) { if (!/^(seat|bed|window)$/.test(CATALOG[t.it.type].use)) face(t.it); t.act(); }   // a seat, a bed, a window: it turns by itself
       kick();
@@ -1589,7 +1716,7 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
     if (t.stuck > 0.4) {
       if (!t.via.length && far < (t.front ? 0.15 : 0.45)) return stop(true);   // close enough to reach it
       if (t.tries >= 4 && t.front) { walking = running = false; chibi.play('Idle', 0.2); goTo(t.it, t.act, true); return; }   // no way to its front: from any side
-      if (t.tries >= 4) return stop(false);                  // walled in: never used from across the room
+      if (t.tries >= 4) return stop(!!slotsOf(t.it));        // walled in: never used from across the room, but a stand can be looked at from there
       // a side step, square to the way it wants to go: the side with room, the other side the next time
       const sx = -dz / far, sz = dx / far, sign = t.tries % 2 ? -1 : 1, p = a.position;
       const free = k => { const q = { x: p.x + sx * k * 0.35, z: p.z + sz * k * 0.35 }; return q.x > BODY && q.x < W - BODY && q.z > BODY && q.z < D - BODY && !inside(q); };
@@ -1796,7 +1923,19 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
     const b = boxOf(t, -0.005);
     return b.x1 <= W && b.z1 <= D && !placed.some(o => o !== fu && !on.includes(o) && !isRug(o) && level(t, o) && hit(b, boxOf(o, -0.005)));
   }
+  // a wide stand up on a smaller top reaches past it: not through a wall, not into what stands beside
+  const reaches = it => slotsOf(it) > 1;
+  function pokes(it, host, y) {
+    const b = boxOf(it, -0.005), y1 = y + CATALOG[it.type].h;
+    return b.x0 < 0 || b.z0 < 0 || b.x1 > W || b.z1 > D || placed.some(o => {
+      if (o === it || o === host || isRug(o) || hostOf(o) === host) return false;
+      const [o0, o1] = spanOf(o); return y < o1 - 0.005 && o0 < y1 - 0.005 && hit(b, boxOf(o, -0.005));
+    });
+  }
   function allowed(it) {
+    const up = hostOf(it);
+    if (up && reaches(it) && pokes(it, up, CATALOG[up.type].top)) return false;
+    if (it.riders?.some(r => reaches(r) && pokes(carry(r, it.from, it), it, CATALOG[it.type].top))) return false;
     const wall = isWall(it), win = isWin(it), b = boxOf(it, -0.005), host = hostOf(it), rug = isRug(it);
     for (const o of placed) {
       if (o === it || o === host) continue;
@@ -1888,12 +2027,18 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
   canvas.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; });
   canvas.addEventListener('pointerup', sfx.wake);            // before the click is acted on, below
   // outside placement mode: a stand under the pointer shows it can be opened; a click on it brings the camera close
-  const usable = e => { const it = pieceAt(e); return it && (it.type === 'stand_card' || CATALOG[it.type].use) ? it : null; };
+  const usable = e => { const it = pieceAt(e); return it && (slotsOf(it) || CATALOG[it.type].use) ? it : null; };
   canvas.addEventListener('pointermove', e => {
+    if (rack()) { hoverSlot(e); return; }
     if (edit.on || view || grow.on || e.pointerType !== 'mouse') return;
     canvas.style.cursor = usable(e) ? 'pointer' : '';
   });
   canvas.addEventListener('pointerup', e => {
+    if (rack()) {
+      if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 8) return;
+      const k = slotAt(e); if (k >= 0) api.slot(k);
+      return;
+    }
     if (edit.on || view || grow.on || !downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 8) return;
     const it = usable(e);
     if (!it) { trip = null; getUp(); return; }               // a click anywhere else gets the chibi up (or stops its walk)
@@ -1904,7 +2049,7 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
       if (use === 'light') toggleLamp(it);
       else if (use === 'window') handleWindow(it);
       else if (use === 'seat' || use === 'bed') restOn(it);
-      else if (it.type === 'stand_card') api.focus(it); else api.dress(it);
+      else if (slotsOf(it)) api.focus(it); else api.dress(it);
     });
   });
   // in 커마, a sideways drag turns the chibi round (it springs back to face the camera when the wardrobe closes)
@@ -2137,6 +2282,13 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
 
   function onEditKey(e) {
     if (view && e.key === 'Escape' && !typing(e) && !e.defaultPrevented) { e.preventDefault(); api.unfocus(); return; }
+    if (rack() && e.key.startsWith('Arrow') && !typing(e) && !e.defaultPrevented) {   // from place to place
+      e.preventDefault();
+      const n = slotsOf(view.item), row = mountsOf(objs.get(view.item)).filter((m, _, l) => Math.abs(m.position.y - l[0].position.y) < 0.01).length;
+      const to = view.slot == null ? 0 : view.slot + ({ ArrowRight: 1, ArrowLeft: -1, ArrowDown: row, ArrowUp: -row })[e.key];
+      if (to >= 0 && to < n) api.slot(to);
+      return;
+    }
     if (!edit.on || typing(e)) return;
     if (e.key === 'Escape' && edit.held) { e.preventDefault(); api.cancelHold(); }
     else if ((e.code === 'KeyR' || e.code === 'KeyQ') && edit.held && !e.ctrlKey && !e.metaKey && !e.altKey) {   // R turns right, Q left; by key, so 한글 mode works too
@@ -2176,6 +2328,63 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
     out.quat.setFromRotationMatrix(m);
     return true;
   }
+  // ---- a stand with several places: first the whole of it (view.slot null), a click on a place goes up to that one
+  const rack = () => view?.kind === 'stand' && slotsOf(view.item) > 1;
+  const slotM = new THREE.Matrix4(), slotRay = new THREE.Ray(), slotP = new THREE.Vector3(), SLOT = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+  function slotAt(e) {                                       // the place under the pointer: the nearest one the ray goes through
+    floorAt(e);
+    let best = -1, near = Infinity;
+    mountsOf(objs.get(view.item)).forEach((m, k) => {
+      slotRay.copy(ray.ray).applyMatrix4(slotM.copy(m.matrixWorld).invert());
+      if (!slotRay.intersectPlane(SLOT, slotP) || Math.abs(slotP.x) > CARD.w / 2 + 0.006 || slotP.y < -0.01 || slotP.y > CARD.h + 0.01) return;
+      const d = slotP.applyMatrix4(m.matrixWorld).distanceTo(ray.ray.origin);
+      if (d < near) { near = d; best = k; }
+    });
+    return best;
+  }
+  // the empty places show as faint cards while the stand is open; the one under the pointer a little more
+  const markMat = [0.2, 0.46].map(opacity => new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+  const markEdge = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7, depthWrite: false, toneMapped: false });
+  const markLine = new THREE.BufferGeometry().setFromPoints((() => { const p = cardGeo.parameters.shapes.getPoints(6); return [...p, p[0]].map(q => new THREE.Vector3(q.x, q.y, 0.004)); })());
+  let marks = [], over = -1;
+  function paintMarks() {
+    for (const m of marks) m.removeFromParent();
+    marks = [];
+    if (rack()) mountsOf(objs.get(view.item)).forEach((mount, k) => {
+      const empty = !cardAt(view.item, k), hot = k === over || k === view.slot;
+      if (!empty && k !== over) return;
+      const g = new THREE.Group(), line = new THREE.Line(markLine, markEdge);
+      if (empty) { const f = new THREE.Mesh(cardGeo, markMat[hot ? 1 : 0]); f.renderOrder = 3; g.add(f); }
+      line.renderOrder = 3; g.add(line); mount.add(g); marks.push(g);
+    });
+    kick();
+  }
+  function hoverSlot(e) {
+    const k = e.pointerType === 'mouse' ? slotAt(e) : -1, at = k === view.slot ? -1 : k;
+    canvas.style.cursor = at >= 0 ? 'pointer' : '';
+    if (at !== over) { over = at; paintMarks(); }
+  }
+  // something solid of a piece on the line of sight: a lamp's glow is a sprite, which needs the camera to be tested and hides nothing
+  const blocks = (sight, o) => { sight.camera = camera; return sight.intersectObject(o, true).some(h => !h.object.isSprite); };
+  function slotPose(it, k, out) {
+    const o = objs.get(it), mount = o && mountsOf(o)[k]; if (!mount) return false;
+    group.updateMatrixWorld(true);
+    const centre = mount.localToWorld(new THREE.Vector3(0, CARD.h / 2, 0)), n = new THREE.Vector3(0, 0, 1).transformDirection(mount.matrixWorld);
+    const a = angle(it), up = Math.max(0.16, Math.asin(n.y), CATALOG[it.type].eye || 0), dir = dirOf(a, up), tan = Math.tan(THREE.MathUtils.degToRad(PEEK_FOV / 2));
+    let dist = Math.max(CARD.h / 0.5 / (2 * tan), CARD.w / 0.62 / (2 * tan * camera.aspect));
+    for (const [d, c] of [[dir.x, centre.x], [dir.z, centre.z]]) if (d < -0.01) dist = Math.min(dist, Math.max(0.35, (c - 0.12) / -d));   // turned to a wall: this side of it
+    out.pos.copy(centre).addScaledVector(dir, dist);
+    const look = centre.clone(); look.y -= dist * tan * 0.2;
+    out.quat.setFromRotationMatrix(new THREE.Matrix4().lookAt(out.pos, look, new THREE.Vector3(0, 1, 0)));
+    const sight = new THREE.Raycaster(out.pos, centre.clone().sub(out.pos).normalize(), 0.02, dist);   // another piece between
+    for (const [q, s] of objs) if (q !== it && s.visible && blocks(sight, s)) { s.visible = false; hidden.push(s); }
+    return true;
+  }
+  const standPose = out => !rack() ? focusPose(view.item, out) : view.slot == null ? peekPose(view.item, out) : slotPose(view.item, view.slot, out);
+  const tellFocus = () => {
+    const it = view.item, k = view.slot, n = slotsOf(it);
+    onFocus?.(n > 1 ? { type: it.type, led: LED[it.type] ? lampOn.has(lampKey(it)) : null, slots: n, slot: k, filled: it.cards.filter(Boolean).length, card: k == null ? null : it.cards[k] } : { card: it.card });
+  };
   // a placed piece from close by, standing in front of it at about eye level. In front may be a wall (a prop turned to
   // it): then from the nearest side with room to stand. Whatever else is in the way is out of sight meanwhile
   function peekPose(it, out) {
@@ -2185,7 +2394,8 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
     for (const r of ridersOf(it)) if (objs.get(r)) box.expandByObject(objs.get(r));
     const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3()), a = angle(it);
     const [sx, sz] = CATALOG[it.type].size, tan = Math.tan(THREE.MathUtils.degToRad(PEEK_FOV / 2));
-    const want = Math.max((s.y / 2 + sz * 0.15) / (0.6 * tan), sx / 2 / (0.7 * tan * camera.aspect)) + sz / 2;
+    const many = slotsOf(it) > 1, eye = isWall(it) ? 0.05 : CATALOG[it.type].eye ?? (many ? 0.16 : 0.3);   // a stand of cards fills more of the view
+    const want = (Math.max((s.y / 2 + sz * 0.15) / ((many ? 0.74 : 0.6) * tan), sx / 2 / ((many ? 0.86 : 0.7) * tan * camera.aspect)) + sz / 2) / (many ? Math.hypot(1, eye) : 1);
     const reach = dir => {                                   // how far back one can stand that way before a wall of the room
       const x = dir.x < -0.01 ? (c.x - 0.15) / -dir.x : Infinity, z = dir.z < -0.01 ? (c.z - 0.15) / -dir.z : Infinity;
       return Math.min(x, z);
@@ -2196,16 +2406,16 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
       if (free > room + 0.05) { room = free; best = dir; }
       if (room >= want - 0.01) break;
     }
-    out.pos.copy(c).addScaledVector(best, room); out.pos.y = Math.max(0.3, c.y + room * (isWall(it) ? 0.05 : 0.3));
+    out.pos.copy(c).addScaledVector(best, room); out.pos.y = Math.max(0.3, c.y + room * eye);
     const look = c.clone(); look.y -= room * tan * 0.16;     // a little above the middle: the buttons sit below
     out.quat.setFromRotationMatrix(new THREE.Matrix4().lookAt(out.pos, look, new THREE.Vector3(0, 1, 0)));
     while (hidden.length) hidden.pop().visible = true;
     const mine = new Set([it, hostOf(it), ...ridersOf(it)]), others = [...objs].filter(([q]) => !mine.has(q));
     const sight = new THREE.Raycaster();
-    for (const [u, v] of [[0, 0], [-0.4, 0.4], [0.4, 0.4], [-0.4, -0.35], [0.4, -0.35]]) {
+    for (const [u, v] of [[0, 0], [-0.4, 0.4], [0.4, 0.4], [-0.4, -0.35], [0.4, -0.35], ...(many ? [[-0.5, 0], [0.5, 0], [-0.52, -0.48], [0.52, -0.48]] : [])]) {
       const way = c.clone().add(new THREE.Vector3(best.z * u * sx, v * s.y, -best.x * u * sx)).sub(out.pos);
       sight.far = Math.max(0.05, way.length() - sz / 2); sight.set(out.pos, way.normalize());
-      for (const [, q] of others) if (q.visible && sight.intersectObject(q, true).length) { q.visible = false; hidden.push(q); }
+      for (const [, q] of others) if (q.visible && blocks(sight, q)) { q.visible = false; hidden.push(q); }
     }
     return true;
   }
@@ -2318,13 +2528,24 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
       keys.clear(); stick.x = stick.y = 0;
       endEmote();
       if (walking && chibi) { walking = false; chibi.play('Idle', 0.2); }
-      if (!focusPose(it, camTo)) return;
-      view = { kind: 'stand', item: it }; sfx.play('stand_card', { after: 0.12 });
+      if (slotsOf(it) > 1 && !it.cards) Object.assign(it, cardsIn(it));   // a stand without its list of places counts as empty
+      view = { kind: 'stand', item: it, slot: null };
+      let ok = false; try { ok = standPose(camTo); } catch (err) { console.error('stand view', err); }
+      if (!ok) { view = null; while (hidden.length) hidden.pop().visible = true; return; }   // the room stays as it was, still in use
+      sfx.play('stand_card', { after: 0.12 });
       host.classList.add('focused');
       if (chibi) chibi.actor.visible = false;               // nothing between the eye and the stand
-      flyTo(camTo.pos, camTo.quat, 820);
-      onFocus?.({ card: it.card });
+      flyTo(camTo.pos, camTo.quat, 820, null, rack() ? PEEK_FOV : FOV);
+      over = -1; tellFocus(); paintMarks();                    // the page's buttons first: there is always a way back
     },
+    slot(k) {                                                // up to one place of the open stand (null: back to the whole of it)
+      if (!rack() || k === view.slot || !(k == null || mountsOf(objs.get(view.item))[k])) return;
+      view.slot = k; over = -1; canvas.style.cursor = '';
+      if (standPose(camTo)) flyTo(camTo.pos, camTo.quat, 520, null, PEEK_FOV);
+      sharpen(k == null ? null : view.item, k); paintMarks(); tellFocus();
+    },
+    toggleLed() { if (rack() && LED[view.item.type]) { toggleLed(view.item); tellFocus(); } },   // the open stand's own light
+    emptySlot: () => rack() ? view.item.cards.findIndex(c => !c) : -1,
     emote,
     dress(it) {                                              // 커마: up to the chibi's front
       if (edit.on || view || !chibi) return;
@@ -2357,11 +2578,12 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
     // pictures of the chibi's parts for the wardrobe grid: { key: [mesh keys] } -> { key: dataURL }, drawn from the front
     partThumbs(sets, px = 120) { if (!chibi) return {}; colourParts(chibi); return shoot(sets, px); },
     spinBack() { if (chibi) { const a = chibi.actor, r0 = a.rotation.y; let t = facing - r0; t = Math.atan2(Math.sin(t), Math.cos(t)); tween(420, k => { a.rotation.y = r0 + t * k; }); } },
-    unfocus() {
+    unfocus(all = false) {                                   // one step back: a place, its stand, the room (all: straight to the room)
       if (!view) return;
+      if (rack() && view.slot != null && !all) { api.slot(null); return; }
       const was = view.kind;
       if (was === 'dress' && view.from) sfx.play(view.from + '_close', { chan: 'closet' });
-      view = null; spin = null; canvas.style.cursor = '';
+      view = null; spin = null; over = -1; sharpen(); paintMarks(); canvas.style.cursor = '';
       host.classList.remove('focused', 'dressing');
       while (hidden.length) hidden.pop().visible = true;
       if (was === 'dress') {
@@ -2376,12 +2598,16 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
       flyTo(back.position, back.quaternion, 560, () => { if (chibi && !view) { chibi.actor.visible = true; kick(); } });
       if (was === 'stand') onFocus?.(null);
     },
-    focusedCard: () => view?.item?.card || null,
-    setCard(id) {                                            // the focused stand's card (null takes it out)
-      if (view?.kind !== 'stand') return null;
-      const it = view.item, before = it.card;
-      it.card = id || null; paintCards(it);
-      onFocus?.({ card: it.card });
+    focused: () => !!view,
+    focusedCard: () => view?.kind === 'stand' ? (rack() ? view.item.cards[view.slot] : view.item.card) || null : null,
+    // the focused place: held on to over a save, so a refused card comes out of the place it went into
+    focusedSlot: () => view?.kind === 'stand' && !(rack() && view.slot == null) ? { it: view.item, k: view.slot || 0 } : null,
+    setCard(id, at = api.focusedSlot()) {                    // the card there (null takes it out); gives back the one before
+      if (!at) return null;
+      const { it, k } = at, before = cardAt(it, k) || null;
+      if (slotsOf(it) > 1) it.cards = it.cards.map((c, n) => n === k ? id || null : c); else it.card = id || null;
+      paintCards(at);
+      if (view?.item === it) { if (view.slot === k) sharpen(it, k); paintMarks(); tellFocus(); }
       return before;
     },
     // 방 넓히기: the land each purchase adds, shown beside the open edges (dirs: the ones still on offer)
@@ -2455,7 +2681,7 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
     take(type, trial = false) {
       if (!edit.on || !CATALOG[type] || !(trial || ownedLeft()[type] > 0)) return;
       if (edit.held) api.cancelHold();
-      const it = { type, x: zoom.at.x, z: zoom.at.z, ry: 0, rf: 0, ...(trial ? { trial } : {}) };   // the middle of what is on screen
+      const it = { type, x: zoom.at.x, z: zoom.at.z, ry: 0, rf: 0, ...cardsIn({ type }), ...(trial ? { trial } : {}) };   // the middle of what is on screen
       hold(it);
     },
     rotate(dir = 1) {                                        // 1: to the right (clockwise from above), -1: to the left
@@ -2492,14 +2718,14 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
       report(); kick();
     },
     unbought: () => unbought().map(it => it.type),
-    layout: (paidOnly = false, out = paidOnly ? unbought() : []) => placed.filter(it => !out.includes(it)).map(({ type, x, z, ry, rf, card }) => ({ type, x: +x.toFixed(3), z: +z.toFixed(3), ry, rf: rf || 0,
-      ...(type === 'stand_card' && card ? { card } : {}) })),
+    layout: (paidOnly = false, out = paidOnly ? unbought() : []) => placed.filter(it => !out.includes(it)).map(({ type, x, z, ry, rf, card, cards }) => ({ type, x: +x.toFixed(3), z: +z.toFixed(3), ry, rf: rf || 0,
+      ...(card ? { card } : {}), ...(cards?.some(Boolean) ? { cards } : {}) })),
     endEdit(keep, saved) {                                   // keep: what the server saved; otherwise back to how it was
       if (view?.kind === 'piece') api.unfocus();
       if (edit.held) { const it = edit.held; dropGhost(); if (!keep && it.from) placed.push(it.from); }
-      if (keep) placed = (saved || api.layout()).map(it => ({ ...it })); else placed = edit.snapshot || placed;
+      if (keep) placed = (saved || api.layout()).map(it => ({ ...it, ...cardsIn(it) })); else placed = edit.snapshot || placed;
       edit.on = false; edit.snapshot = null; host.classList.remove('editing'); grid.visible = false;
-      objs.forEach(o => o.removeFromParent()); objs.clear();   // the list was rebuilt: draw it afresh
+      objs.forEach(o => { clearFaces(o); o.removeFromParent(); }); objs.clear();   // the list was rebuilt: draw it afresh
       paintItems(); report();
     },
     dispose,
@@ -2670,6 +2896,8 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
     base = wholeRoom(dirOf(turned.yaw, turned.tilt, dirTo));
     if (view?.kind === 'piece' && peekPose(view.item, camTo)) {
       flight++; camera.fov = PEEK_FOV; camera.updateProjectionMatrix(); camera.position.copy(camTo.pos); camera.quaternion.copy(camTo.quat);
+    } else if (rack() && standPose(camTo)) {
+      flight++; camera.fov = PEEK_FOV; camera.updateProjectionMatrix(); camera.position.copy(camTo.pos); camera.quaternion.copy(camTo.quat);
     } else if (view && (view.kind === 'dress' ? dressPose(camTo) : focusPose(view.item, camTo))) { camera.position.copy(camTo.pos); camera.quaternion.copy(camTo.quat); }
     else if (grow.on) { growPose(camTo); camera.position.copy(camTo.pos); camera.quaternion.copy(camTo.quat); onExpand?.({ spots: growSpots() }); }
     else {
@@ -2681,6 +2909,10 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
     raf = 0;
     const dt = last ? Math.min(0.05, (t - last) / 1000) : 0;
     last = t;
+    try { step1(t, dt); }                                    // an error in one frame never stops the ones after it
+    finally { if ((chibi || tweens.length || ticks.size) && onScreen && !document.hidden && alive) kick(); else last = 0; }
+  }
+  function step1(t, dt) {
     runTweens(t);
     for (const f of [...ticks]) f(dt);
     move(dt);
@@ -2688,7 +2920,6 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
     if (chibi) { unflex(); chibi.mixer.update(dt); reflex(); blink(chibi, dt, !!(rest?.asleep || mover?.shut)); }
     zoomStep(dt);
     draw(dt);
-    if ((chibi || tweens.length || ticks.size) && onScreen && !document.hidden && alive) kick(); else last = 0;
   }
   function kick() { if (!raf && alive) raf = requestAnimationFrame(frame); }
   const ro = new ResizeObserver(fit); ro.observe(host);
