@@ -2814,12 +2814,23 @@
   }
   function toMachine() { if (atMachine()) return; stPushed = true; history.pushState(null, '', '#street-vending'); syncMachine(); }
   function leaveMachine() { if (busy || !atMachine()) return; if (stPushed) { stPushed = false; history.back(); } else { history.replaceState(null, '', '#street'); syncMachine(); } $('street').focus({ preventScroll: true }); }
+  // the official shop's goods seen through its glass: other packs and cards at every visit. Cards are the grades above SR only
+  const TOP = new Set(['CSR', 'SSR', 'HR', 'SAR', 'UR', 'BWR', 'MUR', 'FUR', 'RGB']);
+  const shuffled = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  function dressShop() {
+    if (!street || !DATA) return;
+    const worth = c => DATA.buyback[c.grade] || 0, all = shuffled(Object.values(DATA.cards).flatMap(s => Object.values(s)).filter(c => TOP.has(c.grade) && c.img));
+    const front = all.slice(0, 36), best = [...front].sort((a, b) => worth(b) - worth(a)).slice(0, 3), rest = front.filter(c => !best.includes(c));
+    const kinds = matchMedia('(pointer: coarse)').matches ? 7 : 11;                             // a phone fetches fewer pictures: the sides of a table repeat its front
+    const cards = [0, 1, 2].flatMap(t => [best[t], ...Array.from({ length: 11 }, (_, k) => rest[t * 11 + k % kinds])]);   // the rarest three stand on top of the three round tables
+    street.setGoods({ cards: [...cards, ...all.slice(36, 48)].map(c => c.img), packs: shuffled(DATA.packs.map(p => ({ id: p.id, img: `assets/sets/pokemon/${p.id}.png?v=20261210a` }))) }).catch(err => console.warn('goods', err));
+  }
   async function openStreet() {
     if (street || streetOn) return; streetOn = true;
     const run = ++streetRun, mine = () => run === streetRun;
     $('street').hidden = false; showWay();
     try {
-      const [m] = await Promise.all([import('./street3d.js?v=20261224k'), Promise.race([loadLook().catch(() => null), sleep(4000)])]);
+      const [m] = await Promise.all([import('./street3d.js?v=20261224v'), Promise.race([loadLook().catch(() => null), sleep(4000)])]);
       if (!mine()) return;
       if (!m.supported()) throw new Error('no webgl');
       const s = await m.mount($('street-stage'), {
@@ -2828,7 +2839,7 @@
         inset: stInset,
       });
       if (!mine()) { s?.dispose(); return; }
-      street = s; loadStreetShelf().catch(() => {}); syncMachine(true);
+      street = s; dressShop(); loadStreetShelf().catch(() => {}); syncMachine(true);
       await sleep(Math.max(0, 1500 - (performance.now() - wayAt)));   // a street already in the cache still gets one look at the cards
       if (!mine()) return;
       wayFill(1); await sleep(noMotion.matches ? 60 : 620);
@@ -2899,7 +2910,7 @@
       $('shelf').innerHTML = `<p class="empty">${esc(st.error ? errText(st.error) : '팩 정보를 불러오지 못했어요. 새로고침해 주세요.')}</p>`;
       return;
     }
-    DATA = data; status = st.data; paintStatus(); loadShelf(); paintStreetPick();
+    DATA = data; status = st.data; paintStatus(); loadShelf(); paintStreetPick(); dressShop();
     maybeAttend();
     room?.refreshCards();                                   // stand cards need the card list for their pictures
     if (spot === 'cardraw') loadOwned();
