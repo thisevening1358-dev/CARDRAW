@@ -10,6 +10,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { applyLook, blink, cachedLook, facesReady, wornOf } from './chibi-look.js?v=20261222b';
+import { emotes } from './chibi-emote.js?v=20270101a';
 
 const PLAN_V = '?v=20261229j', CHIBI = 'assets/3d/chibi/', CHIBI_V = '?v=20261222b', CHIBI_JS = '?v=20261222f';   // the chibi's addresses are the street's, so nothing is fetched twice
 const SHEETS = ['wood', 'plaster', 'plants'].map(n => `assets/3d/town-${n}.webp?v=20261226f`), THUMBS = 'assets/3d/pack-thumbs', THUMBS_V = '?v=20261224a';   // the street's own addresses, too
@@ -74,7 +75,7 @@ export function supported() {
 // onLeave: it went out by the door; onPack(id), onSell: a pack or the counter was pressed, and game.html answers with view(): the camera and
 // the chibi go there and the panel (inset() says what it covers) opens beside it. onNear({ kind, id } or null): it has walked up to one; tag, a
 // button of game.html's, then hangs over it
-export async function mount(host, id, { look = cachedLook(), progress = () => {}, stale = () => false, tag = null, inset = () => ({}), onLeave, onNear, onPack, onSell, onOripa, onSeat, onGlass } = {}) {
+export async function mount(host, id, { look = cachedLook(), progress = () => {}, stale = () => false, tag = null, inset = () => ({}), onLeave, onNear, onPack, onSell, onOripa, onSeat, onGlass, onEmote } = {}) {
   const late = ms => new Promise(res => setTimeout(() => res(null), ms));
   let part = 0; const tell = v => { part = Math.max(part, v); progress(part); };
   const planned = fetch(`assets/3d/shop-${id}.json${PLAN_V}`).then(r => { if (!r.ok) throw new Error('shop plan ' + r.status); return r.json(); });
@@ -439,8 +440,10 @@ export async function mount(host, id, { look = cachedLook(), progress = () => {}
   const padUp = e => { if (e.pointerId !== padId) return; padId = null; stick.x = stick.y = 0; knob.style.transform = ''; kick(); };
   pad.addEventListener('pointerdown', e => { padId = e.pointerId; pad.setPointerCapture(padId); padAt(e); }); pad.addEventListener('pointermove', e => { if (e.pointerId === padId) padAt(e); });
   pad.addEventListener('pointerup', padUp); pad.addEventListener('pointercancel', padUp);
+  // done the way it is facing, as in the showroom
+  const em = emotes(chibi, { can: () => !gait && !trip && !gone && !viewing, onEmote, kick });
   function pace(name) {
-    if (gait === name) return; gait = name;
+    if (gait === name) return; gait = name; if (name) em.end(false);
     if (name === 'run') chibi.play('Run_InPlace', 0.18).setEffectiveTimeScale(RUN.rate); else if (name === 'walk') chibi.play('Walk_InPlace', 0.18).setEffectiveTimeScale(WALK.rate); else { chibi.play('Idle', 0.2); chibi.mixer.timeScale = 1; }
   }
   const turnTo = (yaw, k) => { let t = yaw - a.rotation.y; t = Math.atan2(Math.sin(t), Math.cos(t)); a.rotation.y += t * k; return Math.abs(t); };
@@ -467,7 +470,7 @@ export async function mount(host, id, { look = cachedLook(), progress = () => {}
   const spotOf = v => { if (v.kind === 'oripa') { const o = oripaOf(v); if (!o) return null; const x = 2.72, z = W < H ? o.z1 + 0.7 : o === cabinets[0] ? o.z0 - 0.3 : o.z1 + 0.27; /* beside it, never before the other one; on a phone out of the picture */ return { x, z, yaw: Math.atan2(o.front - x, o.mid - z) }; } if (v.kind === 'sell') return C && { x: C.x, z: C.z, yaw: Math.atan2(C.to[0] - C.x, C.to[1] - C.z) }; const s = slots.find(q => q.id && q.id === v.id); if (!s) return null; const x = s.x + 0.47, z = s.z + S.reach; return { x, z, yaw: Math.atan2(s.x - x, s.z - z) + 0.15, s }; };
   function view(v, now = false) {
     const to = v && spotOf(v); if (v && !to) return false; now = now || reduce.matches;
-    viewing = v || null; if (plan.draft) shopRoom.traverse(o => { if (o.isSprite) o.visible = !viewing; }); trip = null; keys.clear(); shift = false; padId = null; stick.x = stick.y = 0; knob.style.transform = ''; canvas.style.cursor = '';
+    em.end(); viewing = v || null; if (plan.draft) shopRoom.traverse(o => { if (o.isSprite) o.visible = !viewing; }); trip = null; keys.clear(); shift = false; padId = null; stick.x = stick.y = 0; knob.style.transform = ''; canvas.style.cursor = '';
     if (to) { fitView(); if (now) { a.position.set(to.x, 0, to.z); a.rotation.y = to.yaw; } else send(to.x, to.z, { yaw: to.yaw }); }
     from.eye.copy(eye); from.aim.copy(aim); from.x = shiftBy.x; from.y = shiftBy.y; moved = now ? 1 : 0; if (now) { follow(-1); for (const o of cabinets) o.slide(viewing?.kind === 'oripa' && oripaOf(viewing) === o ? 1 : 0, -1); veil.value = viewing?.kind === 'oripa' ? 1 : 0; } kick(); return true;
   }
@@ -557,7 +560,7 @@ export async function mount(host, id, { look = cachedLook(), progress = () => {}
   const io = new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; if (onScreen) kick(); }); io.observe(host);
   document.addEventListener('visibilitychange', kick);
   function dispose() {
-    if (!alive) return; alive = false; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); document.removeEventListener('visibilitychange', kick);
+    if (!alive) return; em.end(false); alive = false; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); document.removeEventListener('visibilitychange', kick);
     removeEventListener('keydown', onKey); removeEventListener('keyup', onKey); removeEventListener('blur', clearKeys);
     const seen = new Set(); scene.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); for (const m of [].concat(o.material)) { if (seen.has(m)) continue; seen.add(m); m.map?.dispose(); m.dispose(); } if (o.isInstancedMesh) o.dispose(); });
     for (const t of extra) t?.dispose(); key.dispose(); sun.dispose(); shelfArt.width = shelfArt.height = 0;
@@ -566,5 +569,5 @@ export async function mount(host, id, { look = cachedLook(), progress = () => {}
   fit(); tell(0.85); await renderer.compileAsync(scene, camera).catch(() => {});
   if (alive) { follow(-1); renderer.render(scene, camera); kick(); } tell(1);
   // arrive: the last steps in from the door, once the loading lifts
-  return { dispose, setPacks, setOripa: (id, v) => cabinets.find(c => c.id === id)?.set(v), chooseOripa: (id, list) => { cabinets.find(c => c.id === id)?.choose(list); kick(); }, oripas: cabinets.map(c => c.state), shelves, bare: !plan.goods, perShelf: plan.goods?.singles, setGoods, view, refit: () => { if (!viewing) return; from.eye.copy(eye); from.aim.copy(aim); from.x = shiftBy.x; from.y = shiftBy.y; fitView(); moved = 0; kick(); }, arrive() { if (reduce.matches) { a.position.set(IN[0], 0, IN[1]); follow(-1); } else if (!trip && !gone && a.position.z > IN[1]) { trip = { t: 0, way: [[...IN]], run: false }; } kick(); } };
+  return { dispose, emote: em.emote, setPacks, setOripa: (id, v) => cabinets.find(c => c.id === id)?.set(v), chooseOripa: (id, list) => { cabinets.find(c => c.id === id)?.choose(list); kick(); }, oripas: cabinets.map(c => c.state), shelves, bare: !plan.goods, perShelf: plan.goods?.singles, setGoods, view, refit: () => { if (!viewing) return; from.eye.copy(eye); from.aim.copy(aim); from.x = shiftBy.x; from.y = shiftBy.y; fitView(); moved = 0; kick(); }, arrive() { if (reduce.matches) { a.position.set(IN[0], 0, IN[1]); follow(-1); } else if (!trip && !gone && a.position.z > IN[1]) { trip = { t: 0, way: [[...IN]], run: false }; } kick(); } };
 }

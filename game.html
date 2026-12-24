@@ -640,7 +640,9 @@
   /* buying at the machine where it stands: the panel beside it, the walking controls away */
   .street .v3-slots { opacity: 0; visibility: hidden; transition: opacity .3s var(--ease), visibility 0s .3s; }
   .street .v3-slots.on { opacity: 1; visibility: visible; transition: opacity .4s var(--ease) .75s; }
-  .street.buying .room-bar, .street.buying .r3-stick { display: none; }
+  /* upright phones: the motions in a column at the edge, for the chibi stands low in the middle here */
+  @media (pointer: coarse) and (orientation: portrait) { .street .em-list { flex-direction: column; gap: 2px; padding: 4px; } .street .em-list button { width: 52px; padding: 7px 0 6px; } }
+  .street.buying :is(.room-bar, .r3-stick, .emotes) { display: none; }
   .st-buy { position: absolute; right: var(--edge); top: 50%; translate: 0 -50%; z-index: 3; width: 340px; border-radius: 14px; background: #fff;
     box-shadow: 0 24px 60px -28px rgb(26 30 60 / .55); }
   .st-buy[hidden] { display: none; }
@@ -1567,16 +1569,19 @@
     darkRoom = !darkRoom; paintTheme(darkRoom);
     try { localStorage.setItem('cardraw.roomTheme', darkRoom ? 'dark' : 'light'); } catch (_) {}
   });
-  // 감정표현: the list stays open for the next one; 1 to 5 on a keyboard, open or not
+  // 감정표현: the list stays open for the next one; 1 to 5 on a keyboard, open or not. One set of buttons, moved to
+  // wherever the chibi is (room, street or shop)
+  let emoter = null;
+  const seatEmotes = (place, scene) => { emoter = scene; paintEmote(null); $(place).querySelector('.room-bar').before($('emotes')); $('emotes').hidden = false; };
   const emoteButtons = [...$('em-list').querySelectorAll('button')];
   const openEmotes = on => { $('em-list').hidden = !on; $('em-open').setAttribute('aria-expanded', String(on)); };
   const paintEmote = name => emoteButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.emote === name)));
   $('em-open').addEventListener('click', () => openEmotes($('em-list').hidden));
-  $('em-list').addEventListener('click', e => { const b = e.target.closest('[data-emote]'); if (b) room?.emote(b.dataset.emote); });
+  $('em-list').addEventListener('click', e => { const b = e.target.closest('[data-emote]'); if (b) emoter?.emote(b.dataset.emote); });
   addEventListener('keydown', e => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea, select') || !$('emotes').getClientRects().length) return;
     if (e.key === 'Escape' && !$('em-list').hidden) { openEmotes(false); $('em-open').focus(); return; }
-    const n = /^(?:Digit|Numpad)([1-5])$/.exec(e.code); if (n) room?.emote(emoteButtons[n[1] - 1].dataset.emote);
+    const n = /^(?:Digit|Numpad)([1-5])$/.exec(e.code); if (n) emoter?.emote(emoteButtons[n[1] - 1].dataset.emote);
   });
   // every button and card on the room gives a little when clicked: wide, tall, still. Panels redraw their cells on a pick,
   // so the new cell with the same data is the one that moves
@@ -2411,7 +2416,7 @@
         ...(rd ? { size: [rd.w, rd.d], items: rd.items, owned: rd.owned, finish: { wall: rd.wall, floor: rd.floor, paint: rd.paint, paper: rd.paper, carpet: rd.carpet, woods: rd.woods } } : {}),
       });
       if (away()) { r.dispose(); return; }                  // left for the street or a shop while it loaded
-      room = r; if (!roomWay) r.arrive(); $('emotes').hidden = false; paintSound();
+      room = r; if (!roomWay) r.arrive(); seatEmotes('room', r); paintSound();
       sfxMod().then(m => { doorSfx = m; m.preload([['door', 'door']]); }).catch(() => {});   // the door, ready before it is needed
       r.refreshCards();                                     // the cards may have come in while it loaded
       paintEdit({ on: false });
@@ -2829,14 +2834,14 @@
     $('inside').hidden = false; $('inside').setAttribute('aria-label', name + ' 안'); showWay(id, true);
     sfxMod().then(m => { doorSfx = m; m.preload([['showcase', 'window']]); }).catch(() => {});      // the glass doors of the oripa cases: _open, _close
     try {
-      const [m] = await Promise.all([import('./shop3d.js?v=20261229j'), Promise.race([loadLook().catch(() => null), sleep(4000)])]);
+      const [m] = await Promise.all([import('./shop3d.js?v=20270101b'), Promise.race([loadLook().catch(() => null), sleep(4000)])]);
       if (!mine()) return;
       if (!m.supported()) throw new Error('no webgl');
-      const s = await m.mount($('inside-stage'), id, { look: lookSaved || undefined, stale: () => !mine(), progress: p => { if (mine()) wayFill(Math.max(0.06, p * 0.9)); }, onLeave: () => { if (mine()) leaveInside(); }, tag: $('in-tag'), inset: inInset,
+      const s = await m.mount($('inside-stage'), id, { look: lookSaved || undefined, stale: () => !mine(), progress: p => { if (mine()) wayFill(Math.max(0.06, p * 0.9)); }, onLeave: () => { if (mine()) leaveInside(); }, tag: $('in-tag'), inset: inInset, onEmote: paintEmote,
         onPack: pid => { if (mine()) toPlace('buy', pid); }, onSell: () => { if (mine()) toPlace('sell'); }, onOripa: oid => { if (mine()) toPlace('oripa', oid); }, onSeat: (oid, seat) => { if (mine()) pressSeat(oid, seat); }, onGlass: (oid, opens, skip) => { if (mine()) doorSfx?.play(opens ? 'showcase_open' : 'showcase_close', { chan: 'glass-' + oid, skip }); },
         onNear: n => { inNear = n; nearTag($('in-tag'), inMode() ? null : n, n && (n.kind === 'sell' ? '<i class="ph ph-coins" aria-hidden="true"></i>카드 팔기' : n.kind === 'oripa' ? '<i class="ph ph-ticket" aria-hidden="true"></i>오리파 보기' : '<i class="ph ph-package" aria-hidden="true"></i>팩 보기')); } });
       if (!mine()) { s?.dispose(); return; }
-      inside = s; dressShop(() => inside);
+      inside = s; seatEmotes('inside', s); dressShop(() => inside);
       const goods = (async () => { for (let i = 0; i < 80 && !shelfLoad; i++) await sleep(100); await shelfLoad; if (mine()) await s.setPacks(shelf.map(p => ({ id: p.id, img: `assets/sets/pokemon/${p.id}.png?v=20261210a` }))); })().catch(err => console.warn('packs', err));
       await Promise.race([goods, sleep(8000)]);
       if (!mine()) return;
@@ -2925,16 +2930,16 @@
     const run = ++streetRun, mine = () => run === streetRun;
     $('street').hidden = false; showWay(atMachine() ? 'vending' : 'street', true);
     try {
-      const [m] = await Promise.all([import('./street3d.js?v=20261230a'), Promise.race([loadLook().catch(() => null), sleep(4000)])]);
+      const [m] = await Promise.all([import('./street3d.js?v=20270101b'), Promise.race([loadLook().catch(() => null), sleep(4000)])]);
       if (!mine()) return;
       if (!m.supported()) throw new Error('no webgl');
       const s = await m.mount($('street-stage'), {
         look: lookSaved || undefined, stale: () => !mine(), progress: p => { if (mine()) wayFill(Math.max(0.06, p * 0.96)); },
         at: doorIn, tag: $('st-vend'), onNear: on => { nearTag($('st-vend'), on ? { kind: 'vend' } : null); }, onMachine: () => { if (mine()) toMachine(); }, onDoor: id => { if (mine()) enterShop(id); }, onSelect: id => { stId = id; paintStreetPick(); },
-        inset: stInset,
+        inset: stInset, onEmote: paintEmote,
       });
       if (!mine()) { s?.dispose(); return; }
-      street = s; dressShop(); loadStreetShelf().catch(() => {}); syncMachine(true);
+      street = s; seatEmotes('street', s); dressShop(); loadStreetShelf().catch(() => {}); syncMachine(true);
       await wayDone();
       if (!mine()) return;
       hideWay(); $('street').focus({ preventScroll: true });

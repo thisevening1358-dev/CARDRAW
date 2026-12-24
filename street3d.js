@@ -10,6 +10,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { makeLanes } from './vending-lanes.js?v=20261223b';
 import { applyLook, blink, cachedLook, facesReady, wornOf } from './chibi-look.js?v=20261222b';
+import { emotes } from './chibi-emote.js?v=20270101a';
 
 // the same addresses as room3d.js, so nothing is fetched twice
 const TOWN = 'assets/3d/town.glb?v=20261226f', PLAN = 'assets/3d/town.json?v=20261226f', MACHINE = 'assets/3d/chibi-vending.glb?v=20261220a';
@@ -34,7 +35,7 @@ export function supported() {
 }
 
 // progress(0..1) never goes back; the promise settles once the first picture is on the screen
-export async function mount(host, { look = cachedLook(), progress = () => {}, stale = () => false, at: from0 = null, tag = null, onNear, onMachine, onDoor, onSelect, inset = () => ({}) } = {}) {
+export async function mount(host, { look = cachedLook(), progress = () => {}, stale = () => false, at: from0 = null, tag = null, onNear, onMachine, onDoor, onSelect, onEmote, inset = () => ({}) } = {}) {
   const part = { street: 0, machine: 0, chibi: 0, draw: 0 }, WEIGHT = { street: 0.4, machine: 0.2, chibi: 0.25, draw: 0.15 };
   const tell = (k, v) => { part[k] = Math.max(part[k], Math.min(1, v)); progress(Object.keys(part).reduce((s, n) => s + part[n] * WEIGHT[n], 0)); };
   const late = ms => new Promise(res => setTimeout(() => res(null), ms));
@@ -289,8 +290,10 @@ export async function mount(host, { look = cachedLook(), progress = () => {}, st
   pad.addEventListener('pointermove', e => { if (e.pointerId === padId) padAt(e); });
   pad.addEventListener('pointerup', padUp); pad.addEventListener('pointercancel', padUp);
 
+  // done the way it is facing, as in the showroom
+  const em = emotes(chibi, { can: () => !gait && !trip && !inside && !buying, onEmote, kick });
   function pace(name) {
-    if (gait === name) return; gait = name;
+    if (gait === name) return; gait = name; if (name) em.end(false);
     if (name === 'run') chibi.play('Run_InPlace', 0.18).setEffectiveTimeScale(RUN.rate);
     else if (name === 'walk') chibi.play('Walk_InPlace', 0.18).setEffectiveTimeScale(WALK.rate);
     else { chibi.play('Idle', 0.2); chibi.mixer.timeScale = 1; }
@@ -411,7 +414,7 @@ export async function mount(host, { look = cachedLook(), progress = () => {}, st
   function goIn(d, run, done) { const deep = k => [d.x - d.nx * k, d.z - d.nz * k]; const [s, l] = inTo(d, a.position.x, a.position.z); inside = { door: d, run, done, way: [...(l > 0.15 ? [deep(s + 0.15)] : []), deep(d.f.out * 0.7), deep(d.f.to)] }; }   // first to the middle of the door: goods stand on either side
   // to the machine (true) or back to the street (false); at once when the page opens there or motion is reduced
   function view(on, now = false) {
-    if (on === buying || !lanes) return; endTrip(false); if (a) a.position.y = 0; buying = on; now = now || reduce.matches;
+    if (on === buying || !lanes) return; endTrip(false); em.end(); if (a) a.position.y = 0; buying = on; now = now || reduce.matches;
     still();
     layer.inert = !on; layer.classList.toggle('on', on);
     if (on) {
@@ -459,7 +462,7 @@ export async function mount(host, { look = cachedLook(), progress = () => {}, st
   document.addEventListener('visibilitychange', kick);
 
   function dispose() {
-    if (!alive) return; alive = false; endTrip(false); lanes?.settle(); cancelAnimationFrame(raf); ro.disconnect(); io.disconnect();
+    if (!alive) return; em.end(false); alive = false; endTrip(false); lanes?.settle(); cancelAnimationFrame(raf); ro.disconnect(); io.disconnect();
     document.removeEventListener('visibilitychange', kick);
     removeEventListener('keydown', onKey); removeEventListener('keyup', onKey); removeEventListener('blur', clearKeys);
     const seen = new Set();
@@ -471,6 +474,6 @@ export async function mount(host, { look = cachedLook(), progress = () => {}, st
   await renderer.compileAsync(scene, camera).catch(() => {});   // shaders ready off to the side where the browser can
   if (alive) { follow(-1); renderer.render(scene, camera); kick(); }
   tell('draw', 1);
-  return { dispose, view, enter, refit: () => { if (buying) { from.eye.copy(eye); from.aim.copy(aim); from.x = shiftBy.x; from.y = shiftBy.y; fitMachine(); moved = 0; kick(); } },
+  return { dispose, view, enter, emote: em.emote, refit: () => { if (buying) { from.eye.copy(eye); from.aim.copy(aim); from.x = shiftBy.x; from.y = shiftBy.y; fitMachine(); moved = 0; kick(); } },
     ready: !!lanes, setGoods, setPacks: list => lanes?.setPacks(list), select: id => lanes?.select(id), vend: (id, n) => lanes ? lanes.vend(id, n) : Promise.resolve() };
 }
