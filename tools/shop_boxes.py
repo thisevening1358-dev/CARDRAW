@@ -2,6 +2,7 @@
 A box is made from its pack's picture the way real ones are printed: the art fills the front to its edges, and the colours at those edges run on
 round the corners over the sides and the lid, which carry the set's name.
 Writes assets/3d/shop-packs.webp (42 packs, 14 a row, as shop3d.js's G.packs) and assets/3d/shop-boxes.webp (one row a shelf: front, side, lid).
+The official shop has only Pokemon's, three rows of eight: assets/3d/shop-official-boxes.webp, their ids in shop-official.json; of these only today's three are shown.
 Run again when a game gets a new pack, and raise PLAN_V in shop3d.js."""
 import json, os, re
 import numpy as np
@@ -12,7 +13,7 @@ PLAN = json.load(open('assets/3d/shop-cardraw.json', encoding='utf-8')); GAMES =
 FW, FH, SW, LH = 150, 258, 103, 103; S = 3      # front, side, lid in the sheet; drawn S times as large
 FONT = 'C:/Windows/Fonts/malgunbd.ttf'
 
-def packs_of(game):                               # [(id, name)], newest first; where packs belong to titles, one of each title
+def packs_of(game, n=N):                               # [(id, name)], newest first; where packs belong to titles, one of each title
     if game == 'pokemon': got = [(p['id'], p['name'], p['id']) for p in json.load(open('data/game/pokemon-packs.json', encoding='utf-8'))['packs']]
     else:
         t = open('index.html', encoding='utf-8').read(); i = t.index(f"GAMES.find(g => g.id === '{game}').sets = ["); got = []
@@ -22,7 +23,7 @@ def packs_of(game):                               # [(id, name)], newest first; 
     seen, out = set(), []
     for pid, name, ip in got:
         if ip not in seen and os.path.exists(f'assets/sets/{game}/{pid}.png'): seen.add(ip); out.append((pid, name))
-    return out[:N]
+    return out[:n]
 
 def art(game, pid):                               # the pack without its empty border
     a = Image.open(f'assets/sets/{game}/{pid}.png').convert('RGBA'); return a.crop(a.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox())
@@ -81,7 +82,10 @@ flat = [(g, *p[i % len(p)]) for g, p in zip(GAMES, picked) for i in range(N)]; k
 for i, (g, pid, _) in enumerate((flat+flat[k*N:])[:42]):
     a = art(g, pid); z = min(144/a.width, 293/a.height); a = a.resize((round(a.width*z), round(a.height*z)), Image.LANCZOS); P.paste(a, (1+146*(i % 14)+(144-a.width)//2, 1+296*(i//14)+293-a.height))
 P.save('assets/3d/shop-packs.webp', quality=86, method=6)
-B = Image.new('RGB', ((FW+SW+3)*N, (FH+LH+3)*len(GAMES)), (60, 50, 44))
-for i, (g, pid, name) in enumerate(flat):
-    f, s, t = box(g, pid, name); x, y = i % N*(FW+SW+3), i//N*(FH+LH+3); B.paste(f, (x+1, y+1)); B.paste(s, (x+FW+2, y+1)); B.paste(t, (x+1, y+FH+2))
-B.save('assets/3d/shop-boxes.webp', quality=88, method=6); print(B.size, [os.path.getsize(f'assets/3d/shop-{n}.webp') for n in ('packs', 'boxes')])
+def sheet(flat, name):
+    B = Image.new('RGB', ((FW+SW+3)*N, (FH+LH+3)*-(-len(flat)//N)), (60, 50, 44))
+    for i, (g, pid, title) in enumerate(flat):
+        f, s, l = box(g, pid, title); x, y = i % N*(FW+SW+3), i//N*(FH+LH+3); B.paste(f, (x+1, y+1)); B.paste(s, (x+FW+2, y+1)); B.paste(l, (x+1, y+FH+2))
+    B.save(f'assets/3d/{name}.webp', quality=88, method=6); print(name, B.size, os.path.getsize(f'assets/3d/{name}.webp'))
+sheet(flat, 'shop-boxes'); own = packs_of('pokemon', 24); sheet([('pokemon', *p) for p in own], 'shop-official-boxes')
+F = 'assets/3d/shop-official.json'; t = open(F, encoding='utf-8', newline='').read(); t = re.sub(r'"goods":\{("ids":\[[^]]*\],)?', lambda m: '"goods":{"ids":'+json.dumps([p for p, _ in own], separators=(',', ':'))+',', t, count=1); open(F, 'w', encoding='utf-8', newline='').write(t)      # which box is whose: shop3d.js shows only the ones on sale

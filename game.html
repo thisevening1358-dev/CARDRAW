@@ -2882,7 +2882,7 @@
     if (b.hidden) return; b.classList.remove('on'); b.inert = true;
     b.wait = setTimeout(() => { b.hidden = true; if (at) show(); }, noMotion.matches ? 0 : at ? 170 : 270);
   }
-  const ROOMS = new Set(['cardraw', 'stationery']), insideOf = () => { const m = location.hash.match(/^#inside=([a-z]+)(?:-buy|-sell|-oripa)?$/); return m && ROOMS.has(m[1]) ? m[1] : null; };
+  const ROOMS = new Set(['cardraw', 'stationery', 'official']), insideOf = () => { const m = location.hash.match(/^#inside=([a-z]+)(?:-buy|-sell|-oripa)?$/); return m && ROOMS.has(m[1]) ? m[1] : null; };
   let inside = null, insideId = null, insideRun = 0;
   function closeInside() { if (!insideId) return; insideRun++; paintInside(null); inside?.dispose(); inside = null; insideId = null; clearTimeout($('in-tag').wait); $('in-tag').hidden = true; $('in-tag').classList.remove('on'); $('inside').hidden = true; }
   // at a pack ('#inside=<id>-buy') or at the counter ('-sell'): the panel beside it. The phone's back button closes it, like the machine's
@@ -2982,7 +2982,7 @@
     $('inside').hidden = false; $('inside').setAttribute('aria-label', name + ' 안'); showWay(name + '에 들어가는 중'); const t0 = performance.now();
     sfxMod().then(m => { doorSfx = m; m.preload([['showcase', 'window']]); }).catch(() => {});      // the glass doors of the oripa cases: _open, _close
     try {
-      const [m] = await Promise.all([import('./shop3d.js?v=20261228c'), Promise.race([loadLook().catch(() => null), sleep(4000)])]);
+      const [m] = await Promise.all([import('./shop3d.js?v=20261229j'), Promise.race([loadLook().catch(() => null), sleep(4000)])]);
       if (!mine()) return;
       if (!m.supported()) throw new Error('no webgl');
       const s = await m.mount($('inside-stage'), id, { look: lookSaved || undefined, stale: () => !mine(), progress: p => { if (mine()) wayFill(Math.max(0.06, p * 0.9)); }, onLeave: () => { if (mine()) leaveInside(); }, tag: $('in-tag'), inset: inInset,
@@ -3039,7 +3039,11 @@
   }
   function toMachine() { if (atMachine()) return; stPushed = true; history.pushState(null, '', '#street-vending'); syncMachine(); }
   function leaveMachine() { if (busy || !atMachine()) return; if (stPushed) { stPushed = false; history.back(); } else { history.replaceState(null, '', '#street'); syncMachine(); } $('street').focus({ preventScroll: true }); }
-  // the official shop's goods seen through its glass: other packs and cards at every visit. Cards are the grades above SR only
+  // the official shop, inside and through its glass, shows only what it sells today: its packs, their boxes, and cards out of those packs (the grades above SR)
+  async function officialToday() {
+    const got = await Promise.race([A.game.rpc('game_shop', { p_spot: 'official' }), sleep(6000)]).catch(() => null), ids = (got?.data || []).map(p => p.id).filter(id => DATA.cards[id]);
+    return ids.length ? ids : DATA.packs.filter(p => !p.jpOnly).slice(0, 3).map(p => p.id);
+  }
   const TOP = new Set(['CSR', 'SSR', 'HR', 'SAR', 'UR', 'BWR', 'MUR', 'FUR', 'RGB']);
   const shuffled = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   // the card shop's: every game in turn, only its best prints (tools/shop_cards.py says which; Pokemon's are the ones above SR the official shop left over)
@@ -3056,18 +3060,19 @@
   async function dressShop(at = () => street) {              // the street's fronts, or the shop one stands in: both keep the same places
     const here = at(); if (!here || !DATA || here.bare) return;
     shopCards ||= await fetch(SHOP_CARDS).then(r => r.ok ? r.json() : null).catch(() => null);
+    const today = here.perShelf ? [] : await officialToday();
     if (at() !== here) return;
     const worth = c => DATA.buyback[c.grade] || 0, all = shuffled(Object.values(DATA.cards).flatMap(s => Object.values(s)).filter(c => TOP.has(c.grade) && c.img));
-    const front = all.slice(0, 36), best = [...front].sort((a, b) => worth(b) - worth(a)).slice(0, 3), rest = front.filter(c => !best.includes(c));
     const kinds = matchMedia('(pointer: coarse)').matches ? 7 : 11;                             // a phone fetches fewer pictures: the sides of a table repeat its front
-    const cards = [0, 1, 2].flatMap(t => [best[t], ...Array.from({ length: 11 }, (_, k) => rest[t * 11 + k % kinds])]);   // the rarest three stand on top of the three round tables
+    const table = id => { const own = all.filter(c => Object.values(DATA.cards[id]).includes(c)), best = [...own].sort((a, b) => worth(b) - worth(a))[0], rest = own.filter(c => c !== best), n = Math.min(kinds, rest.length); return own.length ? [best, ...Array.from({ length: 11 }, (_, k) => n ? rest[k % n] : best)] : []; };
+    const cards = [0, 1, 2].flatMap(t => today.length ? table(today[t % today.length]) : all.slice(t * 12, t * 12 + 12));      // a round table for each of today's packs, its rarest card on top
     // the oripas' posters (owner's choice): the Eevee family's SARs of the Terastal festival, and the three Mews in red, green and blue
     if (here.setOripa) {
       const eevees = ['블래키', '님피아', '에브이', '리피아', '글레이시아', '샤미드', '쥬피썬더', '부스터', '이브이'], from = (set, ok) => Object.values(DATA.cards[set] || {}).filter(c => c.img && ok(c)), nth = c => eevees.findIndex(n => c.name.startsWith(n));
       here.setOripa('blue', { hits: from('708', c => c.grade === 'SAR' && nth(c) >= 0).sort((a, b) => nth(a) - nth(b)).map(c => c.img) })?.catch(err => console.warn('oripa', err));
       here.setOripa('silver', { hits: from('960', c => c.grade === 'RGB').map(c => c.img) })?.catch(err => console.warn('oripa', err));
     }
-    here.setGoods({ cards: [...cards, ...all.slice(36, 48)].map(c => c.img), singles: here.shelves?.length ? shelfSingles(here.shelves, here.perShelf, all.slice(48).map(c => c.img)) : pickSingles(all.slice(48).map(c => c.img)), packs: shuffled(DATA.packs.map(p => ({ id: p.id, img: `assets/sets/pokemon/${p.id}.png?v=20261210a` }))) }).catch(err => console.warn('goods', err));
+    here.setGoods({ boxes: today, cards: [...cards, ...shuffled([...new Set(cards)])].map(c => c.img), singles: here.shelves?.length ? shelfSingles(here.shelves, here.perShelf, all.slice(48).map(c => c.img)) : pickSingles(all.slice(48).map(c => c.img)), packs: (today.length ? Array.from({ length: 42 }, (_, k) => today[k % today.length]) : shuffled(DATA.packs.map(p => p.id))).map(id => ({ id, img: `assets/sets/pokemon/${id}.png?v=20261210a` })) }).catch(err => console.warn('goods', err));
   }
   async function openStreet() {
     if (street || streetOn) return; streetOn = true;

@@ -11,7 +11,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { applyLook, blink, cachedLook, facesReady, wornOf } from './chibi-look.js?v=20261222b';
 
-const PLAN_V = '?v=20261228c', CHIBI = 'assets/3d/chibi/', CHIBI_V = '?v=20261222b', CHIBI_JS = '?v=20261222f';   // the chibi's addresses are the street's, so nothing is fetched twice
+const PLAN_V = '?v=20261229j', CHIBI = 'assets/3d/chibi/', CHIBI_V = '?v=20261222b', CHIBI_JS = '?v=20261222f';   // the chibi's addresses are the street's, so nothing is fetched twice
 const SHEETS = ['wood', 'plaster', 'plants'].map(n => `assets/3d/town-${n}.webp?v=20261226f`), THUMBS = 'assets/3d/pack-thumbs', THUMBS_V = '?v=20261224a';   // the street's own addresses, too
 const WALK = { rate: 2.99, speed: 0.28 * 2.99 }, RUN = { rate: 1.82, speed: 0.28 * 2.99 * 2.5 };
 const BODY = 0.24, CELL = 0.1;                               // how near its middle comes to a thing; the grid ways are looked for on
@@ -19,13 +19,13 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)'), TOUCH = matchMedi
 
 // a room before it is modelled: its walls and plain blocks to the plan's measures, each with its name over it (plan.draft)
 function draft(plan) {
-  const g = new THREE.Group(), { w, d, h } = plan.room, X = w / 2, Z = d / 2, D = plan.door, mats = new Map(), WOOD = '#8d5f40', DARK = '#6b442e', CREAM = '#efe6d2', GREEN = '#5c9f83', RED = '#c4534b', PRINT = ['#6fa8a0', '#d98a6a', '#e3c069', '#7f93b8', '#c9776f', '#efe6d2', '#86a86f'];
+  const g = new THREE.Group(), { w, d, h } = plan.room, X = w / 2, Z = d / 2, D = plan.door, mats = new Map(), { WOOD = '#8d5f40', DARK = '#6b442e', TOP = '#b98f68', WALL = '#e8dfcc', FLOOR = '#c9a27a', GREEN = '#5c9f83', LINE = null } = plan.draft, CREAM = '#efe6d2', RED = '#c4534b', PRINT = ['#6fa8a0', '#d98a6a', '#e3c069', '#7f93b8', '#c9776f', '#efe6d2', '#86a86f'];
   const mat = c => { if (!mats.has(c)) mats.set(c, new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, envMapIntensity: 0.35 })); return mats.get(c); };
   const box = (to, c, a, b, e, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(a, b, e), mat(c)); m.position.set(x, y + b / 2, z); m.castShadow = m.receiveShadow = true; to.add(m); return m; };
   const wall = (...v) => { box(g, ...v).castShadow = false; };
-  wall('#c9a27a', w, 0.1, d, 0, -0.1, 0); wall('#e8dfcc', w + 0.2, h, 0.1, 0, 0, -Z - 0.05); for (const s of [-1, 1]) { wall('#e8dfcc', 0.1, h, d, s * (X + 0.05), 0, 0); wall(DARK, 0.03, 0.14, d, s * (X - 0.015), 0, 0); wall(DARK, 0.05, 0.12, d, s * (X - 0.025), h - 0.12, 0); }
+  wall(FLOOR, w, 0.1, d, 0, -0.1, 0); wall(WALL, w + 0.2, h, 0.1, 0, 0, -Z - 0.05); for (const s of [-1, 1]) { wall(WALL, 0.1, h, d, s * (X + 0.05), 0, 0); wall(DARK, 0.03, 0.14, d, s * (X - 0.015), 0, 0); wall(DARK, 0.05, 0.12, d, s * (X - 0.025), h - 0.12, 0); }
   wall(DARK, w, 0.12, 0.05, 0, h - 0.12, -Z + 0.025); for (const [a, b] of [[-X, D.x - D.w / 2], [D.x + D.w / 2, X]]) wall(DARK, b - a, 0.16, 0.14, (a + b) / 2, 0, Z + 0.07);
-  wall('#b98f68', D.w, 0.04, 0.5, D.x, -0.04, Z + 0.25); wall(GREEN, D.w - 0.1, 0.012, 0.6, D.x, 0, Z - 0.32);
+  wall(TOP, D.w, 0.04, 0.5, D.x, -0.04, Z + 0.25); wall(GREEN, D.w - 0.1, 0.012, 0.6, D.x, 0, Z - 0.32);
   let r = 5; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647, print = () => PRINT[Math.floor(rnd() * PRINT.length)];
   for (const p of plan.parts) {
     const o = new THREE.Group(); o.position.set(p.x, p.y && p.kind !== 'lamp' ? p.y : 0, p.z); o.rotation.y = (p.turn || 0) * Math.PI / 2; g.add(o); const W = p.w, H = p.h, E = p.d, F = E / 2;
@@ -33,17 +33,36 @@ function draft(plan) {
       const n = Math.round(H / 0.42), step = (H - 0.12) / n; box(o, DARK, W, H, 0.03, 0, 0, -F + 0.015); for (const s of [-1, 1]) box(o, WOOD, 0.05, H, E, s * (W / 2 - 0.025), 0, 0);
       for (let i = 0; i <= n; i++) box(o, WOOD, W - 0.1, 0.035, E, 0, 0.08 + i * step - 0.035, 0);
       for (let i = 0; i < n; i++) for (let x = -W / 2 + 0.08; x < W / 2 - 0.2;) { const a = 0.1 + rnd() * 0.16; if (rnd() < 0.86) box(o, print(), a, step * (0.5 + rnd() * 0.25), E * 0.6, x + a / 2, 0.08 + i * step, 0.02); x += a + 0.012; }
-    } else if (p.kind === 'counter' || p.kind === 'island') { box(o, WOOD, W - 0.06, H - 0.05, E - 0.06, 0, 0, 0); box(o, '#b98f68', W, 0.05, E, 0, H - 0.05, 0); if (p.kind === 'island') for (let i = 0; i < 8; i++) box(o, print(), 0.2, 0.1 + rnd() * 0.14, 0.2, (i % 4 - 1.5) * 0.28, H, i < 4 ? -0.15 : 0.15); }
+    } else if (p.kind === 'counter' || p.kind === 'island') { box(o, WOOD, W - 0.06, H - 0.05, E - 0.06, 0, 0, 0); box(o, TOP, W, 0.05, E, 0, H - 0.05, 0); if (p.kind === 'island') for (let i = 0; i < 8; i++) box(o, print(), 0.2, 0.1 + rnd() * 0.14, 0.2, (i % 4 - 1.5) * 0.28, H, i < 4 ? -0.15 : 0.15); }
     else if (p.kind === 'stand') for (let i = 0; i < 4; i++) { const y = 0.3 + i * (H - 0.52) / 3, z = F - 0.1 - i * (E - 0.2) / 3; box(o, WOOD, W, y, 0.14, 0, 0, z); for (let k = 0; k < 7; k++) { const m = box(o, print(), 0.2, 0.26, 0.015, (k - 3) * W / 7.3, y, z); m.rotation.x = -0.2; } }
     else if (p.kind === 'rail') { box(o, WOOD, W, H, 0.04, 0, 0, -F + 0.02); box(o, WOOD, W, 0.55, E, 0, 0, 0); for (let i = 0; i < 18; i++) box(o, print(), 0.17, 0.3, 0.02, (i % 6 - 2.5) * 0.215, 0.7 + Math.floor(i / 6) * 0.39, -F + 0.06); }
     else if (p.kind === 'crates') for (const s of [-1, 1]) { box(o, RED, W / 2 - 0.03, 0.26, E, s * W / 4, 0, 0); for (let i = 0; i < 6; i++) box(o, print(), 0.12, H - 0.24, 0.16, s * W / 4 + (i % 3 - 1) * 0.135, 0.24, i < 3 ? -0.12 : 0.12); }
     else if (p.kind === 'capsule') for (let i = 0; i < 4; i++) { const x = (i % 2 - 0.5) * W / 2, y = i < 2 ? 0 : H / 2; box(o, i % 3 ? '#dcb04c' : RED, W / 2 - 0.02, H / 2 - 0.02, E, x, y, 0); box(o, CREAM, W / 2 - 0.1, H / 4, 0.02, x, y + H / 4 - 0.02, F); }
+    else if (p.kind === 'arc') {                             // shelves bent round the middle of the room (x, z), their face p.r away, p.a degrees to either side
+      const N = p.n || 8, half = p.a * Math.PI / 180, wide = 2 * Math.tan(half / N) * p.r, n = p.rows || 5, step = (H - 0.3) / n;
+      for (let k = 0; k < N; k++) {
+        const s = new THREE.Group(), t = ((k + 0.5) / N * 2 - 1) * half; s.position.set(Math.sin(t) * (p.r + F), 0, -Math.cos(t) * (p.r + F)); s.rotation.y = -t; o.add(s);
+        box(s, DARK, wide + 0.05, H, 0.03, 0, 0, -F + 0.015); box(s, WOOD, wide, 0.22, E, 0, 0, 0); box(s, WOOD, wide + 0.03, 0.08, E, 0, H - 0.08, 0); for (const e of k ? [1] : [-1, 1]) box(s, WOOD, 0.045, H, E, e * wide / 2, 0, 0);
+        if (LINE) box(s, LINE, wide, 0.02, 0.02, 0, H - 0.1, F).material = new THREE.MeshBasicMaterial({ color: LINE });
+        for (let i = 0; i < n; i++) { const y = 0.22 + i * step; if (i) box(s, WOOD, wide - 0.04, 0.03, E - 0.02, 0, y - 0.03, 0); const boxes = (i + k) % 2, m = boxes ? 2 : 4; for (let q = 0; q < m; q++) box(s, print(), boxes ? wide / 2 - 0.12 : wide / 4 - 0.045, boxes ? step * 0.42 : step * 0.66, boxes ? 0.16 : 0.03, ((q + 0.5) / m - 0.5) * (wide - 0.08), y, 0.03); }
+      }
+    } else if (p.kind === 'desk') {                          // a counter bent towards the visitor: a slice of the ring round (x, z)
+      const ring = (r1, r0, y, h1, c) => { const s = new THREE.Shape(), a0 = (-90 - p.a) * Math.PI / 180, a1 = (-90 + p.a) * Math.PI / 180; s.absarc(0, 0, r1, a0, a1, false); s.absarc(0, 0, r0, a1, a0, true); const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: h1, bevelEnabled: false, curveSegments: 40 }), mat(c)); m.rotation.x = -Math.PI / 2; m.position.y = y; m.castShadow = m.receiveShadow = true; o.add(m); return m; };
+      ring(p.r - 0.03, p.r - E + 0.03, 0, H - 0.05, WOOD); ring(p.r, p.r - E, H - 0.05, 0.05, TOP); if (LINE) ring(p.r - 0.02, p.r - 0.04, H - 0.08, 0.02, LINE).material = new THREE.MeshBasicMaterial({ color: LINE });
+    } else if (p.kind === 'drum') {                          // the round tables one sees from the street: three steps, cards leaning on each
+      for (const [r1, y, h1, n] of [[p.r, 0, 0.46, 12], [p.r * 0.56, 0.46, 0.2, 7], [p.r * 0.24, 0.66, 0.16, 1]]) {
+        const c = new THREE.Mesh(new THREE.CylinderGeometry(r1, r1, h1, 40), mat(WOOD)), s = new THREE.Mesh(new THREE.CylinderGeometry(r1 + 0.02, r1 + 0.02, 0.035, 40), mat(TOP)); c.position.y = y + h1 / 2; s.position.y = y + h1; for (const m of [c, s]) { m.castShadow = m.receiveShadow = true; o.add(m); }
+        for (let i = 0; i < n; i++) { const q = i / n * 2 * Math.PI, e = n === 1 ? 0 : r1 - 0.12, m = box(o, print(), 0.17, 0.24, 0.012, Math.sin(q) * e, y + h1 + 0.02, Math.cos(q) * e); m.rotation.set(-0.35, q, 0, 'YXZ'); }
+      }
+    } else if (p.kind === 'ring') { const m = new THREE.Mesh(new THREE.TorusGeometry(p.r, 0.035, 10, 72), new THREE.MeshBasicMaterial({ color: 0xfff3da })); m.rotation.x = Math.PI / 2; m.position.y = p.y; o.position.y = 0; o.add(m); for (let i = 0; i < 3; i++) box(o, DARK, 0.008, h - p.y, 0.008, Math.sin(i * 2.094) * p.r, p.y, Math.cos(i * 2.094) * p.r); }
+    else if (p.kind === 'frame') { box(o, TOP, W, H, 0.03, 0, 0, 0); box(o, print(), W - 0.07, H - 0.07, 0.034, 0, 0.035, 0.002); }
+    else if (p.kind === 'bench') { box(o, TOP, W, 0.06, E, 0, H - 0.06, 0); for (const s of [-1, 1]) box(o, WOOD, 0.08, H - 0.06, E - 0.06, s * (W / 2 - 0.16), 0, 0); }
     else if (p.kind === 'till') box(o, '#77867f', W, H, E, 0, 0, 0);
     else if (p.kind === 'lamp') { const m = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.16, 24, 1, true), new THREE.MeshStandardMaterial({ color: GREEN, side: THREE.DoubleSide })); m.position.y = p.y; o.add(m); box(o, DARK, 0.012, h - p.y - 0.08, 0.012, 0, p.y + 0.08, 0); const b = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffe6b8 })); b.position.y = p.y - 0.05; o.add(b); }
     else { const c = new THREE.Mesh(new THREE.CylinderGeometry(p.r, p.r * 0.8, p.h || 0.32, 24), mat(p.kind === 'pail' ? '#9aa6a8' : '#b06a48')); c.position.y = (p.h || 0.32) / 2; c.castShadow = c.receiveShadow = true; o.add(c); const t = new THREE.Mesh(new THREE.SphereGeometry(p.r * 1.25, 16, 12), mat(p.kind === 'pail' ? '#e08a5a' : '#6f9a5a')); t.position.y = (p.h || 0.32) + p.r; t.castShadow = true; o.add(t); }
     if (!p.label) continue;
     const c = document.createElement('canvas'), q = c.getContext('2d'), font = '600 44px SUIT Variable, SUIT, Pretendard, sans-serif'; q.font = font; c.width = Math.ceil(q.measureText(p.label).width) + 56; c.height = 80; q.font = font; q.fillStyle = '#fffdf7'; q.beginPath(); q.roundRect(0, 0, c.width, 80, 40); q.fill(); q.fillStyle = '#2d3a34'; q.textBaseline = 'middle'; q.fillText(p.label, 28, 42);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, toneMapped: false })); s.scale.set(c.width / 80 * 0.16, 0.16, 1); const top = p.kind === 'counter' ? 0.3 : (p.h || 0.3) + (p.r ? p.r * 2.4 : 0) + (p.kind === 'island' ? 0.42 : 0.14); s.position.set(p.x + (p.kind === 'counter' ? 0 : -(p.turn ? Math.sign(p.x) * 0.25 : 0)), top, p.z + (p.kind === 'counter' ? p.d / 2 + 0.06 : p.kind === 'shelf' && !p.turn ? 0.3 : 0)); g.add(s);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, toneMapped: false })); s.scale.set(c.width / 80 * 0.16, 0.16, 1); if (p.tag) { s.position.set(...p.tag); g.add(s); continue; } const top = p.kind === 'counter' ? 0.3 : (p.h || 0.3) + (p.r ? p.r * 2.4 : 0) + (p.kind === 'island' ? 0.42 : 0.14); s.position.set(p.x + (p.kind === 'counter' ? 0 : -(p.turn ? Math.sign(p.x) * 0.25 : 0)), top, p.z + (p.kind === 'counter' ? p.d / 2 + 0.06 : p.kind === 'shelf' && !p.turn ? 0.3 : 0)); g.add(s);
   }
   return g;
 }
@@ -59,14 +78,14 @@ export async function mount(host, id, { look = cachedLook(), progress = () => {}
   const late = ms => new Promise(res => setTimeout(() => res(null), ms));
   let part = 0; const tell = v => { part = Math.max(part, v); progress(part); };
   const planned = fetch(`assets/3d/shop-${id}.json${PLAN_V}`).then(r => { if (!r.ok) throw new Error('shop plan ' + r.status); return r.json(); });
-  const needs = (what, get) => planned.then(p => p[what] ? get() : null);      // a room without card shelves asks for none of their sheets; a draft (plan.draft) has no model yet and is drawn from its plan
+  const needs = (what, get) => planned.then(p => p[what] ? get(p) : null);      // a room without card shelves asks for none of their sheets; a draft (plan.draft) has no model yet and is drawn from its plan
   const sheet = u => Promise.race([new THREE.TextureLoader().loadAsync(u), late(20000)]).catch(err => { console.warn('sheet', err); return null; });
   const [plan, chibi, model, woodTex, plasterTex, plantTex, printTex, boxTex, packSheet, boxAt] = await Promise.all([
     planned,
     Promise.race([import(`./${CHIBI}Chibi.mjs${CHIBI_JS}`).then(m => { tell(0.25); return m.loadChibi(CHIBI, undefined, CHIBI_V, wornOf(look)); })
       .then(c => { tell(0.6); return facesReady(c).then(() => c); }), late(20000)]).catch(err => { console.warn('chibi', err); return null; }),
     planned.then(p => p.draft ? { scene: draft(p) } : Promise.race([new GLTFLoader().loadAsync(`assets/3d/shop-${id}.glb${PLAN_V}`), late(30000).then(() => { throw new Error('shop model: timed out'); })])),
-    ...SHEETS.map(sheet), planned.then(p => p.draft ? null : sheet(`assets/3d/shop-${id}-print.webp${PLAN_V}`)), ...['boxes', 'packs'].map(n => needs('goods', () => sheet(`assets/3d/shop-${n}.webp${PLAN_V}`))),
+    ...SHEETS.map(sheet), planned.then(p => p.draft ? null : sheet(`assets/3d/shop-${id}-print.webp${PLAN_V}`)), needs('goods', p => sheet(`assets/3d/shop-${p.goods.sheet || 'boxes'}.webp${PLAN_V}`)), needs('goods', p => p.goods.singles ? sheet(`assets/3d/shop-packs.webp${PLAN_V}`) : null),
     needs('goods', () => fetch(`assets/3d/shop-${id}-boxes.json${PLAN_V}`).then(r => r.ok ? r.json() : []).catch(() => [])).then(v => v || []),
   ]);
   if (stale()) return null;
@@ -106,7 +125,7 @@ export async function mount(host, id, { look = cachedLook(), progress = () => {}
 
   if (L.contact) {                                           // the soft dark where furniture meets the floor: one sheet, drawn from the plan
     const c = document.createElement('canvas'), q = c.getContext('2d'), m = 120; c.width = Math.round(RW * m); c.height = Math.round(RD * m); q.shadowColor = '#000';
-    for (const [blur, k, out] of [[46, 0.5, 0], [14, 0.62, 0]]) for (const p of plan.parts) { if (p.kind === 'lamp' || p.kind === 'till') continue; const [a, b] = p.r ? [p.r * 1.7, p.r * 1.7] : p.turn ? [p.d, p.w] : [p.w, p.d]; q.globalAlpha = k; q.shadowBlur = blur; q.shadowOffsetX = 4000; q.beginPath(); const x = (p.x + X) * m - 4000, y = (p.z + Z) * m; if (p.r) q.arc(x, y, p.r * 0.8 * m, 0, 7); else q.rect(x - a / 2 * m - out, y - b / 2 * m - out, a * m, b * m); q.fill(); }
+    for (const [blur, k, out] of [[46, 0.5, 0], [14, 0.62, 0]]) for (const p of plan.parts) { if (['lamp', 'till', 'ring', 'frame'].includes(p.kind)) continue; const [a, b] = p.r ? [p.r * 1.7, p.r * 1.7] : p.turn ? [p.d, p.w] : [p.w, p.d]; q.globalAlpha = k; q.shadowBlur = blur; q.shadowOffsetX = 4000; q.beginPath(); const x = (p.x + X) * m - 4000, y = (p.z + Z) * m; if (p.kind === 'arc' || p.kind === 'desk') { const s = p.kind === 'arc' ? -1 : 1, e = p.a * Math.PI / 180, r1 = p.kind === 'arc' ? p.r + p.d : p.r - 0.04, r0 = r1 - p.d; q.arc(x, y, r1 * m, s * Math.PI / 2 - e, s * Math.PI / 2 + e); q.arc(x, y, r0 * m, s * Math.PI / 2 + e, s * Math.PI / 2 - e, true); } else if (p.r) q.arc(x, y, p.r * (p.kind === 'drum' ? 0.95 : 0.8) * m, 0, 7); else q.rect(x - a / 2 * m - out, y - b / 2 * m - out, a * m, b * m); q.fill(); }
     const t = new THREE.CanvasTexture(c), s = new THREE.Mesh(new THREE.PlaneGeometry(RW, RD), new THREE.MeshBasicMaterial({ map: t, color: 0x3a2010, transparent: true, opacity: L.contact, depthWrite: false })); s.rotation.x = -Math.PI / 2; s.position.y = 0.004; s.renderOrder = -1; scene.add(s); L.sheet = t;
   }
 
@@ -119,13 +138,14 @@ export async function mount(host, id, { look = cachedLook(), progress = () => {}
   const shelves = plan.parts.filter(p => p.kind === 'shelf' && p.game).map(p => p.game);
   // real packs and cards: the model keeps the places (town.json's goods, the same here), setGoods() paints them
   const row = (n, cols, w, h, y0, dx, dy) => Array.from({ length: n }, (_, i) => [1 + dx * (i % cols), y0 + dy * Math.floor(i / cols), w, h]);
-  const G = { w: 2048, h: 3272, cards: row(36, 12, 168, 235, 1, 170, 238), packs: row(42, 14, 144, 293, 715, 146, 296), singles: row(80, 12, 168, 235, 1604, 170, 238) };
+  const G = { w: 2048, h: plan.goods && !plan.goods.singles ? 1604 : 3272, cards: row(36, 12, 168, 235, 1, 170, 238), packs: row(42, 14, 144, 293, 715, 146, 296), singles: row(80, 12, 168, 235, 1604, 170, 238) };
   const shelfArt = document.createElement('canvas'), pen = shelfArt.getContext('2d'); shelfArt.width = G.w; shelfArt.height = G.h;
   const plate = ([x, y, w, h], r = 0) => { pen.beginPath(); pen.roundRect(x, y, w, h, r); };
   pen.imageSmoothingQuality = 'high'; pen.fillStyle = '#ded8cc'; for (const c of [...G.cards, ...G.packs, ...G.singles]) { plate(c, 7); pen.fill(); }     // blank until the pictures are in
   const goodsTex = new THREE.CanvasTexture(shelfArt); goodsTex.flipY = false; goodsTex.colorSpace = THREE.SRGBColorSpace; goodsTex.anisotropy = fine; goodsTex.repeat.set(4096 / G.w, 4096 / G.h);
-  async function setGoods({ packs = [], cards = [], singles = [] } = {}) {   // as street3d.js's: packs [{ id, img }], cards and singles [picture address]
-    let painted = 0, shown = 0, timer = 0;
+  let dressBoxes = null;
+  async function setGoods({ packs = [], cards = [], singles = [], boxes = [] } = {}) {   // as street3d.js's: packs [{ id, img }], cards and singles [picture address]
+    let painted = 0, shown = 0, timer = 0; dressBoxes?.(boxes);
     const show = () => { clearTimeout(timer); timer = 0; if (alive && painted > shown) { shown = painted; goodsTex.needsUpdate = true; kick(); } };
     const get = async u => { const i = new Image(); i.crossOrigin = 'anonymous'; i.src = u; await i.decode(); return { img: i, x: 0, y: 0, w: i.naturalWidth, h: i.naturalHeight }; };
     const paint = (q, [x, y, w, h], round) => {
@@ -147,7 +167,7 @@ export async function mount(host, id, { look = cachedLook(), progress = () => {}
     // a shelf keeps to one game: its packs come from the sheet tools/shop_boxes.py lays out, its cards as a list of its own (singles: one a shelf), so a missing one is made up from the same game
     const own = plan.goods && shelves.length ? plan.goods.singles : 0;
     if (own && packSheet) { const [x, y] = G.packs[0]; pen.clearRect(0, y - 1, G.w, 889); pen.drawImage(packSheet.image, x - 1, y - 1); painted++; show(); }
-    await Promise.all([own && packSheet ? 0 : fill(G.packs, packs, packOf, false), fill(G.cards, cards, get, true), ...(own ? singles.map((s, i) => fill(G.singles.slice(i * own, i * own + own), s, get, true)) : [fill(G.singles, singles, get, true)])]); show();
+    await Promise.all([own && packSheet ? 0 : fill(G.packs, packs, packOf, false), fill(G.cards, cards, get, true), ...(own ? singles.map((s, i) => fill(G.singles.slice(i * own, i * own + own), s, get, true)) : plan.goods && !plan.goods.singles ? [] : [fill(G.singles, singles, get, true)])]); show();
   }
   // the booster boxes: one mesh, each in its own print (tools/shop_boxes.py: a row a shelf, 256 x 364 a box: front, side beside it, lid below)
   if (boxTex && boxAt.length) {
@@ -160,6 +180,7 @@ export async function mount(host, id, { look = cachedLook(), progress = () => {}
     m.onBeforeCompile = sh => { sh.vertexShader = 'attribute vec2 cell;\n' + sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n vMapUv = uv + cell;'); }; m.customProgramCacheKey = () => 'room-box';
     const im = new THREE.InstancedMesh(g, m, boxAt.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0); boxAt.forEach(([x, y, z, a, , s], i) => im.setMatrixAt(i, M.compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(up, a), new THREE.Vector3(s, s, s))));
     im.castShadow = im.receiveShadow = true; im.frustumCulled = false; scene.add(im);
+    const ids = plan.goods.ids; if (ids) { im.visible = false; dressBoxes = on => { const cells = on.map(id => ids.indexOf(id)).filter(n => n >= 0), c = g.attributes.cell; if (!cells.length) return; boxAt.forEach((b, i) => { const n = cells[b[4] % cells.length]; c.setXY(i, n % NP * 256 / TW, Math.floor(n / NP) * 364 / TH); }); c.needsUpdate = true; im.visible = true; kick(); }; }      // the official shop: only the boxes on sale today, unseen until they are known
   }
   const LOOK = {
     Solid: { roughness: 0.82, envMapIntensity: 0.34 }, Gloss: { roughness: 0.36, envMapIntensity: 0.5 }, Glaze: { roughness: 0.46, envMapIntensity: 0.45 }, Chrome: { envMapIntensity: 1.1 }, Plaster: { roughness: 0.96, envMapIntensity: 0.4, map: plasterTex, bumpMap: plasterTex, bumpScale: 0.8, k: 1.13 },
@@ -180,7 +201,7 @@ export async function mount(host, id, { look = cachedLook(), progress = () => {}
       let m = o.material; if (n === 'Glow' || n === 'Lamp') { m = new THREE.MeshBasicMaterial({ vertexColors: true, name: n }); if (n === 'Lamp') m.color.setScalar(2.1); }
       if (n === 'Pane') Object.assign(m, { transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1 });
       if (n === 'Jar') Object.assign(m, { transparent: true, opacity: 1, depthWrite: false, side: THREE.FrontSide, roughness: 0.1, envMapIntensity: 0.9 });      // a room's own glass: clear in the middle, bright along its edges and where it mirrors
-      const { k, ...L } = LOOK[n] || {}; Object.assign(m, L); if (k && L.map) m.color.setScalar(k);
+      const { k, ...L } = LOOK[n] || {}; Object.assign(m, L); if (k && L.map) m.color.setScalar(k); if (n === 'Wall' && plan.light?.wall) { m.map = null; m.color.setScalar(plan.light.wall); }      /* smooth painted walls instead of plaster */
       m.onBeforeCompile = sh => {                            // the model keeps the square root of its colours; the plants' leaves are cut and lit softly, as on the street
         sh.vertexShader = sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n vColor.rgb *= vColor.rgb; vColor.rgb = max(vec3(0.), mix(vec3(dot(vColor.rgb, vec3(.3, .59, .11))), vColor.rgb, 1.16));');
         if (n !== 'Plant') veiled(sh);
@@ -200,8 +221,9 @@ export async function mount(host, id, { look = cachedLook(), progress = () => {}
 
   const solids = [];                                         // what stands in the way: [x0, x1, z0, z1] or [x, z, r]
   for (const p of plan.parts) {
-    if (p.kind === 'lamp') continue;
-    if (p.r) solids.push([p.x, p.z, p.r + BODY]);
+    if (['lamp', 'ring', 'frame'].includes(p.kind)) continue;
+    if (p.kind === 'arc') solids.push({ bent: true, x: p.x, z: p.z, r: p.r - BODY, a: (p.to || p.a) * Math.PI / 180 + BODY / p.r });      // from its face back to the wall
+    else if (p.r) solids.push([p.x, p.z, p.r + BODY]);
     else { const [a, b] = p.turn ? [p.d, p.w] : [p.w, p.d]; solids.push([p.x - a / 2 - BODY, p.x + a / 2 + BODY, p.z - b / 2 - BODY, p.z + b / 2 + BODY]); }
   }
 
@@ -376,7 +398,7 @@ export async function mount(host, id, { look = cachedLook(), progress = () => {}
   const OUT = Z + 0.5, free = (x, z) => {
     if (z > Z - BODY) return z < OUT && Math.abs(x - D.x) < D.w / 2 - BODY + 0.06;                                        // in the doorway
     if (Math.abs(x) > X - BODY || z < -Z + BODY) return false;
-    return !solids.some(s => s.length === 3 ? Math.hypot(x - s[0], z - s[1]) < s[2] : x > s[0] && x < s[1] && z > s[2] && z < s[3]);
+    return !solids.some(s => s.bent ? Math.hypot(x - s.x, z - s.z) > s.r && Math.abs(Math.atan2(x - s.x, s.z - z)) < s.a : s.length === 3 ? Math.hypot(x - s[0], z - s[1]) < s[2] : x > s[0] && x < s[1] && z > s[2] && z < s[3]);
   };
   const nx = Math.ceil(RW / CELL), nz = Math.ceil((RD + 0.5) / CELL), mid = (i, j) => [-X + (i + 0.5) * CELL, -Z + (j + 0.5) * CELL], bits = Array.from({ length: nz }, (_, j) => Uint8Array.from({ length: nx }, (_, i) => +free(...mid(i, j))));
   const clear = (ax, az, bx, bz) => { const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.03); for (let i = 1; i <= n; i++) if (!free(ax + (bx - ax) * i / n, az + (bz - az) * i / n)) return false; return true; };
