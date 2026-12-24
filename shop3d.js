@@ -11,7 +11,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { applyLook, blink, cachedLook, facesReady, wornOf } from './chibi-look.js?v=20261222b';
 
-const PLAN_V = '?v=20261226h', CHIBI = 'assets/3d/chibi/', CHIBI_V = '?v=20261222b', CHIBI_JS = '?v=20261222f';   // the chibi's addresses are the street's, so nothing is fetched twice
+const PLAN_V = '?v=20261226i', CHIBI = 'assets/3d/chibi/', CHIBI_V = '?v=20261222b', CHIBI_JS = '?v=20261222f';   // the chibi's addresses are the street's, so nothing is fetched twice
 const SHEETS = ['wood', 'plaster', 'plants'].map(n => `assets/3d/town-${n}.webp?v=20261226f`), THUMBS = 'assets/3d/pack-thumbs', THUMBS_V = '?v=20261224a';   // the street's own addresses, too
 const WALK = { rate: 2.99, speed: 0.28 * 2.99 }, RUN = { rate: 1.82, speed: 0.28 * 2.99 * 2.5 };
 const BODY = 0.24, CELL = 0.1;                               // how near its middle comes to a thing; the grid ways are looked for on
@@ -24,7 +24,7 @@ export function supported() {
 // onLeave: it went out by the door; onPack(id), onSell: a pack or the counter was pressed, and game.html answers with view(): the camera and
 // the chibi go there and the panel (inset() says what it covers) opens beside it. onNear({ kind, id } or null): it has walked up to one; tag, a
 // button of game.html's, then hangs over it
-export async function mount(host, id, { look = cachedLook(), progress = () => {}, stale = () => false, tag = null, inset = () => ({}), onLeave, onNear, onPack, onSell, onOripa, onSeat } = {}) {
+export async function mount(host, id, { look = cachedLook(), progress = () => {}, stale = () => false, tag = null, inset = () => ({}), onLeave, onNear, onPack, onSell, onOripa, onSeat, onGlass } = {}) {
   const late = ms => new Promise(res => setTimeout(() => res(null), ms));
   let part = 0; const tell = v => { part = Math.max(part, v); progress(part); };
   const [plan, chibi, model, woodTex, plasterTex, plantTex, printTex, boxTex, packSheet, boxAt] = await Promise.all([
@@ -288,7 +288,7 @@ export async function mount(host, id, { look = cachedLook(), progress = () => {}
       o.add(f, pull, sheetG); g.add(o); doors.push({ o, shut });
     });
     const state = { ...S0, seats }, ready = A.ready.then(() => { if (alive) { print(state, []); kick(); } });
-    let run = 0, side = 0; const open = [0, 0];
+    let run = 0, side = 0; const open = [0, 0], going = [0, 0];
     return {
       id: p.id, g, seats, z0: p.z - p.w / 2, z1: p.z + p.w / 2, front: p.x - F, mid: p.z, h: p.h, state, box: new THREE.Box3(new THREE.Vector3(p.x - F - 0.04, 0, p.z - p.w / 2), new THREE.Vector3(X, p.h, p.z + p.w / 2)),
       async set({ hits = [], sold = [], ...v } = {}) {      // hits: picture addresses, best first; a missing one is passed over
@@ -296,7 +296,10 @@ export async function mount(host, id, { look = cachedLook(), progress = () => {}
         await ready; if (alive && mine === run) { print(state, got.filter(Boolean)); kick(); }
       },
       // the door before the number last chosen runs aside, the other one stays; side: 0 left, 1 right
-      slide(to, dt) { doors.forEach((d, i) => { const want = to && i === side ? 1 : 0; if (open[i] === want) return; open[i] = dt < 0 || reduce.matches ? want : want > open[i] ? Math.min(1, open[i] + dt / 0.9) : Math.max(0, open[i] - dt / 0.7); const k = open[i] * open[i] * (3 - 2 * open[i]); d.o.position.x = d.shut + (doors[1 - i].shut - d.shut) * k; }); },
+      slide(to, dt) {
+        let cue = null; doors.forEach((d, i) => { const want = to && i === side ? 1 : 0; if (going[i] === want) return; going[i] = want; if (want || !cue) cue = [want, want ? open[i] * 0.9 : (1 - open[i]) * 0.7]; });
+        if (cue && dt >= 0 && !reduce.matches) onGlass?.(p.id, !!cue[0], cue[1]);      // heard once, also when one door shuts as the other opens; the seconds already behind it are left out
+        doors.forEach((d, i) => { const want = to && i === side ? 1 : 0; if (open[i] === want) return; open[i] = dt < 0 || reduce.matches ? want : want > open[i] ? Math.min(1, open[i] + dt / 0.9) : Math.max(0, open[i] - dt / 0.7); const k = open[i] * open[i] * (3 - 2 * open[i]); d.o.position.x = d.shut + (doors[1 - i].shut - d.shut) * k; }); },
       choose(list) { chosen = [...list]; if (list.length) side = places[(list.at(-1) - 1) % seats][0] > 0 ? 1 : 0; else side = 0; },
       tick(dt) { let some = false; for (let i = 0; i < total; i++) { const to = chosen.includes(i + 1) ? 1 : 0; if (out[i] === to) { if (to) pose(i); continue; } out[i] = reduce.matches ? to : THREE.MathUtils.clamp(out[i] + (to ? 1 : -1) * dt / 0.42, 0, 1); pose(i); some = true; } if (some || chosen.length) { packs.instanceMatrix.needsUpdate = true; rim.needsUpdate = true; } },
       seatAt(r) {                                            // which place a ray falls on, or -1

@@ -2980,12 +2980,13 @@
     if (insideId === id) return; closeInside(); insideId = id;
     const run = insideRun, mine = () => run === insideRun, name = SPOTS.find(x => x.id === id).name;
     $('inside').hidden = false; $('inside').setAttribute('aria-label', name + ' 안'); showWay(name + '에 들어가는 중'); const t0 = performance.now();
+    sfxMod().then(m => { doorSfx = m; m.preload([['showcase', 'window']]); }).catch(() => {});      // the glass doors of the oripa cases: _open, _close
     try {
-      const [m] = await Promise.all([import('./shop3d.js?v=20261226h'), Promise.race([loadLook().catch(() => null), sleep(4000)])]);
+      const [m] = await Promise.all([import('./shop3d.js?v=20261226i'), Promise.race([loadLook().catch(() => null), sleep(4000)])]);
       if (!mine()) return;
       if (!m.supported()) throw new Error('no webgl');
       const s = await m.mount($('inside-stage'), id, { look: lookSaved || undefined, stale: () => !mine(), progress: p => { if (mine()) wayFill(Math.max(0.06, p * 0.9)); }, onLeave: () => { if (mine()) leaveInside(); }, tag: $('in-tag'), inset: inInset,
-        onPack: pid => { if (mine()) toPlace('buy', pid); }, onSell: () => { if (mine()) toPlace('sell'); }, onOripa: oid => { if (mine()) toPlace('oripa', oid); }, onSeat: (oid, seat) => { if (mine()) pressSeat(oid, seat); },
+        onPack: pid => { if (mine()) toPlace('buy', pid); }, onSell: () => { if (mine()) toPlace('sell'); }, onOripa: oid => { if (mine()) toPlace('oripa', oid); }, onSeat: (oid, seat) => { if (mine()) pressSeat(oid, seat); }, onGlass: (oid, opens, skip) => { if (mine()) doorSfx?.play(opens ? 'showcase_open' : 'showcase_close', { chan: 'glass-' + oid, skip }); },
         onNear: n => { inNear = n; nearTag($('in-tag'), inMode() ? null : n, n && (n.kind === 'sell' ? '<i class="ph ph-coins" aria-hidden="true"></i>카드 팔기' : n.kind === 'oripa' ? '<i class="ph ph-ticket" aria-hidden="true"></i>오리파 보기' : '<i class="ph ph-package" aria-hidden="true"></i>팩 보기')); } });
       if (!mine()) { s?.dispose(); return; }
       inside = s; dressShop(() => inside);
@@ -3007,6 +3008,7 @@
     if (insideOf() !== id) return;
     doorIn = id; history.pushState(null, '', '#street'); route();
   }
+  for (const t of ['pointerup', 'keydown']) $('inside').addEventListener(t, () => doorSfx?.wake(), true);      // a page may only sound after a press
   $('in-out').addEventListener('click', leaveInside);
   $('in-list').addEventListener('click', () => { const id = insideOf(); if (id && !leaving) toShop(id); });
   function closeStreet() { streetRun++; street?.dispose(); street = null; streetOn = false; $('street').hidden = true; clearTimeout($('st-vend').wait); $('st-vend').hidden = true; $('st-vend').classList.remove('on'); paintMachine(false); }
