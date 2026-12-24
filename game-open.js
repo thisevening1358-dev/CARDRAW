@@ -13,8 +13,8 @@
      RGB·FUR chrome (god packs too); AR-class cards (AR CHR S K MA CLS) get no warning, only a small glint as they surface
    - after the last card the pile fans out into one row (a swipeable row on phones); a card opens the dex's detail view
    - '모두 보기' skips to the row; a box lays out its packs to open one by one or all at once; 1+1 drops a second pack
-   - sound, on by default: the wrapper, the cards and the bells that rise with the grade, all files in assets/sfx/pack/
-     (owner 2026-12-22) */
+   - sound, on by default: the wrapper, the cards and the bells that rise with the grade, files in assets/sfx/pack/
+     (owner 2026-12-22); the pack landing, the card swish and the fan-out are synthesised, as they first were (owner 2026-12-24) */
 (() => {
   const SOUND_KEY = 'cardraw.game.sound';
   const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -29,7 +29,7 @@
   const tierOf = g => { const r = rank(g); return r === 3 ? 'glint' : r >= 4 ? r - 3 : 0; };   // 'glint' | 1..4 | 0
 
   /* ---------- sound ---------- */
-  let ac = null;
+  let ac = null, noiseBuf = null;
   const soundOn = () => localStorage.getItem(SOUND_KEY) !== 'off';
   function audio() {                     // first made inside a gesture, so autoplay rules allow it
     if (!soundOn()) return null;
@@ -40,7 +40,7 @@
     } catch (_) { return null; }
   }
   // the recorded ones: fetched at the first press on the page, decoded without needing one
-  const FILES = ['pack_drop', 'pack_tear', 'pack_tear_loop', 'pack_tear_end', 'card_flick1', 'card_flick2', 'card_flick3', 'card_flick4', 'card_spread',
+  const FILES = ['pack_tear', 'pack_tear_loop', 'pack_tear_end',
     'rare_glint', 'rare_white', 'rare_rainbow', 'rare_gold', 'rare_chrome', 'god_pack'];
   const bufs = {}, jobs = {}, live = new Set();
   let off = null, cueNow = null, pull = null;
@@ -62,7 +62,16 @@
     s.start(0, from); live.add(v); s.onended = () => live.delete(v);
     return v;
   }
-  let flickAt = Math.floor(Math.random() * 4);
+  function noise(dur, { freq = 2600, q = 0.9, type = 'bandpass', gain = 0.22, attack = 0.004 } = {}) {
+    const a = audio(); if (!a) return;
+    if (!noiseBuf) { noiseBuf = a.createBuffer(1, a.sampleRate, a.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const t = a.currentTime, src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    src.buffer = noiseBuf; src.loop = true;
+    f.type = type; f.frequency.value = freq; f.Q.value = q;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + attack); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    src.connect(f).connect(g).connect(a.destination);
+    src.start(t, Math.random() * 0.8); src.stop(t + dur + 0.02);
+  }
   const SFX = {
     tearRip: () => { SFX.tearStop(); ring('pack_tear', { rate: 0.97 + Math.random() * 0.06 }); },
     // pulled by hand: one unbroken tear going round, as loud and as high as the hand is fast (speed: pack widths a second),
@@ -81,9 +90,16 @@
     },
     tearStop: () => { fade(pull, 0.05); pull = null; },
     tearEnd: () => { SFX.tearStop(); ring('pack_tear_end'); },
-    flick: () => { flickAt = (flickAt + 1 + Math.floor(Math.random() * 3)) % 4; ring(`card_flick${flickAt + 1}`, { rate: 0.97 + Math.random() * 0.06 }); },   // never the same one twice running
-    spread: () => ring('card_spread'),
-    drop: () => ring('pack_drop'),
+    flick: () => noise(0.16, { type: 'highpass', freq: 1400, q: 0.5, gain: 0.07, attack: 0.03 }),
+    spread: () => { SFX.flick(); setTimeout(SFX.flick, 160); },
+    drop: () => {
+      const a = audio(); if (!a) return;
+      const t = a.currentTime, o = a.createOscillator(), g = a.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(60, t + 0.18);
+      g.gain.setValueAtTime(0.22, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+      o.connect(g).connect(a.destination); o.start(t); o.stop(t + 0.25);
+      noise(0.05, { freq: 900, gain: 0.07 });
+    },
     // what comes next: glass for white, a run of glasses for rainbow, bronze bells for gold, the whole set for chrome.
     // They ring long, so a new one lets the last one go
     chime: tier => { fade(cueNow, 0.5); cueNow = ring(['', 'rare_white', 'rare_rainbow', 'rare_gold', 'rare_chrome'][tier] || 'rare_white'); },
