@@ -11,11 +11,42 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { applyLook, blink, cachedLook, facesReady, wornOf } from './chibi-look.js?v=20261222b';
 
-const PLAN_V = '?v=20261226i', CHIBI = 'assets/3d/chibi/', CHIBI_V = '?v=20261222b', CHIBI_JS = '?v=20261222f';   // the chibi's addresses are the street's, so nothing is fetched twice
+const PLAN_V = '?v=20261228c', CHIBI = 'assets/3d/chibi/', CHIBI_V = '?v=20261222b', CHIBI_JS = '?v=20261222f';   // the chibi's addresses are the street's, so nothing is fetched twice
 const SHEETS = ['wood', 'plaster', 'plants'].map(n => `assets/3d/town-${n}.webp?v=20261226f`), THUMBS = 'assets/3d/pack-thumbs', THUMBS_V = '?v=20261224a';   // the street's own addresses, too
 const WALK = { rate: 2.99, speed: 0.28 * 2.99 }, RUN = { rate: 1.82, speed: 0.28 * 2.99 * 2.5 };
 const BODY = 0.24, CELL = 0.1;                               // how near its middle comes to a thing; the grid ways are looked for on
 const reduce = matchMedia('(prefers-reduced-motion: reduce)'), TOUCH = matchMedia('(pointer: coarse)').matches;
+
+// a room before it is modelled: its walls and plain blocks to the plan's measures, each with its name over it (plan.draft)
+function draft(plan) {
+  const g = new THREE.Group(), { w, d, h } = plan.room, X = w / 2, Z = d / 2, D = plan.door, mats = new Map(), WOOD = '#8d5f40', DARK = '#6b442e', CREAM = '#efe6d2', GREEN = '#5c9f83', RED = '#c4534b', PRINT = ['#6fa8a0', '#d98a6a', '#e3c069', '#7f93b8', '#c9776f', '#efe6d2', '#86a86f'];
+  const mat = c => { if (!mats.has(c)) mats.set(c, new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, envMapIntensity: 0.35 })); return mats.get(c); };
+  const box = (to, c, a, b, e, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(a, b, e), mat(c)); m.position.set(x, y + b / 2, z); m.castShadow = m.receiveShadow = true; to.add(m); return m; };
+  const wall = (...v) => { box(g, ...v).castShadow = false; };
+  wall('#c9a27a', w, 0.1, d, 0, -0.1, 0); wall('#e8dfcc', w + 0.2, h, 0.1, 0, 0, -Z - 0.05); for (const s of [-1, 1]) { wall('#e8dfcc', 0.1, h, d, s * (X + 0.05), 0, 0); wall(DARK, 0.03, 0.14, d, s * (X - 0.015), 0, 0); wall(DARK, 0.05, 0.12, d, s * (X - 0.025), h - 0.12, 0); }
+  wall(DARK, w, 0.12, 0.05, 0, h - 0.12, -Z + 0.025); for (const [a, b] of [[-X, D.x - D.w / 2], [D.x + D.w / 2, X]]) wall(DARK, b - a, 0.16, 0.14, (a + b) / 2, 0, Z + 0.07);
+  wall('#b98f68', D.w, 0.04, 0.5, D.x, -0.04, Z + 0.25); wall(GREEN, D.w - 0.1, 0.012, 0.6, D.x, 0, Z - 0.32);
+  let r = 5; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647, print = () => PRINT[Math.floor(rnd() * PRINT.length)];
+  for (const p of plan.parts) {
+    const o = new THREE.Group(); o.position.set(p.x, p.y && p.kind !== 'lamp' ? p.y : 0, p.z); o.rotation.y = (p.turn || 0) * Math.PI / 2; g.add(o); const W = p.w, H = p.h, E = p.d, F = E / 2;
+    if (p.kind === 'shelf') {
+      const n = Math.round(H / 0.42), step = (H - 0.12) / n; box(o, DARK, W, H, 0.03, 0, 0, -F + 0.015); for (const s of [-1, 1]) box(o, WOOD, 0.05, H, E, s * (W / 2 - 0.025), 0, 0);
+      for (let i = 0; i <= n; i++) box(o, WOOD, W - 0.1, 0.035, E, 0, 0.08 + i * step - 0.035, 0);
+      for (let i = 0; i < n; i++) for (let x = -W / 2 + 0.08; x < W / 2 - 0.2;) { const a = 0.1 + rnd() * 0.16; if (rnd() < 0.86) box(o, print(), a, step * (0.5 + rnd() * 0.25), E * 0.6, x + a / 2, 0.08 + i * step, 0.02); x += a + 0.012; }
+    } else if (p.kind === 'counter' || p.kind === 'island') { box(o, WOOD, W - 0.06, H - 0.05, E - 0.06, 0, 0, 0); box(o, '#b98f68', W, 0.05, E, 0, H - 0.05, 0); if (p.kind === 'island') for (let i = 0; i < 8; i++) box(o, print(), 0.2, 0.1 + rnd() * 0.14, 0.2, (i % 4 - 1.5) * 0.28, H, i < 4 ? -0.15 : 0.15); }
+    else if (p.kind === 'stand') for (let i = 0; i < 4; i++) { const y = 0.3 + i * (H - 0.52) / 3, z = F - 0.1 - i * (E - 0.2) / 3; box(o, WOOD, W, y, 0.14, 0, 0, z); for (let k = 0; k < 7; k++) { const m = box(o, print(), 0.2, 0.26, 0.015, (k - 3) * W / 7.3, y, z); m.rotation.x = -0.2; } }
+    else if (p.kind === 'rail') { box(o, WOOD, W, H, 0.04, 0, 0, -F + 0.02); box(o, WOOD, W, 0.55, E, 0, 0, 0); for (let i = 0; i < 18; i++) box(o, print(), 0.17, 0.3, 0.02, (i % 6 - 2.5) * 0.215, 0.7 + Math.floor(i / 6) * 0.39, -F + 0.06); }
+    else if (p.kind === 'crates') for (const s of [-1, 1]) { box(o, RED, W / 2 - 0.03, 0.26, E, s * W / 4, 0, 0); for (let i = 0; i < 6; i++) box(o, print(), 0.12, H - 0.24, 0.16, s * W / 4 + (i % 3 - 1) * 0.135, 0.24, i < 3 ? -0.12 : 0.12); }
+    else if (p.kind === 'capsule') for (let i = 0; i < 4; i++) { const x = (i % 2 - 0.5) * W / 2, y = i < 2 ? 0 : H / 2; box(o, i % 3 ? '#dcb04c' : RED, W / 2 - 0.02, H / 2 - 0.02, E, x, y, 0); box(o, CREAM, W / 2 - 0.1, H / 4, 0.02, x, y + H / 4 - 0.02, F); }
+    else if (p.kind === 'till') box(o, '#77867f', W, H, E, 0, 0, 0);
+    else if (p.kind === 'lamp') { const m = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.16, 24, 1, true), new THREE.MeshStandardMaterial({ color: GREEN, side: THREE.DoubleSide })); m.position.y = p.y; o.add(m); box(o, DARK, 0.012, h - p.y - 0.08, 0.012, 0, p.y + 0.08, 0); const b = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffe6b8 })); b.position.y = p.y - 0.05; o.add(b); }
+    else { const c = new THREE.Mesh(new THREE.CylinderGeometry(p.r, p.r * 0.8, p.h || 0.32, 24), mat(p.kind === 'pail' ? '#9aa6a8' : '#b06a48')); c.position.y = (p.h || 0.32) / 2; c.castShadow = c.receiveShadow = true; o.add(c); const t = new THREE.Mesh(new THREE.SphereGeometry(p.r * 1.25, 16, 12), mat(p.kind === 'pail' ? '#e08a5a' : '#6f9a5a')); t.position.y = (p.h || 0.32) + p.r; t.castShadow = true; o.add(t); }
+    if (!p.label) continue;
+    const c = document.createElement('canvas'), q = c.getContext('2d'), font = '600 44px SUIT Variable, SUIT, Pretendard, sans-serif'; q.font = font; c.width = Math.ceil(q.measureText(p.label).width) + 56; c.height = 80; q.font = font; q.fillStyle = '#fffdf7'; q.beginPath(); q.roundRect(0, 0, c.width, 80, 40); q.fill(); q.fillStyle = '#2d3a34'; q.textBaseline = 'middle'; q.fillText(p.label, 28, 42);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, toneMapped: false })); s.scale.set(c.width / 80 * 0.16, 0.16, 1); const top = p.kind === 'counter' ? 0.3 : (p.h || 0.3) + (p.r ? p.r * 2.4 : 0) + (p.kind === 'island' ? 0.42 : 0.14); s.position.set(p.x + (p.kind === 'counter' ? 0 : -(p.turn ? Math.sign(p.x) * 0.25 : 0)), top, p.z + (p.kind === 'counter' ? p.d / 2 + 0.06 : p.kind === 'shelf' && !p.turn ? 0.3 : 0)); g.add(s);
+  }
+  return g;
+}
 
 export function supported() {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
@@ -27,13 +58,16 @@ export function supported() {
 export async function mount(host, id, { look = cachedLook(), progress = () => {}, stale = () => false, tag = null, inset = () => ({}), onLeave, onNear, onPack, onSell, onOripa, onSeat, onGlass } = {}) {
   const late = ms => new Promise(res => setTimeout(() => res(null), ms));
   let part = 0; const tell = v => { part = Math.max(part, v); progress(part); };
+  const planned = fetch(`assets/3d/shop-${id}.json${PLAN_V}`).then(r => { if (!r.ok) throw new Error('shop plan ' + r.status); return r.json(); });
+  const needs = (what, get) => planned.then(p => p[what] ? get() : null);      // a room without card shelves asks for none of their sheets; a draft (plan.draft) has no model yet and is drawn from its plan
+  const sheet = u => Promise.race([new THREE.TextureLoader().loadAsync(u), late(20000)]).catch(err => { console.warn('sheet', err); return null; });
   const [plan, chibi, model, woodTex, plasterTex, plantTex, printTex, boxTex, packSheet, boxAt] = await Promise.all([
-    fetch(`assets/3d/shop-${id}.json${PLAN_V}`).then(r => { if (!r.ok) throw new Error('shop plan ' + r.status); return r.json(); }),
+    planned,
     Promise.race([import(`./${CHIBI}Chibi.mjs${CHIBI_JS}`).then(m => { tell(0.25); return m.loadChibi(CHIBI, undefined, CHIBI_V, wornOf(look)); })
       .then(c => { tell(0.6); return facesReady(c).then(() => c); }), late(20000)]).catch(err => { console.warn('chibi', err); return null; }),
-    Promise.race([new GLTFLoader().loadAsync(`assets/3d/shop-${id}.glb${PLAN_V}`), late(30000).then(() => { throw new Error('shop model: timed out'); })]),
-    ...[...SHEETS, `assets/3d/shop-${id}-print.webp${PLAN_V}`, `assets/3d/shop-boxes.webp${PLAN_V}`, `assets/3d/shop-packs.webp${PLAN_V}`].map(u => Promise.race([new THREE.TextureLoader().loadAsync(u), late(20000)]).catch(err => { console.warn('sheet', err); return null; })),
-    fetch(`assets/3d/shop-${id}-boxes.json${PLAN_V}`).then(r => r.ok ? r.json() : []).catch(() => []),
+    planned.then(p => p.draft ? { scene: draft(p) } : Promise.race([new GLTFLoader().loadAsync(`assets/3d/shop-${id}.glb${PLAN_V}`), late(30000).then(() => { throw new Error('shop model: timed out'); })])),
+    ...SHEETS.map(sheet), planned.then(p => p.draft ? null : sheet(`assets/3d/shop-${id}-print.webp${PLAN_V}`)), ...['boxes', 'packs'].map(n => needs('goods', () => sheet(`assets/3d/shop-${n}.webp${PLAN_V}`))),
+    needs('goods', () => fetch(`assets/3d/shop-${id}-boxes.json${PLAN_V}`).then(r => r.ok ? r.json() : []).catch(() => [])).then(v => v || []),
   ]);
   if (stale()) return null;
   if (!chibi) throw new Error('shop: no chibi');              // nobody to walk: the list sells the same packs
@@ -47,28 +81,41 @@ export async function mount(host, id, { look = cachedLook(), progress = () => {}
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene(), pmrem = new THREE.PMREMGenerator(renderer), camera = new THREE.PerspectiveCamera(40, 1, 0.1, 40);
   scene.background = new THREE.Color(0xe9d3ae); scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
-  scene.add(new THREE.HemisphereLight(0xffeadc, 0xc7946e, 0.34));
+  const L = plan.light || {};                                // a room's own daylight, where it differs from the card shop's
+  scene.add(new THREE.HemisphereLight(L.sky || 0xffeadc, L.ground || 0xc7946e, L.fill ?? 0.34));
   const { w: RW, d: RD, h: RH } = plan.room, X = RW / 2, Z = RD / 2, D = plan.door;
-  const key = new THREE.DirectionalLight(0xffdcc0, 0.72); key.position.set(2.2, 7, 4.8); key.castShadow = true;
+  const key = new THREE.DirectionalLight(L.keyTone || 0xffdcc0, L.key ?? 0.72); key.position.set(2.2, 7, 4.8); key.castShadow = true;
   key.shadow.mapSize.set(TOUCH ? 1024 : 2048, TOUCH ? 1024 : 2048); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.02; key.shadow.radius = 5;
   Object.assign(key.shadow.camera, { left: -4.6, right: 4.6, top: 4.6, bottom: -4.6, near: 1, far: 16 }); scene.add(key);
   // the sun through a window behind the camera: its panes and the leaves before them lie on the floor
-  const pane = document.createElement('canvas'); pane.width = pane.height = 512; {
+  const pane = document.createElement('canvas'); pane.width = pane.height = L.leaves ? 1024 : 512; if (L.leaves) {      // no window: the sun straight through a tree, in loose patches
+    const g = pane.getContext('2d'); let r = 23; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647, leaf = (x, y, a, c, k) => { g.globalAlpha = k; g.fillStyle = c; g.beginPath(); g.ellipse(x, y, a, a * (0.42 + rnd() * 0.3), rnd() * 3.2, 0, 7); g.fill(); };
+    g.fillStyle = '#1d1d1d'; g.fillRect(0, 0, 1024, 1024); const soft = g.filter !== undefined; g.filter = 'blur(3.5px)';
+    for (let k = 0; k < 74; k++) { const x = 60 + rnd() * 904, y = 60 + rnd() * 904, n = 4 + Math.floor(rnd() * 7), s = 26 + rnd() * 34; for (let i = 0; i < n; i++) leaf(x + (rnd() - 0.5) * s * 3.4, y + (rnd() - 0.5) * s * 2, 13 + rnd() * 24, '#fff', 0.55 + rnd() * 0.45); }
+    for (let k = 0; k < 420; k++) leaf(rnd() * 1024, rnd() * 1024, 8 + rnd() * 15, '#1d1d1d', 0.5 + rnd() * 0.5);
+    if (!soft) { const s = document.createElement('canvas'); s.width = s.height = 200; const q = s.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(pane, 0, 0, 200, 200); g.globalAlpha = 1; g.filter = 'none'; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(s, 0, 0, 1024, 1024); }      // Safari has no canvas filter: soften by shrinking and stretching
+  } else {
     const g = pane.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 512, 512); g.filter = 'blur(5px)'; g.fillStyle = '#fff';
     for (const x0 of [70, 286]) for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) g.fillRect(x0 + i * 80, 118 + j * 92, 70, 82);
     g.fillStyle = '#000'; let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
     for (let k = 0; k < 230; k++) { const u = rnd(), v = rnd(); if (rnd() < 0.4 + 0.6 * Math.abs(u - 0.5) * 2) { g.globalAlpha = 0.45 + rnd() * 0.5; g.beginPath(); g.ellipse(40 + u * 432, 90 + v * 330, 9 + rnd() * 15, 5 + rnd() * 7, rnd() * 3, 0, 7); g.fill(); } }
   }
-  const sunMap = new THREE.CanvasTexture(pane), sun = new THREE.SpotLight(0xffcf9e, 4.3, 0, 0.23, 0.2, 0); sun.position.set(4.4, 10.6, 9.6); sun.target.position.set(-0.1, 0, 0.75); sun.map = sunMap;
+  const sunMap = new THREE.CanvasTexture(pane), sun = new THREE.SpotLight(0xffcf9e, L.sun ?? 4.3, 0, L.spread ?? 0.23, 0.2, 0); sun.position.set(4.4, 10.6, 9.6); sun.target.position.set(...(L.at || [-0.1, 0, 0.75])); sun.map = sunMap;
   sun.castShadow = !TOUCH; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.02; sun.shadow.camera.near = 6; sun.shadow.camera.far = 22; scene.add(sun, sun.target);
   for (const p of plan.parts.filter(q => q.kind === 'lamp').slice(0, TOUCH ? 3 : 4)) { const l = new THREE.PointLight(0xffbd80, 1.35, 3.6, 1.8); l.position.set(p.x, p.y - 0.16, p.z); scene.add(l); }
 
+  if (L.contact) {                                           // the soft dark where furniture meets the floor: one sheet, drawn from the plan
+    const c = document.createElement('canvas'), q = c.getContext('2d'), m = 120; c.width = Math.round(RW * m); c.height = Math.round(RD * m); q.shadowColor = '#000';
+    for (const [blur, k, out] of [[46, 0.5, 0], [14, 0.62, 0]]) for (const p of plan.parts) { if (p.kind === 'lamp' || p.kind === 'till') continue; const [a, b] = p.r ? [p.r * 1.7, p.r * 1.7] : p.turn ? [p.d, p.w] : [p.w, p.d]; q.globalAlpha = k; q.shadowBlur = blur; q.shadowOffsetX = 4000; q.beginPath(); const x = (p.x + X) * m - 4000, y = (p.z + Z) * m; if (p.r) q.arc(x, y, p.r * 0.8 * m, 0, 7); else q.rect(x - a / 2 * m - out, y - b / 2 * m - out, a * m, b * m); q.fill(); }
+    const t = new THREE.CanvasTexture(c), s = new THREE.Mesh(new THREE.PlaneGeometry(RW, RD), new THREE.MeshBasicMaterial({ map: t, color: 0x3a2010, transparent: true, opacity: L.contact, depthWrite: false })); s.rotation.x = -Math.PI / 2; s.position.y = 0.004; s.renderOrder = -1; scene.add(s); L.sheet = t;
+  }
+
   // ---------------------------------------------------------------- the room: the street's surfaces on the model (town.py's and pack.py's ways)
-  const fine = Math.min(8, renderer.capabilities.getMaxAnisotropy()), extra = [sunMap];
+  const fine = Math.min(8, renderer.capabilities.getMaxAnisotropy()), extra = [sunMap]; if (L.sheet) extra.push(L.sheet);
   const tile = (t, u, v) => { if (!t) return; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.001 / u, 0.001 / v); t.anisotropy = fine; };   // the model gives millimetres
   tile(woodTex, 0.9, 0.34); tile(plasterTex, 1.5, 1.5);
   if (plantTex) { plantTex.flipY = false; plantTex.colorSpace = THREE.SRGBColorSpace; plantTex.anisotropy = Math.min(4, fine); }
-  if (printTex) { printTex.flipY = false; printTex.colorSpace = THREE.SRGBColorSpace; printTex.anisotropy = fine; printTex.repeat.set(1, 2); }        // the sheet is half as high as the model reckons
+  if (printTex) { printTex.flipY = false; printTex.colorSpace = THREE.SRGBColorSpace; printTex.anisotropy = fine; printTex.repeat.set(1, 2048 / printTex.image.height); }        // the model reckons with a sheet 2048 high
   const shelves = plan.parts.filter(p => p.kind === 'shelf' && p.game).map(p => p.game);
   // real packs and cards: the model keeps the places (town.json's goods, the same here), setGoods() paints them
   const row = (n, cols, w, h, y0, dx, dy) => Array.from({ length: n }, (_, i) => [1 + dx * (i % cols), y0 + dy * Math.floor(i / cols), w, h]);
@@ -128,19 +175,21 @@ export async function mount(host, id, { look = cachedLook(), progress = () => {}
   };
   const made = new Map(), leaves = new Map(), shopRoom = model.scene; scene.add(shopRoom); shopRoom.updateMatrixWorld(true);
   shopRoom.traverse(o => {
-    if (!o.isMesh) return; const n = o.material.name;
+    if (!o.isMesh || plan.draft) return; const n = o.material.name;
     if (!made.has(n)) {
       let m = o.material; if (n === 'Glow' || n === 'Lamp') { m = new THREE.MeshBasicMaterial({ vertexColors: true, name: n }); if (n === 'Lamp') m.color.setScalar(2.1); }
       if (n === 'Pane') Object.assign(m, { transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1 });
+      if (n === 'Jar') Object.assign(m, { transparent: true, opacity: 1, depthWrite: false, side: THREE.FrontSide, roughness: 0.1, envMapIntensity: 0.9 });      // a room's own glass: clear in the middle, bright along its edges and where it mirrors
       const { k, ...L } = LOOK[n] || {}; Object.assign(m, L); if (k && L.map) m.color.setScalar(k);
       m.onBeforeCompile = sh => {                            // the model keeps the square root of its colours; the plants' leaves are cut and lit softly, as on the street
         sh.vertexShader = sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n vColor.rgb *= vColor.rgb; vColor.rgb = max(vec3(0.), mix(vec3(dot(vColor.rgb, vec3(.3, .59, .11))), vColor.rgb, 1.16));');
         if (n !== 'Plant') veiled(sh);
+        if (n === 'Jar') sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'float rim = pow(1. - abs(dot(normalize(normal), normalize(vViewPosition))), 2.4), shine = dot(reflectedLight.directSpecular + reflectedLight.indirectSpecular, vec3(.33)); diffuseColor.a = clamp(.035 + .5 * rim + 1.5 * max(0., shine - .03), 0., .85);\n#include <opaque_fragment>');
         if (n === 'Plant') sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vNormal);');
       };
-      m.customProgramCacheKey = () => 'room' + (n === 'Plant' ? '-plant' : ''); made.set(n, m);
+      m.customProgramCacheKey = () => 'room' + (n === 'Plant' ? '-plant' : n === 'Jar' ? '-jar' : ''); made.set(n, m);
     }
-    o.material = made.get(n); o.castShadow = ['Solid', 'Gloss', 'Glaze', 'Wood', 'Plaster', 'Goods'].includes(n); o.receiveShadow = !['Glow', 'Lamp', 'Pane'].includes(n);
+    o.material = made.get(n); o.castShadow = ['Solid', 'Gloss', 'Glaze', 'Wood', 'Plaster', 'Goods'].includes(n); o.receiveShadow = !['Glow', 'Lamp', 'Pane', 'Jar'].includes(n);
     if (n === 'Plant') { if (!plantTex) o.visible = false; else { const k = o.geometry.uuid; if (!leaves.has(k)) leaves.set(k, []); leaves.get(k).push(o); } }
   });
   for (const list of leaves.values()) {                      // one draw per kind of plant
@@ -396,7 +445,7 @@ export async function mount(host, id, { look = cachedLook(), progress = () => {}
   const spotOf = v => { if (v.kind === 'oripa') { const o = oripaOf(v); if (!o) return null; const x = 2.72, z = W < H ? o.z1 + 0.7 : o === cabinets[0] ? o.z0 - 0.3 : o.z1 + 0.27; /* beside it, never before the other one; on a phone out of the picture */ return { x, z, yaw: Math.atan2(o.front - x, o.mid - z) }; } if (v.kind === 'sell') return C && { x: C.x, z: C.z, yaw: Math.atan2(C.to[0] - C.x, C.to[1] - C.z) }; const s = slots.find(q => q.id && q.id === v.id); if (!s) return null; const x = s.x + 0.47, z = s.z + S.reach; return { x, z, yaw: Math.atan2(s.x - x, s.z - z) + 0.15, s }; };
   function view(v, now = false) {
     const to = v && spotOf(v); if (v && !to) return false; now = now || reduce.matches;
-    viewing = v || null; trip = null; keys.clear(); shift = false; padId = null; stick.x = stick.y = 0; knob.style.transform = ''; canvas.style.cursor = '';
+    viewing = v || null; if (plan.draft) shopRoom.traverse(o => { if (o.isSprite) o.visible = !viewing; }); trip = null; keys.clear(); shift = false; padId = null; stick.x = stick.y = 0; knob.style.transform = ''; canvas.style.cursor = '';
     if (to) { fitView(); if (now) { a.position.set(to.x, 0, to.z); a.rotation.y = to.yaw; } else send(to.x, to.z, { yaw: to.yaw }); }
     from.eye.copy(eye); from.aim.copy(aim); from.x = shiftBy.x; from.y = shiftBy.y; moved = now ? 1 : 0; if (now) { follow(-1); for (const o of cabinets) o.slide(viewing?.kind === 'oripa' && oripaOf(viewing) === o ? 1 : 0, -1); veil.value = viewing?.kind === 'oripa' ? 1 : 0; } kick(); return true;
   }
@@ -495,5 +544,5 @@ export async function mount(host, id, { look = cachedLook(), progress = () => {}
   fit(); tell(0.85); await renderer.compileAsync(scene, camera).catch(() => {});
   if (alive) { follow(-1); renderer.render(scene, camera); kick(); } tell(1);
   // arrive: the last steps in from the door, once the loading lifts
-  return { dispose, setPacks, setOripa: (id, v) => cabinets.find(c => c.id === id)?.set(v), chooseOripa: (id, list) => { cabinets.find(c => c.id === id)?.choose(list); kick(); }, oripas: cabinets.map(c => c.state), shelves, perShelf: plan.goods?.singles, setGoods, view, refit: () => { if (!viewing) return; from.eye.copy(eye); from.aim.copy(aim); from.x = shiftBy.x; from.y = shiftBy.y; fitView(); moved = 0; kick(); }, arrive() { if (reduce.matches) { a.position.set(IN[0], 0, IN[1]); follow(-1); } else if (!trip && !gone && a.position.z > IN[1]) { trip = { t: 0, way: [[...IN]], run: false }; } kick(); } };
+  return { dispose, setPacks, setOripa: (id, v) => cabinets.find(c => c.id === id)?.set(v), chooseOripa: (id, list) => { cabinets.find(c => c.id === id)?.choose(list); kick(); }, oripas: cabinets.map(c => c.state), shelves, bare: !plan.goods, perShelf: plan.goods?.singles, setGoods, view, refit: () => { if (!viewing) return; from.eye.copy(eye); from.aim.copy(aim); from.x = shiftBy.x; from.y = shiftBy.y; fitView(); moved = 0; kick(); }, arrive() { if (reduce.matches) { a.position.set(IN[0], 0, IN[1]); follow(-1); } else if (!trip && !gone && a.position.z > IN[1]) { trip = { t: 0, way: [[...IN]], run: false }; } kick(); } };
 }

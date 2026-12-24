@@ -2882,7 +2882,7 @@
     if (b.hidden) return; b.classList.remove('on'); b.inert = true;
     b.wait = setTimeout(() => { b.hidden = true; if (at) show(); }, noMotion.matches ? 0 : at ? 170 : 270);
   }
-  const ROOMS = new Set(['cardraw']), insideOf = () => { const m = location.hash.match(/^#inside=([a-z]+)(?:-buy|-sell|-oripa)?$/); return m && ROOMS.has(m[1]) ? m[1] : null; };
+  const ROOMS = new Set(['cardraw', 'stationery']), insideOf = () => { const m = location.hash.match(/^#inside=([a-z]+)(?:-buy|-sell|-oripa)?$/); return m && ROOMS.has(m[1]) ? m[1] : null; };
   let inside = null, insideId = null, insideRun = 0;
   function closeInside() { if (!insideId) return; insideRun++; paintInside(null); inside?.dispose(); inside = null; insideId = null; clearTimeout($('in-tag').wait); $('in-tag').hidden = true; $('in-tag').classList.remove('on'); $('inside').hidden = true; }
   // at a pack ('#inside=<id>-buy') or at the counter ('-sell'): the panel beside it. The phone's back button closes it, like the machine's
@@ -2982,7 +2982,7 @@
     $('inside').hidden = false; $('inside').setAttribute('aria-label', name + ' 안'); showWay(name + '에 들어가는 중'); const t0 = performance.now();
     sfxMod().then(m => { doorSfx = m; m.preload([['showcase', 'window']]); }).catch(() => {});      // the glass doors of the oripa cases: _open, _close
     try {
-      const [m] = await Promise.all([import('./shop3d.js?v=20261226i'), Promise.race([loadLook().catch(() => null), sleep(4000)])]);
+      const [m] = await Promise.all([import('./shop3d.js?v=20261228c'), Promise.race([loadLook().catch(() => null), sleep(4000)])]);
       if (!mine()) return;
       if (!m.supported()) throw new Error('no webgl');
       const s = await m.mount($('inside-stage'), id, { look: lookSaved || undefined, stale: () => !mine(), progress: p => { if (mine()) wayFill(Math.max(0.06, p * 0.9)); }, onLeave: () => { if (mine()) leaveInside(); }, tag: $('in-tag'), inset: inInset,
@@ -3054,7 +3054,7 @@
     return shelves.map(g => { const c = shuffled([...(g === 'pokemon' ? pokemon : shopCards?.[g] || [])]); return [...Array.from({ length: per }, (_, k) => c[k % Math.min(n, c.length || 1)]), ...c.slice(n, n + 3)]; });
   }
   async function dressShop(at = () => street) {              // the street's fronts, or the shop one stands in: both keep the same places
-    const here = at(); if (!here || !DATA) return;
+    const here = at(); if (!here || !DATA || here.bare) return;
     shopCards ||= await fetch(SHOP_CARDS).then(r => r.ok ? r.json() : null).catch(() => null);
     if (at() !== here) return;
     const worth = c => DATA.buyback[c.grade] || 0, all = shuffled(Object.values(DATA.cards).flatMap(s => Object.values(s)).filter(c => TOP.has(c.grade) && c.img));
