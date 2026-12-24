@@ -3,7 +3,7 @@
 // says where one can walk, how the street bends and where the machine and the shop doors are. The camera follows from behind and turns
 // with the street, never with the chibi: there is nothing built behind the start.
 // The machine is used where it stands: view(true) brings the camera to its front and wakes the lanes (vending-lanes.js); game.html
-// shows the buying panel beside it. The shops themselves stay in game.html (#shop=...): enter(id) walks the chibi to that shop's door
+// shows the buying panel beside it. The shops are rooms of their own (shop3d.js): enter(id) walks the chibi to that shop's door
 // and says whether it got there; `at` starts it outside a door it has just come out of.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -11,7 +11,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { makeLanes } from './vending-lanes.js?v=20261223b';
 import { applyLook, blink, cachedLook, facesReady, wornOf } from './chibi-look.js?v=20261222b';
 
-// the same addresses as vending3d.js and room3d.js, so nothing is fetched twice
+// the same addresses as room3d.js, so nothing is fetched twice
 const TOWN = 'assets/3d/town.glb?v=20261226f', PLAN = 'assets/3d/town.json?v=20261226f', MACHINE = 'assets/3d/chibi-vending.glb?v=20261220a';
 const SHEETS = ['wood', 'plaster', 'print', 'shop', 'stone', 'turf', 'brick', 'dapple', 'leaves', 'plants', 'bark'].map(n => `assets/3d/town-${n}.webp?v=20261226f`);     // the stationer's surfaces and prints, the official shop's cards, the street's own surfaces, the water's ripples, the shade its leaves throw, its twigs and flowers, its bark
 const THUMBS = 'assets/3d/pack-thumbs', THUMBS_V = '?v=20261224a';   // tools/pack_thumbs.py

@@ -292,7 +292,10 @@ const sky = { to: 0, at: 0 };
 // the LED lines in the big cases, measured off the models: one rectangle a panel, [centre y, z, half width, half height, leaning back]
 const LED = { stand_tall: [[0.979, 0.066, 0.4025, 0.7815, 0]], stand_double: [[1.41, -0.25, 0.665, 0.563, 0], [0.4413, 0.1435, 0.665, 0.371, Math.PI / 6]] };
 export async function mount(host, { size = [2, 2], items = [], owned = START_OWNED, cardImage = () => null, onEdit, onFocus,
-  look = null, onDress, dressInset = () => ({ right: 0, bottom: 0, top: 0 }), onExpand, onTurn, onEmote, finish = {} } = {}) {
+  look = null, onDress, dressInset = () => ({ right: 0, bottom: 0, top: 0 }), onExpand, onTurn, onEmote, finish = {}, progress = () => {}, hold = false } = {}) {
+  // progress(0..1): the kit, the chibi and every kind of furniture as they come in. hold: a loading lies over the room, so the
+  // chibi keeps its hello until arrive() (see ready, below)
+  const part = { kit: 0, chibi: 0, items: 0 }, tell = (k, v) => { part[k] = Math.max(part[k], v); progress(part.kit * 0.25 + part.chibi * 0.35 + part.items * 0.4); };
   const late = ms => new Promise(res => setTimeout(() => res(null), ms));
   const chibiP = Promise.race([
     import(`./${CHIBI}Chibi.mjs${CHIBI_JS}`).then(m => m.loadChibi(CHIBI, undefined, CHIBI_V, wornOf(look)))
@@ -301,6 +304,7 @@ export async function mount(host, { size = [2, 2], items = [], owned = START_OWN
   // no kit (or no kit within 12 s), no room: mount throws and game.html says so (the shops stay reachable)
   const kit = (await Promise.race([new GLTFLoader().loadAsync(KIT),
     late(12000).then(() => { throw new Error('room kit: timed out'); })])).scene;
+  tell('kit', 1);
 
   host.innerHTML = '<canvas class="r3-canvas" aria-hidden="true"></canvas><div class="r3-stick" aria-hidden="true"><i></i></div>';
   const canvas = host.querySelector('canvas');
@@ -587,7 +591,8 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
     readySounds();
     const v = ++version;
     const list = placed.slice();
-    await Promise.all([...new Set(list.map(it => it.type))].map(modelOf));
+    const kinds = [...new Set(list.map(it => it.type))]; let got = 0;
+    await Promise.all(kinds.map(k => modelOf(k).then(() => tell('items', ++got / kinds.length)))); tell('items', 1);
     if (!alive || v !== version) return;
     for (const [it, o] of objs) if (!list.includes(it)) { clearFaces(o); o.removeFromParent(); objs.delete(it); }
     for (const it of list) {
@@ -796,8 +801,13 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
 
   // ---------------------------------------------------------------- the chibi, in the middle of the room
   let chibi = null, last = 0;
-  chibiP.then(c => {
-    if (!c || !alive) return;
+  let greeted = !hold;
+  function hello() {
+    if (reduce.matches) { chibi.play('Idle', 0); return; }
+    chibi.play('Wave_Hello', 0); waveT = setTimeout(() => { if (alive && !walking) chibi.play('Idle', 0.4); }, 2300);
+  }
+  const chibiIn = chibiP.then(c => {
+    tell('chibi', 1); if (!c || !alive) return;
     chibi = c;
     c.actor.traverse(o => { if (o.isMesh) o.castShadow = true; });
     if (look) applyLook(c, look, kick);
@@ -812,8 +822,7 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
     c.actor.rotation.y = Math.atan2(VIEW.x, VIEW.z);         // facing the camera
     group.add(c.actor);
     c.mixer.addEventListener('finished', e => { if (emoting && e.action.getClip().name === emoting.name) endEmote(); });
-    if (reduce.matches) c.play('Idle', 0);
-    else { c.play('Wave_Hello', 0); waveT = setTimeout(() => { if (alive && !walking) chibi.play('Idle', 0.4); }, 2300); }
+    if (greeted) hello(); else c.play('Idle', 0);
     kick();
   });
 
@@ -2948,7 +2957,9 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
   }
 
   fit();
-  paintItems();
+  // ready: the furniture stands and the chibi is in; arrive(): the loading is off the room, the chibi says hello
+  api.ready = Promise.all([paintItems(), chibiIn]).catch(err => console.warn('room', err));
+  api.arrive = () => { if (greeted) return; greeted = true; if (chibi && alive && !walking) { hello(); kick(); } };
   setFinish('wall', finishInfo('wall', finish.wall) ? finish.wall : fin.wall, finish);   // the saved 벽지·바닥 and colours
   setFinish('floor', finishInfo('floor', finish.floor) ? finish.floor : fin.floor, finish);
   return api;
