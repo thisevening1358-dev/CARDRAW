@@ -2920,7 +2920,7 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
     const dt = last ? Math.min(0.05, (t - last) / 1000) : 0;
     last = t;
     try { step1(t, dt); }                                    // an error in one frame never stops the ones after it
-    finally { if ((chibi || tweens.length || ticks.size) && onScreen && !document.hidden && alive) kick(); else last = 0; }
+    finally { if ((chibi || tweens.length || ticks.size) && onScreen && !document.hidden && alive && !document.querySelector('.fit.on')) kick(); else last = 0; }
   }
   function step1(t, dt) {
     runTweens(t);
@@ -2934,14 +2934,14 @@ if (uCut.z > 0.0 && vCutW.y > 0.02 && vCutW.x > 0.012 && vCutW.z > 0.012) {   //
   function kick() { if (!raf && alive) raf = requestAnimationFrame(frame); }
   const ro = new ResizeObserver(fit); ro.observe(host);
   const io = new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; if (onScreen) kick(); }); io.observe(host);
-  document.addEventListener('visibilitychange', kick);
+  document.addEventListener('visibilitychange', kick); addEventListener('rest3d', kick);   // it rests while cards are being fitted over it (card-fit.js)
 
   function dispose() {
     alive = false;
     onTurn?.(false); onEmote?.(null);
     cancelAnimationFrame(raf);
     ro.disconnect(); io.disconnect();
-    document.removeEventListener('visibilitychange', kick);
+    document.removeEventListener('visibilitychange', kick); removeEventListener('rest3d', kick);
     removeEventListener('keydown', onKey); removeEventListener('keyup', onKey); removeEventListener('blur', clearKeys);
     removeEventListener('keydown', onEditKey);
     clearTimeout(waveT);

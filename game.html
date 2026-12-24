@@ -1229,12 +1229,12 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="games.js?v=20261219c"></script>
-<script src="auth.js?v=20261220a"></script>
+<script src="auth.js?v=20270104a"></script>
 <link rel="stylesheet" href="card-fx.css?v=20261227k">
 <link rel="stylesheet" href="card-peek.css?v=20261217a">
 <script src="card-fx.js?v=20261227k"></script>
 <script src="card-peek.js?v=20261227l"></script>
-<script src="game-open.js?v=20261224b"></script>
+<script src="game-open.js?v=20270105a"></script>
 <script>
 (() => {
   const A = window.CardrawAuth;
@@ -1270,6 +1270,7 @@
     GAME_ROOM_BAD_ITEM: '알 수 없는 가구가 있어요.', GAME_ROOM_TOO_MANY: '가구가 너무 많아요.', GAME_ROOM_BAD: '배치를 다시 확인해 주세요.',
     GAME_ROOM_FINISH_BAD: '고를 수 없는 벽지·바닥이에요.', GAME_ROOM_FINISH_OWNED: '이미 가지고 있어요.',
     GAME_ROOM_FINISH_NOT_OWNED: '사지 않은 벽지·바닥은 저장할 수 없어요.', GAME_ROOM_MAX: '방은 10x10까지 넓힐 수 있어요.', GAME_ROOM_PRICE: '가격이 바뀌었어요. 다시 확인해 주세요.',
+    GAME_FIT_BAD: '카드를 다시 골라 주세요.',
     GAME_LOOK_OWNED: '이미 가지고 있어요.', GAME_LOOK_NOT_OWNED: '사지 않은 아이템은 저장할 수 없어요.',
     GAME_LOOK_BAD: '저장할 수 없는 커마예요. 다시 골라 주세요.', GAME_ROOM_NO_CARD: '가지고 있지 않은 카드예요. 판 카드는 꽂을 수 없어요.', GAME_ROOM_CARD_TWICE: '같은 카드는 거치대 하나에만 꽂을 수 있어요.',
 };
@@ -1381,16 +1382,37 @@
     const after = () => { if (!out) { if (inMode() === 'buy') ($('in-pick').querySelector('[data-open]:not(:disabled)') || $('in-close')).focus(); } else if (atMachine()) $('st-pick').querySelector('[data-open]:not(:disabled)')?.focus(); };
     if (window.GameOpen) {
       window.GameOpen.play({ packs: data.packs || [], pack: { id: data.pack, name: p.name }, cards: DATA.cards[data.pack] || {},
-        unit, count: data.count || 1, bonus: !!data.bonus, date: p.date, onClose: after });
+        unit, count: data.count || 1, bonus: !!data.bonus, date: p.date, fit: fitter, onClose: after });
     } else after();
   }
+
+  // 카드 보호하기 (card-fit.js) over the results of an opening: which copies these are, and the server's word on each fitting
+  const fitter = {
+    async resolve(list) {                                    // [{ set, n }] -> the newest copies of them, just opened: [{ id, fit }]
+      const { data, error } = await A.game.cards().catch(e => ({ error: e }));
+      if (error) { toast(errText(error), true); return null; }
+      if (data[0] && !('fit' in data[0])) { toast('카드 보호하기는 아직 준비 중이에요.', true); return null; }
+      const left = new Map(); for (const r of data) { const k = key(r.set_id, r.n); if (!left.has(k)) left.set(k, []); left.get(k).push(r); }
+      const out = list.map(c => left.get(key(c.set, c.n))?.shift());
+      if (out.some(r => !r)) { toast('카드를 찾지 못했어요. 잠시 뒤 다시 시도해 주세요.', true); return null; }
+      return out.map(r => ({ id: r.id, fit: r.fit }));
+    },
+    async save(list, fit) {
+      const ids = list.map(c => c.id), { error } = await A.game.rpc('game_card_fit', { p_ids: ids, p_fit: fit }).then(r => r, e => ({ error: e }));
+      if (error) { toast(errText(error), true); return false; }
+      const on = new Set(ids);
+      for (const l of [owned, roomCards || []]) for (const r of l) if (on.has(r.id)) r.fit = fit;
+      return true;
+    }
+  };
 
   // 카드로우샵 매입: owned copies grouped by card, priciest first
   const key = (set, n) => `${set}:${n}`;
   const priceOf = g => DATA.buyback[card(g.set, g.n)?.grade] || 0;
+  const worn = r => ({ sleeve: 1, loader: 2 })[r.fit] || 0;
   const groups = () => {
     const m = new Map();
-    for (const r of owned) {
+    for (const r of [...owned].sort((a, b) => worn(a) - worn(b))) {   // bare copies are sold before the ones in a sleeve or a toploader
       const k = key(r.set_id, r.n);
       if (!m.has(k)) m.set(k, { set: r.set_id, n: r.n, ids: [] });
       m.get(k).ids.push(r.id);
@@ -1455,7 +1477,7 @@
     const ids = [];
     for (const g of groups()) ids.push(...g.ids.slice(0, picked.get(key(g.set, g.n)) || 0));
     if (!ids.length) return;
-    if (!sellAsk) { sellAsk = true; $('sell-go').textContent = '정말 팔기'; $('sell-warn').hidden = false; return; }
+    if (!sellAsk) { sellAsk = true; $('sell-go').textContent = '정말 팔기'; $('sell-warn').hidden = false; const wrapped = owned.filter(r => r.fit && ids.includes(r.id)).length; $('sell-warn').textContent = `${wrapped ? `보호한 카드 ${wrapped}장이 들어 있어요. ` : ''}판 카드는 되돌릴 수 없어요.`; return; }
     busy = true; $('sell-go').disabled = true;
     const { data, error } = await A.game.rpc('game_sell', { p_ids: ids });
     busy = false; $('sell-go').disabled = false;
@@ -2406,7 +2428,7 @@
   function mountRoom() {
     if (room || roomLoad) return;
     loadRoomCards();
-    roomLoad = Promise.all([import('./room3d.js?v=20261231a'), loadRoom(), loadLook().catch(() => null)]).then(async ([m, rd]) => {
+    roomLoad = Promise.all([import('./room3d.js?v=20270104a'), loadRoom(), loadLook().catch(() => null)]).then(async ([m, rd]) => {
       if (!m.supported()) { no3d(); return; }
       R3 = m; const load = p => { if (roomWay) wayFill(p); }; load(0.12);
       const r = await m.mount($('room-stage'), {
@@ -2600,7 +2622,7 @@
     const cards = {}, packs = haul.map(p => ({ packs: p.packs, p })).flatMap(({ packs, p }) => packs.map(k => ({ god: k.god, cards: k.cards.map(n => {
       const key = `${p.id}:${n}`; cards[key] = { code: String(n), name: `${n}번`, grade: '', img: '', ...DATA.cards[p.id]?.[n], set: p.id, setName: p.name, setDate: p.date }; return key;
     }) })));
-    window.GameOpen.play({ result: true, packs, pack: { id: haul[0].id, name: '보너스 팩 결과' }, cards,
+    window.GameOpen.play({ result: true, packs, pack: { id: haul[0].id, name: '보너스 팩 결과' }, cards, fit: fitter,
       onClose: () => { row = []; catching = false; if (packsLeft > 0) startRain(); else closeAtt(); } });
     underGo(clearStage);
   });
@@ -2636,7 +2658,7 @@
       else closeAtt();
     };
     if (!window.GameOpen) { after(); return; }
-    window.GameOpen.play({ packs: p.packs, pack: { id: p.id, name: p.name }, cards: DATA.cards[p.id] || {}, unit: 'pack', count: 1, bonus: false, date: p.date, onClose: after });
+    window.GameOpen.play({ packs: p.packs, pack: { id: p.id, name: p.name }, cards: DATA.cards[p.id] || {}, unit: 'pack', count: 1, bonus: false, date: p.date, fit: fitter, onClose: after });
     underGo(() => { drop(); if (!row.length) clearStage(); });
   }
 
@@ -2834,7 +2856,7 @@
     $('inside').hidden = false; $('inside').setAttribute('aria-label', name + ' 안'); showWay(id, true);
     sfxMod().then(m => { doorSfx = m; m.preload([['showcase', 'window']]); }).catch(() => {});      // the glass doors of the oripa cases: _open, _close
     try {
-      const [m] = await Promise.all([import('./shop3d.js?v=20270101b'), Promise.race([loadLook().catch(() => null), sleep(4000)])]);
+      const [m] = await Promise.all([import('./shop3d.js?v=20270104a'), Promise.race([loadLook().catch(() => null), sleep(4000)])]);
       if (!mine()) return;
       if (!m.supported()) throw new Error('no webgl');
       const s = await m.mount($('inside-stage'), id, { look: lookSaved || undefined, stale: () => !mine(), progress: p => { if (mine()) wayFill(Math.max(0.06, p * 0.9)); }, onLeave: () => { if (mine()) leaveInside(); }, tag: $('in-tag'), inset: inInset, onEmote: paintEmote,
@@ -2930,7 +2952,7 @@
     const run = ++streetRun, mine = () => run === streetRun;
     $('street').hidden = false; showWay(atMachine() ? 'vending' : 'street', true);
     try {
-      const [m] = await Promise.all([import('./street3d.js?v=20270101b'), Promise.race([loadLook().catch(() => null), sleep(4000)])]);
+      const [m] = await Promise.all([import('./street3d.js?v=20270104a'), Promise.race([loadLook().catch(() => null), sleep(4000)])]);
       if (!mine()) return;
       if (!m.supported()) throw new Error('no webgl');
       const s = await m.mount($('street-stage'), {

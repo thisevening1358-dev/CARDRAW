@@ -348,8 +348,9 @@
       if (!sb) return { data: null, error: { message: 'GAME_OFFLINE' } };
       const out = [];
       for (let from = 0; ; from += 1000) {     // the API hands out at most 1,000 rows a request
-        const { data, error } = await sb.from('game_cards').select('id, set_id, n, obtained_at')
-          .order('obtained_at', { ascending: false }).range(from, from + 999);
+        const ask = cols => sb.from('game_cards').select(cols).order('obtained_at', { ascending: false }).order('id').range(from, from + 999);
+        let { data, error } = await ask('id, set_id, n, obtained_at, fit');            // fit: null, 'sleeve' or 'loader' (supabase/026)
+        if (error && /\bfit\b/.test(error.message || '')) ({ data, error } = await ask('id, set_id, n, obtained_at'));   // 026 not run yet: the rest goes on without it
         if (error) return { data: null, error };
         out.push(...data);
         if (data.length < 1000) return { data: out, error: null };

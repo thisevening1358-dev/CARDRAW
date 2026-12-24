@@ -454,16 +454,16 @@ export async function mount(host, { look = cachedLook(), progress = () => {}, st
     renderer.render(scene, camera);
     if (near || (tag && !tag.hidden)) pin();      // while the button fades out it keeps to its place
     if (buying) lanes.place();
-    if ((chibi || drift || busy) && onScreen && !document.hidden) kick(); else last = 0;
+    if ((chibi || drift || busy) && onScreen && !document.hidden && !document.querySelector('.fit.on')) kick(); else last = 0;
   }
   function kick() { if (!raf && alive) raf = requestAnimationFrame(frame); }
   const ro = new ResizeObserver(fit); ro.observe(host);
   const io = new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; if (onScreen) kick(); }); io.observe(host);
-  document.addEventListener('visibilitychange', kick);
+  document.addEventListener('visibilitychange', kick); addEventListener('rest3d', kick);   // it rests while cards are being fitted over it (card-fit.js)
 
   function dispose() {
     if (!alive) return; em.end(false); alive = false; endTrip(false); lanes?.settle(); cancelAnimationFrame(raf); ro.disconnect(); io.disconnect();
-    document.removeEventListener('visibilitychange', kick);
+    document.removeEventListener('visibilitychange', kick); removeEventListener('rest3d', kick);
     removeEventListener('keydown', onKey); removeEventListener('keyup', onKey); removeEventListener('blur', clearKeys);
     const seen = new Set();
     scene.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); for (const m of [].concat(o.material)) { if (seen.has(m)) continue; seen.add(m); m.map?.dispose(); m.dispose(); } });

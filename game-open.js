@@ -3,7 +3,8 @@
 
    opts = { packs: [{ god, cards: [n, ...] }], pack: { id, name }, cards: { n: { code, name, grade, img } },
             unit: 'pack' | 'box', count: packs bought (several packs open like a box), bonus: bool (자판기 1+1),
-            date: 'YYYY-MM-DD', onClose() }
+            date: 'YYYY-MM-DD', onClose(),
+            fit: { resolve([{ set, n }]), save(cards, fit) } for 카드 보호하기 on the results (card-fit.js); left out, no button }
 
    The sequence, as the owner chose it:
    - the pack appears large; drag along the tear line at its top to rip it open (a tap tears it by itself)
@@ -205,15 +206,18 @@
   .go-tile em { position: absolute; left: 0; right: 0; top: calc(100% + 8px); text-align: center; font-style: normal;
     font-size: 12px; font-weight: 700; color: var(--ink-soft, #5d626c); }
   .go-tile[data-t] em { color: var(--brand, #4c5fd7); }
-  .go-row { position: absolute; inset: 0; display: flex; align-items: center; gap: clamp(12px, 1.4vw, 18px); overflow-x: auto;
-    padding: 0 max(24px, calc(50% - var(--rw) / 2)) 24px; scroll-snap-type: x proximity; scrollbar-width: none; touch-action: pan-x; isolation: isolate; }
+  /* the cards of a pack: all of them on the screen, in as many rows as that takes (fitRow gives --cw). Tiles stand far
+     enough apart for a toploader round each one, so a card keeps its size in it (owner 2026-12-24) */
+  .go-row { position: absolute; inset: 0; display: flex; flex-wrap: wrap; justify-content: center; align-content: safe center; gap: calc(34px + var(--cw) * .2) calc(var(--cw) * .24);
+    padding: 12px calc((100% - var(--rw)) / 2) 32px; overflow: hidden auto; scrollbar-width: none; touch-action: pan-y; isolation: isolate; }
   .go-row::-webkit-scrollbar { display: none; }
-  .go-row .go-tile { flex: none; width: var(--cw); scroll-snap-align: center; }
+  .go-row .go-tile { flex: none; width: var(--cw); }
 
   /* a box (or several packs): one centred row, the middle pack in front, the side packs a little smaller and dimmer
      (owner sketch 2026-12-20). A horizontal chrome tick bar under it (the main page's scroll ticks, laid on their side)
      scrubs through the packs. */
   .go-cf { position: absolute; inset: 0; overflow: hidden; touch-action: pan-y; --pw: clamp(112px, 20vw, 200px); }
+  @media (max-height: 480px) { .go-cf { --pw: 22vh; } }   /* a phone on its side */
   .go-cf .go-bx { position: absolute; left: 50%; top: 46%; width: var(--pw); margin-left: calc(var(--pw) / -2);
     translate: 0 -50%; transition: transform .5s ${EASE}, filter .5s ${EASE}, opacity .5s; will-change: transform; }
   .go-cf.drag .go-bx { transition: none; }
@@ -251,16 +255,33 @@
   .go.noart .go-crate .pk { background: linear-gradient(160deg, #f4f6fa, #b9c1d2 55%, #e9edf4); }
   .go-sum { position: absolute; inset: 0; overflow-y: auto; padding: 14px clamp(16px, 4vw, 48px) 32px; touch-action: pan-y; isolation: isolate; }
   /* every row centred, the last one too; cards about 20% larger than the old stretched grid (owner 2026-12-20) */
-  .go-sum .grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 34px 16px; }
-  .go-sum .grid > * { flex: none; width: clamp(130px, 14.5vw, 190px); }
+  .go-sum .grid { --cw: clamp(120px, 14.5vw, 190px); display: flex; flex-wrap: wrap; justify-content: center; gap: calc(34px + var(--cw) * .2) calc(var(--cw) * .24); padding-top: 16px; }
+  .go-sum .grid > * { flex: none; width: var(--cw); }
   .go-sum p { margin-top: 30px; font-size: 14px; color: var(--ink-soft, #5d626c); text-align: center; }
   /* centred top to bottom too; auto margins keep the top reachable when the cards run past the screen */
   .go-sum { display: flex; flex-direction: column; }
   .go-sum .grid { margin-top: auto; }
-  .go-sum.all .grid { margin-bottom: auto; gap: 34px 14px; padding: 8px 0 28px; }
-  .go-sum.all .grid > * { width: clamp(92px, 9.4vw, 138px); }   /* 25 to 100 cards: smaller, so more of the haul shows at once */
+  .go-sum.all .grid { --cw: clamp(88px, 9.4vw, 138px); margin-bottom: auto; padding: 16px 0 28px; }
+  /* .all: 25 to 100 cards: smaller, so more of the haul shows at once */
   .go-sum p { margin-bottom: auto; }
-  @media (prefers-reduced-motion: reduce) { .go, .go-cue, .go-sheen.run::after, .go-tile { transition: none; } .go-pack.drop { animation: none; } }
+  /* 카드 보호하기: what a card wears, and the choosing. The film and the toploader keep their real proportions to the card */
+  .go-btn small { font-size: 13px; font-weight: 600; opacity: .72; } .go-btn:disabled { opacity: .42; cursor: default; transform: none; }
+  .go-tile .go-wear { position: absolute; pointer-events: none; opacity: 0; transition: opacity .4s ${EASE}, transform .5s ${EASE}; transform: translateY(-10%); }
+  .go-tile[data-fit="loader"] em { top: calc(105% + 8px); }
+  .go-tile[data-fit] .go-wear { opacity: 1; transform: none; }
+  .go-tile[data-fit="sleeve"] .go-wear { inset: -3.2% -2.8% -2.3%; border-radius: 1.5px; box-shadow: inset 0 0 0 1px rgb(120 134 172 / .7), 0 12px 22px -12px rgb(20 18 40 / .5);
+    background: linear-gradient(112deg, transparent 22%, rgb(255 255 255 / .22) 31%, rgb(255 255 255 / .03) 40%, transparent 41%, transparent 70%, rgb(255 255 255 / .16) 77%, transparent 84%), linear-gradient(rgb(198 208 232 / .05), rgb(198 208 232 / .05)); }
+  .go-tile[data-fit="loader"] .go-wear { inset: -9.8% -11% -4.9%; border-radius: 4.4% / 3.4%;
+    box-shadow: inset 0 0 0 1.5px rgb(108 122 164 / .62), inset 0 0 0 3.5px rgb(255 255 255 / .42), inset 0 0 0 4.5px rgb(108 122 164 / .22), 0 14px 24px -12px rgb(20 18 40 / .55);
+    background: linear-gradient(112deg, transparent 18%, rgb(255 255 255 / .28) 28%, rgb(255 255 255 / .04) 38%, transparent 39%, transparent 74%, rgb(255 255 255 / .2) 80%, transparent 86%), linear-gradient(rgb(206 215 236 / .08), rgb(206 215 236 / .08)); }
+  .go-tile .go-mark { position: absolute; right: 6%; bottom: 5%; width: 26px; height: 26px; border-radius: 50%; display: none; place-items: center; font-size: 15px; color: transparent;
+    background: rgb(255 255 255 / .82); box-shadow: inset 0 0 0 1.5px rgb(18 20 24 / .4); transition: background-color .2s, color .2s; }
+  body:has(.go) .toast { bottom: 104px; }   /* above the row of buttons */
+  @media (max-width: 520px) { body:has(.fit) .toast { bottom: 150px; } }
+  .picking .go-mark { display: grid; } .picking .go-tile[aria-disabled="true"] { cursor: default; opacity: .5; } .picking .go-tile[aria-disabled="true"] .go-mark { display: none; }
+  .picking .go-tile[aria-pressed="true"] { outline: 3px solid var(--brand, #4c5fd7); outline-offset: 3px; } .picking .go-tile[aria-pressed="true"] .go-mark { background: var(--brand, #4c5fd7); color: #fff; box-shadow: none; }
+  @media (max-width: 520px) { .go-btn { padding: 0 16px; } }
+  @media (prefers-reduced-motion: reduce) { .go, .go-cue, .go-sheen.run::after, .go-tile, .go-tile * { transition: none; } .go-pack.drop { animation: none; } }
   `;
   document.head.appendChild(css);
 
@@ -268,7 +289,9 @@
   function play(o) {
     const P = o.packs || [], CARDS = o.cards || {}, art = `assets/sets/pokemon/${encodeURIComponent(o.pack.id)}.png?v=20261210a`;
     const info = n => CARDS[n] || { code: String(n), name: `${n}번`, grade: '', img: '' };
-    const order = cards => cards.map((n, i) => [n, i]).sort((a, b) => rank(info(a[0]).grade) - rank(info(b[0]).grade) || a[1] - b[1]).map(x => x[0]);
+    // every copy that came out is its own thing, also when two are the same card: it can wear a sleeve while the other does not
+    const COPIES = P.map(pk => pk.cards.map(n => { const s = String(n), k = s.lastIndexOf(':'); return { n, set: k < 0 ? o.pack.id : s.slice(0, k), num: +(k < 0 ? s : s.slice(k + 1)), name: info(n).name, img: info(n).img, id: null, fit: null }; }));
+    const grade = c => rank(info(c.n).grade), order = cs => cs.map((c, i) => [c, i]).sort((a, b) => grade(a[0]) - grade(b[0]) || a[1] - b[1]).map(x => x[0]);
     const opened = P.map(() => false);
     const back = document.activeElement;
     let closed = false, keyHandler = null;
@@ -295,22 +318,24 @@
     paintSnd();
     snd.addEventListener('click', () => { try { localStorage.setItem(SOUND_KEY, soundOn() ? 'off' : 'on'); } catch (_) {} if (soundOn()) ready(); else quiet(0.1); paintSnd(); });
     const onKey = e => {
-      if (document.querySelector('.cp:not([hidden])')) return;      // the detail view handles its own keys
-      if (e.key === 'Escape') close(); else keyHandler?.(e);
+      if (document.querySelector('.cp:not([hidden]), .fit')) return;      // the detail view handles its own keys
+      if (e.key === 'Escape') { if (unpick) unpick(); else close(); } else keyHandler?.(e);
     };
     document.addEventListener('keydown', onKey);
     el.querySelector('.go-x').addEventListener('click', close);
     function close() {
-      if (closed) return; closed = true;
+      if (closed) return; closed = true; fitting?.close();
       document.removeEventListener('keydown', onKey);
       el.classList.remove('on');
       quiet();
       setTimeout(() => { el.remove(); document.documentElement.style.overflow = ''; back?.focus?.({ preventScroll: true }); o.onClose?.(); }, reduce() ? 0 : 300);
     }
-    const buttons = list => {   // [[html, 'main' | 'line', fn], ...]
+    let bar = [], unpick = null;                             // the row of buttons as it stands; the way out of the choosing
+    const buttons = (list, over = false) => {   // [[html, 'main' | 'line', fn, off], ...]
+      if (!over) bar = list;
       bottom.innerHTML = '';
-      list.forEach(([label, cls, fn]) => {
-        const b = document.createElement('button'); b.type = 'button'; b.className = `go-btn ${cls}`; b.innerHTML = label;
+      list.forEach(([label, cls, fn, off]) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = `go-btn ${cls}`; b.innerHTML = label; b.disabled = !!off;
         b.addEventListener('click', fn); bottom.appendChild(b);
       });
       return bottom.querySelector('.go-btn');
@@ -326,10 +351,60 @@
     const face = n => { const c = info(n); return c.img ? `<img src="${esc(c.img)}" alt="" draggable="false" decoding="async" onerror="this.remove()"><span class="go-face" style="z-index:-1">${esc(c.name)}</span>` : `<span class="go-face">${esc(c.name)}</span>`; };
     const entry = n => { const c = info(n); return { name: c.name, game: 'pokemon', set: c.set || o.pack.id, code: c.code, image: c.img, setName: c.setName || o.pack.name, setDate: c.setDate || o.date, gradeLabel: c.grade, rarity: c.grade, src: '카드 수집 게임' }; };
     const peek = (list, i) => window.CardPeek?.open(list.map(entry), i);
-    const tileHTML = (n, i) => {
-      const c = info(n), t = tierOf(c.grade);
-      return `<button class="go-tile" type="button" data-i="${i}"${typeof t === 'number' && t ? ` data-t="${t}"` : ''} aria-label="${esc(c.name)} ${esc(c.grade)}, 자세히 보기">${face(n)}<em>${esc(c.grade)}</em></button>`;
+    const tileHTML = (copy, i) => {
+      const n = copy.n, c = info(n), t = tierOf(c.grade);
+      return `<button class="go-tile" type="button" data-i="${i}"${typeof t === 'number' && t ? ` data-t="${t}"` : ''}${copy.fit ? ` data-fit="${copy.fit}"` : ''} aria-label="${esc(c.name)} ${esc(c.grade)}, 자세히 보기">${face(n)}<span class="go-wear"></span><span class="go-mark"><i class="ph-bold ph-check" aria-hidden="true"></i></span><em>${esc(c.grade)}</em></button>`;
     };
+    /* the finished cards on the screen: a press opens the detail view, or, while choosing, picks the card.
+       카드 보호하기 (owner 2026-12-24): choose some, then each is put into its sleeve by hand over this screen */
+    let field = null;                                        // { el, copies, picked: null | Set }
+    function lay(box, copies) {
+      field = { el: box, copies, picked: null }; unpick = null; const me = field;
+      box.addEventListener('click', e => {
+        const b = e.target.closest('.go-tile'); if (!b || field !== me) return; const c = copies[+b.dataset.i];
+        if (!me.picked) return void peek(copies.map(x => x.n), +b.dataset.i);
+        if (c.fit === 'loader') return;
+        me.picked.has(c) ? me.picked.delete(c) : me.picked.add(c); b.setAttribute('aria-pressed', me.picked.has(c)); pickBar();
+      });
+    }
+    /* how wide the n cards of a pack may be so that every one is on the screen, name of the grade and toploader included:
+       one row as long as that keeps them a fair size, else the number of columns that makes them largest */
+    function fitRow(row, n) {
+      const W = row.clientWidth - (row.clientWidth < 640 ? 32 : 64), H = row.clientHeight - 44, cap = 204; if (W < 60 || H < 60) return;
+      const at = c => { const r = Math.ceil(n / c); return Math.min(cap, W / (c + (c - 1) * .24 + .22), (H - 28 - (r - 1) * 34) / (r * 88 / 63 + (r - 1) * .2 + .21)); };
+      let c = n; for (let k = n - 1; k > 0; k--) if (at(k) > at(c) * (c === n ? 1.12 : 1.02)) c = k;
+      const w = Math.max(56, Math.floor(at(c)));
+      row.style.setProperty('--cw', `${w}px`); row.style.setProperty('--rw', `${Math.ceil(w * (c + (c - 1) * .24)) + 2}px`);
+    }
+    const tilesOf = f => [...f.el.querySelectorAll('.go-tile')];
+    function pickBar() {
+      const cs = [...field.picked], n = cs.length;
+      buttons([['취소', 'line', () => unpick()], [n ? `${n}장 보호하기` : '보호하기', 'main', start, !n]], true);
+    }
+    const PROTECT = ['<i class="ph ph-shield-check" aria-hidden="true"></i>카드 보호하기', 'line', async e => {
+      const f = field, b = e.currentTarget; if (!f || b.disabled) return; b.disabled = true;
+      const flat = COPIES.flat();
+      if (!flat[0].id) {                                     // which copies of the account these are, asked once
+        const got = await o.fit.resolve(flat.map(c => ({ set: c.set, n: c.num })));
+        if (got) flat.forEach((c, i) => Object.assign(c, got[i]));
+      }
+      b.disabled = false; if (closed || field !== f || !b.isConnected || !flat[0].id) return;
+      f.picked = new Set(); f.el.classList.add('picking');
+      tilesOf(f).forEach((t, i) => { const c = f.copies[i]; if (c.fit) t.dataset.fit = c.fit; if (c.fit === 'loader') t.setAttribute('aria-disabled', 'true'); else t.setAttribute('aria-pressed', 'false'); });
+      unpick = () => { unpick = null; f.picked = null; f.el.classList.remove('picking'); tilesOf(f).forEach(t => { t.removeAttribute('aria-pressed'); t.removeAttribute('aria-disabled'); }); buttons(bar); bottom.querySelector('.go-btn')?.focus({ preventScroll: true }); };
+      pickBar();
+    }];
+    const withFit = list => o.fit && field ? [PROTECT, ...list] : list;
+    async function start() {
+      const f = field, cs = f.copies.filter(c => f.picked.has(c)); if (!cs.length) return; bottom.querySelectorAll('button').forEach(b => { b.disabled = true; }); audio();
+      let m; try { m = await import('./card-fit.js?v=20270105a'); } catch (err) { console.warn(err); if (!closed && unpick) pickBar(); return; }
+      if (closed || field !== f || !unpick) return; unpick();
+      const wore = new Map(cs.map(c => [c, c.fit]));
+      fitting = m.fitCards({ root: el, cards: cs, save: o.fit.save, sound: { on: soundOn, toggle: () => snd.click() },
+        onClose: () => { fitting = null; if (closed) return;   // back on this screen, they slip on one after another
+          let k = 0; tilesOf(f).forEach((t, i) => { const c = f.copies[i]; if (wore.has(c) && wore.get(c) !== c.fit) setTimeout(() => { t.dataset.fit = c.fit; }, reduce() ? 0 : 160 + 60 * Math.min(k++, 12)); }); } });
+    }
+    let fitting = null;
 
     /* tear one pack open; resolves with the pack element once it is open */
     function tear(pk, extra) {
@@ -429,7 +504,7 @@
     /* the stack: one card at a time to the pile, then the row */
     function reveal(pk, packEl) {
       return new Promise(resolve => {
-        const s = size(), list = order(pk.cards);
+        const s = size(), held = order(COPIES[P.indexOf(pk)]), list = held.map(c => c.n);
         const stack = document.createElement('div'); stack.className = 'go-stack';
         const cx = s.W / 2 - s.cw / 2, cy = (s.H - s.ch) / 2 - (s.phone ? 30 : 18);
         const pileS = s.phone ? 0.3 : 0.56;
@@ -581,14 +656,10 @@
         function spread() {
           ended = true; keyHandler = null; stopSparks();
           sub.textContent = `${list.length}장`;
-          const gap = 16, rcw = 1.2 * (s.phone ? Math.min(s.W * 0.42, 190) : Math.max(96, Math.min(170, (s.W - 64 - (list.length - 1) * gap) / list.length)));   // 20% larger (owner 2026-12-20)
           const firsts = cards.map(c => c.getBoundingClientRect());
           const row = document.createElement('div'); row.className = 'go-row';
-          row.style.setProperty('--cw', `${rcw}px`);
-          row.style.setProperty('--rw', `${list.length * rcw + (list.length - 1) * gap}px`);
-          row.innerHTML = list.map(tileHTML).join('');
-          stack.remove(); stage.appendChild(row);
-          row.scrollLeft = (row.scrollWidth - row.clientWidth) / 2;   // wider than the screen: open on the middle card
+          row.innerHTML = held.map(tileHTML).join('');
+          stack.remove(); stage.appendChild(row); fitRow(row, held.length); new ResizeObserver(() => fitRow(row, held.length)).observe(row);
           if (!reduce()) {
             [...row.children].forEach((b, i) => {
               const L = b.getBoundingClientRect(), F = firsts[i];
@@ -597,14 +668,14 @@
             });
             SFX.spread();
           }
-          row.addEventListener('click', e => { const b = e.target.closest('.go-tile'); if (b) peek(list, +b.dataset.i); });
+          lay(row, held);
           resolve(row);
         }
       });
     }
 
     async function openPack(i, extra) {
-      god.hidden = true; sub.textContent = '';
+      god.hidden = true; sub.textContent = ''; field = null;
       const packEl = await tear(P[i], extra);
       if (closed) return null;
       opened[i] = true;
@@ -647,12 +718,12 @@
       if (closed) return;
       const next = P.map((_, k) => (i + 1 + k) % P.length).find(k => !opened[k]);
       const back = ['<i class="ph ph-arrow-left" aria-hidden="true"></i>' + BACK, 'line', boxView];
-      buttons(next != null ? [back, ['다음 팩 열기', 'main', () => openAt(next)]]
-                           : [back, [isBox ? '박스 결과 보기' : '전체 결과 보기', 'main', summary]]);
+      buttons(withFit(next != null ? [back, ['다음 팩 열기', 'main', () => openAt(next)]]
+                                   : [back, [isBox ? '박스 결과 보기' : '전체 결과 보기', 'main', summary]]));
       focusFirst(row);
     }
     async function boxView() {
-      god.hidden = true;
+      god.hidden = true; field = null;
       const left = opened.filter(x => !x).length;
       sub.textContent = `${P.length}팩 중 ${P.length - left}팩 개봉`;
       stage.innerHTML = '';
@@ -724,21 +795,21 @@
     }
     // the result of several packs at once, whatever sets they are from (o.result, 출석 보너스): every card, best grades first
     function result() {
-      const all = P.flatMap(pk => pk.cards).sort((a, b) => rank(info(b).grade) - rank(info(a).grade)), gods = P.filter(pk => pk.god).length;
+      const all = COPIES.flat().sort((a, b) => grade(b) - grade(a)), gods = P.filter(pk => pk.god).length;
       sub.textContent = `${P.length}팩 ${all.length}장`;
       god.hidden = !gods; god.textContent = gods > 1 ? `갓팩 ${gods}` : '갓팩';
       stage.innerHTML = `<div class="go-sum all"><div class="grid">${all.map(tileHTML).join('').replaceAll('<img ', '<img loading="lazy" ')}</div></div>`;
       const grid = stage.querySelector('.grid');
       if (!reduce()) [...grid.children].forEach((b, i) => b.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: Math.min(i, 24) * 26, easing: EASE, fill: 'backwards' }));
-      grid.addEventListener('click', e => { const b = e.target.closest('.go-tile'); if (b) peek(all, +b.dataset.i); });
-      buttons([['확인', 'main', close]]);
-      bottom.querySelector('.go-btn').focus({ preventScroll: true });
+      lay(grid, all);
+      buttons(withFit([['확인', 'main', close]]));
+      bottom.querySelector('.go-btn.main').focus({ preventScroll: true });
     }
     function summary() {
       keyHandler = null;
       P.forEach((_, i) => { opened[i] = true; });
-      const all = P.flatMap(pk => pk.cards);
-      const hits = all.filter(n => rank(info(n).grade) >= 1).sort((a, b) => rank(info(b).grade) - rank(info(a).grade));
+      const all = COPIES.flat();
+      const hits = all.filter(c => grade(c) >= 1).sort((a, b) => grade(b) - grade(a));
       const gods = P.filter(pk => pk.god).length;
       sub.textContent = `${P.length}팩 ${all.length}장`;
       god.hidden = !gods; god.textContent = gods > 1 ? `갓팩 ${gods}` : '갓팩';
@@ -746,8 +817,8 @@
         <p>${hits.length ? `레어 카드 ${hits.length}장을 높은 등급부터 보여 드려요. ` : ''}그 밖의 카드 ${all.length - hits.length}장도 함께 담았어요.</p></div>`;
       const grid = stage.querySelector('.grid');
       if (!reduce()) [...grid.children].forEach((b, i) => b.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: Math.min(i, 20) * 30, easing: EASE, fill: 'backwards' }));
-      grid.addEventListener('click', e => { const b = e.target.closest('.go-tile'); if (b) peek(hits, +b.dataset.i); });
-      buttons([['확인', 'main', close]]);
+      field = null; if (hits.length) lay(grid, hits);
+      buttons(withFit([['확인', 'main', close]]));
       focusFirst(grid);
     }
 
@@ -758,11 +829,11 @@
       const row = await openPack(0, two && o.bonus);
       if (closed) return;
       if (two) {
-        buttons([['<span class="go-chip">1+1</span>팩 뜯기', 'main', async () => {
+        buttons(withFit([['<span class="go-chip">1+1</span>팩 뜯기', 'main', async () => {
           const r2 = await openPack(1);
-          if (!closed) { buttons([['확인', 'main', close]]); focusFirst(r2); }
-        }]]);
-      } else buttons([['확인', 'main', close]]);
+          if (!closed) { buttons(withFit([['확인', 'main', close]])); focusFirst(r2); }
+        }]]));
+      } else buttons(withFit([['확인', 'main', close]]));
       focusFirst(row);
     })();
     return { close };
