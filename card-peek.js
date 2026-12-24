@@ -1,7 +1,8 @@
 // Card detail ("peek") as a drop-in: window.CardPeek.open(cards, index). Builds its own DOM the first time; looks like
 // the dex's and the wishlist's detail view (card-peek.css), with the dex's foil, halos and the Mario mushroom
 // (card-fx.js). Cards are wishlist entries: { name, game, set, code, image, setName, setDate, gradeLabel, gradeNote,
-// cat, rarity, illus, src }. The heart adds or removes the card from the wishlist (localStorage "cardraw.wishlist").
+// cat, rarity, illus, src, fit }. fit: null | "sleeve" | "loader", what the player's own copy wears (the binder); it is
+// drawn round the card, whose size stays the same, and is never saved to the wishlist. The heart adds or removes the card from the wishlist (localStorage "cardraw.wishlist").
 (() => {
   const WISH = 'cardraw.wishlist';
   const GRADE_IDS = ['RGB', 'FUR', 'MUR', 'BWR', 'HR', 'UR', 'SAR', 'MA', 'CSR', 'SR', 'AR', 'CHR', 'SSR', 'S', 'RRR', 'RR', 'K', 'ACE', 'R', 'U', 'C'];
@@ -46,7 +47,7 @@
       else if (e.target.closest('.cp-next')) step(1);
       else if (e.target.closest('.cp-wish')) {
         const c = list[at], l = readWish(), i = l.findIndex(w => same(w, c));
-        if (i >= 0) l.splice(i, 1); else l.push(c);
+        if (i >= 0) l.splice(i, 1); else { const { fit, ...w } = c; l.push(w); }
         writeWish(l); paintWish(c);
       }
     });
@@ -105,7 +106,9 @@
     at = i;
     const g = gradeId(c), rgb = g === 'RGB', FX = window.CardFx;
     const aura = !rgb && FX ? FX.auraHTML({ grade: g, set: c.set || '', code: c.code }) : '';
-    card.innerHTML = `${aura}<div class="dcard${c.image ? ' has-img' : ''}">${c.image ? `<img src="${esc(c.image)}" alt="${esc(c.name)} 카드" decoding="async">` : `<span class="blank">${esc(c.name)}</span>`}${!rgb && FX ? FX.FOIL_HTML : ''}</div>`;
+    if (c.fit) card.dataset.fit = c.fit; else delete card.dataset.fit;
+    const wear = c.fit ? `<i class="cp-wear cp-film"></i>${c.fit === 'loader' ? '<i class="cp-wear cp-hard"></i>' : ''}` : '', worn = c.fit === 'loader' ? ', 탑로더에 넣음' : c.fit ? ', 슬리브에 넣음' : '';   // a toploader always has the sleeve in it
+    card.innerHTML = `${aura}<div class="dcard${c.image ? ' has-img' : ''}">${c.image ? `<img src="${esc(c.image)}" alt="${esc(c.name)} 카드${worn}" decoding="async">` : `<span class="blank">${esc(c.name)}</span>`}${!rgb && FX ? FX.FOIL_HTML : ''}${wear}</div>`;
     if (FX) {
       card.querySelectorAll('.bwr-glow').forEach(FX.startSparks);
       FX.shroomFor(el, card.querySelector('.dcard'), c.name, el.hidden ? 820 : 280);

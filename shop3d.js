@@ -553,7 +553,7 @@ export async function mount(host, id, { look = cachedLook(), progress = () => {}
     for (const s of slots) { const to = viewing?.id && viewing.id === s.id ? 0.05 : 0; if (s.lift !== to) { s.lift = Math.abs(to - s.lift) < 1e-3 ? to : s.lift + (to - s.lift) * Math.min(1, dt * 8); s.face.position.y = STEP + PH / 2 + s.lift; } }   // the chosen pack stands up a little
     if (cabinets.length) { const on = viewing?.kind === 'oripa'; for (const o of cabinets) { o.slide(on && moved > 0.75 && oripaOf(viewing) === o ? 1 : 0, dt); o.tick(dt); } const to = on ? 1 : 0; if (veil.value !== to) veil.value = reduce.matches ? to : THREE.MathUtils.clamp(veil.value + (to ? 1 : -1) * dt / 0.45, 0, 1); }
     renderer.render(scene, camera); pin();
-    if (onScreen && !document.hidden && !document.querySelector('.fit.on')) kick(); else last = 0;
+    if (onScreen && !document.hidden && !document.querySelector('.fit.on, .bd.on')) kick(); else last = 0;
   }
   function kick() { if (!raf && alive) raf = requestAnimationFrame(frame); }
   const ro = new ResizeObserver(fit); ro.observe(host);

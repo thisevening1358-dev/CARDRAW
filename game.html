@@ -563,7 +563,11 @@
   .room-stat dd { margin: 0; font-weight: 800; font-variant-numeric: tabular-nums; }
   .room-stat dd span { font-weight: 700; color: var(--room-soft); }
   .room-stat .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .room:is(.focused, .peeking) .room-stat { display: none; }
+  .room-binder { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px 0 15px; border-radius: 999px; cursor: pointer; white-space: nowrap; font-size: 14px; font-weight: 700; color: var(--room-ink);
+    border: 1px solid color-mix(in srgb, var(--room-ink) 14%, transparent); background: color-mix(in srgb, var(--room-bg) 78%, transparent); backdrop-filter: blur(10px); transition: background-color .3s var(--ease), color .3s var(--ease), border-color .3s var(--ease), scale .5s var(--spring); }
+  .room-binder i { font-size: 19px; } .room-binder:active { scale: .96; }
+  @media (hover: hover) { .room-binder:hover { background: var(--room-bg); } }
+  .room:is(.focused, .peeking) :is(.room-stat, .room-binder) { display: none; }
   @media (max-width: 720px) {   /* the logo needs the left half: icons stand for the words, and the level button drops below */
     .room-top { gap: 8px; }
     .room-stat { padding: 0 12px; font-size: 13px; }
@@ -571,8 +575,9 @@
     .room-stat div + div { margin-left: 9px; padding-left: 9px; }
     .room-stat dt i { font-size: 16px; }
     .room-stat .r-k { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    .room-top :is(.room-level, .room-sound) { position: absolute; right: 0; top: 54px; }
-    .room-top .room-level { right: 52px; }
+    .room-top :is(.room-level, .room-sound, .room-binder) { position: absolute; right: 0; top: 54px; }
+    .room-binder { width: 44px; padding: 0; justify-content: center; } .room-binder span { display: none; } .room-binder i { font-size: 20px; }
+    .room-top .room-sound { right: 52px; } .room-top .room-level { right: 104px; }
   }
   @media (max-width: 520px) { body.in-room .wordmark { margin-top: 6px; } body.in-room .wordmark img { height: 34px; } }   /* room for a seven-figure purse */
   @media (max-width: 380px) { .room-stat div:first-child dt i { display: none; } }   /* the G already says gold */
@@ -1131,6 +1136,7 @@
           <p class="dr-hint" id="dr-hint" hidden><i class="ph ph-arrows-left-right" aria-hidden="true"></i>끌어서 돌려 보기</p>
           <div class="room-top">
             <button class="room-level" id="room-level" type="button" hidden><i class="ph ph-cube-focus" aria-hidden="true"></i>원래 각도로</button>
+            <button class="room-binder" type="button" data-binder aria-haspopup="dialog" aria-label="내 카드"><i class="ph ph-notebook" aria-hidden="true"></i><span>내 카드</span></button>
             <dl class="room-stat">
               <div><dt><i class="ph ph-coins" aria-hidden="true"></i><span class="sr">골드</span></dt><dd id="r-gold">0G</dd></div>
               <div><dt><i class="ph ph-package" aria-hidden="true"></i><span class="r-k">구매 횟수</span></dt><dd id="r-visits">0<span>/4</span></dd></div>
@@ -1152,6 +1158,7 @@
             <div class="vend-pick" id="st-pick" aria-live="polite"></div>
           </aside>
           <div class="room-top">
+            <button class="room-binder" type="button" data-binder aria-haspopup="dialog" aria-label="내 카드"><i class="ph ph-notebook" aria-hidden="true"></i><span>내 카드</span></button>
             <dl class="room-stat">
               <div><dt><i class="ph ph-coins" aria-hidden="true"></i><span class="sr">골드</span></dt><dd id="s-gold">0G</dd></div>
               <div><dt><i class="ph ph-package" aria-hidden="true"></i><span class="r-k">구매 횟수</span></dt><dd id="s-visits">0<span>/4</span></dd></div>
@@ -1189,6 +1196,7 @@
             <button class="btn btn-main trip-open" type="button" data-trip aria-haspopup="dialog"><i class="ph ph-map-trifold" aria-hidden="true"></i>빠른 이동</button>
           </div>
           <div class="room-top">
+            <button class="room-binder" type="button" data-binder aria-haspopup="dialog" aria-label="내 카드"><i class="ph ph-notebook" aria-hidden="true"></i><span>내 카드</span></button>
             <dl class="room-stat">
               <div><dt><i class="ph ph-coins" aria-hidden="true"></i><span class="sr">골드</span></dt><dd id="i-gold">0G</dd></div>
               <div><dt><i class="ph ph-package" aria-hidden="true"></i><span class="r-k">구매 횟수</span></dt><dd id="i-visits">0<span>/4</span></dd></div>
@@ -1231,9 +1239,9 @@
 <script src="games.js?v=20261219c"></script>
 <script src="auth.js?v=20270104a"></script>
 <link rel="stylesheet" href="card-fx.css?v=20261227k">
-<link rel="stylesheet" href="card-peek.css?v=20261217a">
+<link rel="stylesheet" href="card-peek.css?v=20270108a">
 <script src="card-fx.js?v=20261227k"></script>
-<script src="card-peek.js?v=20261227l"></script>
+<script src="card-peek.js?v=20270108a"></script>
 <script src="game-open.js?v=20270105a"></script>
 <script>
 (() => {
@@ -2428,7 +2436,7 @@
   function mountRoom() {
     if (room || roomLoad) return;
     loadRoomCards();
-    roomLoad = Promise.all([import('./room3d.js?v=20270104a'), loadRoom(), loadLook().catch(() => null)]).then(async ([m, rd]) => {
+    roomLoad = Promise.all([import('./room3d.js?v=20270106a'), loadRoom(), loadLook().catch(() => null)]).then(async ([m, rd]) => {
       if (!m.supported()) { no3d(); return; }
       R3 = m; const load = p => { if (roomWay) wayFill(p); }; load(0.12);
       const r = await m.mount($('room-stage'), {
@@ -2464,7 +2472,7 @@
   const attBonus = md => new Map([[5, 1], [15, 5], [Math.min(30, md), 10]]);
 
   async function maybeAttend() {
-    if (attDone || attBusy || !DATA || !status || away() || roomWay) return;
+    if (attDone || attBusy || !DATA || !status || away() || roomWay || binder) return;
     attBusy = true;
     let res; try { res = await A.game.rpc('game_attend'); } catch (err) { res = { error: err }; }   // a thenable, not a full Promise
     attBusy = false; attDone = true;
@@ -2856,7 +2864,7 @@
     $('inside').hidden = false; $('inside').setAttribute('aria-label', name + ' 안'); showWay(id, true);
     sfxMod().then(m => { doorSfx = m; m.preload([['showcase', 'window']]); }).catch(() => {});      // the glass doors of the oripa cases: _open, _close
     try {
-      const [m] = await Promise.all([import('./shop3d.js?v=20270104a'), Promise.race([loadLook().catch(() => null), sleep(4000)])]);
+      const [m] = await Promise.all([import('./shop3d.js?v=20270106a'), Promise.race([loadLook().catch(() => null), sleep(4000)])]);
       if (!mine()) return;
       if (!m.supported()) throw new Error('no webgl');
       const s = await m.mount($('inside-stage'), id, { look: lookSaved || undefined, stale: () => !mine(), progress: p => { if (mine()) wayFill(Math.max(0.06, p * 0.9)); }, onLeave: () => { if (mine()) leaveInside(); }, tag: $('in-tag'), inset: inInset, onEmote: paintEmote,
@@ -2952,7 +2960,7 @@
     const run = ++streetRun, mine = () => run === streetRun;
     $('street').hidden = false; showWay(atMachine() ? 'vending' : 'street', true);
     try {
-      const [m] = await Promise.all([import('./street3d.js?v=20270104a'), Promise.race([loadLook().catch(() => null), sleep(4000)])]);
+      const [m] = await Promise.all([import('./street3d.js?v=20270106a'), Promise.race([loadLook().catch(() => null), sleep(4000)])]);
       if (!mine()) return;
       if (!m.supported()) throw new Error('no webgl');
       const s = await m.mount($('street-stage'), {
@@ -3022,6 +3030,31 @@
   const inBoxOf = (el, e) => { const r = el.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; };
   $('trip').addEventListener('cancel', e => { e.preventDefault(); closeTrip(); });
   $('trip').addEventListener('keydown', e => e.stopPropagation());      // no walking behind the window
+
+  // ---------------------------------------------------------------- 내 카드: the binder (binder.js), over the showroom, the street and the shops alike
+  let binder = null, bdWait = false;
+  async function openMyCards() {
+    const w = $('way'); if (binder || bdWait || busy || leaving || attBusy || !attEl.hidden || $('trip').open || (!w.hidden && !w.classList.contains('off')) || document.querySelector('.go, .fit')) return;
+    bdWait = true; const at = location.href; let m; try { m = await import('./binder.js?v=20270108b'); } catch (err) { console.warn('binder', err); toast('바인더를 열지 못했어요. 잠시 뒤 다시 시도해 주세요.', true); return; } finally { bdWait = false; }
+    if (binder || location.href !== at || !attEl.hidden || document.querySelector('.go')) return;
+    const packs = new Map(), entry = g => ({ name: g.name, game: g.game, set: g.set, code: g.code, image: g.img, setName: packs.get(g.set)?.name || '', setDate: packs.get(g.set)?.date || '', gradeLabel: gradeName(g.grade), rarity: g.grade, fit: g.fit, src: '카드 수집 게임' });
+    const gradeName = g => GRADE_LABEL[g] || g || '';
+    const grades = [];
+    binder = m.openBinder({
+      games: new Map((window.CARDRAW_GAMES || []).map(g => [g.id, g.short || g.name])), packs, grades, gradeName, dark: placeNow() === 'room' && darkRoom,
+      async load() {
+        const [{ data, error }] = await Promise.all([A.game.cards(), room || roomLoad ? null : loadRoom()]);   /* a room that stands keeps the layout it was built from */ if (error || !data) throw error || new Error('no cards');
+        for (let i = 0; !DATA && i < 60; i++) await sleep(200); if (!DATA) throw new Error('no pack data');
+        roomCards = data; roomCardsAt = Date.now(); cardById.clear(); for (const r of data) cardById.set(r.id, r);
+        for (const p of DATA.packs) packs.set(String(p.id), p); grades.splice(0, 99, ...Object.keys(DATA.buyback).sort((a, b) => DATA.buyback[b] - DATA.buyback[a]));
+        const on = new Set((room?.layout() || roomData?.items || []).flatMap(i => [i.card, ...(i.cards || [])]).filter(Boolean));
+        return data.map(r => { const c = card(r.set_id, r.n); return { id: r.id, game: packs.get(String(r.set_id))?.game || DATA.game || 'pokemon', set: String(r.set_id), n: r.n, fit: r.fit, at: r.obtained_at, name: c?.name, code: c?.code, img: c?.img, grade: c?.grade, stand: on.has(r.id) }; });
+      },
+      onPeek: (list, i) => window.CardPeek?.open(list.map(entry), i), onShop: openTrip, onClose() { binder = null; maybeAttend(); }
+    });
+  }
+  document.querySelectorAll('[data-binder]').forEach(b => b.addEventListener('click', openMyCards));
+  addEventListener('popstate', () => binder?.close(true));
 
   const toRoom = () => travel('room');
   // the shop list page is gone: its addresses, kept in bookmarks and the history, lead to the places themselves

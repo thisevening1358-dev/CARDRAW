@@ -454,7 +454,7 @@ export async function mount(host, { look = cachedLook(), progress = () => {}, st
     renderer.render(scene, camera);
     if (near || (tag && !tag.hidden)) pin();      // while the button fades out it keeps to its place
     if (buying) lanes.place();
-    if ((chibi || drift || busy) && onScreen && !document.hidden && !document.querySelector('.fit.on')) kick(); else last = 0;
+    if ((chibi || drift || busy) && onScreen && !document.hidden && !document.querySelector('.fit.on, .bd.on')) kick(); else last = 0;
   }
   function kick() { if (!raf && alive) raf = requestAnimationFrame(frame); }
   const ro = new ResizeObserver(fit); ro.observe(host);
